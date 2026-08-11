@@ -27,6 +27,10 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
+function isPathActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function NavMain() {
   const pathname = usePathname()
 
@@ -37,13 +41,11 @@ export function NavMain() {
         <SidebarMenu>
           {platformNav.map((item) => {
             const hasSubItems = !!item.subItems?.length
-            const isItemActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`)
-            const isSubItemActive = !!item.subItems?.some(
-              (subItem) =>
-                pathname === subItem.href ||
-                pathname.startsWith(`${subItem.href}/`)
+            const isItemActive = isPathActive(pathname, item.href)
+            const isSubItemActive = !!item.subItems?.some((subItem) =>
+              isPathActive(pathname, subItem.href)
             )
+            const isRouteActive = isItemActive || isSubItemActive
 
             if (!hasSubItems) {
               return (
@@ -62,15 +64,15 @@ export function NavMain() {
 
             return (
               <Collapsible
-                key={item.href}
-                defaultOpen={isItemActive || isSubItemActive}
+                key={`${item.href}:${isRouteActive ? "open" : "closed"}`}
+                defaultOpen={isRouteActive}
                 className="group/collapsible"
               >
                 <SidebarMenuItem>
                   <CollapsibleTrigger
                     render={
                       <SidebarMenuButton
-                        isActive={isItemActive || isSubItemActive}
+                        isActive={isRouteActive}
                         tooltip={item.title}
                       />
                     }
@@ -87,9 +89,7 @@ export function NavMain() {
                   <CollapsibleContent>
                     <SidebarMenuSub>
                       {item.subItems?.map((subItem) => {
-                        const isActive =
-                          pathname === subItem.href ||
-                          pathname.startsWith(`${subItem.href}/`)
+                        const isActive = isPathActive(pathname, subItem.href)
 
                         return (
                           <SidebarMenuSubItem key={subItem.href}>
