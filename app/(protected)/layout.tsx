@@ -50,10 +50,14 @@ export default async function ProtectedLayout({
 
   if (!activeIsValid) {
     activeOrganizationId = membershipRows[0].id
-    await auth.api.setActiveOrganization({
-      body: { organizationId: activeOrganizationId },
-      headers: await headers(),
-    })
+    try {
+      await auth.api.setActiveOrganization({
+        body: { organizationId: activeOrganizationId },
+        headers: await headers(),
+      })
+    } catch {
+      // Still render with the resolved membership; cookie may catch up next request.
+    }
   }
 
   const resolvedOrganizationId = activeOrganizationId ?? membershipRows[0].id

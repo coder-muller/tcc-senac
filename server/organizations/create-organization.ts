@@ -31,26 +31,34 @@ export async function createOrganization(
   const slug = await generateUniqueSlug(name)
   const requestHeaders = await headers()
 
-  const organization = await auth.api.createOrganization({
-    body: { name, slug },
-    headers: requestHeaders,
-  })
+  try {
+    const organization = await auth.api.createOrganization({
+      body: { name, slug },
+      headers: requestHeaders,
+    })
 
-  if (!organization) {
+    if (!organization) {
+      return { error: "Não foi possível criar a organização" }
+    }
+
+    try {
+      await auth.api.setActiveOrganization({
+        body: { organizationId: organization.id },
+        headers: requestHeaders,
+      })
+    } catch {
+      // Org exists; protected layout repairs activeOrganizationId on refresh.
+    }
+
+    return {
+      data: {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        logo: organization.logo ?? null,
+      },
+    }
+  } catch {
     return { error: "Não foi possível criar a organização" }
-  }
-
-  await auth.api.setActiveOrganization({
-    body: { organizationId: organization.id },
-    headers: requestHeaders,
-  })
-
-  return {
-    data: {
-      id: organization.id,
-      name: organization.name,
-      slug: organization.slug,
-      logo: organization.logo ?? null,
-    },
   }
 }

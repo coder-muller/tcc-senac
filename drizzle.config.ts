@@ -1,12 +1,23 @@
 import { defineConfig } from "drizzle-kit"
 
-import { env } from "./lib/env"
+/** Prisma-style `?schema=` is not a libpq option and breaks postgres.js. */
+function normalizeDatabaseUrl(url: string) {
+  const parsed = new URL(url)
+  parsed.searchParams.delete("schema")
+  return parsed.toString()
+}
+
+const databaseUrl = process.env.DATABASE_URL
+
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is required")
+}
 
 export default defineConfig({
   schema: "./lib/db/schema/index.ts",
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: env.DATABASE_URL,
+    url: normalizeDatabaseUrl(databaseUrl),
   },
 })

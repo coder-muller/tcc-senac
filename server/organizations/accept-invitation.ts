@@ -28,10 +28,14 @@ export async function acceptInvitation(input: {
 
     const organizationId = result.invitation.organizationId
 
-    await auth.api.setActiveOrganization({
-      body: { organizationId },
-      headers: requestHeaders,
-    })
+    try {
+      await auth.api.setActiveOrganization({
+        body: { organizationId },
+        headers: requestHeaders,
+      })
+    } catch {
+      // Membership exists; protected layout repairs activeOrganizationId on refresh.
+    }
 
     return { data: { organizationId } }
   } catch {
