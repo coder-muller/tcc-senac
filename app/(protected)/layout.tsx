@@ -1,0 +1,58 @@
+import { asc, eq } from "drizzle-orm"
+import { headers } from "next/headers"
+
+import { Onboarding } from "@/components/protected/onboarding/onboarding"
+import { QueryProvider } from "@/components/providers/query-provider"
+import { auth } from "@/lib/auth/server"
+import { requireSession } from "@/lib/auth/session"
+import { db } from "@/lib/db"
+import { members, organizations } from "@/lib/db/schema"
+import { getPendingInvitations } from "@/server/organizations/get-pending-invitations"
+
+export default async function ProtectedLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const { user, session } = await requireSession()
+
+  const membershipRows = await db
+    .select({
+      id: organizations.id,
+      name: organizations.name,
+      slug: organizations.slug,
+      logo: organizations.logo,
+    })
+    .from(members)
+    .innerJoin(organizations, eq(members.organizationId, organizations.id))
+    .where(eq(members.userId, user.id))
+    .orderBy(asc(members.createdAt))
+
+  if (membershipRows.length === 0) {
+    const invitations = await getPendingInvitations()
+
+    return (
+      <QueryProvider>
+        <Onboarding
+          user={{ name: user.name, email: user.email, image: user.image }}
+          invitations={"data" in invitations ? invitations.data : []}
+        />
+      </QueryProvider>
+    )
+  }
+
+  let activeOrganizationId = session.activeOrganizationId
+  const activeIsValid =
+    activeOrganizationId &&
+    membershipRows.some((org) => org.id === activeOrganizationId)
+
+  if (!activeIsValid) {
+    activeOrganizationId = membershipRows[0].id
+    await auth.api.setActiveOrganization({
+      body: { organizationId: activeOrganizationId },
+      headers: await headers(),
+    })
+  }
+
+  return <QueryProvider>{children}</QueryProvider>
+}
