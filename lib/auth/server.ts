@@ -31,6 +31,12 @@ export const auth = betterAuth({
     },
   },
 
+  user: {
+    deleteUser: {
+      enabled: true,
+    },
+  },
+
   plugins: [
     organization({
       ac,
