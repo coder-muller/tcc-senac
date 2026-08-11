@@ -142,7 +142,7 @@ function SessionRow({ session, index, isRevoking, onRevoke }: SessionRowProps) {
           aria-label={`Desconectar sessão em ${browser}`}
           disabled={isRevoking}
           onClick={() => onRevoke(session.token)}
-          className="text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out-quart hover:text-destructive active:scale-[0.96] motion-reduce:active:scale-100"
+          className="text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out-strong hover:text-destructive active:scale-[0.96] motion-reduce:active:scale-100"
         >
           <XIcon />
         </Button>

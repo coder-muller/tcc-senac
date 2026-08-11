@@ -48,9 +48,8 @@
     --radius-4xl: calc(var(--radius) * 2.6);
     --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
-    --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
     --duration-sidebar: 220ms;
-    --animate-list-enter: list-enter 0.4s var(--ease-out-quart) both;
+    --animate-list-enter: list-enter 0.4s var(--ease-out-strong) both;
 
     @keyframes list-enter {
         from {
