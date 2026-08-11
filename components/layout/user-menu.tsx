@@ -102,7 +102,7 @@ export function UserMenu({ user }: UserMenuProps) {
             </Avatar>
             <div
               className={cn(
-                "grid flex-1 text-left text-sm leading-tight",
+                "grid min-w-0 flex-1 text-left text-sm leading-tight",
                 sidebarCollapseLabel
               )}
             >

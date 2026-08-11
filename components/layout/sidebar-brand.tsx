@@ -58,10 +58,10 @@ export function SidebarBrand() {
         <SidebarMenu className="w-full">
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Toggle Sidebar"
+              tooltip="Alternar barra lateral"
               onClick={toggleSidebar}
               className="relative"
-              aria-label="Toggle Sidebar"
+              aria-label="Alternar barra lateral"
               tabIndex={isCollapsed ? undefined : -1}
             >
               <LogoIcon

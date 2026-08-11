@@ -127,7 +127,7 @@ export function OrgSwitcher({
               )}
               <div
                 className={cn(
-                  "grid text-left text-sm leading-tight",
+                  "grid min-w-0 flex-1 text-left text-sm leading-tight",
                   sidebarCollapseLabel
                 )}
               >

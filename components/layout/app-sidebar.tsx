@@ -9,7 +9,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarRail,
 } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
@@ -39,7 +38,6 @@ export function AppSidebar({
       <SidebarFooter>
         <UserMenu user={user} />
       </SidebarFooter>
-      <SidebarRail />
     </Sidebar>
   )
 }
