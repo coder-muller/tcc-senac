@@ -32,11 +32,13 @@ import { Spinner } from "@/components/ui/spinner"
 type DangerZoneCardProps = {
   userEmail: string
   ownedOrganizations: OwnedOrganization[]
+  ownedOrganizationsError?: string | null
 }
 
 export function DangerZoneCard({
   userEmail,
   ownedOrganizations,
+  ownedOrganizationsError = null,
 }: DangerZoneCardProps) {
   const { deleteAccountMutation } = useAccount()
   const [open, setOpen] = useState(false)
@@ -46,6 +48,7 @@ export function DangerZoneCard({
   const isConfirmed =
     confirmation.trim().toLowerCase() === userEmail.toLowerCase()
   const hasOwnedOrganizations = ownedOrganizations.length > 0
+  const canDelete = !ownedOrganizationsError
 
   function handleOpenChange(nextOpen: boolean) {
     if (isDeleting) return
@@ -56,7 +59,7 @@ export function DangerZoneCard({
   }
 
   function handleDelete() {
-    if (!isConfirmed || isDeleting) return
+    if (!isConfirmed || isDeleting || !canDelete) return
 
     deleteAccountMutation.mutate(undefined, {
       onSuccess: () => {
@@ -80,11 +83,20 @@ export function DangerZoneCard({
           Deletar sua conta remove permanentemente todos os seus dados.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex justify-end">
+      <CardContent className="flex flex-col items-end gap-3">
+        {ownedOrganizationsError ? (
+          <Alert variant="destructive" className="w-full">
+            <AlertTriangleIcon />
+            <AlertTitle>Não foi possível preparar a exclusão</AlertTitle>
+            <AlertDescription>{ownedOrganizationsError}</AlertDescription>
+          </Alert>
+        ) : null}
+
         <AlertDialog open={open} onOpenChange={handleOpenChange}>
           <AlertDialogTrigger
+            disabled={!canDelete}
             render={
-              <Button variant="destructive" size="sm">
+              <Button variant="destructive" size="sm" disabled={!canDelete}>
                 <Trash2Icon />
                 Deletar conta
               </Button>
@@ -155,7 +167,7 @@ export function DangerZoneCard({
               </AlertDialogCancel>
               <Button
                 variant="destructive"
-                disabled={!isConfirmed || isDeleting}
+                disabled={!isConfirmed || isDeleting || !canDelete}
                 onClick={handleDelete}
               >
                 {isDeleting ? <Spinner /> : null}

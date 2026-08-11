@@ -16,6 +16,8 @@ export default async function AccountSettingsPage() {
   const ownedOrganizationsResult = await getOwnedOrganizations()
   const ownedOrganizations =
     "data" in ownedOrganizationsResult ? ownedOrganizationsResult.data : []
+  const ownedOrganizationsError =
+    "error" in ownedOrganizationsResult ? ownedOrganizationsResult.error : null
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -40,6 +42,7 @@ export default async function AccountSettingsPage() {
         <DangerZoneCard
           userEmail={user.email}
           ownedOrganizations={ownedOrganizations}
+          ownedOrganizationsError={ownedOrganizationsError}
         />
       </div>
     </div>
