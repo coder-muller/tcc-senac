@@ -2,9 +2,18 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { ChevronRightIcon } from "lucide-react"
 
 import { platformNav } from "@/components/layout/nav-items"
-import { sidebarCollapseLabel } from "@/components/layout/sidebar-motion"
+import {
+  sidebarCollapseIcon,
+  sidebarCollapseLabel,
+} from "@/components/layout/sidebar-motion"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -12,31 +21,92 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 
 export function NavMain() {
   const pathname = usePathname()
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
+      <SidebarGroupLabel>Menu</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {platformNav.map((item) => {
-            const isActive =
+            const hasSubItems = !!item.subItems?.length
+            const isItemActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`)
+            const isSubItemActive = !!item.subItems?.some(
+              (subItem) =>
+                pathname === subItem.href ||
+                pathname.startsWith(`${subItem.href}/`)
+            )
+
+            if (!hasSubItems) {
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    render={<Link href={item.href} />}
+                    isActive={isItemActive}
+                    tooltip={item.title}
+                  >
+                    <item.icon />
+                    <span className={sidebarCollapseLabel}>{item.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )
+            }
 
             return (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  render={<Link href={item.href} />}
-                  isActive={isActive}
-                  tooltip={item.title}
-                >
-                  <item.icon />
-                  <span className={sidebarCollapseLabel}>{item.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <Collapsible
+                key={item.href}
+                defaultOpen={isItemActive || isSubItemActive}
+                className="group/collapsible"
+              >
+                <SidebarMenuItem>
+                  <CollapsibleTrigger
+                    render={
+                      <SidebarMenuButton
+                        isActive={isItemActive || isSubItemActive}
+                        tooltip={item.title}
+                      />
+                    }
+                  >
+                    <item.icon />
+                    <span className={sidebarCollapseLabel}>{item.title}</span>
+                    <ChevronRightIcon
+                      className={cn(
+                        "ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90",
+                        sidebarCollapseIcon
+                      )}
+                    />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <SidebarMenuSub>
+                      {item.subItems?.map((subItem) => {
+                        const isActive =
+                          pathname === subItem.href ||
+                          pathname.startsWith(`${subItem.href}/`)
+
+                        return (
+                          <SidebarMenuSubItem key={subItem.href}>
+                            <SidebarMenuSubButton
+                              render={<Link href={subItem.href} />}
+                              isActive={isActive}
+                            >
+                              <subItem.icon />
+                              <span>{subItem.title}</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )
+                      })}
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </SidebarMenuItem>
+              </Collapsible>
             )
           })}
         </SidebarMenu>

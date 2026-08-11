@@ -133,7 +133,9 @@ export function UserMenu({ user }: UserMenuProps) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push("/settings")}>
+              <DropdownMenuItem
+                onClick={() => router.push("/settings/account")}
+              >
                 <UserIcon /> Conta
               </DropdownMenuItem>
             </DropdownMenuGroup>
