@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 
 import { ActiveOrganizationSync } from "@/components/layout/active-organization-sync"
 import { AppShell } from "@/components/layout/app-shell"
@@ -57,6 +57,8 @@ export default async function ProtectedLayout({
   }
 
   const resolvedOrganizationId = activeOrganizationId ?? membershipRows[0].id
+  const cookieStore = await cookies()
+  const defaultSidebarOpen = cookieStore.get("sidebar_state")?.value !== "false"
 
   return (
     <QueryProvider>
@@ -65,6 +67,7 @@ export default async function ProtectedLayout({
         user={{ name: user.name, email: user.email, image: user.image }}
         organizations={membershipRows}
         activeOrganizationId={resolvedOrganizationId}
+        defaultSidebarOpen={defaultSidebarOpen}
       >
         {children}
       </AppShell>

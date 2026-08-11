@@ -2,14 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import {
-  CalendarDaysIcon,
-  LayoutDashboardIcon,
-  SettingsIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react"
 
+import { platformNav } from "@/components/layout/nav-items"
+import { sidebarCollapseLabel } from "@/components/layout/sidebar-motion"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -18,18 +13,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { sidebarCollapseLabel } from "@/components/layout/sidebar-motion"
-
-const platformNav: {
-  title: string
-  href: string
-  icon: LucideIcon
-}[] = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-  { title: "Clientes", href: "/clients", icon: UsersIcon },
-  { title: "Eventos", href: "/events", icon: CalendarDaysIcon },
-  { title: "Configurações", href: "/settings", icon: SettingsIcon },
-]
 
 export function NavMain() {
   const pathname = usePathname()

@@ -1,6 +1,7 @@
 "use client"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -10,6 +11,7 @@ type AppShellProps = {
   user: UserMenuUser
   organizations: OrganizationSummary[]
   activeOrganizationId: string
+  defaultSidebarOpen: boolean
   children: React.ReactNode
 }
 
@@ -17,17 +19,19 @@ export function AppShell({
   user,
   organizations,
   activeOrganizationId,
+  defaultSidebarOpen,
   children,
 }: AppShellProps) {
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={defaultSidebarOpen}>
         <AppSidebar
           user={user}
           organizations={organizations}
           activeOrganizationId={activeOrganizationId}
         />
         <SidebarInset>
+          <SiteHeader />
           <div className="flex flex-1 flex-col p-4 md:p-6">{children}</div>
         </SidebarInset>
       </SidebarProvider>
