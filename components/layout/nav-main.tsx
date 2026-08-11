@@ -18,6 +18,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { sidebarCollapseLabel } from "@/components/layout/sidebar-motion"
 
 const platformNav: {
   title: string
@@ -50,7 +51,7 @@ export function NavMain() {
                   tooltip={item.title}
                 >
                   <item.icon />
-                  <span>{item.title}</span>
+                  <span className={sidebarCollapseLabel}>{item.title}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )

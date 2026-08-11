@@ -12,6 +12,10 @@ import {
 } from "lucide-react"
 import { useTheme } from "next-themes"
 
+import {
+  sidebarCollapseIcon,
+  sidebarCollapseLabel,
+} from "@/components/layout/sidebar-motion"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -31,6 +35,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { authClient } from "@/lib/auth/client"
+import { cn } from "@/lib/utils"
 
 export type UserMenuUser = {
   name: string
@@ -87,7 +92,7 @@ export function UserMenu({ user }: UserMenuProps) {
               />
             }
           >
-            <Avatar className="size-8 rounded-lg group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:rounded-full">
+            <Avatar className="duration-sidebar size-8 rounded-lg transition-[width,height] ease-out-strong group-data-[collapsible=icon]:size-6 group-data-[collapsible=icon]:rounded-full motion-reduce:transition-none">
               {user.image ? (
                 <AvatarImage src={user.image} alt={name || user.email} />
               ) : null}
@@ -95,13 +100,20 @@ export function UserMenu({ user }: UserMenuProps) {
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+            <div
+              className={cn(
+                "grid flex-1 text-left text-sm leading-tight",
+                sidebarCollapseLabel
+              )}
+            >
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {user.email}
               </span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
+            <ChevronsUpDownIcon
+              className={cn("ml-auto", sidebarCollapseIcon)}
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-60"

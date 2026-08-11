@@ -6,6 +6,10 @@ import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { CreateOrganizationDialog } from "@/components/layout/create-organization-dialog"
+import {
+  sidebarCollapseIcon,
+  sidebarCollapseLabel,
+} from "@/components/layout/sidebar-motion"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -100,8 +104,9 @@ export function OrgSwitcher({
                   tooltip={activeOrganization?.name ?? "Organização"}
                   className={cn(
                     "data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground",
-                    "bg-sidebar-accent/40 group-data-[collapsible=icon]:bg-transparent",
-                    "group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2!"
+                    "bg-sidebar-accent/40 ring-1 ring-sidebar-border/60",
+                    "group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:ring-0",
+                    "group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-2!"
                   )}
                   disabled={isPending}
                 />
@@ -110,22 +115,29 @@ export function OrgSwitcher({
               {activeOrganization ? (
                 <OrgMark
                   org={activeOrganization}
-                  className="group-data-[collapsible=icon]:size-4"
+                  className="duration-sidebar transition-[width,height] ease-out-strong group-data-[collapsible=icon]:size-4 motion-reduce:transition-none"
                 />
               ) : (
                 <span
                   aria-hidden
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 group-data-[collapsible=icon]:size-4"
+                  className="duration-sidebar flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 transition-[width,height] ease-out-strong group-data-[collapsible=icon]:size-4 motion-reduce:transition-none"
                 >
                   <PlusIcon className="size-3 text-muted-foreground" />
                 </span>
               )}
-              <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+              <div
+                className={cn(
+                  "grid text-left text-sm leading-tight",
+                  sidebarCollapseLabel
+                )}
+              >
                 <span className="truncate font-medium">
                   {activeOrganization?.name ?? "Organização"}
                 </span>
               </div>
-              <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
+              <ChevronsUpDownIcon
+                className={cn("ml-auto", sidebarCollapseIcon)}
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="w-64"
