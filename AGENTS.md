@@ -4,15 +4,42 @@
 
 Moment is a scheduling app in development. It offers a minimalist calendar for managing clients, events, documents, and event history — built for businesses that need simple, practical event organization.
 
+## Current state
+
+Auth shell and multi-tenant org foundation are in place:
+
+- **Auth** — Better Auth with Google OAuth, `organization` and `admin` plugins, Drizzle/Postgres adapter
+- **Session** — `requireSession` / `getSession` helpers; protected routes redirect to `/sign-in`
+- **Onboarding** — users without membership create an org or accept invitations
+- **App shell** — collapsible sidebar (cookie-hydrated), org switcher, user menu, mobile header
+- **Routes** — public marketing + sign-in; protected stubs for `/dashboard`, `/clients`, `/events`, `/settings`
+- **Org roles** — `owner`, `admin`, `member` via Better Auth access control (`lib/auth/permissions.ts`)
+
 ## Tech Stack
 
 - **Runtime & tooling** — Bun
 - **Framework** — Next.js 16 (App Router, RSC), React 19
 - **Language** — TypeScript
+- **Auth** — Better Auth (Google OAuth, organization, admin)
+- **Database** — PostgreSQL, Drizzle ORM + drizzle-kit
+- **Validation** — Zod, React Hook Form + `@hookform/resolvers`
+- **Data fetching (client)** — TanStack Query
 - **Styling** — Tailwind CSS v4, shadcn/ui (Base Vega + Base UI), tw-animate-css
-- **UI** — Lucide icons, next-themes, class-variance-authority, clsx + tailwind-merge
+- **UI** — Lucide icons, next-themes, Sonner, class-variance-authority, clsx + tailwind-merge
 - **Fonts** — Inter (sans), Schibsted Grotesk (heading), Geist Mono (`next/font/google`)
 - **Code quality** — ESLint, Prettier
+
+## Layout / folders
+
+- `app/(public)` — marketing and auth pages
+- `app/(protected)` — session-gated shell and feature stubs
+- `app/api/auth/[...all]` — Better Auth route handler
+- `components/layout` — sidebar, org switcher, user menu, site header
+- `components/auth` / `components/protected` — sign-in and onboarding UI
+- `lib/auth` — server/client auth, session helpers, permissions
+- `lib/db` — Postgres client and Drizzle schema
+- `server/organizations` — org server actions (create, invite accept, active org, slug)
+- `drizzle/` — SQL migrations
 
 ## Padrões
 
@@ -20,4 +47,6 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 - always run `bun check` and `bun format` after any implementation
 - when unsure about framework/library APIs, check the local docs or Context7 before coding
 - all commit messages must follow the `<type>(<domain>): <message>` convention
-
+- keep env vars in sync with `lib/env.ts` and `.env.example`
+- prefer server actions under `server/` for mutations; use `requireApiSession` (not redirects) inside them
+- org-scoped UI assumes an active organization; onboarding handles the zero-membership case
