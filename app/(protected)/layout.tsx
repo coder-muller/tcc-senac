@@ -1,6 +1,8 @@
 import { asc, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
+import { ActiveOrganizationSync } from "@/components/layout/active-organization-sync"
+import { AppShell } from "@/components/layout/app-shell"
 import { Onboarding } from "@/components/protected/onboarding/onboarding"
 import { QueryProvider } from "@/components/providers/query-provider"
 import { auth } from "@/lib/auth/server"
@@ -54,5 +56,18 @@ export default async function ProtectedLayout({
     })
   }
 
-  return <QueryProvider>{children}</QueryProvider>
+  const resolvedOrganizationId = activeOrganizationId ?? membershipRows[0].id
+
+  return (
+    <QueryProvider>
+      <ActiveOrganizationSync activeOrganizationId={resolvedOrganizationId} />
+      <AppShell
+        user={{ name: user.name, email: user.email, image: user.image }}
+        organizations={membershipRows}
+        activeOrganizationId={resolvedOrganizationId}
+      >
+        {children}
+      </AppShell>
+    </QueryProvider>
+  )
 }
