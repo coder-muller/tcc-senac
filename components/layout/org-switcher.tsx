@@ -34,18 +34,20 @@ type OrgSwitcherProps = {
 function OrgMark({
   org,
   muted = false,
+  className,
 }: {
   org: OrganizationSummary
   muted?: boolean
+  className?: string
 }) {
   return (
-    <Avatar className="size-5 rounded-[6px] after:rounded-[6px]">
+    <Avatar className={cn("size-5 rounded-full after:rounded-full", className)}>
       {org.logo ? (
-        <AvatarImage src={org.logo} alt="" className="rounded-[6px]" />
+        <AvatarImage src={org.logo} alt="" className="rounded-full" />
       ) : null}
       <AvatarFallback
         className={cn(
-          "rounded-[6px] font-heading text-[11px] font-semibold transition-colors duration-150",
+          "rounded-full font-heading text-[10px] font-semibold transition-colors duration-150",
           muted
             ? "bg-muted text-muted-foreground"
             : "bg-foreground text-background"
@@ -95,30 +97,35 @@ export function OrgSwitcher({
               render={
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  tooltip={activeOrganization?.name ?? "Organização"}
+                  className={cn(
+                    "data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground",
+                    "bg-sidebar-accent/40 group-data-[collapsible=icon]:bg-transparent",
+                    "group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2!"
+                  )}
                   disabled={isPending}
                 />
               }
             >
               {activeOrganization ? (
-                <OrgMark org={activeOrganization} />
+                <OrgMark
+                  org={activeOrganization}
+                  className="group-data-[collapsible=icon]:size-4"
+                />
               ) : (
                 <span
                   aria-hidden
-                  className="flex size-5 shrink-0 items-center justify-center rounded-[6px] border border-dashed border-muted-foreground/50"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 group-data-[collapsible=icon]:size-4"
                 >
                   <PlusIcon className="size-3 text-muted-foreground" />
                 </span>
               )}
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-medium">
                   {activeOrganization?.name ?? "Organização"}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  Organização ativa
-                </span>
               </div>
-              <ChevronsUpDownIcon className="ml-auto" />
+              <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="w-64"
@@ -152,7 +159,7 @@ export function OrgSwitcher({
               >
                 <span
                   aria-hidden
-                  className="flex size-5 shrink-0 items-center justify-center rounded-[6px] border border-dashed border-muted-foreground/50"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50"
                 >
                   <PlusIcon className="size-3 text-muted-foreground" />
                 </span>

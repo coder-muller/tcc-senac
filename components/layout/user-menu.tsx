@@ -81,26 +81,27 @@ export function UserMenu({ user }: UserMenuProps) {
             render={
               <SidebarMenuButton
                 size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                tooltip={user.name}
+                className="group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 aria-label="Menu do usuário"
               />
             }
           >
-            <Avatar className="size-8 rounded-lg">
+            <Avatar className="size-8 rounded-lg group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:rounded-full">
               {user.image ? (
                 <AvatarImage src={user.image} alt={name || user.email} />
               ) : null}
-              <AvatarFallback className="rounded-lg bg-foreground text-xs font-medium text-background">
+              <AvatarFallback className="rounded-lg bg-foreground text-xs font-medium text-background group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:text-[10px]">
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {user.email}
               </span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-60"
