@@ -1,0 +1,60 @@
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+
+import { auth } from "@/lib/auth/server"
+
+export type SessionData = typeof auth.$Infer.Session
+
+export async function getSession(): Promise<SessionData | null> {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  })
+
+  return session ?? null
+}
+
+export async function requireSession(): Promise<SessionData> {
+  const session = await getSession()
+
+  if (!session) {
+    redirect("/sign-in")
+  }
+
+  return session
+}
+
+/** For server actions, which return an error instead of redirecting. */
+export async function requireApiSession(): Promise<
+  SessionData | { error: string }
+> {
+  const session = await getSession()
+
+  return session ?? { error: "Não autorizado" }
+}
+
+export function isFreshSession(session: SessionData): boolean {
+  const freshAge = auth.options.session?.freshAge ?? 60 * 60 * 24
+  const createdAt = new Date(session.session.createdAt).getTime()
+
+  return Date.now() - createdAt < freshAge * 1000
+}
+
+/**
+ * For destructive server actions: a still-valid but old session is not enough,
+ * the user has to have signed in recently.
+ */
+export async function requireFreshApiSession(
+  staleMessage = "Por segurança, entre novamente antes de continuar"
+): Promise<SessionData | { error: string }> {
+  const session = await requireApiSession()
+
+  if ("error" in session) {
+    return session
+  }
+
+  if (!isFreshSession(session)) {
+    return { error: staleMessage }
+  }
+
+  return session
+}

@@ -1,0 +1,64 @@
+"use server"
+
+import { headers } from "next/headers"
+
+import { auth } from "@/lib/auth/server"
+import { getSession } from "@/lib/auth/session"
+
+import { generateUniqueSlug } from "./generate-slug"
+import {
+  createOrganizationSchema,
+  type CreateOrganizationInput,
+  type OrganizationSummary,
+} from "./organization-schema"
+
+export async function createOrganization(
+  input: CreateOrganizationInput
+): Promise<{ data: OrganizationSummary } | { error: string }> {
+  const result = createOrganizationSchema.safeParse(input)
+
+  if (!result.success) {
+    return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
+  }
+
+  const session = await getSession()
+
+  if (!session) {
+    return { error: "Não autorizado" }
+  }
+
+  const name = result.data.name
+  const slug = await generateUniqueSlug(name)
+  const requestHeaders = await headers()
+
+  try {
+    const organization = await auth.api.createOrganization({
+      body: { name, slug },
+      headers: requestHeaders,
+    })
+
+    if (!organization) {
+      return { error: "Não foi possível criar a organização" }
+    }
+
+    try {
+      await auth.api.setActiveOrganization({
+        body: { organizationId: organization.id },
+        headers: requestHeaders,
+      })
+    } catch {
+      // Org exists; protected layout repairs activeOrganizationId on refresh.
+    }
+
+    return {
+      data: {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        logo: organization.logo ?? null,
+      },
+    }
+  } catch {
+    return { error: "Não foi possível criar a organização" }
+  }
+}
