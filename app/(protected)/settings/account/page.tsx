@@ -1,10 +1,40 @@
-export default function AccountSettingsPage() {
+import type { CSSProperties } from "react"
+
+import { DangerZoneCard } from "@/components/protected/account/danger-zone-card"
+import { ProfileCard } from "@/components/protected/account/profile-card"
+import { SessionsCard } from "@/components/protected/account/sessions-card"
+import { UserInfoForm } from "@/components/protected/account/user-info-form"
+import { requireSession } from "@/lib/auth/session"
+
+function enterStyle(index: number): CSSProperties {
+  return { "--enter-index": index } as CSSProperties
+}
+
+export default async function AccountSettingsPage() {
+  const { user } = await requireSession()
+
   return (
-    <div className="flex flex-col gap-1">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
-        Conta
-      </h1>
-      <p className="text-sm text-muted-foreground">Em breve.</p>
+    <div className="flex w-full flex-col gap-4">
+      <div className="list-enter" style={enterStyle(1)}>
+        <ProfileCard
+          name={user.name}
+          email={user.email}
+          image={user.image ?? null}
+          createdAt={user.createdAt}
+        />
+      </div>
+
+      <div className="list-enter" style={enterStyle(2)}>
+        <UserInfoForm userName={user.name} userEmail={user.email} />
+      </div>
+
+      <div className="list-enter" style={enterStyle(3)}>
+        <SessionsCard />
+      </div>
+
+      <div className="list-enter" style={enterStyle(4)}>
+        <DangerZoneCard userEmail={user.email} />
+      </div>
     </div>
   )
 }
