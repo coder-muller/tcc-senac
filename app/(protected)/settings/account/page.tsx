@@ -5,6 +5,7 @@ import { ProfileCard } from "@/components/protected/account/profile-card"
 import { SessionsCard } from "@/components/protected/account/sessions-card"
 import { UserInfoForm } from "@/components/protected/account/user-info-form"
 import { requireSession } from "@/lib/auth/session"
+import { getOwnedOrganizations } from "@/server/account/get-owned-organizations"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -12,6 +13,9 @@ function enterStyle(index: number): CSSProperties {
 
 export default async function AccountSettingsPage() {
   const { user } = await requireSession()
+  const ownedOrganizationsResult = await getOwnedOrganizations()
+  const ownedOrganizations =
+    "data" in ownedOrganizationsResult ? ownedOrganizationsResult.data : []
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -33,7 +37,10 @@ export default async function AccountSettingsPage() {
       </div>
 
       <div className="list-enter" style={enterStyle(4)}>
-        <DangerZoneCard userEmail={user.email} />
+        <DangerZoneCard
+          userEmail={user.email}
+          ownedOrganizations={ownedOrganizations}
+        />
       </div>
     </div>
   )

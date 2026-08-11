@@ -5,6 +5,7 @@ import { AlertTriangleIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAccount } from "@/hooks/use-account"
+import type { OwnedOrganization } from "@/server/account/get-owned-organizations"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -30,9 +31,13 @@ import { Spinner } from "@/components/ui/spinner"
 
 type DangerZoneCardProps = {
   userEmail: string
+  ownedOrganizations: OwnedOrganization[]
 }
 
-export function DangerZoneCard({ userEmail }: DangerZoneCardProps) {
+export function DangerZoneCard({
+  userEmail,
+  ownedOrganizations,
+}: DangerZoneCardProps) {
   const { deleteAccountMutation } = useAccount()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState("")
@@ -40,6 +45,7 @@ export function DangerZoneCard({ userEmail }: DangerZoneCardProps) {
   const isDeleting = deleteAccountMutation.isPending
   const isConfirmed =
     confirmation.trim().toLowerCase() === userEmail.toLowerCase()
+  const hasOwnedOrganizations = ownedOrganizations.length > 0
 
   function handleOpenChange(nextOpen: boolean) {
     if (isDeleting) return
@@ -98,8 +104,28 @@ export function DangerZoneCard({ userEmail }: DangerZoneCardProps) {
               <AlertDescription>
                 Todos os dados relacionados à sua conta serão permanentemente
                 removidos.
+                {hasOwnedOrganizations ? (
+                  <>
+                    {" "}
+                    As organizações abaixo, das quais você é dono, também serão
+                    apagadas e os demais membros perderão o acesso.
+                  </>
+                ) : null}
               </AlertDescription>
             </Alert>
+
+            {hasOwnedOrganizations ? (
+              <ul className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+                {ownedOrganizations.map((organization) => (
+                  <li
+                    key={organization.id}
+                    className="border-b py-1.5 last:border-b-0"
+                  >
+                    {organization.name}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
             <Field>
               <FieldLabel
