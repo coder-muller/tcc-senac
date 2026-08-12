@@ -1,21 +1,11 @@
 "use client"
 
-import { useState } from "react"
 import { AlertTriangleIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAccount } from "@/hooks/use-account"
 import type { OwnedOrganization } from "@/server/account/get-owned-organizations"
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,9 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 
 type DangerZoneCardProps = {
   userEmail: string
@@ -41,25 +28,13 @@ export function DangerZoneCard({
   ownedOrganizationsError = null,
 }: DangerZoneCardProps) {
   const { deleteAccountMutation } = useAccount()
-  const [open, setOpen] = useState(false)
-  const [confirmation, setConfirmation] = useState("")
 
   const isDeleting = deleteAccountMutation.isPending
-  const isConfirmed =
-    confirmation.trim().toLowerCase() === userEmail.toLowerCase()
   const hasOwnedOrganizations = ownedOrganizations.length > 0
   const canDelete = !ownedOrganizationsError
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (isDeleting) return
-    setOpen(nextOpen)
-    if (!nextOpen) {
-      setConfirmation("")
-    }
-  }
-
   function handleDelete() {
-    if (!isConfirmed || isDeleting || !canDelete) return
+    if (isDeleting || !canDelete) return
 
     deleteAccountMutation.mutate(undefined, {
       onSuccess: () => {
@@ -92,90 +67,50 @@ export function DangerZoneCard({
           </Alert>
         ) : null}
 
-        <AlertDialog open={open} onOpenChange={handleOpenChange}>
-          <AlertDialogTrigger
-            disabled={!canDelete}
-            render={
-              <Button variant="destructive" size="sm" disabled={!canDelete}>
-                <Trash2Icon />
-                Deletar conta
-              </Button>
-            }
-          />
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Deletar conta</AlertDialogTitle>
-              <AlertDialogDescription>
-                Esta ação não pode ser desfeita.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
+        <CustomAlertDialog
+          trigger={
+            <Button variant="destructive" size="sm" disabled={!canDelete}>
+              <Trash2Icon />
+              Deletar conta
+            </Button>
+          }
+          title="Deletar conta"
+          description="Esta ação não pode ser desfeita."
+          confirmation={userEmail}
+          confirmLabel="Deletar minha conta"
+          pendingLabel="Deletando..."
+          isPending={isDeleting}
+          onConfirm={handleDelete}
+        >
+          <Alert variant="destructive">
+            <AlertTriangleIcon />
+            <AlertTitle>Esta ação é irreversível</AlertTitle>
+            <AlertDescription>
+              Todos os dados relacionados à sua conta serão permanentemente
+              removidos.
+              {hasOwnedOrganizations ? (
+                <>
+                  {" "}
+                  As organizações abaixo, das quais você é dono, também serão
+                  apagadas e os demais membros perderão o acesso.
+                </>
+              ) : null}
+            </AlertDescription>
+          </Alert>
 
-            <Alert variant="destructive">
-              <AlertTriangleIcon />
-              <AlertTitle>Esta ação é irreversível</AlertTitle>
-              <AlertDescription>
-                Todos os dados relacionados à sua conta serão permanentemente
-                removidos.
-                {hasOwnedOrganizations ? (
-                  <>
-                    {" "}
-                    As organizações abaixo, das quais você é dono, também serão
-                    apagadas e os demais membros perderão o acesso.
-                  </>
-                ) : null}
-              </AlertDescription>
-            </Alert>
-
-            {hasOwnedOrganizations ? (
-              <ul className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                {ownedOrganizations.map((organization) => (
-                  <li
-                    key={organization.id}
-                    className="border-b py-1.5 last:border-b-0"
-                  >
-                    {organization.name}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            <Field>
-              <FieldLabel
-                htmlFor="delete-confirmation"
-                className="inline-block w-full"
-              >
-                Digite{" "}
-                <span className="font-medium break-all">{userEmail}</span> para
-                confirmar
-              </FieldLabel>
-              <FieldContent>
-                <Input
-                  id="delete-confirmation"
-                  type="text"
-                  autoComplete="off"
-                  placeholder={userEmail}
-                  value={confirmation}
-                  disabled={isDeleting}
-                  onChange={(event) => setConfirmation(event.target.value)}
-                />
-              </FieldContent>
-            </Field>
-
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={isDeleting}>
-                Cancelar
-              </AlertDialogCancel>
-              <Button
-                variant="destructive"
-                disabled={!isConfirmed || isDeleting || !canDelete}
-                onClick={handleDelete}
-              >
-                {isDeleting ? <Spinner /> : null}
-                {isDeleting ? "Deletando..." : "Deletar minha conta"}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          {hasOwnedOrganizations ? (
+            <ul className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+              {ownedOrganizations.map((organization) => (
+                <li
+                  key={organization.id}
+                  className="border-b py-1.5 last:border-b-0"
+                >
+                  {organization.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </CustomAlertDialog>
       </CardContent>
     </Card>
   )
