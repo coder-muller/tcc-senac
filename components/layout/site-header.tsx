@@ -3,6 +3,7 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { BellIcon } from "lucide-react"
 
 import { resolveBreadcrumbs } from "@/components/layout/nav-items"
 import { OrgAvatar } from "@/components/layout/org-avatar"
@@ -14,6 +15,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
@@ -26,12 +28,23 @@ export function SiteHeader({ organization }: SiteHeaderProps) {
   const crumbs = resolveBreadcrumbs(pathname)
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:rounded-t-xl md:px-6">
       <Breadcrumb aria-label="Navegação" className="min-w-0">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className="shrink-0">
-            <OrgAvatar org={organization} />
-            <span className="sr-only">{organization.name}</span>
+            <Link
+              href="/dashboard"
+              aria-label={organization.name}
+              className="md:hidden"
+            >
+              <OrgAvatar org={organization} />
+            </Link>
+            <Link
+              href="/dashboard"
+              className="hidden max-w-[12rem] truncate font-heading text-sm font-semibold tracking-tight text-foreground transition-colors hover:text-foreground/80 md:block"
+            >
+              {organization.name}
+            </Link>
           </BreadcrumbItem>
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1
@@ -55,7 +68,18 @@ export function SiteHeader({ organization }: SiteHeaderProps) {
           })}
         </BreadcrumbList>
       </Breadcrumb>
-      <SidebarTrigger className="-mr-1 shrink-0" />
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled
+          aria-label="Notificações"
+        >
+          <BellIcon data-icon />
+        </Button>
+        <SidebarTrigger className="-mr-1 md:hidden" />
+      </div>
     </header>
   )
 }
