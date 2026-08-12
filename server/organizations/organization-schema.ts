@@ -70,3 +70,53 @@ export type PendingInvitation = {
   organizationLogo: string | null
   inviterName: string
 }
+
+const paginatedListSchema = z.object({
+  search: z.string().trim().max(128).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+export const getMembersSchema = paginatedListSchema
+export type GetMembersInput = z.input<typeof getMembersSchema>
+
+export const getInvitationsSchema = paginatedListSchema
+export type GetInvitationsInput = z.input<typeof getInvitationsSchema>
+
+export const inviteMemberSchema = z.object({
+  email: z.email("E-mail inválido"),
+  role: z.enum(organizationRoleValues, "Papel inválido"),
+})
+
+export type InviteMemberInput = z.infer<typeof inviteMemberSchema>
+
+export const updateMemberRoleSchema = z.object({
+  memberId: z.string().min(1, "Membro inválido"),
+  role: z.enum(organizationRoleValues, "Papel inválido"),
+})
+
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>
+
+export type OrganizationMember = {
+  id: string
+  role: string
+  createdAt: Date
+  user: {
+    id: string
+    name: string
+    email: string
+    image: string | null
+  }
+}
+
+export type OrganizationInvitation = {
+  id: string
+  email: string
+  role: string | null
+  expiresAt: Date
+}
+
+export type PaginatedResult<T> = {
+  data: T[]
+  total: number
+}
