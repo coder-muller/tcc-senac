@@ -6,7 +6,6 @@ import { LogoIcon } from "@/components/ui/logo-icon"
 export default function Page() {
   return (
     <>
-
       <div className="flex min-h-svh items-center justify-center p-6">
         <div className="flex flex-col items-center justify-center text-center">
           <div className="flex size-20 animate-in items-center justify-center rounded-md bg-primary text-primary-foreground duration-700 fill-mode-both zoom-in-95 fade-in motion-reduce:animate-none md:size-26">
