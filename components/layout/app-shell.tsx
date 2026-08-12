@@ -36,7 +36,9 @@ export function AppShell({
         />
         <SidebarInset>
           <SiteHeader organization={activeOrganization} />
-          <div className="flex flex-1 flex-col p-4 md:p-6">{children}</div>
+          <div className="container mx-auto flex flex-1 flex-col p-4 md:p-6">
+            {children}
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
