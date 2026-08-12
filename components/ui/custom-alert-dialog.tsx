@@ -164,8 +164,14 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
     confirmationValue.trim().toLowerCase() ===
       confirmation!.trim().toLowerCase()
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (isPending && !nextOpen) return
+  function handleOpenChange(
+    nextOpen: boolean,
+    eventDetails: { cancel: () => void }
+  ) {
+    if (isPending && !nextOpen) {
+      eventDetails.cancel()
+      return
+    }
 
     if (!nextOpen) {
       setConfirmationValue("")
