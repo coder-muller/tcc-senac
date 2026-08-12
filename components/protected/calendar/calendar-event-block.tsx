@@ -2,13 +2,8 @@
 
 import { ClockIcon, MapPinIcon, UserIcon } from "lucide-react"
 
-import {
-  formatTimeRange,
-  TONE_LABELS,
-  type CalendarEvent,
-} from "@/lib/calendar"
+import { formatTimeRange, type CalendarEvent } from "@/lib/calendar"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import {
   Popover,
   PopoverContent,
@@ -104,7 +99,6 @@ export function CalendarEventBlock({
           <PopoverTitle className="font-heading text-base leading-tight font-semibold">
             {event.title}
           </PopoverTitle>
-          <Badge variant="secondary">{TONE_LABELS[event.tone]}</Badge>
         </PopoverHeader>
         <div className="flex flex-col gap-2 text-sm text-muted-foreground">
           <div className="flex items-start gap-2">
@@ -122,6 +116,9 @@ export function CalendarEventBlock({
               <MapPinIcon className="mt-0.5 size-3.5 shrink-0" />
               <span>{event.location}</span>
             </div>
+          ) : null}
+          {event.description ? (
+            <p className="text-sm text-pretty">{event.description}</p>
           ) : null}
         </div>
       </PopoverContent>

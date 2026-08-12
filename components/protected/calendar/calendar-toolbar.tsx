@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react"
 
 import { formatToolbarTitle, type CalendarView } from "@/lib/calendar"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ type CalendarToolbarProps = {
   onPrevious: () => void
   onNext: () => void
   onViewChange: (view: CalendarView) => void
+  onCreate: () => void
 }
 
 const VIEW_OPTIONS: { value: CalendarView; label: string }[] = [
@@ -28,6 +29,7 @@ export function CalendarToolbar({
   onPrevious,
   onNext,
   onViewChange,
+  onCreate,
 }: CalendarToolbarProps) {
   const title = formatToolbarTitle(date, view)
 
@@ -91,6 +93,16 @@ export function CalendarToolbar({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      <Button
+        type="button"
+        size="sm"
+        onClick={onCreate}
+        className="shrink-0"
+        aria-label="Novo evento"
+      >
+        <PlusIcon data-icon="inline-start" />
+        <span className="hidden sm:inline">Novo evento</span>
+      </Button>
     </div>
   )
 }

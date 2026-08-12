@@ -13,13 +13,15 @@ export type CalendarEvent = {
   end: Date
   allDay: boolean
   tone: EventTone
+  description?: string
+  customerId?: string
   customer?: string
   location?: string
 }
 
-export const TONE_LABELS: Record<EventTone, string> = {
-  session: "Atendimento",
-  meeting: "Reunião",
-  internal: "Interno",
-  hold: "Bloqueio",
+export const TONE_COLOR_LABELS: Record<EventTone, string> = {
+  session: "Azul",
+  meeting: "Âmbar",
+  internal: "Roxo",
+  hold: "Cinza",
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useMemo, useRef } from "react"
+import { useLayoutEffect, useMemo, useRef, type MouseEvent } from "react"
 import { isToday } from "date-fns"
 
 import {
@@ -13,11 +13,13 @@ import {
   layoutAllDayEvents,
   layoutTimedEvents,
   minutesFromStartOfDay,
+  snapToStep,
   TIME_GUTTER_WIDTH,
   toISODate,
   WEEK_DAY_MIN_WIDTH,
   weekdayShort,
   type CalendarEvent,
+  type CreateEventPrefill,
 } from "@/lib/calendar"
 import { CalendarEventBlock } from "@/components/protected/calendar/calendar-event-block"
 import { cn } from "@/lib/utils"
@@ -28,11 +30,28 @@ const timeGutterClass = cn(
   "[@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
 )
 
+function isEventTarget(target: EventTarget | null) {
+  return (
+    target instanceof Element && Boolean(target.closest("[data-event-tone]"))
+  )
+}
+
+function startFromClick(day: Date, event: MouseEvent<HTMLElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  const ratio = (event.clientY - rect.top) / rect.height
+  const minutes = Math.round((ratio * HOURS_IN_DAY * 60) / 15) * 15
+  const clamped = Math.min(Math.max(minutes, 0), HOURS_IN_DAY * 60 - 15)
+  const start = new Date(day)
+  start.setHours(Math.floor(clamped / 60), clamped % 60, 0, 0)
+  return snapToStep(start)
+}
+
 type CalendarTimeGridProps = {
   dates: Date[]
   events: CalendarEvent[]
   now: Date
   onDayClick: (day: Date) => void
+  onCreateSlot: (prefill: CreateEventPrefill) => void
 }
 
 export function CalendarTimeGrid({
@@ -40,6 +59,7 @@ export function CalendarTimeGrid({
   events,
   now,
   onDayClick,
+  onCreateSlot,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const datesKey = dates.map(toISODate).join()
@@ -160,21 +180,28 @@ export function CalendarTimeGrid({
             style={{ height: allDayTrackHeight(allDay.rowCount) }}
           >
             <div
-              className="pointer-events-none absolute inset-0 grid"
+              className="absolute inset-0 grid"
               style={{
                 gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))`,
               }}
             >
               {dates.map((day) => (
-                <div
+                <button
                   key={`all-day-col-${toISODate(day)}`}
-                  className={cn("border-l", isToday(day) && "bg-muted/30")}
+                  type="button"
+                  aria-label={`Criar evento de dia inteiro em ${weekdayShort(day)} ${day.getDate()}`}
+                  onClick={() => onCreateSlot({ date: day, allDay: true })}
+                  className={cn(
+                    "cursor-pointer border-l outline-none",
+                    "hover:bg-muted/40 focus-visible:bg-muted/40",
+                    isToday(day) && "bg-muted/30"
+                  )}
                 />
               ))}
             </div>
             {allDay.rowCount > 0 ? (
               <div
-                className="relative grid gap-x-1 gap-y-1 p-1"
+                className="relative z-10 grid gap-x-1 gap-y-1 p-1"
                 style={{
                   gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))`,
                   gridTemplateRows: `repeat(${allDay.rowCount}, ${ALL_DAY_ROW_HEIGHT}px)`,
@@ -257,9 +284,16 @@ export function CalendarTimeGrid({
                 <div
                   key={`timed-${toISODate(day)}`}
                   className={cn(
-                    "relative border-l",
+                    "relative cursor-pointer border-l",
                     isToday(day) && "bg-muted/30"
                   )}
+                  onClick={(event) => {
+                    if (isEventTarget(event.target)) return
+                    onCreateSlot({
+                      date: day,
+                      start: startFromClick(day, event),
+                    })
+                  }}
                 >
                   {timedByDay[index].map((laid) => (
                     <CalendarEventBlock

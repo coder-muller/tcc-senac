@@ -16,6 +16,7 @@ type CalendarMonthViewProps = {
   date: Date
   events: CalendarEvent[]
   onDayClick: (day: Date) => void
+  onCreateDay: (day: Date) => void
 }
 
 function eventsForDay(events: CalendarEvent[], day: Date) {
@@ -34,6 +35,7 @@ export function CalendarMonthView({
   date,
   events,
   onDayClick,
+  onCreateDay,
 }: CalendarMonthViewProps) {
   const days = getMonthGrid(date)
   const weekdays = days.slice(0, 7)
@@ -60,16 +62,21 @@ export function CalendarMonthView({
             <div
               key={toISODate(day)}
               className={cn(
-                "flex min-h-0 flex-col gap-0.5 border-t border-l p-1",
+                "flex min-h-0 cursor-pointer flex-col gap-0.5 border-t border-l p-1",
+                "transition-colors duration-150 ease-out hover:bg-muted/30",
                 !inMonth && "bg-muted/20"
               )}
+              onClick={() => onCreateDay(day)}
             >
               <div className="flex justify-end">
                 <button
                   type="button"
                   aria-current={today ? "date" : undefined}
                   aria-label={`Abrir ${day.getDate()} em vista dia`}
-                  onClick={() => onDayClick(day)}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onDayClick(day)
+                  }}
                   className={cn(
                     "flex size-7 items-center justify-center text-xs tabular-nums outline-none",
                     "transition-colors duration-150 ease-out",
@@ -89,16 +96,20 @@ export function CalendarMonthView({
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-0.5">
                 {visible.map((event) => (
-                  <CalendarEventBlock
+                  <div
                     key={event.id}
-                    event={event}
-                    variant="month"
-                  />
+                    onClick={(clickEvent) => clickEvent.stopPropagation()}
+                  >
+                    <CalendarEventBlock event={event} variant="month" />
+                  </div>
                 ))}
                 {hidden > 0 ? (
                   <button
                     type="button"
-                    onClick={() => onDayClick(day)}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onDayClick(day)
+                    }}
                     className="truncate px-1.5 text-left text-[11px] text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     +{hidden} mais
