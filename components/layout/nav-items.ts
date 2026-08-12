@@ -41,6 +41,11 @@ export const platformNav: NavItem[] = [
   },
 ]
 
+export type BreadcrumbSegment = {
+  title: string
+  href: string
+}
+
 export function resolveNavItem(pathname: string): NavItem | NavSubItem {
   for (const item of platformNav) {
     const activeSubItem = item.subItems?.find(
@@ -58,4 +63,27 @@ export function resolveNavItem(pathname: string): NavItem | NavSubItem {
       (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
     ) ?? platformNav[0]
   )
+}
+
+export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
+  for (const item of platformNav) {
+    const activeSubItem = item.subItems?.find(
+      (subItem) =>
+        pathname === subItem.href || pathname.startsWith(`${subItem.href}/`)
+    )
+
+    if (activeSubItem) {
+      return [
+        { title: item.title, href: item.href },
+        { title: activeSubItem.title, href: activeSubItem.href },
+      ]
+    }
+  }
+
+  const current =
+    platformNav.find(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+    ) ?? platformNav[0]
+
+  return [{ title: current.title, href: current.href }]
 }

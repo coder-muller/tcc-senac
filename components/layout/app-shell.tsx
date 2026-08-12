@@ -22,6 +22,10 @@ export function AppShell({
   defaultSidebarOpen,
   children,
 }: AppShellProps) {
+  const activeOrganization =
+    organizations.find((org) => org.id === activeOrganizationId) ??
+    organizations[0]!
+
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={defaultSidebarOpen}>
@@ -31,7 +35,7 @@ export function AppShell({
           activeOrganizationId={activeOrganizationId}
         />
         <SidebarInset>
-          <SiteHeader />
+          <SiteHeader organization={activeOrganization} />
           <div className="flex flex-1 flex-col p-4 md:p-6">{children}</div>
         </SidebarInset>
       </SidebarProvider>
