@@ -8,7 +8,8 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 - Drizzle + PostgreSQL schema/migrations for auth and organizations
 - Sign-in, onboarding (create org or accept invitations), and a protected app shell
 - Collapsible sidebar (state restored from cookie), org switcher, user menu, and mobile header
-- Placeholder routes: `/dashboard`, `/clients`, `/events`, `/settings`
+- Placeholder routes: `/dashboard`, `/events`, `/settings`
+- Customers CRUD at `/customers`
 
 ## Tech Stack
 

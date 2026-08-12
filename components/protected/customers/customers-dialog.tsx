@@ -1,0 +1,227 @@
+"use client"
+
+import { CheckIcon } from "lucide-react"
+import { Controller, type UseFormReturn } from "react-hook-form"
+
+import type { Customer } from "@/lib/db/schema"
+import { applyMask } from "@/lib/masks"
+import type { CustomerFormInput } from "@/server/customers/customer-schema"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
+
+type CustomersDialogProps = {
+  isOpen: boolean
+  onClose: () => void
+  onSubmit: (data: CustomerFormInput) => void
+  isSubmitting: boolean
+  selectedCustomer: Customer | null
+  form: UseFormReturn<CustomerFormInput>
+}
+
+export function CustomersDialog({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  selectedCustomer,
+  form,
+}: CustomersDialogProps) {
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {selectedCustomer ? "Editar cliente" : "Novo cliente"}
+          </DialogTitle>
+          <DialogDescription>
+            {selectedCustomer
+              ? "Atualize as informações do cliente."
+              : "Preencha os dados para cadastrar um cliente."}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="name"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Nome</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Maria Silva"
+                      disabled={isSubmitting}
+                      autoFocus
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="email"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>E-mail</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      type="email"
+                      aria-invalid={fieldState.invalid}
+                      placeholder="maria@email.com"
+                      disabled={isSubmitting}
+                      value={typeof field.value === "string" ? field.value : ""}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="phone"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Telefone</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="(11) 99999-9999"
+                      disabled={isSubmitting}
+                      value={
+                        field.value
+                          ? applyMask("phone", String(field.value))
+                          : ""
+                      }
+                      onChange={(event) =>
+                        field.onChange(
+                          event.target.value
+                            ? applyMask("phone", event.target.value)
+                            : ""
+                        )
+                      }
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="document"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>CPF/CNPJ</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="000.000.000-00"
+                      disabled={isSubmitting}
+                      value={
+                        field.value
+                          ? applyMask("document", String(field.value))
+                          : ""
+                      }
+                      onChange={(event) =>
+                        field.onChange(
+                          event.target.value
+                            ? applyMask("document", event.target.value)
+                            : ""
+                        )
+                      }
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="notes"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Observações</FieldLabel>
+                  <FieldContent>
+                    <Textarea
+                      id={field.name}
+                      name={field.name}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Preferências, restrições ou observações do cliente"
+                      disabled={isSubmitting}
+                      value={typeof field.value === "string" ? field.value : ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      maxLength={500}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <DialogFooter>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Spinner />
+                ) : (
+                  <CheckIcon data-icon="inline-start" />
+                )}
+                {isSubmitting ? "Salvando..." : "Salvar"}
+              </Button>
+            </DialogFooter>
+          </FieldGroup>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
