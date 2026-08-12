@@ -1,0 +1,49 @@
+import { relations } from "drizzle-orm"
+import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
+import { organizations } from "./auth"
+import { customers } from "./customers"
+
+export const events = pgTable(
+  "events",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    customerId: text("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    description: text("description"),
+    start: timestamp("start_at", { withTimezone: true }).notNull(),
+    end: timestamp("end_at", { withTimezone: true }).notNull(),
+    allDay: boolean("all_day").default(false).notNull(),
+    tone: text("tone").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at")
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("events_organizationId_idx").on(table.organizationId),
+    index("events_organizationId_start_idx").on(
+      table.organizationId,
+      table.start
+    ),
+    index("events_customerId_idx").on(table.customerId),
+  ]
+)
+
+export type CalendarEventRecord = typeof events.$inferSelect
+
+export const eventsRelations = relations(events, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [events.organizationId],
+    references: [organizations.id],
+  }),
+  customer: one(customers, {
+    fields: [events.customerId],
+    references: [customers.id],
+  }),
+}))
