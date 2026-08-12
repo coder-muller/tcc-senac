@@ -79,8 +79,8 @@ export function useDeleteOrganization() {
 
       return response.data
     },
-    onSuccess: async () => {
-      await resetActiveOrganizationQueries(queryClient)
+    onSuccess: () => {
+      queryClient.clear()
     },
   })
 }

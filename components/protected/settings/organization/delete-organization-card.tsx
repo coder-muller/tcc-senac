@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { AlertTriangleIcon, Trash2Icon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { useDeleteOrganization } from "@/hooks/use-organization-settings"
@@ -36,7 +35,6 @@ type DeleteOrganizationCardProps = {
 export function DeleteOrganizationCard({
   organizationName,
 }: DeleteOrganizationCardProps) {
-  const router = useRouter()
   const deleteOrganization = useDeleteOrganization()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState("")
@@ -59,8 +57,8 @@ export function DeleteOrganizationCard({
     deleteOrganization.mutate(undefined, {
       onSuccess: () => {
         toast.success("Organização deletada com sucesso!")
-        router.push("/dashboard")
-        router.refresh()
+        // Full navigation so the protected layout remounts with the next active org.
+        window.location.assign("/dashboard")
       },
       onError: (error) => {
         toast.error("Falha ao deletar organização", {
