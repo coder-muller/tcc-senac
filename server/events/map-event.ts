@@ -10,6 +10,7 @@ type EventRow = {
   description: string | null
   customerId: string | null
   customerName: string | null
+  waitingAt: Date | null
 }
 
 function toEventTone(value: string): EventTone {
@@ -33,5 +34,6 @@ export function mapCalendarEvent(row: EventRow): CalendarEvent {
     description: row.description ?? undefined,
     customerId: row.customerId ?? undefined,
     customer: customerName,
+    waitingAt: row.waitingAt ?? undefined,
   }
 }

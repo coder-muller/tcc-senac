@@ -20,6 +20,7 @@ export const events = pgTable(
     end: timestamp("end_at", { withTimezone: true }).notNull(),
     allDay: boolean("all_day").default(false).notNull(),
     tone: text("tone").notNull(),
+    waitingAt: timestamp("waiting_at", { withTimezone: true }),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at")
       .$onUpdate(() => new Date())

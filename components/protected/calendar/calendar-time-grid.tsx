@@ -35,9 +35,11 @@ type CalendarTimeGridProps = {
   canUpdate: boolean
   canDelete: boolean
   deletingEventId: string | null
+  waitingEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
+  onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
 }
 
 export function CalendarTimeGrid({
@@ -47,9 +49,11 @@ export function CalendarTimeGrid({
   canUpdate,
   canDelete,
   deletingEventId,
+  waitingEventId,
   onDayClick,
   onEdit,
   onDelete,
+  onToggleWaiting,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const datesKey = dates.map(toISODate).join()
@@ -210,8 +214,10 @@ export function CalendarTimeGrid({
                       canUpdate={canUpdate}
                       canDelete={canDelete}
                       isDeleting={deletingEventId === item.event.id}
+                      isTogglingWaiting={waitingEventId === item.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onToggleWaiting={onToggleWaiting}
                     />
                   </div>
                 ))}
@@ -289,8 +295,10 @@ export function CalendarTimeGrid({
                       canUpdate={canUpdate}
                       canDelete={canDelete}
                       isDeleting={deletingEventId === laid.event.id}
+                      isTogglingWaiting={waitingEventId === laid.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onToggleWaiting={onToggleWaiting}
                     />
                   ))}
                 </div>

@@ -23,6 +23,7 @@ export type CalendarEvent = {
   description?: string
   customerId?: string
   customer?: string
+  waitingAt?: Date
 }
 
 export const TONE_COLOR_LABELS: Record<EventTone, string> = {

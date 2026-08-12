@@ -41,6 +41,7 @@ export async function getEvents(
       description: events.description,
       customerId: events.customerId,
       customerName: customers.name,
+      waitingAt: events.waitingAt,
     })
     .from(events)
     .leftJoin(

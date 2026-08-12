@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "waiting_at" timestamp with time zone;

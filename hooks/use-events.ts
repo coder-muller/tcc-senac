@@ -7,10 +7,12 @@ import { createEvent } from "@/server/events/create-event"
 import { deleteEvent } from "@/server/events/delete-event"
 import type {
   CreateEventInput,
+  SetEventWaitingInput,
   UpdateEventInput,
 } from "@/server/events/event-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { getEvents } from "@/server/events/get-events"
+import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
 
 export const eventsKeys = {
@@ -19,12 +21,29 @@ export const eventsKeys = {
   permissions: ["events", "permissions"] as const,
 }
 
+const EVENTS_REFETCH_INTERVAL_MS = 30_000
+
 function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
   return {
     ...event,
     start: new Date(event.start),
     end: new Date(event.end),
+    waitingAt: event.waitingAt ? new Date(event.waitingAt) : undefined,
   }
+}
+
+function patchEventWaiting(
+  current: unknown,
+  eventId: string,
+  waitingAt: Date | undefined
+) {
+  if (!Array.isArray(current)) {
+    return current
+  }
+
+  return current.map((event: CalendarEvent) =>
+    event.id === eventId ? { ...event, waitingAt } : event
+  )
 }
 
 export function useEvents(range: { from: Date; to: Date }) {
@@ -56,6 +75,9 @@ export function useEvents(range: { from: Date; to: Date }) {
 
       return response.data.map(reviveCalendarEvent)
     },
+    refetchInterval: EVENTS_REFETCH_INTERVAL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   })
 
   const { data: permissions, isLoading: isLoadingPermissions } = useQuery({
@@ -110,6 +132,38 @@ export function useEvents(range: { from: Date; to: Date }) {
     onSuccess: invalidateEvents,
   })
 
+  const setEventWaitingMutation = useMutation({
+    mutationFn: async (input: SetEventWaitingInput) => {
+      const response = await setEventWaiting(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: eventsKeys.all })
+
+      const previous = queryClient.getQueriesData({ queryKey: eventsKeys.all })
+      const waitingAt = input.waiting ? new Date() : undefined
+
+      queryClient.setQueriesData({ queryKey: eventsKeys.all }, (current) =>
+        patchEventWaiting(current, input.id, waitingAt)
+      )
+
+      return { previous }
+    },
+    onError: (_error, _input, context) => {
+      context?.previous.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data)
+      })
+    },
+    onSettled: () => {
+      void invalidateEvents()
+    },
+  })
+
   return {
     events: events ?? [],
     isLoadingEvents,
@@ -121,5 +175,6 @@ export function useEvents(range: { from: Date; to: Date }) {
     createEventMutation,
     updateEventMutation,
     deleteEventMutation,
+    setEventWaitingMutation,
   }
 }

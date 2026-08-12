@@ -23,6 +23,7 @@ import { CalendarMonthView } from "@/components/protected/calendar/calendar-mont
 import { CalendarStatusOverlay } from "@/components/protected/calendar/calendar-status-overlay"
 import { CalendarTimeGrid } from "@/components/protected/calendar/calendar-time-grid"
 import { CalendarToolbar } from "@/components/protected/calendar/calendar-toolbar"
+import { CalendarWaitingQueue } from "@/components/protected/calendar/calendar-waiting-queue"
 import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
 import { useCalendarParams } from "@/components/protected/calendar/use-calendar-params"
 
@@ -59,6 +60,7 @@ export function CalendarPage() {
     createEventMutation,
     updateEventMutation,
     deleteEventMutation,
+    setEventWaitingMutation,
   } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
@@ -77,6 +79,9 @@ export function CalendarPage() {
   const canDelete = permissions?.canDelete ?? false
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
+    : null
+  const waitingEventId = setEventWaitingMutation.isPending
+    ? (setEventWaitingMutation.variables?.id ?? null)
     : null
 
   const openCreate = useCallback(() => {
@@ -112,6 +117,25 @@ export function CalendarPage() {
       toast.success("Evento excluído")
     } catch (error) {
       toast.error(getErrorMessage(error, "Não foi possível excluir o evento"))
+      throw error
+    }
+  }
+
+  async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
+    try {
+      await setEventWaitingMutation.mutateAsync({
+        id: event.id,
+        waiting,
+      })
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          waiting
+            ? "Não foi possível marcar como aguardando"
+            : "Não foi possível marcar como atendido"
+        )
+      )
       throw error
     }
   }
@@ -218,30 +242,43 @@ export function CalendarPage() {
           onViewChange={(nextView) => setParams({ view: nextView })}
           onCreate={openCreate}
         />
-        {view === "month" ? (
-          <CalendarMonthView
-            date={date}
-            events={events}
-            canUpdate={canUpdate}
-            canDelete={canDelete}
-            deletingEventId={deletingEventId}
-            onDayClick={(day) => setParams({ view: "day", date: day })}
-            onEdit={openEdit}
-            onDelete={handleDelete}
-          />
-        ) : (
-          <CalendarTimeGrid
-            dates={gridDates}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {view === "month" ? (
+            <CalendarMonthView
+              date={date}
+              events={events}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              deletingEventId={deletingEventId}
+              waitingEventId={waitingEventId}
+              onDayClick={(day) => setParams({ view: "day", date: day })}
+              onEdit={openEdit}
+              onDelete={handleDelete}
+              onToggleWaiting={handleToggleWaiting}
+            />
+          ) : (
+            <CalendarTimeGrid
+              dates={gridDates}
+              events={events}
+              now={now}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              deletingEventId={deletingEventId}
+              waitingEventId={waitingEventId}
+              onDayClick={(day) => setParams({ view: "day", date: day })}
+              onEdit={openEdit}
+              onDelete={handleDelete}
+              onToggleWaiting={handleToggleWaiting}
+            />
+          )}
+          <CalendarWaitingQueue
             events={events}
             now={now}
             canUpdate={canUpdate}
-            canDelete={canDelete}
-            deletingEventId={deletingEventId}
-            onDayClick={(day) => setParams({ view: "day", date: day })}
-            onEdit={openEdit}
-            onDelete={handleDelete}
+            waitingEventId={waitingEventId}
+            onToggleWaiting={handleToggleWaiting}
           />
-        )}
+        </div>
       </div>
       <CalendarStatusOverlay
         isLoading={isCalendarLoading}

@@ -18,9 +18,11 @@ type CalendarMonthViewProps = {
   canUpdate: boolean
   canDelete: boolean
   deletingEventId: string | null
+  waitingEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
+  onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
 }
 
 function eventsForDay(events: CalendarEvent[], day: Date) {
@@ -41,9 +43,11 @@ export function CalendarMonthView({
   canUpdate,
   canDelete,
   deletingEventId,
+  waitingEventId,
   onDayClick,
   onEdit,
   onDelete,
+  onToggleWaiting,
 }: CalendarMonthViewProps) {
   const days = getMonthGrid(date)
   const weekdays = days.slice(0, 7)
@@ -106,8 +110,10 @@ export function CalendarMonthView({
                     canUpdate={canUpdate}
                     canDelete={canDelete}
                     isDeleting={deletingEventId === event.id}
+                    isTogglingWaiting={waitingEventId === event.id}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onToggleWaiting={onToggleWaiting}
                   />
                 ))}
                 {hidden > 0 ? (

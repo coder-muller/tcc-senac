@@ -3,8 +3,13 @@
 import { useState } from "react"
 import { ClockIcon, PencilIcon, TrashIcon } from "lucide-react"
 
-import { formatTimeRange, type CalendarEvent } from "@/lib/calendar"
+import {
+  formatTimeRange,
+  isEventWaiting,
+  type CalendarEvent,
+} from "@/lib/calendar"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -21,6 +26,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
 
 type TimedLayout = {
   top: number
@@ -38,8 +44,10 @@ type CalendarEventBlockProps = {
   canUpdate: boolean
   canDelete: boolean
   isDeleting?: boolean
+  isTogglingWaiting?: boolean
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
+  onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
 }
 
 export function CalendarEventBlock({
@@ -50,8 +58,10 @@ export function CalendarEventBlock({
   canUpdate,
   canDelete,
   isDeleting = false,
+  isTogglingWaiting = false,
   onEdit,
   onDelete,
+  onToggleWaiting,
 }: CalendarEventBlockProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
@@ -59,6 +69,7 @@ export function CalendarEventBlock({
   const compact = variant === "timed" && height < 24
   const showTime = variant === "timed" && height >= 40
   const showMenu = canUpdate || canDelete
+  const waiting = isEventWaiting(event)
 
   const triggerClassName = cn(
     "relative isolate cursor-pointer overflow-hidden rounded-md text-left outline-none",
@@ -85,6 +96,12 @@ export function CalendarEventBlock({
   const blockBody = (
     <>
       <span className="absolute inset-y-0 left-0 w-0.5 rounded-l-md bg-(--event-accent)" />
+      {waiting ? (
+        <span
+          aria-hidden
+          className="absolute top-1 right-1 size-1.5 rounded-full bg-calendar-waiting"
+        />
+      ) : null}
       <span
         className={cn(
           "flex h-full min-w-0 flex-col overflow-hidden pr-1.5 pl-2",
@@ -136,6 +153,24 @@ export function CalendarEventBlock({
           <p className="text-sm text-pretty">{event.description}</p>
         ) : null}
       </div>
+      {canUpdate ? (
+        <Button
+          type="button"
+          size="sm"
+          variant={waiting ? "default" : "outline"}
+          className="w-full"
+          disabled={isTogglingWaiting}
+          aria-pressed={waiting}
+          onClick={() => {
+            void onToggleWaiting(event, !waiting)
+          }}
+        >
+          {isTogglingWaiting ? <Spinner data-icon="inline-start" /> : null}
+          {waiting ? "Atendido" : "Aguardando"}
+        </Button>
+      ) : waiting ? (
+        <p className="text-xs font-medium text-calendar-waiting">Aguardando</p>
+      ) : null}
     </PopoverContent>
   )
 
@@ -148,7 +183,7 @@ export function CalendarEventBlock({
               render={
                 <PopoverTrigger
                   data-event-tone={event.tone}
-                  aria-label={`${event.title}, ${timeLabel}`}
+                  aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}`}
                   className={triggerClassName}
                   style={triggerStyle}
                 />
@@ -186,7 +221,7 @@ export function CalendarEventBlock({
         <Popover>
           <PopoverTrigger
             data-event-tone={event.tone}
-            aria-label={`${event.title}, ${timeLabel}`}
+            aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}`}
             className={triggerClassName}
             style={triggerStyle}
           >

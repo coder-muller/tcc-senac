@@ -95,6 +95,10 @@ export const eventIdSchema = z.object({
 export const createEventSchema = eventWriteSchema
 export const updateEventSchema = eventIdSchema.merge(eventWriteSchema)
 
+export const setEventWaitingSchema = eventIdSchema.extend({
+  waiting: z.boolean(),
+})
+
 export const getEventsSchema = z
   .object({
     from: dateSchema,
@@ -130,6 +134,9 @@ export type UpdateEventData = z.output<typeof updateEventSchema>
 
 export type GetEventsInput = z.input<typeof getEventsSchema>
 export type GetEventsData = z.output<typeof getEventsSchema>
+
+export type SetEventWaitingInput = z.input<typeof setEventWaitingSchema>
+export type SetEventWaitingData = z.output<typeof setEventWaitingSchema>
 
 export type EventPermissions = {
   canCreate: boolean

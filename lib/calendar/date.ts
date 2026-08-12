@@ -3,6 +3,7 @@ import {
   addMonths,
   addWeeks,
   differenceInCalendarDays,
+  differenceInMinutes,
   endOfWeek,
   format,
   startOfDay,
@@ -186,4 +187,30 @@ export function minutesFromStartOfDay(date: Date): number {
 
 export function startOfLocalDay(date: Date): Date {
   return startOfDay(date)
+}
+
+export function isEventWaiting(event: { waitingAt?: Date | null }) {
+  return event.waitingAt != null
+}
+
+export function formatWaitingWait(waitingAt: Date, now: Date): string {
+  const minutes = Math.max(0, differenceInMinutes(now, waitingAt))
+
+  if (minutes < 1) {
+    return "agora"
+  }
+
+  if (minutes < 60) {
+    return `há ${minutes} min`
+  }
+
+  const hours = Math.floor(minutes / 60)
+
+  if (hours < 24) {
+    return `há ${hours} h`
+  }
+
+  const days = Math.floor(hours / 24)
+
+  return `há ${days} d`
 }
