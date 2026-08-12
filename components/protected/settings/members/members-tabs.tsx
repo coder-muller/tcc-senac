@@ -1,5 +1,7 @@
 "use client"
 
+import { useRef, type KeyboardEvent } from "react"
+
 import { cn } from "@/lib/utils"
 
 export type MembersTab = "members" | "invitations"
@@ -20,11 +22,50 @@ export function MembersTabs({
   onValueChange,
   invitationCount,
 }: MembersTabsProps) {
+  const tablistRef = useRef<HTMLDivElement>(null)
+
+  function activateTab(tabValue: MembersTab) {
+    onValueChange(tabValue)
+    tablistRef.current
+      ?.querySelector<HTMLButtonElement>(`#members-tab-${tabValue}`)
+      ?.focus()
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const currentIndex = tabs.findIndex((tab) => tab.value === value)
+
+    if (currentIndex < 0) return
+
+    const lastIndex = tabs.length - 1
+    let nextIndex = currentIndex
+
+    if (event.key === "ArrowRight") {
+      nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1
+    } else if (event.key === "Home") {
+      nextIndex = 0
+    } else if (event.key === "End") {
+      nextIndex = lastIndex
+    } else {
+      return
+    }
+
+    const nextTab = tabs[nextIndex]
+
+    if (!nextTab) return
+
+    event.preventDefault()
+    activateTab(nextTab.value)
+  }
+
   return (
     <div
+      ref={tablistRef}
       role="tablist"
       aria-label="Listas da organização"
       className="flex gap-6 border-b"
+      onKeyDown={onKeyDown}
     >
       {tabs.map((tab) => {
         const isActive = tab.value === value
