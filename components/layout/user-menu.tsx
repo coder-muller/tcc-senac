@@ -87,16 +87,16 @@ export function UserMenu({ user }: UserMenuProps) {
               <SidebarMenuButton
                 size="lg"
                 tooltip={user.name}
-                className="group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                className="group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 aria-label="Menu do usuário"
               />
             }
           >
-            <Avatar className="duration-sidebar size-8 rounded-lg transition-[width,height] ease-out-strong group-data-[collapsible=icon]:size-6 group-data-[collapsible=icon]:rounded-full motion-reduce:transition-none">
+            <Avatar className="duration-sidebar size-8 rounded-lg transition-[width,height] ease-out-strong group-data-[collapsible=icon]:rounded-full motion-reduce:transition-none">
               {user.image ? (
                 <AvatarImage src={user.image} alt={name || user.email} />
               ) : null}
-              <AvatarFallback className="rounded-lg bg-foreground text-xs font-medium text-background group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:text-[10px]">
+              <AvatarFallback className="rounded-lg bg-foreground text-xs font-medium text-background group-data-[collapsible=icon]:rounded-full">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -133,7 +133,9 @@ export function UserMenu({ user }: UserMenuProps) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push("/settings")}>
+              <DropdownMenuItem
+                onClick={() => router.push("/settings/account")}
+              >
                 <UserIcon /> Conta
               </DropdownMenuItem>
             </DropdownMenuGroup>

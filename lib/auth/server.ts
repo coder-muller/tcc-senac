@@ -7,6 +7,7 @@ import { ac, organizationRoles } from "@/lib/auth/permissions"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { env } from "@/lib/env"
+import { deleteOwnedOrganizations } from "@/server/account/delete-owned-organizations"
 
 export const auth = betterAuth({
   appName: "Moment",
@@ -28,6 +29,15 @@ export const auth = betterAuth({
     google: {
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
+    },
+  },
+
+  user: {
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        await deleteOwnedOrganizations(user.id)
+      },
     },
   },
 
