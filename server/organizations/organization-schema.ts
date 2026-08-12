@@ -19,6 +19,42 @@ export type OrganizationSummary = {
   logo: string | null
 }
 
+export const updateOrganizationSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "O nome deve ter pelo menos 2 caracteres")
+    .max(60, "O nome deve ter no máximo 60 caracteres"),
+  logo: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (value) => (value ? z.url().safeParse(value).success : true),
+      "URL inválida"
+    ),
+})
+
+export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>
+
+export type OrganizationDetails = {
+  id: string
+  name: string
+  slug: string
+  logo: string | null
+  createdAt: Date
+}
+
+export type OrganizationPermissions = {
+  currentMemberId: string
+  currentRole: string
+  canUpdateOrg: boolean
+  canDeleteOrg: boolean
+  canInvite: boolean
+  canUpdateRole: boolean
+  canRemoveMember: boolean
+}
+
 export type PendingInvitation = {
   id: string
   role: string | null
