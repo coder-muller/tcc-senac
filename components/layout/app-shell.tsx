@@ -1,10 +1,13 @@
 "use client"
 
+import { usePathname } from "next/navigation"
+
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
 type AppShellProps = {
@@ -22,21 +25,34 @@ export function AppShell({
   defaultSidebarOpen,
   children,
 }: AppShellProps) {
+  const pathname = usePathname()
+  const isCalendar =
+    pathname === "/calendar" || pathname.startsWith("/calendar/")
   const activeOrganization =
     organizations.find((org) => org.id === activeOrganizationId) ??
     organizations[0]!
 
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen={defaultSidebarOpen}>
+      <SidebarProvider
+        defaultOpen={defaultSidebarOpen}
+        className={cn(isCalendar && "h-svh overflow-hidden")}
+      >
         <AppSidebar
           user={user}
           organizations={organizations}
           activeOrganizationId={activeOrganizationId}
         />
-        <SidebarInset>
+        <SidebarInset
+          className={cn("min-h-0", isCalendar && "overflow-hidden")}
+        >
           <SiteHeader organization={activeOrganization} />
-          <div className="container mx-auto flex flex-1 flex-col p-4 md:p-6">
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col",
+              isCalendar ? "overflow-hidden" : "container mx-auto p-4 md:p-6"
+            )}
+          >
             {children}
           </div>
         </SidebarInset>

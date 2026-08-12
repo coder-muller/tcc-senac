@@ -24,7 +24,7 @@ export type NavItem = {
 export const platformNav: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { title: "Clientes", href: "/customers", icon: UsersIcon },
-  { title: "Eventos", href: "/events", icon: CalendarDaysIcon },
+  { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
   {
     title: "Configurações",
     href: "/settings",

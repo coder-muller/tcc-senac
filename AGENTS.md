@@ -12,7 +12,7 @@ Auth shell and multi-tenant org foundation are in place:
 - **Session** — `requireSession` / `getSession` helpers; protected routes redirect to `/sign-in`
 - **Onboarding** — users without membership create an org or accept invitations
 - **App shell** — collapsible sidebar (cookie-hydrated), org switcher, user menu, mobile header
-- **Routes** — public marketing + sign-in; protected `/dashboard`, `/customers`, `/events`, `/settings`
+- **Routes** — public marketing + sign-in; protected `/dashboard`, `/customers`, `/calendar`, `/settings`
 - **Org roles** — `owner`, `admin`, `member` via Better Auth access control (`lib/auth/permissions.ts`)
 
 ## Tech Stack
@@ -35,8 +35,9 @@ Auth shell and multi-tenant org foundation are in place:
 - `app/(protected)` — session-gated shell and feature stubs
 - `app/api/auth/[...all]` — Better Auth route handler
 - `components/layout` — sidebar, org switcher, user menu, site header
-- `components/auth` / `components/protected` — sign-in and onboarding UI
+- `components/auth` / `components/protected` — sign-in, onboarding, customers, calendar UI
 - `lib/auth` — server/client auth, session helpers, permissions
+- `lib/calendar` — calendar date helpers, layout and fake events
 - `lib/db` — Postgres client and Drizzle schema
 - `server/organizations` — org server actions (create, invite accept, active org, slug)
 - `server/customers` — customer CRUD (list, create, update, delete)
