@@ -52,6 +52,7 @@ export const createEventFormSchema = z
     date: z
       .string()
       .refine((value) => parseDateValue(value) !== null, "Data inválida"),
+    endDate: z.string(),
     allDay: z.boolean(),
     startTime: z.string(),
     duration: z
@@ -62,7 +63,29 @@ export const createEventFormSchema = z
     tone: z.enum(eventTones),
   })
   .superRefine((data, ctx) => {
-    if (data.allDay) return
+    if (data.allDay) {
+      const start = parseDateValue(data.date)
+      const end = parseDateValue(data.endDate)
+
+      if (!end) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endDate"],
+          message: "Data final inválida",
+        })
+        return
+      }
+
+      if (start && end < start) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endDate"],
+          message: "A data final deve ser igual ou posterior à inicial",
+        })
+      }
+
+      return
+    }
 
     if (!parseTimeValue(data.startTime)) {
       ctx.addIssue({

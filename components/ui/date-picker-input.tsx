@@ -47,7 +47,12 @@ function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
-function digitsToDate(digits: string, startMonth?: Date, endMonth?: Date) {
+function digitsToDate(
+  digits: string,
+  fromDate?: Date,
+  startMonth?: Date,
+  endMonth?: Date
+) {
   if (digits.length !== 8) return null
 
   const day = Number(digits.slice(0, 2))
@@ -63,7 +68,8 @@ function digitsToDate(digits: string, startMonth?: Date, endMonth?: Date) {
     return null
   }
 
-  if (startMonth && parsed < startOfDay(startMonth)) return null
+  const minDate = fromDate ?? startMonth
+  if (minDate && parsed < startOfDay(minDate)) return null
   if (endMonth && parsed > startOfDay(endMonth)) return null
 
   return parsed
@@ -72,6 +78,7 @@ function digitsToDate(digits: string, startMonth?: Date, endMonth?: Date) {
 type DatePickerInputProps = {
   value: string
   onChange: (value: string) => void
+  fromDate?: Date
   startMonth?: Date
   endMonth?: Date
   disabled?: boolean
@@ -88,6 +95,7 @@ type DatePickerInputProps = {
 function DatePickerInput({
   value,
   onChange,
+  fromDate,
   startMonth,
   endMonth,
   disabled,
@@ -128,7 +136,7 @@ function DatePickerInput({
     isDeletingRef.current = false
     setDraft(isDeleting ? maskDigits(digits) : withTrailingSlash(digits))
 
-    const parsed = digitsToDate(digits, startMonth, endMonth)
+    const parsed = digitsToDate(digits, fromDate, startMonth, endMonth)
     if (parsed) {
       onChange(toDateValue(parsed))
       return
@@ -207,6 +215,7 @@ function DatePickerInput({
               }}
               startMonth={startMonth}
               endMonth={endMonth}
+              disabled={fromDate ? { before: startOfDay(fromDate) } : undefined}
               captionLayout="dropdown"
             />
           </PopoverContent>

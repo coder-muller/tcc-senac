@@ -55,6 +55,7 @@ export function getCreateEventDefaults(
     title: "",
     description: "",
     date: toDateValue(date),
+    endDate: toDateValue(date),
     allDay,
     startTime: toTimeValue(start.getHours(), start.getMinutes()),
     duration: 60,
@@ -73,8 +74,14 @@ export function createEventFromForm(data: CreateEventFormData): CalendarEvent {
   let end: Date
 
   if (data.allDay) {
+    const endDate = parseDateValue(data.endDate)
+
+    if (!endDate) {
+      throw new Error("Data final inválida")
+    }
+
     start = startOfDay(date)
-    end = addDays(start, 1)
+    end = addDays(startOfDay(endDate), 1)
   } else {
     const time = parseTimeValue(data.startTime)
 

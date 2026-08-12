@@ -13,6 +13,7 @@ import {
   type CreateEventFormInput,
   type EventDuration,
 } from "@/lib/calendar"
+import { parseDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import { CustomerCombobox } from "@/components/protected/customers/customer-combobox"
 import { Button } from "@/components/ui/button"
@@ -63,8 +64,10 @@ export function CalendarEventDialog({
 }: CalendarEventDialogProps) {
   const customer = form.watch("customer")
   const allDay = form.watch("allDay")
+  const date = form.watch("date")
   const startTime = form.watch("startTime")
   const titleLocked = customer != null
+  const startDate = parseDateValue(date)
 
   return (
     <Dialog
@@ -171,19 +174,59 @@ export function CalendarEventDialog({
               )}
             />
 
+            <Controller
+              control={form.control}
+              name="allDay"
+              render={({ field }) => (
+                <Field orientation="horizontal" className="justify-between">
+                  <FieldLabel htmlFor="allDay">Dia inteiro</FieldLabel>
+                  <Switch
+                    id="allDay"
+                    checked={field.value}
+                    disabled={isSubmitting}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked)
+                      if (!checked) return
+
+                      const start = form.getValues("date")
+                      const end = parseDateValue(form.getValues("endDate"))
+                      const startDate = parseDateValue(start)
+
+                      if (!end || (startDate && end < startDate)) {
+                        form.setValue("endDate", start)
+                      }
+                    }}
+                  />
+                </Field>
+              )}
+            />
+
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
                 control={form.control}
                 name="date"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Data</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      {allDay ? "Data inicial" : "Data"}
+                    </FieldLabel>
                     <FieldContent>
                       <DatePickerInput
                         id={field.name}
                         name={field.name}
                         value={field.value}
-                        onChange={field.onChange}
+                        onChange={(next) => {
+                          field.onChange(next)
+                          if (!allDay) return
+
+                          const start = parseDateValue(next)
+                          const end = parseDateValue(form.getValues("endDate"))
+                          if (start && end && end < start) {
+                            form.setValue("endDate", next, {
+                              shouldValidate: true,
+                            })
+                          }
+                        }}
                         onBlur={field.onBlur}
                         disabled={isSubmitting}
                         aria-invalid={fieldState.invalid}
@@ -196,7 +239,32 @@ export function CalendarEventDialog({
                 )}
               />
 
-              {allDay ? null : (
+              {allDay ? (
+                <Controller
+                  control={form.control}
+                  name="endDate"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor={field.name}>Data final</FieldLabel>
+                      <FieldContent>
+                        <DatePickerInput
+                          id={field.name}
+                          name={field.name}
+                          value={field.value}
+                          fromDate={startDate ?? undefined}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          disabled={isSubmitting}
+                          aria-invalid={fieldState.invalid}
+                        />
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+              ) : (
                 <Controller
                   control={form.control}
                   name="startTime"
@@ -222,22 +290,6 @@ export function CalendarEventDialog({
                 />
               )}
             </div>
-
-            <Controller
-              control={form.control}
-              name="allDay"
-              render={({ field }) => (
-                <Field orientation="horizontal" className="justify-between">
-                  <FieldLabel htmlFor="allDay">Dia inteiro</FieldLabel>
-                  <Switch
-                    id="allDay"
-                    checked={field.value}
-                    disabled={isSubmitting}
-                    onCheckedChange={(checked) => field.onChange(checked)}
-                  />
-                </Field>
-              )}
-            />
 
             {allDay ? null : (
               <Controller
