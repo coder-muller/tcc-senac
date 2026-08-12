@@ -1,9 +1,23 @@
 "use client"
 
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PlusIcon,
+} from "lucide-react"
 
 import { formatToolbarTitle, type CalendarView } from "@/lib/calendar"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type CalendarToolbarProps = {
@@ -32,11 +46,20 @@ export function CalendarToolbar({
   onCreate,
 }: CalendarToolbarProps) {
   const title = formatToolbarTitle(date, view)
+  const compactTitle = formatToolbarTitle(date, view, { compact: true })
+  const viewLabel =
+    VIEW_OPTIONS.find((option) => option.value === view)?.label ?? view
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 md:px-6">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <Button type="button" size="sm" variant="outline" onClick={onToday}>
+    <div className="flex items-center gap-1 border-b px-3 py-2 md:gap-2 md:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-0.5 md:gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onToday}
+          className="hidden shrink-0 md:inline-flex"
+        >
           Hoje
         </Button>
         <div className="flex items-center">
@@ -61,17 +84,54 @@ export function CalendarToolbar({
         </div>
         <h1
           id="calendar-title"
+          title={title}
           className="min-w-0 truncate font-heading text-sm font-semibold tracking-tight capitalize md:text-base"
         >
-          {title}
+          <span className="md:hidden">{compactTitle}</span>
+          <span className="hidden md:inline">{title}</span>
         </h1>
       </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0 md:hidden"
+              aria-label="Vista do calendário"
+            />
+          }
+        >
+          {viewLabel}
+          <ChevronDownIcon data-icon="inline-end" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-36">
+          <DropdownMenuItem onClick={onToday}>Hoje</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup
+            value={view}
+            onValueChange={(next) => {
+              if (next === "day" || next === "week" || next === "month") {
+                onViewChange(next)
+              }
+            }}
+          >
+            {VIEW_OPTIONS.map((option) => (
+              <DropdownMenuRadioItem key={option.value} value={option.value}>
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ToggleGroup
         value={[view]}
         variant="outline"
         size="sm"
         spacing={0}
         aria-label="Vista do calendário"
+        className="hidden md:flex"
         onValueChange={(next) => {
           const nextView = next[0]
           if (
@@ -101,7 +161,7 @@ export function CalendarToolbar({
         aria-label="Novo evento"
       >
         <PlusIcon data-icon="inline-start" />
-        <span className="hidden sm:inline">Novo evento</span>
+        <span className="hidden md:inline">Novo evento</span>
       </Button>
     </div>
   )

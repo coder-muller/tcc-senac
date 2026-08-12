@@ -23,8 +23,8 @@ import { CalendarEventBlock } from "@/components/protected/calendar/calendar-eve
 import { cn } from "@/lib/utils"
 
 const timeGutterClass = cn(
-  "bg-background/70 backdrop-blur-md backdrop-saturate-150",
-  "supports-backdrop-filter:bg-background/50",
+  "bg-background/90 backdrop-blur-2xl backdrop-saturate-100",
+  "supports-backdrop-filter:bg-background/80",
   "[@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
 )
 

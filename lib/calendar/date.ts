@@ -85,17 +85,39 @@ export function weekdayShort(date: Date): string {
   return WEEKDAY_SHORT[(date.getDay() + 6) % 7]
 }
 
-export function formatToolbarTitle(date: Date, view: CalendarView): string {
+export function formatToolbarTitle(
+  date: Date,
+  view: CalendarView,
+  options?: { compact?: boolean }
+): string {
+  const compact = options?.compact ?? false
+
   if (view === "day") {
+    if (compact) {
+      return format(date, "d MMM", { locale: ptBR })
+    }
+
     return format(date, "EEEE, d 'de' MMMM yyyy", { locale: ptBR })
   }
 
   if (view === "month") {
+    if (compact) {
+      return format(date, "MMM yyyy", { locale: ptBR })
+    }
+
     return format(date, "MMMM yyyy", { locale: ptBR })
   }
 
   const start = startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON })
   const end = endOfWeek(date, { weekStartsOn: WEEK_STARTS_ON })
+
+  if (compact) {
+    if (start.getMonth() === end.getMonth()) {
+      return `${format(start, "d", { locale: ptBR })}–${format(end, "d MMM", { locale: ptBR })}`
+    }
+
+    return `${format(start, "d MMM", { locale: ptBR })} – ${format(end, "d MMM", { locale: ptBR })}`
+  }
 
   if (start.getMonth() === end.getMonth()) {
     return `${format(start, "d", { locale: ptBR })} – ${format(end, "d 'de' MMM yyyy", { locale: ptBR })}`
