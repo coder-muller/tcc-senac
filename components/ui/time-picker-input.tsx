@@ -82,6 +82,9 @@ function TimePickerInput({
 }: TimePickerInputProps) {
   const [open, setOpen] = React.useState(false)
   const [draft, setDraft] = React.useState(() => toDisplayValue(value))
+  const [prevDisplay, setPrevDisplay] = React.useState(() =>
+    toDisplayValue(value)
+  )
   const inputRef = React.useRef<HTMLInputElement>(null)
   const selectedRef = React.useRef<HTMLButtonElement>(null)
   const isDeletingRef = React.useRef(false)
@@ -89,9 +92,10 @@ function TimePickerInput({
 
   const display = toDisplayValue(value)
 
-  React.useEffect(() => {
+  if (display !== prevDisplay) {
+    setPrevDisplay(display)
     setDraft(display)
-  }, [display])
+  }
 
   React.useEffect(() => {
     if (!open) return

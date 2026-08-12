@@ -102,15 +102,19 @@ function DatePickerInput({
 }: DatePickerInputProps) {
   const [open, setOpen] = React.useState(false)
   const [draft, setDraft] = React.useState(() => toDisplayValue(value))
+  const [prevDisplay, setPrevDisplay] = React.useState(() =>
+    toDisplayValue(value)
+  )
   const inputRef = React.useRef<HTMLInputElement>(null)
   const isDeletingRef = React.useRef(false)
   const justFocusedRef = React.useRef(false)
 
   const display = toDisplayValue(value)
 
-  React.useEffect(() => {
+  if (display !== prevDisplay) {
+    setPrevDisplay(display)
     setDraft(display)
-  }, [display])
+  }
 
   const selected = parseDateValue(value) ?? undefined
 
