@@ -102,6 +102,52 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       { allDay: true, location: "Parque da Cidade" }
     ),
     event(
+      "evt-overlap-1",
+      "Revisão de contrato",
+      at(weekStart, 2, 10),
+      at(weekStart, 2, 12),
+      "meeting",
+      { location: "Sala 1" }
+    ),
+    event(
+      "evt-overlap-2",
+      "Seleção de fotos",
+      at(weekStart, 2, 10),
+      at(weekStart, 2, 11, 30),
+      "session",
+      { customer: "Ana Costa" }
+    ),
+    event(
+      "evt-overlap-3",
+      "Call com a noiva",
+      at(weekStart, 2, 10, 15),
+      at(weekStart, 2, 12),
+      "session",
+      { customer: "Lima & Souza" }
+    ),
+    event(
+      "evt-overlap-4",
+      "Alinhamento interno",
+      at(weekStart, 2, 10, 15),
+      at(weekStart, 2, 11, 45),
+      "internal"
+    ),
+    event(
+      "evt-overlap-5",
+      "Visita do fornecedor",
+      at(weekStart, 2, 10, 30),
+      at(weekStart, 2, 12),
+      "meeting",
+      { location: "Estúdio" }
+    ),
+    event(
+      "evt-overlap-6",
+      "Bloqueio de edição",
+      at(weekStart, 2, 10, 30),
+      at(weekStart, 2, 11, 15),
+      "hold"
+    ),
+    event(
       "evt-entrega-album",
       "Entrega do álbum",
       at(weekStart, 2, 14),

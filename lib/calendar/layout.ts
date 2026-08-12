@@ -64,7 +64,7 @@ export function layoutTimedEvents(
   }
 
   const maxColumn = Math.max(0, ...columns)
-  const indent = Math.min(0.1, 0.55 / (maxColumn + 1))
+  const indent = Math.min(0.14, 0.55 / (maxColumn + 1))
 
   return overlapping.map((item, index) => {
     const column = columns[index]

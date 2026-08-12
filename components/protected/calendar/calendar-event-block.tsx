@@ -39,7 +39,6 @@ export function CalendarEventBlock({
   className,
 }: CalendarEventBlockProps) {
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
-  const compact = variant === "timed" && (layout?.height ?? 0) < 32
   const showTime = variant === "timed" && (layout?.height ?? 0) >= 40
 
   return (
@@ -48,9 +47,9 @@ export function CalendarEventBlock({
         data-event-tone={event.tone}
         aria-label={`${event.title}, ${timeLabel}`}
         className={cn(
-          "relative cursor-pointer overflow-hidden rounded-md text-left outline-none",
+          "relative isolate cursor-pointer overflow-hidden rounded-md text-left outline-none",
           "bg-(--event-bg) text-(--event-fg)",
-          "transition-[filter,box-shadow] duration-150 ease-out",
+          "transition-[filter] duration-150 ease-out",
           "hover:brightness-[0.97]",
           "focus-visible:ring-2 focus-visible:ring-ring/50",
           variant === "timed" && "absolute",
@@ -73,14 +72,18 @@ export function CalendarEventBlock({
         <span className="absolute inset-y-0 left-0 w-0.5 rounded-l-md bg-(--event-accent)" />
         <span
           className={cn(
-            "flex h-full min-w-0 flex-col justify-center pr-1.5 pl-2",
-            compact && "justify-center"
+            "flex h-full min-w-0 flex-col pr-1.5 pl-2",
+            variant === "timed"
+              ? "justify-start gap-0.5 pt-1"
+              : "justify-center"
           )}
         >
           <span
             className={cn(
               "truncate font-medium",
-              variant === "timed" ? "text-xs" : "text-[11px] leading-none"
+              variant === "timed"
+                ? "text-xs leading-tight"
+                : "text-[11px] leading-none"
             )}
           >
             {event.title}

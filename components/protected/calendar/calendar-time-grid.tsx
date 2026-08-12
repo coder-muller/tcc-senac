@@ -22,6 +22,12 @@ import {
 import { CalendarEventBlock } from "@/components/protected/calendar/calendar-event-block"
 import { cn } from "@/lib/utils"
 
+const timeGutterClass = cn(
+  "bg-background/70 backdrop-blur-md backdrop-saturate-150",
+  "supports-backdrop-filter:bg-background/50",
+  "[@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
+)
+
 type CalendarTimeGridProps = {
   dates: Date[]
   events: CalendarEvent[]
@@ -89,9 +95,12 @@ export function CalendarTimeGrid({
         className="flex min-h-full flex-col"
         style={{ minWidth: innerMinWidth }}
       >
-        <div className="sticky top-0 z-30 flex border-b bg-background">
+        <div className={cn("sticky top-0 z-30 flex border-b", timeGutterClass)}>
           <div
-            className="sticky left-0 z-40 shrink-0 border-r bg-background"
+            className={cn(
+              "sticky left-0 z-40 shrink-0 border-r border-border/40",
+              timeGutterClass
+            )}
             style={{ width: TIME_GUTTER_WIDTH }}
           />
           <div
@@ -136,15 +145,18 @@ export function CalendarTimeGrid({
         </div>
 
         <div
-          className="sticky z-20 flex border-b bg-background"
+          className={cn("sticky z-20 flex border-b", timeGutterClass)}
           style={{ top: 48 }}
         >
           <div
-            className="sticky left-0 z-30 shrink-0 border-r bg-background"
+            className={cn(
+              "sticky left-0 z-30 shrink-0 border-r border-border/40",
+              timeGutterClass
+            )}
             style={{ width: TIME_GUTTER_WIDTH }}
           />
           <div
-            className="relative min-w-0 flex-1"
+            className="relative isolate z-0 min-w-0 flex-1"
             style={{ height: allDayTrackHeight(allDay.rowCount) }}
           >
             <div
@@ -194,7 +206,10 @@ export function CalendarTimeGrid({
           style={{ height: HOURS_IN_DAY * HOUR_HEIGHT }}
         >
           <div
-            className="sticky left-0 z-10 shrink-0 border-r bg-background"
+            className={cn(
+              "sticky left-0 z-20 shrink-0 border-r border-border/40",
+              timeGutterClass
+            )}
             style={{ width: TIME_GUTTER_WIDTH }}
           >
             {Array.from({ length: HOURS_IN_DAY }, (_, hour) => (
@@ -215,14 +230,14 @@ export function CalendarTimeGrid({
                 className="pointer-events-none absolute right-2 z-20 -translate-y-1/2"
                 style={{ top: nowTop }}
               >
-                <span className="rounded-sm bg-background px-1 font-mono text-[10px] font-medium text-calendar-now tabular-nums">
+                <span className="rounded-sm bg-background/80 px-1 font-mono text-[10px] font-medium text-calendar-now tabular-nums">
                   {formatNowLabel(now)}
                 </span>
               </div>
             ) : null}
           </div>
 
-          <div className="relative min-w-0 flex-1">
+          <div className="relative isolate z-0 min-w-0 flex-1">
             <div className="absolute inset-0">
               {Array.from({ length: HOURS_IN_DAY }, (_, hour) => (
                 <div
