@@ -21,8 +21,6 @@ import {
 import { MemberRowActions } from "./member-row-actions"
 import { assignableRoles, getInitials, getRoleLabel } from "./utils"
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" })
-
 type MemberRowProps = {
   member: OrganizationMember
   index: number
@@ -111,10 +109,6 @@ export function MemberRow({
           </span>
         )}
       </div>
-
-      <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">
-        {dateFormatter.format(new Date(member.createdAt))}
-      </span>
 
       <div className="flex size-8 shrink-0 items-center justify-center">
         {permissions ? (

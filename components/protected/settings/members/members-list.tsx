@@ -1,7 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
-import { SearchIcon } from "lucide-react"
+import { UsersIcon } from "lucide-react"
 
 import type {
   OrganizationMember,
@@ -10,20 +9,13 @@ import type {
   UpdateMemberRoleInput,
 } from "@/server/organizations/organization-schema"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
-import { ListPagination } from "../shared/list-pagination"
+import { ListEmptyState } from "../shared/list-empty-state"
+import { ListErrorState } from "../shared/list-error-state"
 import { MemberRow } from "./member-row"
 
 type MembersListProps = {
@@ -31,14 +23,10 @@ type MembersListProps = {
   permissions: OrganizationPermissions | undefined
   isLoading: boolean
   isFetching: boolean
+  isFetchingNextPage: boolean
   error: Error | null
-  search: string
-  page: number
-  limit: number
-  hasPreviousPage: boolean
   hasNextPage: boolean
-  onSearchChange: (value: string) => void
-  onPageChange: (page: number) => void
+  onLoadMore: () => void
   onRetry: () => void
   onChangeRole: (memberId: string, role: UpdateMemberRoleInput["role"]) => void
   onRemove: (memberId: string, onSuccess: () => void) => void
@@ -46,7 +34,6 @@ type MembersListProps = {
   isUpdatingRole: boolean
   isRemoving: boolean
   isLeaving: boolean
-  headerAction?: ReactNode
 }
 
 export function MembersList({
@@ -54,14 +41,10 @@ export function MembersList({
   permissions,
   isLoading,
   isFetching,
+  isFetchingNextPage,
   error,
-  search,
-  page,
-  limit,
-  hasPreviousPage,
   hasNextPage,
-  onSearchChange,
-  onPageChange,
+  onLoadMore,
   onRetry,
   onChangeRole,
   onRemove,
@@ -69,55 +52,31 @@ export function MembersList({
   isUpdatingRole,
   isRemoving,
   isLeaving,
-  headerAction,
 }: MembersListProps) {
-  const showPagination = (members?.total ?? 0) > 0
+  const isRefetching = isFetching && !isLoading && !isFetchingNextPage
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Membros</CardTitle>
-        <CardDescription>
-          Pessoas com acesso a esta organização.
-        </CardDescription>
-        {headerAction ? <CardAction>{headerAction}</CardAction> : null}
-      </CardHeader>
+    <Card size="sm">
       <CardContent>
-        <div className="relative">
-          <SearchIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            className="pl-8"
-            placeholder="Buscar por nome ou e-mail"
-            aria-label="Buscar por nome ou e-mail"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-          />
-        </div>
-
         <div
           className={cn(
             "transition-opacity duration-150",
-            isFetching && !isLoading && "opacity-60"
+            isRefetching && "opacity-60"
           )}
         >
           {isLoading ? (
             <MembersListSkeleton />
           ) : error ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="text-sm text-muted-foreground">{error.message}</p>
-              <Button variant="outline" size="sm" onClick={onRetry}>
-                Tentar novamente
-              </Button>
-            </div>
+            <ListErrorState
+              title="Ocorreu um erro ao carregar os membros"
+              onRetry={onRetry}
+            />
           ) : !members || members.data.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {search
-                ? "Nenhum membro encontrado"
-                : "Nenhum membro nesta organização"}
-            </p>
+            <ListEmptyState
+              icon={UsersIcon}
+              title="Nenhum membro encontrado"
+              description="Convide pessoas para colaborar nesta organização."
+            />
           ) : (
             <ul className="flex flex-col">
               {members.data.map((member, index) => (
@@ -138,16 +97,16 @@ export function MembersList({
           )}
         </div>
       </CardContent>
-      {showPagination ? (
-        <CardFooter className="w-full border-t">
-          <ListPagination
-            page={page}
-            limit={limit}
-            total={members?.total ?? 0}
-            hasPreviousPage={hasPreviousPage}
-            hasNextPage={hasNextPage}
-            onPageChange={onPageChange}
-          />
+      {hasNextPage ? (
+        <CardFooter className="w-full justify-center border-t">
+          <Button
+            variant="outline"
+            disabled={isFetchingNextPage}
+            onClick={onLoadMore}
+          >
+            {isFetchingNextPage ? <Spinner /> : null}
+            {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
+          </Button>
         </CardFooter>
       ) : null}
     </Card>
@@ -156,7 +115,7 @@ export function MembersList({
 
 function MembersListSkeleton() {
   return (
-    <div className="flex flex-col gap-3 pt-1">
+    <div className="flex flex-col gap-3">
       {[0, 1, 2].map((index) => (
         <div key={index} className="flex items-center gap-3">
           <Skeleton className="size-8 rounded-full" />
@@ -164,7 +123,7 @@ function MembersListSkeleton() {
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3 w-48" />
           </div>
-          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-4 w-24" />
         </div>
       ))}
     </div>
