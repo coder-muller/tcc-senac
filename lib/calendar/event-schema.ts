@@ -21,6 +21,13 @@ export const eventDurations = [15, 30, 60, 90] as const
 
 export type EventDuration = (typeof eventDurations)[number]
 
+export const MAX_EVENT_DURATION_MINUTES = 12 * 60
+export const MIN_EVENT_DURATION_MINUTES = 15
+
+export function isPresetDuration(value: number): value is EventDuration {
+  return (eventDurations as readonly number[]).includes(value)
+}
+
 export const createEventFormSchema = z
   .object({
     customer: z
@@ -47,12 +54,11 @@ export const createEventFormSchema = z
       .refine((value) => parseDateValue(value) !== null, "Data inválida"),
     allDay: z.boolean(),
     startTime: z.string(),
-    duration: z.union([
-      z.literal(15),
-      z.literal(30),
-      z.literal(60),
-      z.literal(90),
-    ]),
+    duration: z
+      .number()
+      .int("A duração deve ser um número inteiro")
+      .min(MIN_EVENT_DURATION_MINUTES, "A duração mínima é de 15 minutos")
+      .max(MAX_EVENT_DURATION_MINUTES, "A duração máxima é de 12 horas"),
     tone: z.enum(eventTones),
   })
   .superRefine((data, ctx) => {

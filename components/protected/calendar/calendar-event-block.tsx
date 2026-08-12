@@ -1,6 +1,6 @@
 "use client"
 
-import { ClockIcon, MapPinIcon, UserIcon } from "lucide-react"
+import { ClockIcon, MapPinIcon } from "lucide-react"
 
 import { formatTimeRange, type CalendarEvent } from "@/lib/calendar"
 import { cn } from "@/lib/utils"
@@ -34,7 +34,9 @@ export function CalendarEventBlock({
   className,
 }: CalendarEventBlockProps) {
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
-  const showTime = variant === "timed" && (layout?.height ?? 0) >= 40
+  const height = layout?.height ?? 0
+  const compact = variant === "timed" && height < 24
+  const showTime = variant === "timed" && height >= 40
 
   return (
     <Popover>
@@ -67,18 +69,22 @@ export function CalendarEventBlock({
         <span className="absolute inset-y-0 left-0 w-0.5 rounded-l-md bg-(--event-accent)" />
         <span
           className={cn(
-            "flex h-full min-w-0 flex-col pr-1.5 pl-2",
-            variant === "timed"
-              ? "justify-start gap-0.5 pt-1"
-              : "justify-center"
+            "flex h-full min-w-0 flex-col overflow-hidden pr-1.5 pl-2",
+            compact
+              ? "justify-center"
+              : variant === "timed"
+                ? "justify-start gap-0.5 pt-1"
+                : "justify-center"
           )}
         >
           <span
             className={cn(
               "truncate font-medium",
-              variant === "timed"
-                ? "text-xs leading-tight"
-                : "text-[11px] leading-none"
+              compact
+                ? "text-[10px] leading-none"
+                : variant === "timed"
+                  ? "text-xs leading-tight"
+                  : "text-[11px] leading-none"
             )}
           >
             {event.title}
@@ -105,12 +111,6 @@ export function CalendarEventBlock({
             <ClockIcon className="mt-0.5 size-3.5 shrink-0" />
             <span>{timeLabel}</span>
           </div>
-          {event.customer ? (
-            <div className="flex items-start gap-2">
-              <UserIcon className="mt-0.5 size-3.5 shrink-0" />
-              <span>{event.customer}</span>
-            </div>
-          ) : null}
           {event.location ? (
             <div className="flex items-start gap-2">
               <MapPinIcon className="mt-0.5 size-3.5 shrink-0" />

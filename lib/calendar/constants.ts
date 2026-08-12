@@ -1,4 +1,4 @@
-export const HOUR_HEIGHT = 56
+export const HOUR_HEIGHT = 72
 export const TIME_GUTTER_WIDTH = 72
 export const WEEK_DAY_MIN_WIDTH = 136
 export const ALL_DAY_ROW_HEIGHT = 22

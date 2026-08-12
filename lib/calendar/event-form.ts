@@ -7,10 +7,11 @@ import {
   toTimeValue,
 } from "@/lib/formatters"
 
-import type {
-  CreateEventFormData,
-  CreateEventFormInput,
-  EventDuration,
+import {
+  MAX_EVENT_DURATION_MINUTES,
+  MIN_EVENT_DURATION_MINUTES,
+  type CreateEventFormData,
+  type CreateEventFormInput,
 } from "./event-schema"
 import type { CalendarEvent } from "./types"
 
@@ -27,13 +28,6 @@ function atMinutes(date: Date, totalMinutes: number) {
   const next = new Date(date)
   next.setHours(Math.floor(totalMinutes / 60), totalMinutes % 60, 0, 0)
   return next
-}
-
-export function snapToStep(date: Date, stepMinutes = STEP_MINUTES) {
-  const minutes = date.getHours() * 60 + date.getMinutes()
-  const snapped = Math.round(minutes / stepMinutes) * stepMinutes
-  const clamped = Math.min(Math.max(snapped, 0), 24 * 60 - stepMinutes)
-  return atMinutes(date, clamped)
 }
 
 export function nextTimeSlot(from = new Date(), stepMinutes = STEP_MINUTES) {
@@ -107,7 +101,7 @@ export function createEventFromForm(data: CreateEventFormData): CalendarEvent {
 
 export function formatEndTime(
   startTime: string,
-  duration: EventDuration
+  duration: number
 ): string | null {
   const parsed = parseTimeValue(startTime)
 
@@ -117,4 +111,26 @@ export function formatEndTime(
   const end = addMinutes(start, duration)
 
   return toTimeValue(end.getHours(), end.getMinutes())
+}
+
+export function durationFromTimes(
+  startTime: string,
+  endTime: string
+): number | null {
+  const start = parseTimeValue(startTime)
+  const end = parseTimeValue(endTime)
+
+  if (!start || !end) return null
+
+  let diff = end.hours * 60 + end.minutes - (start.hours * 60 + start.minutes)
+
+  if (diff <= 0) {
+    diff += 24 * 60
+  }
+
+  if (diff < MIN_EVENT_DURATION_MINUTES || diff > MAX_EVENT_DURATION_MINUTES) {
+    return null
+  }
+
+  return diff
 }

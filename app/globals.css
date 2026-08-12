@@ -159,6 +159,16 @@
     --event-fg: oklch(0.32 0.01 0);
 }
 
+[data-event-tone="sage"] {
+    --event-accent: oklch(0.48 0.07 155);
+    --event-fg: oklch(0.32 0.05 155);
+}
+
+[data-event-tone="rose"] {
+    --event-accent: oklch(0.5 0.07 20);
+    --event-fg: oklch(0.34 0.05 20);
+}
+
 .dark [data-event-tone] {
     --event-bg: color-mix(in oklch, var(--event-accent) 24%, var(--background));
 }
@@ -181,6 +191,16 @@
 .dark [data-event-tone="hold"] {
     --event-accent: oklch(0.72 0.01 0);
     --event-fg: oklch(0.9 0.01 0);
+}
+
+.dark [data-event-tone="sage"] {
+    --event-accent: oklch(0.74 0.06 155);
+    --event-fg: oklch(0.9 0.03 155);
+}
+
+.dark [data-event-tone="rose"] {
+    --event-accent: oklch(0.76 0.06 20);
+    --event-fg: oklch(0.92 0.03 20);
 }
 
 @layer base {

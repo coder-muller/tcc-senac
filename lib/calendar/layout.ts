@@ -75,7 +75,7 @@ export function layoutTimedEvents(
     return {
       event: item.event,
       top: (startMinutes / 60) * HOUR_HEIGHT,
-      height: Math.max(((endMinutes - startMinutes) / 60) * HOUR_HEIGHT, 16),
+      height: Math.max(((endMinutes - startMinutes) / 60) * HOUR_HEIGHT, 18),
       left,
       width: 1 - left - 0.03,
       column,

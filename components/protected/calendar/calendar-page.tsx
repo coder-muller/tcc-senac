@@ -14,7 +14,6 @@ import {
   getWeekDays,
   startOfLocalDay,
   type CreateEventFormInput,
-  type CreateEventPrefill,
 } from "@/lib/calendar"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
 import { CalendarMonthView } from "@/components/protected/calendar/calendar-month-view"
@@ -40,8 +39,8 @@ export function CalendarPage() {
     defaultValues: emptyFormValues,
   })
 
-  function openCreate(prefill?: CreateEventPrefill) {
-    form.reset(getCreateEventDefaults(date, now, prefill))
+  function openCreate() {
+    form.reset(getCreateEventDefaults(date, now))
     setIsDialogOpen(true)
   }
 
@@ -109,14 +108,13 @@ export function CalendarPage() {
         onPrevious={() => setParams({ date: addView(date, view, -1) })}
         onNext={() => setParams({ date: addView(date, view, 1) })}
         onViewChange={(nextView) => setParams({ view: nextView })}
-        onCreate={() => openCreate()}
+        onCreate={openCreate}
       />
       {view === "month" ? (
         <CalendarMonthView
           date={date}
           events={events}
           onDayClick={(day) => setParams({ view: "day", date: day })}
-          onCreateDay={(day) => openCreate({ date: day, allDay: true })}
         />
       ) : (
         <CalendarTimeGrid
@@ -124,7 +122,6 @@ export function CalendarPage() {
           events={events}
           now={now}
           onDayClick={(day) => setParams({ view: "day", date: day })}
-          onCreateSlot={openCreate}
         />
       )}
       <CalendarEventDialog

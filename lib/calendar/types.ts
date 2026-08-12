@@ -2,7 +2,14 @@ export const calendarViews = ["day", "week", "month"] as const
 
 export type CalendarView = (typeof calendarViews)[number]
 
-export const eventTones = ["session", "meeting", "internal", "hold"] as const
+export const eventTones = [
+  "session",
+  "meeting",
+  "internal",
+  "hold",
+  "sage",
+  "rose",
+] as const
 
 export type EventTone = (typeof eventTones)[number]
 
@@ -24,4 +31,6 @@ export const TONE_COLOR_LABELS: Record<EventTone, string> = {
   meeting: "Âmbar",
   internal: "Roxo",
   hold: "Cinza",
+  sage: "Verde",
+  rose: "Rosa",
 }

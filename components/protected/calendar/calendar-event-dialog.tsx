@@ -4,9 +4,11 @@ import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import {
+  durationFromTimes,
   eventDurations,
   eventTones,
   formatEndTime,
+  isPresetDuration,
   TONE_COLOR_LABELS,
   type CreateEventFormInput,
   type EventDuration,
@@ -62,9 +64,7 @@ export function CalendarEventDialog({
   const customer = form.watch("customer")
   const allDay = form.watch("allDay")
   const startTime = form.watch("startTime")
-  const duration = form.watch("duration")
   const titleLocked = customer != null
-  const endsAt = allDay ? null : formatEndTime(String(startTime), duration)
 
   return (
     <Dialog
@@ -243,51 +243,87 @@ export function CalendarEventDialog({
               <Controller
                 control={form.control}
                 name="duration"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Duração</FieldLabel>
-                    <FieldContent>
-                      <ToggleGroup
-                        value={[String(field.value)]}
-                        variant="outline"
-                        size="sm"
-                        spacing={0}
-                        className="w-full"
-                        aria-label="Duração do evento"
-                        onValueChange={(next) => {
-                          const parsed = Number(next[0])
-                          if (
-                            parsed === 15 ||
-                            parsed === 30 ||
-                            parsed === 60 ||
-                            parsed === 90
-                          ) {
-                            field.onChange(parsed)
-                          }
-                        }}
-                      >
-                        {eventDurations.map((value) => (
+                render={({ field, fieldState }) => {
+                  const preset = isPresetDuration(field.value)
+                  const endTime = formatEndTime(String(startTime), field.value)
+
+                  return (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel>Duração</FieldLabel>
+                      <FieldContent>
+                        <ToggleGroup
+                          value={[preset ? String(field.value) : "custom"]}
+                          variant="outline"
+                          size="sm"
+                          spacing={0}
+                          className="w-full"
+                          aria-label="Duração do evento"
+                          onValueChange={(next) => {
+                            const selected = next[0]
+                            if (selected === "custom") {
+                              if (preset) field.onChange(120)
+                              return
+                            }
+                            const parsed = Number(selected)
+                            if (isPresetDuration(parsed)) {
+                              field.onChange(parsed)
+                            }
+                          }}
+                        >
+                          {eventDurations.map((value) => (
+                            <ToggleGroupItem
+                              key={value}
+                              value={String(value)}
+                              className="flex-1 px-1.5 sm:px-2"
+                              disabled={isSubmitting}
+                            >
+                              {DURATION_LABELS[value]}
+                            </ToggleGroupItem>
+                          ))}
                           <ToggleGroupItem
-                            key={value}
-                            value={String(value)}
-                            className="flex-1 px-2"
+                            value="custom"
+                            className="flex-1 px-1.5 sm:px-2"
                             disabled={isSubmitting}
                           >
-                            {DURATION_LABELS[value]}
+                            Outro
                           </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                      {endsAt ? (
-                        <p className="text-xs text-muted-foreground">
-                          Termina às {endsAt}
-                        </p>
+                        </ToggleGroup>
+                        {preset ? (
+                          endTime ? (
+                            <p className="text-xs text-muted-foreground">
+                              Termina às {endTime}
+                            </p>
+                          ) : null
+                        ) : (
+                          <div className="grid gap-1.5">
+                            <p className="text-xs text-muted-foreground">
+                              Término
+                            </p>
+                            <TimePickerInput
+                              id="endTime"
+                              name="endTime"
+                              value={endTime ?? ""}
+                              disabled={isSubmitting}
+                              aria-invalid={fieldState.invalid}
+                              onChange={(next) => {
+                                const minutes = durationFromTimes(
+                                  String(startTime),
+                                  next
+                                )
+                                if (minutes != null) {
+                                  field.onChange(minutes)
+                                }
+                              }}
+                            />
+                          </div>
+                        )}
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
                       ) : null}
-                    </FieldContent>
-                    {fieldState.error ? (
-                      <FieldError>{fieldState.error.message}</FieldError>
-                    ) : null}
-                  </Field>
-                )}
+                    </Field>
+                  )
+                }}
               />
             )}
 
