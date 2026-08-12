@@ -40,7 +40,7 @@ export function CustomersTable({
   return (
     <div
       className={cn(
-        "rounded-lg border border-border p-4",
+        "rounded-lg border border-border p-2 md:p-4",
         isFetching && "animate-pulse"
       )}
     >

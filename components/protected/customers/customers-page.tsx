@@ -18,7 +18,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Separator } from "@/components/ui/separator"
 
 import { CustomersDialog } from "./customers-dialog"
 import { CustomersEmptyState } from "./empty-state"
@@ -184,8 +183,6 @@ export function CustomersPage() {
           onDelete={handleDeleteCustomer}
           deletingCustomerId={deletingCustomerId}
         />
-
-        <Separator className="my-4" />
 
         <CustomersPagination
           page={page}
