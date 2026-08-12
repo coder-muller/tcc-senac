@@ -20,6 +20,7 @@ import {
 } from "@/lib/calendar"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
 import { CalendarMonthView } from "@/components/protected/calendar/calendar-month-view"
+import { CalendarStatusOverlay } from "@/components/protected/calendar/calendar-status-overlay"
 import { CalendarTimeGrid } from "@/components/protected/calendar/calendar-time-grid"
 import { CalendarToolbar } from "@/components/protected/calendar/calendar-toolbar"
 import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
@@ -49,9 +50,12 @@ export function CalendarPage() {
   const range = useMemo(() => getVisibleRange(date, view), [date, view])
   const {
     events,
+    isLoadingEvents,
+    isFetchingEvents,
     errorEvents,
     refetchEvents,
     permissions,
+    isLoadingPermissions,
     createEventMutation,
     updateEventMutation,
     deleteEventMutation,
@@ -142,21 +146,8 @@ export function CalendarPage() {
     }
   }
 
-  useEffect(() => {
-    if (!errorEvents) return
-
-    toast.error(
-      getErrorMessage(errorEvents, "Não foi possível carregar os eventos"),
-      {
-        action: {
-          label: "Tentar de novo",
-          onClick: () => {
-            void refetchEvents()
-          },
-        },
-      }
-    )
-  }, [errorEvents, refetchEvents])
+  const isCalendarLoading = isLoadingEvents || isLoadingPermissions
+  const isCalendarError = Boolean(errorEvents) && !isCalendarLoading
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -175,7 +166,7 @@ export function CalendarPage() {
         return
       }
 
-      if (isDialogOpen) {
+      if (isDialogOpen || isCalendarLoading || isCalendarError) {
         return
       }
 
@@ -193,7 +184,14 @@ export function CalendarPage() {
     window.addEventListener("keydown", onKeyDown)
 
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [canCreate, isDialogOpen, openCreate, setParams])
+  }, [
+    canCreate,
+    isCalendarError,
+    isCalendarLoading,
+    isDialogOpen,
+    openCreate,
+    setParams,
+  ])
 
   const isSubmitting =
     form.formState.isSubmitting ||
@@ -203,42 +201,56 @@ export function CalendarPage() {
   return (
     <section
       aria-labelledby="calendar-title"
-      className="flex min-h-0 flex-1 flex-col"
+      aria-busy={isCalendarLoading || undefined}
+      className="relative flex min-h-0 flex-1 flex-col"
     >
-      <CalendarToolbar
-        date={date}
-        view={view}
-        canCreate={canCreate}
-        onToday={() => setParams({ date: startOfLocalDay(new Date()) })}
-        onPrevious={() => setParams({ date: addView(date, view, -1) })}
-        onNext={() => setParams({ date: addView(date, view, 1) })}
-        onViewChange={(nextView) => setParams({ view: nextView })}
-        onCreate={openCreate}
-      />
-      {view === "month" ? (
-        <CalendarMonthView
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        inert={isCalendarLoading || isCalendarError ? true : undefined}
+      >
+        <CalendarToolbar
           date={date}
-          events={events}
-          canUpdate={canUpdate}
-          canDelete={canDelete}
-          deletingEventId={deletingEventId}
-          onDayClick={(day) => setParams({ view: "day", date: day })}
-          onEdit={openEdit}
-          onDelete={handleDelete}
+          view={view}
+          canCreate={canCreate}
+          onToday={() => setParams({ date: startOfLocalDay(new Date()) })}
+          onPrevious={() => setParams({ date: addView(date, view, -1) })}
+          onNext={() => setParams({ date: addView(date, view, 1) })}
+          onViewChange={(nextView) => setParams({ view: nextView })}
+          onCreate={openCreate}
         />
-      ) : (
-        <CalendarTimeGrid
-          dates={gridDates}
-          events={events}
-          now={now}
-          canUpdate={canUpdate}
-          canDelete={canDelete}
-          deletingEventId={deletingEventId}
-          onDayClick={(day) => setParams({ view: "day", date: day })}
-          onEdit={openEdit}
-          onDelete={handleDelete}
-        />
-      )}
+        {view === "month" ? (
+          <CalendarMonthView
+            date={date}
+            events={events}
+            canUpdate={canUpdate}
+            canDelete={canDelete}
+            deletingEventId={deletingEventId}
+            onDayClick={(day) => setParams({ view: "day", date: day })}
+            onEdit={openEdit}
+            onDelete={handleDelete}
+          />
+        ) : (
+          <CalendarTimeGrid
+            dates={gridDates}
+            events={events}
+            now={now}
+            canUpdate={canUpdate}
+            canDelete={canDelete}
+            deletingEventId={deletingEventId}
+            onDayClick={(day) => setParams({ view: "day", date: day })}
+            onEdit={openEdit}
+            onDelete={handleDelete}
+          />
+        )}
+      </div>
+      <CalendarStatusOverlay
+        isLoading={isCalendarLoading}
+        isError={isCalendarError}
+        isRetrying={isFetchingEvents}
+        onRetry={() => {
+          void refetchEvents()
+        }}
+      />
       <CalendarEventDialog
         isOpen={isDialogOpen}
         onClose={resetDialog}

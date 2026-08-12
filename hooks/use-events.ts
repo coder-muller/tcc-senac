@@ -39,6 +39,7 @@ export function useEvents(range: { from: Date; to: Date }) {
   const {
     data: events,
     isLoading: isLoadingEvents,
+    isFetching: isFetchingEvents,
     error: errorEvents,
     refetch: refetchEvents,
   } = useQuery({
@@ -112,6 +113,7 @@ export function useEvents(range: { from: Date; to: Date }) {
   return {
     events: events ?? [],
     isLoadingEvents,
+    isFetchingEvents,
     errorEvents,
     refetchEvents,
     permissions,
