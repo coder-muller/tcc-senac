@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm"
 
-import { getSession } from "@/lib/auth/session"
+import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members } from "@/lib/db/schema"
 
@@ -16,10 +16,10 @@ export type ActiveMemberContext = {
 export async function getActiveMemberContext(): Promise<
   { data: ActiveMemberContext } | { error: string }
 > {
-  const session = await getSession()
+  const session = await requireApiSession()
 
-  if (!session) {
-    return { error: "Não autorizado" }
+  if ("error" in session) {
+    return { error: session.error }
   }
 
   const organizationId = session.session.activeOrganizationId

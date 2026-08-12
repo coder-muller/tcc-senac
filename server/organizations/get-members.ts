@@ -55,7 +55,7 @@ export async function getMembers(
       .from(members)
       .innerJoin(users, eq(members.userId, users.id))
       .where(where)
-      .orderBy(asc(users.name), desc(members.createdAt))
+      .orderBy(asc(users.name), desc(members.createdAt), desc(members.id))
       .limit(limit)
       .offset((page - 1) * limit),
     db

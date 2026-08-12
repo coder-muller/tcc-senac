@@ -65,7 +65,7 @@ export async function getOrganizationInvitations(
       })
       .from(invitations)
       .where(where)
-      .orderBy(desc(invitations.createdAt))
+      .orderBy(desc(invitations.createdAt), desc(invitations.id))
       .limit(limit)
       .offset((page - 1) * limit),
     db.select({ total: count() }).from(invitations).where(where),
