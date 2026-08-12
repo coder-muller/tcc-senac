@@ -31,8 +31,10 @@ const timeGutterClass = cn(
 type CalendarTimeGridProps = {
   dates: Date[]
   events: CalendarEvent[]
-  now: Date
+  now: Date | null
   onDayClick: (day: Date) => void
+  onEdit: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => void
 }
 
 export function CalendarTimeGrid({
@@ -40,14 +42,16 @@ export function CalendarTimeGrid({
   events,
   now,
   onDayClick,
+  onEdit,
+  onDelete,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const datesKey = dates.map(toISODate).join()
   const rangeStart = dates[0]
   const isWeek = dates.length > 1
   const todayIndex = dates.findIndex((day) => isToday(day))
-  const showNow = todayIndex >= 0
-  const nowTop = (minutesFromStartOfDay(now) / 60) * HOUR_HEIGHT
+  const showNow = now != null && todayIndex >= 0
+  const nowTop = now ? (minutesFromStartOfDay(now) / 60) * HOUR_HEIGHT : 0
 
   const allDay = useMemo(
     () => layoutAllDayEvents(events, rangeStart, dates.length),
@@ -66,7 +70,11 @@ export function CalendarTimeGrid({
       return
     }
 
-    const hour = showNow ? Math.max(now.getHours() - 1, 0) : 7
+    if (todayIndex >= 0 && !now) {
+      return
+    }
+
+    const hour = now ? Math.max(now.getHours() - 1, 0) : 7
     root.scrollTop = hour * HOUR_HEIGHT
 
     if (!isWeek || todayIndex < 0) {
@@ -193,6 +201,8 @@ export function CalendarTimeGrid({
                       event={item.event}
                       variant="all-day"
                       className="w-full"
+                      onEdit={onEdit}
+                      onDelete={onDelete}
                     />
                   </div>
                 ))}
@@ -267,6 +277,8 @@ export function CalendarTimeGrid({
                       event={laid.event}
                       variant="timed"
                       layout={laid}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
                     />
                   ))}
                 </div>

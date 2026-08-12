@@ -10,9 +10,11 @@ import {
   createEventFormSchema,
   createEventFromForm,
   getCreateEventDefaults,
+  getEventFormValues,
   getFakeEvents,
   getWeekDays,
   startOfLocalDay,
+  type CalendarEvent,
   type CreateEventFormInput,
 } from "@/lib/calendar"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
@@ -29,6 +31,7 @@ export function CalendarPage() {
   const now = useCalendarNow()
   const [events, setEvents] = useState(() => getFakeEvents())
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const gridDates = useMemo(
     () => (view === "day" ? [date] : getWeekDays(date)),
     [date, view]
@@ -40,19 +43,50 @@ export function CalendarPage() {
   })
 
   function openCreate() {
-    form.reset(getCreateEventDefaults(date, now))
+    setSelectedEvent(null)
+    form.reset(getCreateEventDefaults(date, now ?? new Date()))
+    setIsDialogOpen(true)
+  }
+
+  function openEdit(event: CalendarEvent) {
+    setSelectedEvent(event)
+    form.reset(getEventFormValues(event))
     setIsDialogOpen(true)
   }
 
   function resetDialog() {
+    setSelectedEvent(null)
     setIsDialogOpen(false)
     form.reset(emptyFormValues)
   }
 
+  function handleDelete(event: CalendarEvent) {
+    setEvents((current) => current.filter((item) => item.id !== event.id))
+
+    if (selectedEvent?.id === event.id) {
+      resetDialog()
+    }
+
+    toast.success("Evento excluído")
+  }
+
   function handleSubmit(data: CreateEventFormInput) {
     const parsed = createEventFormSchema.parse(data)
-    setEvents((current) => [...current, createEventFromForm(parsed)])
-    toast.success("Evento criado")
+
+    if (selectedEvent) {
+      setEvents((current) =>
+        current.map((event) =>
+          event.id === selectedEvent.id
+            ? createEventFromForm(parsed, selectedEvent.id)
+            : event
+        )
+      )
+      toast.success("Evento atualizado")
+    } else {
+      setEvents((current) => [...current, createEventFromForm(parsed)])
+      toast.success("Evento criado")
+    }
+
     resetDialog()
   }
 
@@ -84,7 +118,8 @@ export function CalendarPage() {
 
       if (event.key === "c" || event.key === "C") {
         event.preventDefault()
-        form.reset(getCreateEventDefaults(date, now))
+        setSelectedEvent(null)
+        form.reset(getCreateEventDefaults(date, now ?? new Date()))
         setIsDialogOpen(true)
       }
     }
@@ -115,6 +150,8 @@ export function CalendarPage() {
           date={date}
           events={events}
           onDayClick={(day) => setParams({ view: "day", date: day })}
+          onEdit={openEdit}
+          onDelete={handleDelete}
         />
       ) : (
         <CalendarTimeGrid
@@ -122,6 +159,8 @@ export function CalendarPage() {
           events={events}
           now={now}
           onDayClick={(day) => setParams({ view: "day", date: day })}
+          onEdit={openEdit}
+          onDelete={handleDelete}
         />
       )}
       <CalendarEventDialog
@@ -129,6 +168,7 @@ export function CalendarPage() {
         onClose={resetDialog}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
+        selectedEvent={selectedEvent}
         form={form}
       />
     </section>

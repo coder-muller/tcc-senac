@@ -155,9 +155,9 @@ export function CalendarToolbar({
       </ToggleGroup>
       <Button
         type="button"
-        size="sm"
+        size="icon-sm"
         onClick={onCreate}
-        className="shrink-0"
+        className="shrink-0 md:w-auto md:gap-1 md:px-2.5 md:has-data-[icon=inline-start]:pl-1.5"
         aria-label="Novo evento"
       >
         <PlusIcon data-icon="inline-start" />

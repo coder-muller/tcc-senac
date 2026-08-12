@@ -10,6 +10,7 @@ import {
   formatEndTime,
   isPresetDuration,
   TONE_COLOR_LABELS,
+  type CalendarEvent,
   type CreateEventFormInput,
   type EventDuration,
 } from "@/lib/calendar"
@@ -52,6 +53,7 @@ type CalendarEventDialogProps = {
   onClose: () => void
   onSubmit: (data: CreateEventFormInput) => void
   isSubmitting: boolean
+  selectedEvent: CalendarEvent | null
   form: UseFormReturn<CreateEventFormInput>
 }
 
@@ -60,6 +62,7 @@ export function CalendarEventDialog({
   onClose,
   onSubmit,
   isSubmitting,
+  selectedEvent,
   form,
 }: CalendarEventDialogProps) {
   const customer = form.watch("customer")
@@ -83,9 +86,13 @@ export function CalendarEventDialog({
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Novo evento</DialogTitle>
+          <DialogTitle>
+            {selectedEvent ? "Editar evento" : "Novo evento"}
+          </DialogTitle>
           <DialogDescription>
-            Preencha os dados para adicionar um evento ao calendário.
+            {selectedEvent
+              ? "Atualize as informações do evento."
+              : "Preencha os dados para adicionar um evento ao calendário."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>

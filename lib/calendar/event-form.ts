@@ -1,4 +1,10 @@
-import { addDays, addMinutes, isSameDay, startOfDay } from "date-fns"
+import {
+  addDays,
+  addMinutes,
+  differenceInMinutes,
+  isSameDay,
+  startOfDay,
+} from "date-fns"
 
 import {
   parseDateValue,
@@ -63,7 +69,10 @@ export function getCreateEventDefaults(
   }
 }
 
-export function createEventFromForm(data: CreateEventFormData): CalendarEvent {
+export function createEventFromForm(
+  data: CreateEventFormData,
+  id = crypto.randomUUID()
+): CalendarEvent {
   const date = parseDateValue(data.date)
 
   if (!date) {
@@ -94,7 +103,7 @@ export function createEventFromForm(data: CreateEventFormData): CalendarEvent {
   }
 
   return {
-    id: crypto.randomUUID(),
+    id,
     title: data.customer?.name ?? data.title,
     start,
     end,
@@ -103,6 +112,47 @@ export function createEventFromForm(data: CreateEventFormData): CalendarEvent {
     description: data.description ?? undefined,
     customerId: data.customer?.id,
     customer: data.customer?.name,
+  }
+}
+
+export function getEventFormValues(event: CalendarEvent): CreateEventFormInput {
+  const customer =
+    event.customerId && event.customer
+      ? { id: event.customerId, name: event.customer }
+      : null
+
+  if (event.allDay) {
+    return {
+      customer,
+      title: event.title,
+      description: event.description ?? "",
+      date: toDateValue(event.start),
+      endDate: toDateValue(addDays(event.end, -1)),
+      allDay: true,
+      startTime: toTimeValue(DEFAULT_HOUR, 0),
+      duration: 60,
+      tone: event.tone,
+    }
+  }
+
+  const duration = Math.min(
+    MAX_EVENT_DURATION_MINUTES,
+    Math.max(
+      MIN_EVENT_DURATION_MINUTES,
+      differenceInMinutes(event.end, event.start)
+    )
+  )
+
+  return {
+    customer,
+    title: event.title,
+    description: event.description ?? "",
+    date: toDateValue(event.start),
+    endDate: toDateValue(event.start),
+    allDay: false,
+    startTime: toTimeValue(event.start.getHours(), event.start.getMinutes()),
+    duration,
+    tone: event.tone,
   }
 }
 

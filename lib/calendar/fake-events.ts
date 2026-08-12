@@ -26,7 +26,7 @@ function event(
   start: Date,
   end: Date,
   tone: EventTone,
-  extra?: Partial<Pick<CalendarEvent, "allDay" | "customer" | "location">>
+  extra?: Partial<Pick<CalendarEvent, "allDay" | "customer">>
 ): CalendarEvent {
   return {
     id,
@@ -36,7 +36,6 @@ function event(
     tone,
     allDay: extra?.allDay ?? false,
     customer: extra?.customer,
-    location: extra?.location,
   }
 }
 
@@ -53,15 +52,14 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 0, 9),
       at(weekStart, 0, 10),
       "session",
-      { customer: "Marina Alves", location: "Estúdio — sala 2" }
+      { customer: "Marina Alves" }
     ),
     event(
       "evt-pauta",
       "Reunião de pauta",
       at(weekStart, 0, 9, 30),
       at(weekStart, 0, 11),
-      "meeting",
-      { location: "Google Meet" }
+      "meeting"
     ),
     event(
       "evt-ensaio-ana",
@@ -69,7 +67,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 0, 14),
       at(weekStart, 0, 16, 30),
       "session",
-      { customer: "Ana Costa", location: "Estúdio — ciclorama" }
+      { customer: "Ana Costa" }
     ),
     event(
       "evt-standup",
@@ -90,8 +88,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       "Call com fornecedor",
       at(weekStart, 1, 11),
       at(weekStart, 1, 12),
-      "meeting",
-      { location: "Zoom" }
+      "meeting"
     ),
     event(
       "evt-festival",
@@ -99,15 +96,14 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       allDayRange(weekStart, 1, 2).start,
       allDayRange(weekStart, 1, 2).end,
       "hold",
-      { allDay: true, location: "Parque da Cidade" }
+      { allDay: true }
     ),
     event(
       "evt-overlap-1",
       "Revisão de contrato",
       at(weekStart, 2, 10),
       at(weekStart, 2, 12),
-      "meeting",
-      { location: "Sala 1" }
+      "meeting"
     ),
     event(
       "evt-overlap-2",
@@ -137,8 +133,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       "Visita do fornecedor",
       at(weekStart, 2, 10, 30),
       at(weekStart, 2, 12),
-      "meeting",
-      { location: "Estúdio" }
+      "meeting"
     ),
     event(
       "evt-overlap-6",
@@ -153,7 +148,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 2, 14),
       at(weekStart, 2, 16),
       "session",
-      { customer: "Ana Costa", location: "Estúdio — recepção" }
+      { customer: "Ana Costa" }
     ),
     event(
       "evt-call-lab",
@@ -167,8 +162,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       "Edição noturna",
       at(weekStart, 2, 20),
       at(weekStart, 2, 22),
-      "internal",
-      { location: "Remoto" }
+      "internal"
     ),
     event(
       "evt-workshop",
@@ -176,7 +170,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       allDayRange(weekStart, 3, 6).start,
       allDayRange(weekStart, 3, 6).end,
       "session",
-      { allDay: true, location: "Estúdio — galpão" }
+      { allDay: true }
     ),
     event(
       "evt-1-1-pedro",
@@ -192,7 +186,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 3, 16),
       at(weekStart, 3, 17, 30),
       "session",
-      { customer: "Família Rocha", location: "Casa Fasano" }
+      { customer: "Família Rocha" }
     ),
     event(
       "evt-prewedding",
@@ -200,7 +194,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 4, 9),
       at(weekStart, 4, 12),
       "session",
-      { customer: "Lima & Souza", location: "Jardim Botânico" }
+      { customer: "Lima & Souza" }
     ),
     event(
       "evt-almoco-cliente",
@@ -208,7 +202,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 4, 12, 30),
       at(weekStart, 4, 14),
       "meeting",
-      { customer: "Lima & Souza", location: "Maní" }
+      { customer: "Lima & Souza" }
     ),
     event(
       "evt-backup",
@@ -223,7 +217,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(weekStart, 5, 15),
       at(weekStart, 5, 22),
       "session",
-      { customer: "Lima & Souza", location: "Fazenda Catuçaba" }
+      { customer: "Lima & Souza" }
     ),
     event(
       "evt-off",
@@ -247,15 +241,14 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(prev, 4, 10),
       at(prev, 4, 13),
       "session",
-      { customer: "Carla Silva", location: "Estúdio — sala 1" }
+      { customer: "Carla Silva" }
     ),
     event(
       "evt-next-kickoff",
       "Kickoff de campanha",
       at(next, 0, 10),
       at(next, 0, 11, 30),
-      "meeting",
-      { location: "Sala de briefing" }
+      "meeting"
     ),
     event(
       "evt-next-casamento",
@@ -263,7 +256,7 @@ export function getFakeEvents(reference = new Date()): CalendarEvent[] {
       at(next, 5, 16),
       at(next, 5, 22),
       "session",
-      { customer: "Família Rocha", location: "Casa Fasano" }
+      { customer: "Família Rocha" }
     ),
     event(
       "evt-later-retouch",

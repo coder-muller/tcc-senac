@@ -16,6 +16,8 @@ type CalendarMonthViewProps = {
   date: Date
   events: CalendarEvent[]
   onDayClick: (day: Date) => void
+  onEdit: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => void
 }
 
 function eventsForDay(events: CalendarEvent[], day: Date) {
@@ -34,6 +36,8 @@ export function CalendarMonthView({
   date,
   events,
   onDayClick,
+  onEdit,
+  onDelete,
 }: CalendarMonthViewProps) {
   const days = getMonthGrid(date)
   const weekdays = days.slice(0, 7)
@@ -93,6 +97,8 @@ export function CalendarMonthView({
                     key={event.id}
                     event={event}
                     variant="month"
+                    onEdit={onEdit}
+                    onDelete={onDelete}
                   />
                 ))}
                 {hidden > 0 ? (
