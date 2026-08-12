@@ -7,8 +7,13 @@ import {
 } from "@/lib/validators/user-data"
 
 const emptyToNull = (value: unknown) => {
-  if (value === "" || value === null || value === undefined) {
+  if (value === null || value === undefined) {
     return null
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    return trimmed === "" ? null : trimmed
   }
 
   return value

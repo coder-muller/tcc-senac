@@ -46,7 +46,12 @@ export function CustomersDialog({
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(open) => {
+      onOpenChange={(open, eventDetails) => {
+        if (!open && isSubmitting) {
+          eventDetails.cancel()
+          return
+        }
+
         if (!open) onClose()
       }}
     >
