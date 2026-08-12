@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { resetActiveOrganizationQueries } from "@/hooks/use-organizations"
 import { deleteOrganization } from "@/server/organizations/delete-organization"
 import { getMyOrganization } from "@/server/organizations/get-my-organization"
 import { getOrganizationPermissions } from "@/server/organizations/get-organization-permissions"
