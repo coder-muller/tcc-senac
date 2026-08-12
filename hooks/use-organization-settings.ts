@@ -7,7 +7,10 @@ import { getMyOrganization } from "@/server/organizations/get-my-organization"
 import { getOrganizationPermissions } from "@/server/organizations/get-organization-permissions"
 import { updateOrganization } from "@/server/organizations/update-organization"
 
-import type { UpdateOrganizationInput } from "@/server/organizations/organization-schema"
+import type {
+  DeleteOrganizationInput,
+  UpdateOrganizationInput,
+} from "@/server/organizations/organization-schema"
 
 export const organizationSettingsKeys = {
   organization: ["organization-settings", "organization"] as const,
@@ -69,8 +72,8 @@ export function useDeleteOrganization() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async () => {
-      const response = await deleteOrganization()
+    mutationFn: async (input: DeleteOrganizationInput) => {
+      const response = await deleteOrganization(input)
 
       if ("error" in response) {
         throw new Error(response.error)

@@ -63,7 +63,10 @@ export function OrganizationSettings() {
 
       {permissions?.canDeleteOrg ? (
         <div className="list-enter" style={enterStyle(3)}>
-          <DeleteOrganizationCard organizationName={organization.name} />
+          <DeleteOrganizationCard
+            organizationId={organization.id}
+            organizationName={organization.name}
+          />
         </div>
       ) : null}
     </div>

@@ -29,10 +29,12 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 
 type DeleteOrganizationCardProps = {
+  organizationId: string
   organizationName: string
 }
 
 export function DeleteOrganizationCard({
+  organizationId,
   organizationName,
 }: DeleteOrganizationCardProps) {
   const deleteOrganization = useDeleteOrganization()
@@ -54,20 +56,23 @@ export function DeleteOrganizationCard({
   function handleDelete() {
     if (!isConfirmed || isDeleting) return
 
-    deleteOrganization.mutate(undefined, {
-      onSuccess: () => {
-        toast.success("Organização deletada com sucesso!")
-        // Full navigation so the protected layout remounts with the next active org.
-        window.location.assign("/dashboard")
-      },
-      onError: (error) => {
-        toast.error("Falha ao deletar organização", {
-          description:
-            error.message ||
-            "Tente novamente mais tarde. Se o problema persistir, contate o suporte.",
-        })
-      },
-    })
+    deleteOrganization.mutate(
+      { organizationId, confirmation },
+      {
+        onSuccess: () => {
+          toast.success("Organização deletada com sucesso!")
+          // Full navigation so the protected layout remounts with the next active org.
+          window.location.assign("/dashboard")
+        },
+        onError: (error) => {
+          toast.error("Falha ao deletar organização", {
+            description:
+              error.message ||
+              "Tente novamente mais tarde. Se o problema persistir, contate o suporte.",
+          })
+        },
+      }
+    )
   }
 
   return (
