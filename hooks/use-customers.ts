@@ -24,6 +24,12 @@ export const customersKeys = {
   permissions: ["customers", "permissions"] as const,
 }
 
+export type UseCustomersOptions = {
+  search?: string
+  page?: number
+  limit?: number
+}
+
 function parsePage(value: string | null): number {
   const page = Number(value)
   if (!Number.isInteger(page) || page < 1) return 1
@@ -34,15 +40,24 @@ function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
 }
 
-export function useCustomers() {
+export function useCustomers(options: UseCustomersOptions = {}) {
   const queryClient = useQueryClient()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const limit = DEFAULT_LIMIT
-  const search = parseSearch(searchParams.get("q"))
-  const page = parsePage(searchParams.get("page"))
+  const isSearchControlled = options.search !== undefined
+  const isPageControlled = options.page !== undefined
+
+  const limit = options.limit ?? DEFAULT_LIMIT
+  const search =
+    options.search !== undefined
+      ? options.search
+      : parseSearch(searchParams.get("q"))
+  const page =
+    options.page !== undefined
+      ? options.page
+      : parsePage(searchParams.get("page"))
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -69,7 +84,7 @@ export function useCustomers() {
   }
 
   useEffect(() => {
-    if (searchInput === search) return
+    if (isSearchControlled || searchInput === search) return
 
     if (searchInput === "") {
       replaceListParams({ q: "", page: 1 })
@@ -85,7 +100,7 @@ export function useCustomers() {
     // sync updates searchInput; including `search` here would push the stale
     // input back into the URL on back/forward navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce only on searchInput
-  }, [searchInput])
+  }, [searchInput, isSearchControlled])
 
   const {
     data: customers,
@@ -124,10 +139,12 @@ export function useCustomers() {
   }
 
   function handleSearchChange(value: string) {
+    if (isSearchControlled) return
     setSearchInput(value)
   }
 
   function handlePageChange(nextPage: number) {
+    if (isPageControlled) return
     replaceListParams({ page: nextPage })
   }
 
@@ -173,14 +190,15 @@ export function useCustomers() {
   const total = customers?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const hasCustomers = total > 0
-  const isPageOutOfRange = customers != null && page > totalPages
+  const isPageOutOfRange =
+    !isPageControlled && customers != null && page > totalPages
 
   useEffect(() => {
-    if (isLoadingCustomers || !isPageOutOfRange) return
+    if (isPageControlled || isLoadingCustomers || !isPageOutOfRange) return
     replaceListParams({ page: totalPages })
     // replaceListParams is derived from the current URL; omit to avoid loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingCustomers, isPageOutOfRange, totalPages])
+  }, [isLoadingCustomers, isPageControlled, isPageOutOfRange, totalPages])
 
   return {
     customers,
