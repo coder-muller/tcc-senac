@@ -81,6 +81,29 @@ export function getMonthGrid(date: Date): Date[] {
   return Array.from({ length: 42 }, (_, index) => addDays(start, index))
 }
 
+export function getVisibleRange(
+  date: Date,
+  view: CalendarView
+): { from: Date; to: Date } {
+  if (view === "month") {
+    const days = getMonthGrid(date)
+    const from = startOfDay(days[0] ?? date)
+    const last = days[days.length - 1] ?? date
+
+    return { from, to: addDays(startOfDay(last), 1) }
+  }
+
+  if (view === "day") {
+    const from = startOfDay(date)
+
+    return { from, to: addDays(from, 1) }
+  }
+
+  const from = startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON })
+
+  return { from, to: addDays(from, 7) }
+}
+
 export function weekdayShort(date: Date): string {
   return WEEKDAY_SHORT[(date.getDay() + 6) % 7]
 }

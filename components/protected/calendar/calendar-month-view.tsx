@@ -15,9 +15,12 @@ import { cn } from "@/lib/utils"
 type CalendarMonthViewProps = {
   date: Date
   events: CalendarEvent[]
+  canUpdate: boolean
+  canDelete: boolean
+  deletingEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
-  onDelete: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => Promise<void>
 }
 
 function eventsForDay(events: CalendarEvent[], day: Date) {
@@ -35,6 +38,9 @@ function eventsForDay(events: CalendarEvent[], day: Date) {
 export function CalendarMonthView({
   date,
   events,
+  canUpdate,
+  canDelete,
+  deletingEventId,
   onDayClick,
   onEdit,
   onDelete,
@@ -97,6 +103,9 @@ export function CalendarMonthView({
                     key={event.id}
                     event={event}
                     variant="month"
+                    canUpdate={canUpdate}
+                    canDelete={canDelete}
+                    isDeleting={deletingEventId === event.id}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />

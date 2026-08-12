@@ -23,6 +23,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 type CalendarToolbarProps = {
   date: Date
   view: CalendarView
+  canCreate: boolean
   onToday: () => void
   onPrevious: () => void
   onNext: () => void
@@ -39,6 +40,7 @@ const VIEW_OPTIONS: { value: CalendarView; label: string }[] = [
 export function CalendarToolbar({
   date,
   view,
+  canCreate,
   onToday,
   onPrevious,
   onNext,
@@ -153,16 +155,18 @@ export function CalendarToolbar({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Button
-        type="button"
-        size="icon-sm"
-        onClick={onCreate}
-        className="shrink-0 md:w-auto md:gap-1 md:px-2.5 md:has-data-[icon=inline-start]:pl-1.5"
-        aria-label="Novo evento"
-      >
-        <PlusIcon data-icon="inline-start" />
-        <span className="hidden md:inline">Novo evento</span>
-      </Button>
+      {canCreate ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          onClick={onCreate}
+          className="shrink-0 md:w-auto md:gap-1 md:px-2.5 md:has-data-[icon=inline-start]:pl-1.5"
+          aria-label="Novo evento"
+        >
+          <PlusIcon data-icon="inline-start" />
+          <span className="hidden md:inline">Novo evento</span>
+        </Button>
+      ) : null}
     </div>
   )
 }

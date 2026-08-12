@@ -32,15 +32,21 @@ type CalendarTimeGridProps = {
   dates: Date[]
   events: CalendarEvent[]
   now: Date | null
+  canUpdate: boolean
+  canDelete: boolean
+  deletingEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
-  onDelete: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarTimeGrid({
   dates,
   events,
   now,
+  canUpdate,
+  canDelete,
+  deletingEventId,
   onDayClick,
   onEdit,
   onDelete,
@@ -201,6 +207,9 @@ export function CalendarTimeGrid({
                       event={item.event}
                       variant="all-day"
                       className="w-full"
+                      canUpdate={canUpdate}
+                      canDelete={canDelete}
+                      isDeleting={deletingEventId === item.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
                     />
@@ -277,6 +286,9 @@ export function CalendarTimeGrid({
                       event={laid.event}
                       variant="timed"
                       layout={laid}
+                      canUpdate={canUpdate}
+                      canDelete={canDelete}
+                      isDeleting={deletingEventId === laid.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
                     />

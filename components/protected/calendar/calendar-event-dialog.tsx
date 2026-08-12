@@ -51,7 +51,7 @@ const DURATION_LABELS: Record<EventDuration, string> = {
 type CalendarEventDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: CreateEventFormInput) => void
+  onSubmit: (data: CreateEventFormInput) => void | Promise<void>
   isSubmitting: boolean
   selectedEvent: CalendarEvent | null
   form: UseFormReturn<CreateEventFormInput>

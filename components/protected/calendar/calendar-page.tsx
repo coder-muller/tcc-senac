@@ -1,17 +1,18 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import { useEvents } from "@/hooks/use-events"
 import {
   addView,
   createEventFormSchema,
   createEventFromForm,
   getCreateEventDefaults,
   getEventFormValues,
-  getFakeEvents,
+  getVisibleRange,
   getWeekDays,
   startOfLocalDay,
   type CalendarEvent,
@@ -26,10 +27,35 @@ import { useCalendarParams } from "@/components/protected/calendar/use-calendar-
 
 const emptyFormValues = getCreateEventDefaults(startOfLocalDay(new Date()))
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function toWriteInput(event: CalendarEvent) {
+  return {
+    title: event.title,
+    description: event.description ?? null,
+    start: event.start,
+    end: event.end,
+    allDay: event.allDay,
+    tone: event.tone,
+    customerId: event.customerId ?? null,
+  }
+}
+
 export function CalendarPage() {
   const { view, date, setParams } = useCalendarParams()
   const now = useCalendarNow()
-  const [events, setEvents] = useState(() => getFakeEvents())
+  const range = useMemo(() => getVisibleRange(date, view), [date, view])
+  const {
+    events,
+    errorEvents,
+    refetchEvents,
+    permissions,
+    createEventMutation,
+    updateEventMutation,
+    deleteEventMutation,
+  } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const gridDates = useMemo(
@@ -42,13 +68,24 @@ export function CalendarPage() {
     defaultValues: emptyFormValues,
   })
 
-  function openCreate() {
+  const canCreate = permissions?.canCreate ?? false
+  const canUpdate = permissions?.canUpdate ?? false
+  const canDelete = permissions?.canDelete ?? false
+  const deletingEventId = deleteEventMutation.isPending
+    ? (deleteEventMutation.variables ?? null)
+    : null
+
+  const openCreate = useCallback(() => {
+    if (!canCreate) return
+
     setSelectedEvent(null)
     form.reset(getCreateEventDefaults(date, now ?? new Date()))
     setIsDialogOpen(true)
-  }
+  }, [canCreate, date, form, now])
 
   function openEdit(event: CalendarEvent) {
+    if (!canUpdate) return
+
     setSelectedEvent(event)
     form.reset(getEventFormValues(event))
     setIsDialogOpen(true)
@@ -60,35 +97,66 @@ export function CalendarPage() {
     form.reset(emptyFormValues)
   }
 
-  function handleDelete(event: CalendarEvent) {
-    setEvents((current) => current.filter((item) => item.id !== event.id))
+  async function handleDelete(event: CalendarEvent) {
+    try {
+      await deleteEventMutation.mutateAsync(event.id)
 
-    if (selectedEvent?.id === event.id) {
-      resetDialog()
+      if (selectedEvent?.id === event.id) {
+        resetDialog()
+      }
+
+      toast.success("Evento excluído")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o evento"))
+      throw error
     }
-
-    toast.success("Evento excluído")
   }
 
-  function handleSubmit(data: CreateEventFormInput) {
+  async function handleSubmit(data: CreateEventFormInput) {
     const parsed = createEventFormSchema.parse(data)
+    const event = createEventFromForm(parsed, selectedEvent?.id)
+    const input = toWriteInput(event)
 
-    if (selectedEvent) {
-      setEvents((current) =>
-        current.map((event) =>
-          event.id === selectedEvent.id
-            ? createEventFromForm(parsed, selectedEvent.id)
-            : event
+    try {
+      if (selectedEvent) {
+        await updateEventMutation.mutateAsync({
+          id: selectedEvent.id,
+          ...input,
+        })
+        toast.success("Evento atualizado")
+      } else {
+        await createEventMutation.mutateAsync(input)
+        toast.success("Evento criado")
+      }
+
+      resetDialog()
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          selectedEvent
+            ? "Não foi possível atualizar o evento"
+            : "Não foi possível criar o evento"
         )
       )
-      toast.success("Evento atualizado")
-    } else {
-      setEvents((current) => [...current, createEventFromForm(parsed)])
-      toast.success("Evento criado")
     }
-
-    resetDialog()
   }
+
+  useEffect(() => {
+    if (!errorEvents) return
+
+    toast.error(
+      getErrorMessage(errorEvents, "Não foi possível carregar os eventos"),
+      {
+        action: {
+          label: "Tentar de novo",
+          onClick: () => {
+            void refetchEvents()
+          },
+        },
+      }
+    )
+  }, [errorEvents, refetchEvents])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -116,20 +184,21 @@ export function CalendarPage() {
         return
       }
 
-      if (event.key === "c" || event.key === "C") {
+      if ((event.key === "c" || event.key === "C") && canCreate) {
         event.preventDefault()
-        setSelectedEvent(null)
-        form.reset(getCreateEventDefaults(date, now ?? new Date()))
-        setIsDialogOpen(true)
+        openCreate()
       }
     }
 
     window.addEventListener("keydown", onKeyDown)
 
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [isDialogOpen, now, date, form, setParams])
+  }, [canCreate, isDialogOpen, openCreate, setParams])
 
-  const isSubmitting = form.formState.isSubmitting
+  const isSubmitting =
+    form.formState.isSubmitting ||
+    createEventMutation.isPending ||
+    updateEventMutation.isPending
 
   return (
     <section
@@ -139,6 +208,7 @@ export function CalendarPage() {
       <CalendarToolbar
         date={date}
         view={view}
+        canCreate={canCreate}
         onToday={() => setParams({ date: startOfLocalDay(new Date()) })}
         onPrevious={() => setParams({ date: addView(date, view, -1) })}
         onNext={() => setParams({ date: addView(date, view, 1) })}
@@ -149,6 +219,9 @@ export function CalendarPage() {
         <CalendarMonthView
           date={date}
           events={events}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          deletingEventId={deletingEventId}
           onDayClick={(day) => setParams({ view: "day", date: day })}
           onEdit={openEdit}
           onDelete={handleDelete}
@@ -158,6 +231,9 @@ export function CalendarPage() {
           dates={gridDates}
           events={events}
           now={now}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          deletingEventId={deletingEventId}
           onDayClick={(day) => setParams({ view: "day", date: day })}
           onEdit={openEdit}
           onDelete={handleDelete}
