@@ -1,6 +1,7 @@
 "use server"
 
-import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm"
+import { and, asc, count, desc, eq, or, sql } from "drizzle-orm"
+import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import { customers, type Customer } from "@/lib/db/schema"
@@ -12,6 +13,11 @@ import {
   type GetCustomersInput,
   type PaginatedResult,
 } from "./customer-schema"
+
+function ilikeContains(column: PgColumn, value: string) {
+  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
+  return sql`${column} ilike ${pattern} escape '!'`
+}
 
 export async function getCustomers(
   input: GetCustomersInput
@@ -39,16 +45,16 @@ export async function getCustomers(
     const phoneSearch = search.replace(/\D/g, "")
     const documentSearch = normalizeDocument(search)
     const searchFilters = [
-      ilike(customers.name, `%${search}%`),
-      ilike(customers.email, `%${search}%`),
+      ilikeContains(customers.name, search),
+      ilikeContains(customers.email, search),
     ]
 
     if (phoneSearch) {
-      searchFilters.push(ilike(customers.phone, `%${phoneSearch}%`))
+      searchFilters.push(ilikeContains(customers.phone, phoneSearch))
     }
 
     if (documentSearch) {
-      searchFilters.push(ilike(customers.document, `%${documentSearch}%`))
+      searchFilters.push(ilikeContains(customers.document, documentSearch))
     }
 
     const searchFilter = or(...searchFilters)

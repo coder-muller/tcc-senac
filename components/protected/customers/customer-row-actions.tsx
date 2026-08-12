@@ -109,8 +109,12 @@ export function CustomerRowActions({
               disabled={isDeleting}
               onClick={async (event) => {
                 event.preventDefault()
-                await onDelete(customer.id)
-                setDeleteOpen(false)
+                try {
+                  await onDelete(customer.id)
+                  setDeleteOpen(false)
+                } catch {
+                  // Keep the dialog open so the user can retry.
+                }
               }}
             >
               {isDeleting ? (

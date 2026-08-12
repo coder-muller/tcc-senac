@@ -135,6 +135,7 @@ export function CustomersPage() {
       toast.success("Cliente excluído")
     } catch (error) {
       toast.error(getErrorMessage(error, "Não foi possível excluir o cliente"))
+      throw error
     } finally {
       setDeletingCustomerId(null)
     }
