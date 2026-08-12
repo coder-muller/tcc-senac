@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
+import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { organizations } from "@/lib/db/schema"
 
@@ -21,6 +22,12 @@ export async function updateOrganization(
 
   if (!result.success) {
     return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
+  }
+
+  const session = await requireApiSession()
+
+  if ("error" in session) {
+    return { error: session.error }
   }
 
   const context = await getActiveMemberContext()
