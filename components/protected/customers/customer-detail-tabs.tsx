@@ -5,17 +5,14 @@ import { useRef, type KeyboardEvent } from "react"
 import {
   customerTabLabels,
   customerTabs,
-  isEnabledCustomerTab,
-  type EnabledCustomerTab,
+  type CustomerTab,
 } from "@/lib/customers/tabs"
 import { cn } from "@/lib/utils"
 
 type CustomerDetailTabsProps = {
-  value: EnabledCustomerTab
-  onValueChange: (value: EnabledCustomerTab) => void
+  value: CustomerTab
+  onValueChange: (value: CustomerTab) => void
 }
-
-const enabledTabs = customerTabs.filter(isEnabledCustomerTab)
 
 export function CustomerDetailTabs({
   value,
@@ -23,7 +20,7 @@ export function CustomerDetailTabs({
 }: CustomerDetailTabsProps) {
   const tablistRef = useRef<HTMLDivElement>(null)
 
-  function activateTab(tabValue: EnabledCustomerTab) {
+  function activateTab(tabValue: CustomerTab) {
     onValueChange(tabValue)
     tablistRef.current
       ?.querySelector<HTMLButtonElement>(`#customer-tab-${tabValue}`)
@@ -31,11 +28,11 @@ export function CustomerDetailTabs({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = enabledTabs.findIndex((tab) => tab === value)
+    const currentIndex = customerTabs.findIndex((tab) => tab === value)
 
     if (currentIndex < 0) return
 
-    const lastIndex = enabledTabs.length - 1
+    const lastIndex = customerTabs.length - 1
     let nextIndex = currentIndex
 
     if (event.key === "ArrowRight") {
@@ -50,7 +47,7 @@ export function CustomerDetailTabs({
       return
     }
 
-    const nextTab = enabledTabs[nextIndex]
+    const nextTab = customerTabs[nextIndex]
 
     if (!nextTab) return
 
@@ -67,20 +64,7 @@ export function CustomerDetailTabs({
       onKeyDown={onKeyDown}
     >
       {customerTabs.map((tab) => {
-        const isEnabled = isEnabledCustomerTab(tab)
-        const isActive = isEnabled && tab === value
-
-        if (!isEnabled) {
-          return (
-            <span
-              key={tab}
-              title="Em breve"
-              className="shrink-0 cursor-not-allowed border-b-2 border-transparent pb-2.5 text-sm text-muted-foreground/50"
-            >
-              {customerTabLabels[tab]}
-            </span>
-          )
-        }
+        const isActive = tab === value
 
         return (
           <button

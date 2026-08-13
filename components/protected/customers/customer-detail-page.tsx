@@ -9,7 +9,7 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, PencilIcon, UserIcon } from "lucide-react"
+import { ArrowLeftIcon, FolderIcon, HistoryIcon, UserIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -18,9 +18,8 @@ import { useCustomer } from "@/hooks/use-customer"
 import {
   DEFAULT_CUSTOMER_TAB,
   parseCustomerTab,
-  type EnabledCustomerTab,
+  type CustomerTab,
 } from "@/lib/customers/tabs"
-import { formatPhone } from "@/lib/formatters"
 import {
   customerFormSchema,
   type CustomerFormInput,
@@ -38,8 +37,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
+import { CustomerComingSoonPanel } from "./customer-coming-soon-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
-import { CustomerProfilePanel } from "./customer-profile-panel"
+import { CustomerProperties } from "./customer-properties"
 import { CustomersDialog } from "./customers-dialog"
 
 function enterStyle(index: number): CSSProperties {
@@ -56,12 +56,6 @@ const emptyFormValues: CustomerFormInput = {
   phone: "",
   document: "",
   notes: "",
-}
-
-function contactLine(customer: { phone: string | null; email: string | null }) {
-  return [customer.phone ? formatPhone(customer.phone) : null, customer.email]
-    .filter(Boolean)
-    .join(" · ")
 }
 
 export function CustomerDetailPage() {
@@ -98,28 +92,28 @@ export function CustomerDetailPage() {
     if (tabParam === tab) return
     if (tabParam === null && tab === DEFAULT_CUSTOMER_TAB) return
 
-    const params = new URLSearchParams(searchParams.toString())
+    const nextParams = new URLSearchParams(searchParams.toString())
 
     if (tab === DEFAULT_CUSTOMER_TAB) {
-      params.delete("tab")
+      nextParams.delete("tab")
     } else {
-      params.set("tab", tab)
+      nextParams.set("tab", tab)
     }
 
-    const query = params.toString()
+    const query = nextParams.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }, [pathname, router, searchParams, tab, tabParam])
 
-  function setTab(next: EnabledCustomerTab) {
-    const params = new URLSearchParams(searchParams.toString())
+  function setTab(next: CustomerTab) {
+    const nextParams = new URLSearchParams(searchParams.toString())
 
     if (next === DEFAULT_CUSTOMER_TAB) {
-      params.delete("tab")
+      nextParams.delete("tab")
     } else {
-      params.set("tab", next)
+      nextParams.set("tab", next)
     }
 
-    const query = params.toString()
+    const query = nextParams.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
@@ -160,19 +154,22 @@ export function CustomerDetailPage() {
 
   const isSubmitting =
     form.formState.isSubmitting || updateCustomerMutation.isPending
-  const meta = customer ? contactLine(customer) : ""
 
   if (isLoadingCustomer) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <Skeleton className="h-9 w-full max-w-md" />
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-8 w-56" />
+        <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-start lg:gap-10">
+          <div className="flex flex-col gap-4 lg:w-60 lg:shrink-0">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-6">
+            <Skeleton className="h-9 w-full max-w-md" />
+            <Skeleton className="h-40 w-full" />
+          </div>
         </div>
       </div>
     )
@@ -217,43 +214,51 @@ export function CustomerDetailPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
-        <header
-          className="flex list-enter items-start justify-between gap-3"
+        <h1
+          className="list-enter truncate font-heading text-2xl font-semibold tracking-tight"
           style={enterStyle(1)}
         >
-          <div className="min-w-0">
-            <h1 className="truncate font-heading text-2xl font-semibold tracking-tight">
-              {customer.name}
-            </h1>
-            {meta ? (
-              <p className="mt-1 truncate text-sm text-muted-foreground">
-                {meta}
-              </p>
-            ) : null}
+          {customer.name}
+        </h1>
+
+        <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-start lg:gap-10">
+          <div className="list-enter" style={enterStyle(2)}>
+            <CustomerProperties
+              customer={customer}
+              canUpdate={canUpdate}
+              onEdit={handleOpenEditDialog}
+            />
           </div>
-          {canUpdate ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="shrink-0"
-              onClick={handleOpenEditDialog}
-            >
-              <PencilIcon data-icon="inline-start" />
-              <span className="hidden sm:inline">Editar</span>
-            </Button>
-          ) : null}
-        </header>
 
-        <div className="list-enter" style={enterStyle(2)}>
-          <CustomerDetailTabs value={tab} onValueChange={setTab} />
-        </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-6">
+            <div className="list-enter" style={enterStyle(3)}>
+              <CustomerDetailTabs value={tab} onValueChange={setTab} />
+            </div>
 
-        <div className="list-enter" style={enterStyle(3)}>
-          {tab === "profile" ? (
-            <CustomerProfilePanel customer={customer} />
-          ) : (
-            <CustomerAgendaPanel customerId={customer.id} />
-          )}
+            <div className="list-enter" style={enterStyle(4)}>
+              {tab === "agenda" ? (
+                <CustomerAgendaPanel customerId={customer.id} />
+              ) : null}
+              {tab === "history" ? (
+                <CustomerComingSoonPanel
+                  id="customer-panel-history"
+                  labelledBy="customer-tab-history"
+                  icon={HistoryIcon}
+                  title="Nenhum histórico"
+                  description="O histórico deste cliente ainda não está disponível."
+                />
+              ) : null}
+              {tab === "documents" ? (
+                <CustomerComingSoonPanel
+                  id="customer-panel-documents"
+                  labelledBy="customer-tab-documents"
+                  icon={FolderIcon}
+                  title="Nenhum documento"
+                  description="Os documentos deste cliente ainda não estão disponíveis."
+                />
+              ) : null}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -1,20 +1,14 @@
-export const customerTabs = [
-  "profile",
-  "agenda",
-  "history",
-  "documents",
-] as const
+export const customerTabs = ["agenda", "history", "documents"] as const
 
 export type CustomerTab = (typeof customerTabs)[number]
 
-export const DEFAULT_CUSTOMER_TAB: EnabledCustomerTab = "profile"
+export const enabledCustomerTabs = customerTabs
 
-export const enabledCustomerTabs = ["profile", "agenda"] as const
+export type EnabledCustomerTab = CustomerTab
 
-export type EnabledCustomerTab = (typeof enabledCustomerTabs)[number]
+export const DEFAULT_CUSTOMER_TAB: EnabledCustomerTab = "agenda"
 
 export const customerTabLabels: Record<CustomerTab, string> = {
-  profile: "Dados",
   agenda: "Agenda",
   history: "Histórico",
   documents: "Documentos",
