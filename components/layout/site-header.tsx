@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BellIcon } from "lucide-react"
 
+import { useBreadcrumbOverrideLabel } from "@/components/layout/breadcrumb-override"
 import { resolveBreadcrumbs } from "@/components/layout/nav-items"
 import { OrgAvatar } from "@/components/layout/org-avatar"
 import {
@@ -25,7 +26,14 @@ type SiteHeaderProps = {
 
 export function SiteHeader({ organization }: SiteHeaderProps) {
   const pathname = usePathname()
-  const crumbs = resolveBreadcrumbs(pathname)
+  const overrideLabel = useBreadcrumbOverrideLabel()
+  const customerDetailMatch = /^\/customers\/[^/]+$/.exec(pathname)
+  const crumbs = customerDetailMatch
+    ? [
+        { title: "Clientes", href: "/customers" },
+        { title: overrideLabel ?? "Cliente", href: pathname },
+      ]
+    : resolveBreadcrumbs(pathname)
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:rounded-t-xl md:px-6">
