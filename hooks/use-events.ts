@@ -1,0 +1,189 @@
+"use client"
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import type { CalendarEvent } from "@/lib/calendar"
+import { createEvent } from "@/server/events/create-event"
+import { deleteEvent } from "@/server/events/delete-event"
+import type {
+  CreateEventInput,
+  SetEventWaitingInput,
+  UpdateEventInput,
+} from "@/server/events/event-schema"
+import { getEventPermissions } from "@/server/events/get-event-permissions"
+import { getEvents } from "@/server/events/get-events"
+import { setEventWaiting } from "@/server/events/set-event-waiting"
+import { updateEvent } from "@/server/events/update-event"
+
+export const eventsKeys = {
+  all: ["events"] as const,
+  list: (params: { from: string; to: string }) => ["events", params] as const,
+  permissions: ["events", "permissions"] as const,
+}
+
+const EVENTS_REFETCH_INTERVAL_MS = 30_000
+
+function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
+  return {
+    ...event,
+    start: new Date(event.start),
+    end: new Date(event.end),
+    waitingAt: event.waitingAt ? new Date(event.waitingAt) : undefined,
+  }
+}
+
+function patchEventWaiting(
+  current: unknown,
+  eventId: string,
+  waitingAt: Date | undefined
+) {
+  if (!Array.isArray(current)) {
+    return current
+  }
+
+  return current.map((event: CalendarEvent) =>
+    event.id === eventId ? { ...event, waitingAt } : event
+  )
+}
+
+export function useEvents(range: { from: Date; to: Date }) {
+  const queryClient = useQueryClient()
+  const from = range.from.toISOString()
+  const to = range.to.toISOString()
+
+  function invalidateEvents() {
+    queryClient.invalidateQueries({ queryKey: eventsKeys.all })
+  }
+
+  const {
+    data: events,
+    isLoading: isLoadingEvents,
+    isFetching: isFetchingEvents,
+    error: errorEvents,
+    refetch: refetchEvents,
+  } = useQuery({
+    queryKey: eventsKeys.list({ from, to }),
+    queryFn: async () => {
+      const response = await getEvents({
+        from: new Date(from),
+        to: new Date(to),
+      })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data.map(reviveCalendarEvent)
+    },
+    refetchInterval: EVENTS_REFETCH_INTERVAL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+  })
+
+  const {
+    data: permissions,
+    isLoading: isLoadingPermissions,
+    isFetching: isFetchingPermissions,
+    error: errorPermissions,
+    refetch: refetchPermissions,
+  } = useQuery({
+    queryKey: eventsKeys.permissions,
+    queryFn: async () => {
+      const response = await getEventPermissions()
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  const createEventMutation = useMutation({
+    mutationFn: async (input: CreateEventInput) => {
+      const response = await createEvent(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onSuccess: invalidateEvents,
+  })
+
+  const updateEventMutation = useMutation({
+    mutationFn: async (input: UpdateEventInput) => {
+      const response = await updateEvent(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onSuccess: invalidateEvents,
+  })
+
+  const deleteEventMutation = useMutation({
+    mutationFn: async (eventId: string) => {
+      const response = await deleteEvent({ id: eventId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEvents,
+  })
+
+  const setEventWaitingMutation = useMutation({
+    mutationFn: async (input: SetEventWaitingInput) => {
+      const response = await setEventWaiting(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: eventsKeys.all })
+
+      const previous = queryClient.getQueriesData({ queryKey: eventsKeys.all })
+      const waitingAt = input.waiting ? new Date() : undefined
+
+      queryClient.setQueriesData({ queryKey: eventsKeys.all }, (current) =>
+        patchEventWaiting(current, input.id, waitingAt)
+      )
+
+      return { previous }
+    },
+    onError: (_error, _input, context) => {
+      context?.previous.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data)
+      })
+    },
+    onSettled: () => {
+      void invalidateEvents()
+    },
+  })
+
+  return {
+    events: events ?? [],
+    isLoadingEvents,
+    isFetchingEvents,
+    errorEvents,
+    refetchEvents,
+    permissions,
+    isLoadingPermissions,
+    isFetchingPermissions,
+    errorPermissions,
+    refetchPermissions,
+    createEventMutation,
+    updateEventMutation,
+    deleteEventMutation,
+    setEventWaitingMutation,
+  }
+}

@@ -1,0 +1,66 @@
+"use server"
+
+import { and, asc, eq, gt, lt } from "drizzle-orm"
+
+import type { CalendarEvent } from "@/lib/calendar"
+import { db } from "@/lib/db"
+import { customers, events } from "@/lib/db/schema"
+
+import { requireEventAccess } from "./event-access"
+import { getEventsSchema, type GetEventsInput } from "./event-schema"
+import { mapCalendarEvent } from "./map-event"
+
+export async function getEvents(
+  input: GetEventsInput
+): Promise<{ data: CalendarEvent[] } | { error: string }> {
+  const result = getEventsSchema.safeParse(input)
+
+  if (!result.success) {
+    return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
+  }
+
+  const context = await requireEventAccess(
+    "read",
+    "Você não tem permissão para ver eventos"
+  )
+
+  if ("error" in context) {
+    return { error: context.error }
+  }
+
+  const { from, to } = result.data
+
+  const rows = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      start: events.start,
+      end: events.end,
+      allDay: events.allDay,
+      tone: events.tone,
+      description: events.description,
+      customerId: events.customerId,
+      customerName: customers.name,
+      waitingAt: events.waitingAt,
+    })
+    .from(events)
+    .leftJoin(
+      customers,
+      and(
+        eq(events.customerId, customers.id),
+        eq(customers.organizationId, events.organizationId)
+      )
+    )
+    .where(
+      and(
+        eq(events.organizationId, context.data.organizationId),
+        lt(events.start, to),
+        gt(events.end, from)
+      )
+    )
+    .orderBy(asc(events.start), asc(events.id))
+
+  return {
+    data: rows.map(mapCalendarEvent),
+  }
+}

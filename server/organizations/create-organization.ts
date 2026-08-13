@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 
 import { generateUniqueSlug } from "./generate-slug"
+import { insertDefaultOrganizationSettings } from "./insert-default-organization-settings"
 import {
   createOrganizationSchema,
   type CreateOrganizationInput,
@@ -40,6 +41,8 @@ export async function createOrganization(
     if (!organization) {
       return { error: "Não foi possível criar a organização" }
     }
+
+    await insertDefaultOrganizationSettings(organization.id)
 
     try {
       await auth.api.setActiveOrganization({

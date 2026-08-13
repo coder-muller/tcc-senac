@@ -52,6 +52,18 @@ export type OrganizationDetails = {
   createdAt: Date
 }
 
+export const updateOrganizationSettingsSchema = z.object({
+  waitingEnabled: z.boolean(),
+})
+
+export type UpdateOrganizationSettingsInput = z.infer<
+  typeof updateOrganizationSettingsSchema
+>
+
+export type OrganizationSettingsDetails = {
+  waitingEnabled: boolean
+}
+
 export type OrganizationPermissions = {
   currentMemberId: string
   currentRole: string

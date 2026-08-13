@@ -15,6 +15,27 @@
       "when": 1786554410715,
       "tag": "0001_wooden_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786570642679,
+      "tag": "0002_low_ares",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786574853793,
+      "tag": "0003_broken_iron_monger",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786624078035,
+      "tag": "0004_giant_harry_osborn",
+      "breakpoints": true
     }
   ]
 }
