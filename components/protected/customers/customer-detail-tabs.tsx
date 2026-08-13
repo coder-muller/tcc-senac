@@ -1,6 +1,12 @@
 "use client"
 
 import { useRef, type KeyboardEvent } from "react"
+import {
+  CalendarDaysIcon,
+  FolderIcon,
+  HistoryIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import {
   customerTabLabels,
@@ -8,6 +14,12 @@ import {
   type CustomerTab,
 } from "@/lib/customers/tabs"
 import { cn } from "@/lib/utils"
+
+const customerTabIcons: Record<CustomerTab, LucideIcon> = {
+  agenda: CalendarDaysIcon,
+  history: HistoryIcon,
+  documents: FolderIcon,
+}
 
 type CustomerDetailTabsProps = {
   value: CustomerTab
@@ -65,6 +77,7 @@ export function CustomerDetailTabs({
     >
       {customerTabs.map((tab) => {
         const isActive = tab === value
+        const Icon = customerTabIcons[tab]
 
         return (
           <button
@@ -76,13 +89,14 @@ export function CustomerDetailTabs({
             aria-controls={`customer-panel-${tab}`}
             tabIndex={isActive ? 0 : -1}
             className={cn(
-              "-mb-px shrink-0 border-b-2 pb-2.5 text-sm transition-colors duration-150 ease-out",
+              "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm transition-colors duration-150 ease-out",
               isActive
                 ? "border-foreground font-medium text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
             onClick={() => onValueChange(tab)}
           >
+            <Icon aria-hidden className="size-3.5" />
             {customerTabLabels[tab]}
           </button>
         )

@@ -9,13 +9,7 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  ArrowLeftIcon,
-  FolderIcon,
-  HistoryIcon,
-  PencilIcon,
-  UserIcon,
-} from "lucide-react"
+import { ArrowLeftIcon, FolderIcon, HistoryIcon, UserIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -45,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
 import { CustomerComingSoonPanel } from "./customer-coming-soon-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
+import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
 import { CustomersDialog } from "./customers-dialog"
 
@@ -163,21 +158,27 @@ export function CustomerDetailPage() {
 
   if (isLoadingCustomer) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-10">
         <div className="flex items-center justify-between gap-4">
-          <Skeleton className="h-8 w-56" />
+          <div className="flex items-center gap-3.5 md:gap-4">
+            <Skeleton className="size-11 rounded-xl md:size-13" />
+            <Skeleton className="h-7 w-52" />
+          </div>
           <Skeleton className="h-8 w-20" />
         </div>
-        <div className="flex flex-col gap-10 lg:flex-row-reverse lg:items-start lg:gap-0">
-          <div className="flex flex-col gap-6 lg:w-72 lg:shrink-0">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+          <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-1 lg:border-s lg:ps-8">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="mt-4 h-4 w-20" />
             <Skeleton className="h-16 w-full" />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-8 lg:pe-10">
-            <Skeleton className="h-9 w-full max-w-md" />
-            <Skeleton className="h-40 w-full" />
+          <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:pe-12">
+            <Skeleton className="h-9 w-full max-w-xs" />
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-56 w-full rounded-xl" />
           </div>
         </div>
       </div>
@@ -222,34 +223,24 @@ export function CustomerDetailPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-8">
-        <div
-          className="flex list-enter items-center justify-between gap-4"
-          style={enterStyle(1)}
-        >
-          <h1 className="min-w-0 flex-1 truncate font-heading text-2xl font-semibold tracking-tight">
-            {customer.name}
-          </h1>
-          {canUpdate ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={handleOpenEditDialog}
-            >
-              <PencilIcon data-icon="inline-start" />
-              Editar
-            </Button>
-          ) : null}
+      <div className="flex flex-col gap-10">
+        <div className="list-enter" style={enterStyle(1)}>
+          <CustomerHeader
+            customer={customer}
+            canUpdate={canUpdate}
+            onEdit={handleOpenEditDialog}
+          />
         </div>
 
-        <div className="flex flex-col gap-10 lg:flex-row-reverse lg:items-start lg:gap-0">
-          <div className="list-enter lg:w-72 lg:shrink-0" style={enterStyle(2)}>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+          <div
+            className="list-enter lg:col-start-2 lg:row-start-1"
+            style={enterStyle(2)}
+          >
             <CustomerProperties customer={customer} />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-8 lg:pe-10">
+          <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:pe-12">
             <div className="list-enter" style={enterStyle(3)}>
               <CustomerDetailTabs value={tab} onValueChange={setTab} />
             </div>
