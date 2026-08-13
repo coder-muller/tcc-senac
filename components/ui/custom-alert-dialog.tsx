@@ -1,16 +1,7 @@
 "use client"
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from "react"
-import { CheckIcon, CopyIcon } from "lucide-react"
+import { useId, useState, type ReactElement, type ReactNode } from "react"
 
-import { cn } from "@/lib/utils"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -22,11 +13,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { CopyValue } from "@/components/ui/copy-value"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-
-const COPY_FEEDBACK_MS = 2000
 
 type CustomAlertDialogSharedProps = {
   title: string
@@ -56,85 +46,6 @@ type CustomAlertDialogControlledProps = CustomAlertDialogSharedProps & {
 
 export type CustomAlertDialogProps =
   CustomAlertDialogTriggerProps | CustomAlertDialogControlledProps
-
-function ConfirmationCopyBadge({
-  value,
-  disabled = false,
-}: {
-  value: string
-  disabled?: boolean
-}) {
-  const [copied, setCopied] = useState(false)
-  const timeoutRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current)
-      }
-    }
-  }, [])
-
-  async function handleCopy() {
-    if (disabled) return
-
-    try {
-      await navigator.clipboard.writeText(value)
-    } catch {
-      return
-    }
-
-    setCopied(true)
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current)
-    }
-    timeoutRef.current = window.setTimeout(() => {
-      setCopied(false)
-      timeoutRef.current = null
-    }, COPY_FEEDBACK_MS)
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      disabled={disabled}
-      className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 align-baseline text-foreground",
-        "transition-colors duration-150 ease-out-strong",
-        "hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-        "disabled:pointer-events-none disabled:opacity-50",
-        "motion-reduce:transition-none"
-      )}
-      aria-label={copied ? "Copiado" : `Copiar ${value}`}
-    >
-      <span className="truncate font-medium">{value}</span>
-      <span className="relative size-3.5 shrink-0" aria-hidden>
-        <CopyIcon
-          className={cn(
-            "absolute inset-0 size-3.5 transition-[opacity,transform] duration-150 ease-out-strong",
-            "motion-reduce:transition-none",
-            copied
-              ? "scale-90 opacity-0 motion-reduce:scale-100"
-              : "scale-100 opacity-100"
-          )}
-        />
-        <CheckIcon
-          className={cn(
-            "absolute inset-0 size-3.5 transition-[opacity,transform] duration-150 ease-out-strong",
-            "motion-reduce:transition-none",
-            copied
-              ? "scale-100 opacity-100"
-              : "scale-90 opacity-0 motion-reduce:scale-100"
-          )}
-        />
-      </span>
-      <span className="sr-only" aria-live="polite">
-        {copied ? "Copiado" : ""}
-      </span>
-    </button>
-  )
-}
 
 export function CustomAlertDialog(props: CustomAlertDialogProps) {
   const {
@@ -209,7 +120,7 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
           <Field>
             <FieldLabel htmlFor={inputId} className="inline-block w-full">
               Digite{" "}
-              <ConfirmationCopyBadge
+              <CopyValue
                 key={open ? "open" : "closed"}
                 value={confirmation}
                 disabled={isPending}
