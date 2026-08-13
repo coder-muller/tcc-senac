@@ -23,7 +23,7 @@ type CustomerAgendaPanelProps = {
 
 function AgendaListSkeleton() {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-20" />
         {Array.from({ length: 3 }).map((_, index) => (
@@ -127,12 +127,10 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
       role="tabpanel"
       id="customer-panel-agenda"
       aria-labelledby="customer-tab-agenda"
-      className="flex flex-col gap-8"
+      className="flex flex-col gap-10"
     >
       <div className="flex flex-col gap-2">
-        <h2 className="text-xs font-medium tracking-wide text-muted-foreground">
-          Próximos
-        </h2>
+        <h2 className="text-xs font-medium text-muted-foreground">Próximos</h2>
         {errorUpcoming ? (
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
@@ -195,7 +193,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         </div>
       ) : hasPast ? (
         <div className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium tracking-wide text-muted-foreground">
+          <h2 className="text-xs font-medium text-muted-foreground">
             Anteriores
           </h2>
           <div className="relative">

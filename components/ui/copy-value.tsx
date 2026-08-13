@@ -3,23 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const COPY_FEEDBACK_MS = 2000
 
-type CopyValueProps = {
-  value: string
-  disabled?: boolean
-  className?: string
-  children?: ReactNode
-}
+const iconSwapClassName =
+  "absolute inset-0 transition-[opacity,transform,filter] duration-150 ease-out-strong motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:blur-none"
 
-export function CopyValue({
-  value,
-  disabled = false,
-  className,
-  children,
-}: CopyValueProps) {
+function useCopyToClipboard() {
   const [copied, setCopied] = useState(false)
   const timeoutRef = useRef<number | null>(null)
 
@@ -31,9 +23,7 @@ export function CopyValue({
     }
   }, [])
 
-  async function handleCopy() {
-    if (disabled) return
-
+  async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value)
     } catch {
@@ -50,10 +40,28 @@ export function CopyValue({
     }, COPY_FEEDBACK_MS)
   }
 
+  return { copied, copy }
+}
+
+type CopyValueProps = {
+  value: string
+  disabled?: boolean
+  className?: string
+  children?: ReactNode
+}
+
+export function CopyValue({
+  value,
+  disabled = false,
+  className,
+  children,
+}: CopyValueProps) {
+  const { copied, copy } = useCopyToClipboard()
+
   return (
     <button
       type="button"
-      onClick={handleCopy}
+      onClick={() => void copy(value)}
       disabled={disabled}
       className={cn(
         "inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 align-baseline text-foreground",
@@ -70,20 +78,20 @@ export function CopyValue({
       <span className="relative size-3.5 shrink-0" aria-hidden>
         <CopyIcon
           className={cn(
-            "absolute inset-0 size-3.5 transition-[opacity,transform] duration-150 ease-out-strong",
-            "motion-reduce:transition-none",
+            iconSwapClassName,
+            "size-3.5",
             copied
-              ? "scale-90 opacity-0 motion-reduce:scale-100"
-              : "scale-100 opacity-100"
+              ? "scale-[0.25] opacity-0 blur-[4px]"
+              : "scale-100 opacity-100 blur-none"
           )}
         />
         <CheckIcon
           className={cn(
-            "absolute inset-0 size-3.5 transition-[opacity,transform] duration-150 ease-out-strong",
-            "motion-reduce:transition-none",
+            iconSwapClassName,
+            "size-3.5",
             copied
-              ? "scale-100 opacity-100"
-              : "scale-90 opacity-0 motion-reduce:scale-100"
+              ? "scale-100 opacity-100 blur-none"
+              : "scale-[0.25] opacity-0 blur-[4px]"
           )}
         />
       </span>
@@ -91,5 +99,52 @@ export function CopyValue({
         {copied ? "Copiado" : ""}
       </span>
     </button>
+  )
+}
+
+type CopyButtonProps = {
+  value: string
+  label: string
+  className?: string
+}
+
+export function CopyButton({ value, label, className }: CopyButtonProps) {
+  const { copied, copy } = useCopyToClipboard()
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      aria-label={copied ? "Copiado" : `Copiar ${label.toLowerCase()}`}
+      onClick={() => void copy(value)}
+      className={cn(
+        "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-['']",
+        "hover:text-foreground",
+        className
+      )}
+    >
+      <span className="relative size-3" aria-hidden>
+        <CopyIcon
+          className={cn(
+            iconSwapClassName,
+            copied
+              ? "scale-[0.25] opacity-0 blur-[4px]"
+              : "scale-100 opacity-100 blur-none"
+          )}
+        />
+        <CheckIcon
+          className={cn(
+            iconSwapClassName,
+            copied
+              ? "scale-100 opacity-100 blur-none"
+              : "scale-[0.25] opacity-0 blur-[4px]"
+          )}
+        />
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {copied ? "Copiado" : ""}
+      </span>
+    </Button>
   )
 }

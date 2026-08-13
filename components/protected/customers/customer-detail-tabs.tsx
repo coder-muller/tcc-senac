@@ -60,7 +60,7 @@ export function CustomerDetailTabs({
       ref={tablistRef}
       role="tablist"
       aria-label="Seções do cliente"
-      className="-mx-1 flex [scrollbar-width:none] gap-6 overflow-x-auto border-b px-1 [&::-webkit-scrollbar]:hidden"
+      className="-mx-1 flex [scrollbar-width:none] gap-8 overflow-x-auto border-b px-1 [&::-webkit-scrollbar]:hidden"
       onKeyDown={onKeyDown}
     >
       {customerTabs.map((tab) => {

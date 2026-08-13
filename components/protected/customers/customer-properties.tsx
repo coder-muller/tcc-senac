@@ -1,62 +1,59 @@
 "use client"
 
-import { PencilIcon } from "lucide-react"
-
 import type { Customer } from "@/lib/db/schema"
 import { formatDocument, formatPhone } from "@/lib/formatters"
-import { Button } from "@/components/ui/button"
-import { CopyValue } from "@/components/ui/copy-value"
+import { CopyButton } from "@/components/ui/copy-value"
+import { cn } from "@/lib/utils"
 
 type CustomerPropertiesProps = {
   customer: Customer
-  canUpdate: boolean
-  onEdit: () => void
 }
 
 function Property({
   label,
   value,
   display,
+  numeric = false,
 }: {
   label: string
   value: string | null
   display?: string
+  numeric?: boolean
 }) {
   return (
-    <div className="flex min-h-10 flex-col justify-center gap-1">
+    <div className="group/property flex flex-col gap-1">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm">
+      <dd className="flex min-h-8 items-center gap-1">
         {value ? (
-          <CopyValue value={value} className="max-w-full">
-            {display ?? value}
-          </CopyValue>
+          <>
+            <span
+              title={display ?? value}
+              className={cn(
+                "min-w-0 flex-1 truncate text-sm",
+                numeric && "tabular-nums"
+              )}
+            >
+              {display ?? value}
+            </span>
+            <CopyButton value={value} label={label} />
+          </>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-sm text-muted-foreground">—</span>
         )}
       </dd>
     </div>
   )
 }
 
-export function CustomerProperties({
-  customer,
-  canUpdate,
-  onEdit,
-}: CustomerPropertiesProps) {
+export function CustomerProperties({ customer }: CustomerPropertiesProps) {
   return (
-    <aside className="flex flex-col gap-6 border-b pb-6 lg:sticky lg:top-20 lg:w-60 lg:shrink-0 lg:border-s lg:border-b-0 lg:ps-6 lg:pb-0">
-      {canUpdate ? (
-        <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-          <PencilIcon data-icon="inline-start" />
-          Editar
-        </Button>
-      ) : null}
-
-      <dl className="flex flex-col gap-4">
+    <aside className="flex flex-col gap-10 border-b pb-8 lg:sticky lg:top-20 lg:w-72 lg:border-s lg:border-b-0 lg:ps-10 lg:pb-0">
+      <dl className="flex flex-col gap-8">
         <Property
           label="Telefone"
           value={customer.phone}
           display={customer.phone ? formatPhone(customer.phone) : undefined}
+          numeric
         />
         <Property label="E-mail" value={customer.email} />
         <Property
@@ -65,18 +62,21 @@ export function CustomerProperties({
           display={
             customer.document ? formatDocument(customer.document) : undefined
           }
+          numeric
         />
       </dl>
 
-      <div className="flex flex-col gap-2">
-        <p className="text-xs text-muted-foreground">Observações</p>
+      <div className="group/property flex flex-col gap-2">
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Observações</p>
+          {customer.notes ? (
+            <CopyButton value={customer.notes} label="observações" />
+          ) : null}
+        </div>
         {customer.notes ? (
-          <>
-            <p className="text-sm text-pretty whitespace-pre-wrap">
-              {customer.notes}
-            </p>
-            <CopyValue value={customer.notes}>Copiar</CopyValue>
-          </>
+          <p className="text-sm text-pretty whitespace-pre-wrap">
+            {customer.notes}
+          </p>
         ) : (
           <p className="text-sm text-muted-foreground">—</p>
         )}

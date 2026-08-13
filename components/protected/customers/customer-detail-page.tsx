@@ -9,7 +9,13 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, FolderIcon, HistoryIcon, UserIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  FolderIcon,
+  HistoryIcon,
+  PencilIcon,
+  UserIcon,
+} from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -157,16 +163,19 @@ export function CustomerDetailPage() {
 
   if (isLoadingCustomer) {
     return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-56" />
-        <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-start lg:gap-10">
-          <div className="flex flex-col gap-4 lg:w-60 lg:shrink-0">
-            <Skeleton className="h-8 w-24" />
+      <div className="flex flex-col gap-8">
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-8 w-20" />
+        </div>
+        <div className="flex flex-col gap-10 lg:flex-row-reverse lg:items-start lg:gap-0">
+          <div className="flex flex-col gap-6 lg:w-72 lg:shrink-0">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-16 w-full" />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-8 lg:pe-10">
             <Skeleton className="h-9 w-full max-w-md" />
             <Skeleton className="h-40 w-full" />
           </div>
@@ -213,24 +222,34 @@ export function CustomerDetailPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-6">
-        <h1
-          className="list-enter truncate font-heading text-2xl font-semibold tracking-tight"
+      <div className="flex flex-col gap-8">
+        <div
+          className="flex list-enter items-center justify-between gap-4"
           style={enterStyle(1)}
         >
-          {customer.name}
-        </h1>
+          <h1 className="min-w-0 flex-1 truncate font-heading text-2xl font-semibold tracking-tight">
+            {customer.name}
+          </h1>
+          {canUpdate ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={handleOpenEditDialog}
+            >
+              <PencilIcon data-icon="inline-start" />
+              Editar
+            </Button>
+          ) : null}
+        </div>
 
-        <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-start lg:gap-10">
-          <div className="list-enter" style={enterStyle(2)}>
-            <CustomerProperties
-              customer={customer}
-              canUpdate={canUpdate}
-              onEdit={handleOpenEditDialog}
-            />
+        <div className="flex flex-col gap-10 lg:flex-row-reverse lg:items-start lg:gap-0">
+          <div className="list-enter lg:w-72 lg:shrink-0" style={enterStyle(2)}>
+            <CustomerProperties customer={customer} />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-8 lg:pe-10">
             <div className="list-enter" style={enterStyle(3)}>
               <CustomerDetailTabs value={tab} onValueChange={setTab} />
             </div>
