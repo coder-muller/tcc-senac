@@ -1,11 +1,12 @@
 "use server"
 
+import { and, eq, isNotNull } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
 import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
-import { organizationSettings } from "@/lib/db/schema"
+import { events, organizationSettings } from "@/lib/db/schema"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -49,25 +50,49 @@ export async function updateOrganizationSettings(
 
   const now = new Date()
   const waitingEnabled = result.data.waitingEnabled
+  const organizationId = context.data.organizationId
 
-  const [settings] = await db
-    .insert(organizationSettings)
-    .values({
-      organizationId: context.data.organizationId,
-      waitingEnabled,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: organizationSettings.organizationId,
-      set: {
+  const settings = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(organizationSettings)
+      .values({
+        organizationId,
         waitingEnabled,
+        createdAt: now,
         updatedAt: now,
-      },
-    })
-    .returning({
-      waitingEnabled: organizationSettings.waitingEnabled,
-    })
+      })
+      .onConflictDoUpdate({
+        target: organizationSettings.organizationId,
+        set: {
+          waitingEnabled,
+          updatedAt: now,
+        },
+      })
+      .returning({
+        waitingEnabled: organizationSettings.waitingEnabled,
+      })
+
+    if (!row) {
+      return null
+    }
+
+    if (!waitingEnabled) {
+      await tx
+        .update(events)
+        .set({
+          waitingAt: null,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(events.organizationId, organizationId),
+            isNotNull(events.waitingAt)
+          )
+        )
+    }
+
+    return row
+  })
 
   if (!settings) {
     return { error: "Não foi possível atualizar as configurações" }

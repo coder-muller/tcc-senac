@@ -114,7 +114,7 @@ export function useUpdateOrganizationSettings() {
         queryKey: organizationSettingsKeys.features,
       })
       void queryClient.invalidateQueries({
-        queryKey: eventsKeys.permissions,
+        queryKey: eventsKeys.all,
       })
     },
   })
