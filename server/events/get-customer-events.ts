@@ -122,7 +122,7 @@ export async function getCustomerPastMonths(
   }
 
   const { customerId, timeZone } = result.data
-  const monthExpr = sql<string>`to_char(date_trunc('month', ${events.start} AT TIME ZONE ${timeZone}), 'YYYY-MM')`
+  const monthExpr = sql<string>`to_char(date_trunc('month', ${events.start} AT TIME ZONE (${timeZone}::text)), 'YYYY-MM')`
 
   try {
     const rows = await db
@@ -138,8 +138,8 @@ export async function getCustomerPastMonths(
           lte(events.end, new Date())
         )
       )
-      .groupBy(monthExpr)
-      .orderBy(desc(monthExpr))
+      .groupBy(sql`1`)
+      .orderBy(sql`1 desc`)
 
     return {
       data: rows.map((row) => ({
@@ -188,8 +188,8 @@ export async function getCustomerMonthEvents(
           eq(events.organizationId, context.data.organizationId),
           eq(events.customerId, customerId),
           lte(events.end, now),
-          sql`${events.start} >= (${monthStart}::timestamp AT TIME ZONE ${timeZone})`,
-          sql`${events.start} < (${monthEnd}::timestamp AT TIME ZONE ${timeZone})`
+          sql`${events.start} >= (${monthStart}::timestamp AT TIME ZONE (${timeZone}::text))`,
+          sql`${events.start} < (${monthEnd}::timestamp AT TIME ZONE (${timeZone}::text))`
         )
       )
       .orderBy(desc(events.start), desc(events.id))

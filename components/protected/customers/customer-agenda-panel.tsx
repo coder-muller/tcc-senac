@@ -62,7 +62,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   } = useCustomerAgenda(customerId, true)
 
   const isLoading = isLoadingUpcoming || isLoadingPastMonths
-  const error = errorUpcoming ?? errorPastMonths
+  const bothFailed = Boolean(errorUpcoming && errorPastMonths)
 
   function handleRetry() {
     void refetchUpcoming()
@@ -81,7 +81,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
     )
   }
 
-  if (error) {
+  if (bothFailed) {
     return (
       <section
         role="tabpanel"
@@ -99,7 +99,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   const hasUpcoming = upcoming.length > 0
   const hasPast = pastMonths.length > 0
 
-  if (!hasUpcoming && !hasPast) {
+  if (!hasUpcoming && !hasPast && !errorUpcoming && !errorPastMonths) {
     return (
       <section
         role="tabpanel"
@@ -133,7 +133,21 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         <h2 className="text-xs font-medium tracking-wide text-muted-foreground">
           Próximos
         </h2>
-        {hasUpcoming ? (
+        {errorUpcoming ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os próximos.
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void refetchUpcoming()}
+            >
+              Tentar de novo
+            </Button>
+          </div>
+        ) : hasUpcoming ? (
           <>
             <div className="flex flex-col">
               {upcoming.map((event) => (
@@ -160,7 +174,26 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         )}
       </div>
 
-      {hasPast ? (
+      {errorPastMonths ? (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xs font-medium text-muted-foreground">
+            Anteriores
+          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os anteriores.
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void refetchPastMonths()}
+            >
+              Tentar de novo
+            </Button>
+          </div>
+        </div>
+      ) : hasPast ? (
         <div className="flex flex-col gap-2">
           <h2 className="text-xs font-medium tracking-wide text-muted-foreground">
             Anteriores
