@@ -77,6 +77,7 @@ export function CalendarPage() {
   const canCreate = permissions?.canCreate ?? false
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
+  const waitingEnabled = permissions?.waitingEnabled ?? false
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
     : null
@@ -249,6 +250,7 @@ export function CalendarPage() {
               events={events}
               canUpdate={canUpdate}
               canDelete={canDelete}
+              waitingEnabled={waitingEnabled}
               deletingEventId={deletingEventId}
               waitingEventId={waitingEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
@@ -263,6 +265,7 @@ export function CalendarPage() {
               now={now}
               canUpdate={canUpdate}
               canDelete={canDelete}
+              waitingEnabled={waitingEnabled}
               deletingEventId={deletingEventId}
               waitingEventId={waitingEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
@@ -271,13 +274,15 @@ export function CalendarPage() {
               onToggleWaiting={handleToggleWaiting}
             />
           )}
-          <CalendarWaitingQueue
-            events={events}
-            now={now}
-            canUpdate={canUpdate}
-            waitingEventId={waitingEventId}
-            onToggleWaiting={handleToggleWaiting}
-          />
+          {waitingEnabled ? (
+            <CalendarWaitingQueue
+              events={events}
+              now={now}
+              canUpdate={canUpdate}
+              waitingEventId={waitingEventId}
+              onToggleWaiting={handleToggleWaiting}
+            />
+          ) : null}
         </div>
       </div>
       <CalendarStatusOverlay

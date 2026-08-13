@@ -142,4 +142,5 @@ export type EventPermissions = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+  waitingEnabled: boolean
 }

@@ -43,6 +43,7 @@ type CalendarEventBlockProps = {
   className?: string
   canUpdate: boolean
   canDelete: boolean
+  waitingEnabled: boolean
   isDeleting?: boolean
   isTogglingWaiting?: boolean
   onEdit: (event: CalendarEvent) => void
@@ -57,6 +58,7 @@ export function CalendarEventBlock({
   className,
   canUpdate,
   canDelete,
+  waitingEnabled,
   isDeleting = false,
   isTogglingWaiting = false,
   onEdit,
@@ -69,7 +71,7 @@ export function CalendarEventBlock({
   const compact = variant === "timed" && height < 24
   const showTime = variant === "timed" && height >= 40
   const showMenu = canUpdate || canDelete
-  const waiting = isEventWaiting(event)
+  const waiting = waitingEnabled && isEventWaiting(event)
 
   const triggerClassName = cn(
     "relative isolate cursor-pointer overflow-hidden rounded-md text-left outline-none",
@@ -153,7 +155,7 @@ export function CalendarEventBlock({
           <p className="text-sm text-pretty">{event.description}</p>
         ) : null}
       </div>
-      {canUpdate ? (
+      {waitingEnabled && canUpdate ? (
         <Button
           type="button"
           size="sm"

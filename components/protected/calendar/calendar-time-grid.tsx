@@ -34,6 +34,7 @@ type CalendarTimeGridProps = {
   now: Date | null
   canUpdate: boolean
   canDelete: boolean
+  waitingEnabled: boolean
   deletingEventId: string | null
   waitingEventId: string | null
   onDayClick: (day: Date) => void
@@ -48,6 +49,7 @@ export function CalendarTimeGrid({
   now,
   canUpdate,
   canDelete,
+  waitingEnabled,
   deletingEventId,
   waitingEventId,
   onDayClick,
@@ -213,6 +215,7 @@ export function CalendarTimeGrid({
                       className="w-full"
                       canUpdate={canUpdate}
                       canDelete={canDelete}
+                      waitingEnabled={waitingEnabled}
                       isDeleting={deletingEventId === item.event.id}
                       isTogglingWaiting={waitingEventId === item.event.id}
                       onEdit={onEdit}
@@ -294,6 +297,7 @@ export function CalendarTimeGrid({
                       layout={laid}
                       canUpdate={canUpdate}
                       canDelete={canDelete}
+                      waitingEnabled={waitingEnabled}
                       isDeleting={deletingEventId === laid.event.id}
                       isTogglingWaiting={waitingEventId === laid.event.id}
                       onEdit={onEdit}

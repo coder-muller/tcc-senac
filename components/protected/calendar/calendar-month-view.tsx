@@ -17,6 +17,7 @@ type CalendarMonthViewProps = {
   events: CalendarEvent[]
   canUpdate: boolean
   canDelete: boolean
+  waitingEnabled: boolean
   deletingEventId: string | null
   waitingEventId: string | null
   onDayClick: (day: Date) => void
@@ -42,6 +43,7 @@ export function CalendarMonthView({
   events,
   canUpdate,
   canDelete,
+  waitingEnabled,
   deletingEventId,
   waitingEventId,
   onDayClick,
@@ -109,6 +111,7 @@ export function CalendarMonthView({
                     variant="month"
                     canUpdate={canUpdate}
                     canDelete={canDelete}
+                    waitingEnabled={waitingEnabled}
                     isDeleting={deletingEventId === event.id}
                     isTogglingWaiting={waitingEventId === event.id}
                     onEdit={onEdit}

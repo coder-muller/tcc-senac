@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { isWaitingEnabled } from "@/server/organizations/is-waiting-enabled"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -30,6 +31,12 @@ export async function setEventWaiting(
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  const waitingEnabled = await isWaitingEnabled(context.data.organizationId)
+
+  if (!waitingEnabled) {
+    return { error: "A fila de espera está desativada para esta organização" }
   }
 
   const waitingAt = result.data.waiting ? new Date() : null
