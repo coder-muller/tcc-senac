@@ -80,7 +80,13 @@ export function useEvents(range: { from: Date; to: Date }) {
     refetchOnWindowFocus: true,
   })
 
-  const { data: permissions, isLoading: isLoadingPermissions } = useQuery({
+  const {
+    data: permissions,
+    isLoading: isLoadingPermissions,
+    isFetching: isFetchingPermissions,
+    error: errorPermissions,
+    refetch: refetchPermissions,
+  } = useQuery({
     queryKey: eventsKeys.permissions,
     queryFn: async () => {
       const response = await getEventPermissions()
@@ -172,6 +178,9 @@ export function useEvents(range: { from: Date; to: Date }) {
     refetchEvents,
     permissions,
     isLoadingPermissions,
+    isFetchingPermissions,
+    errorPermissions,
+    refetchPermissions,
     createEventMutation,
     updateEventMutation,
     deleteEventMutation,

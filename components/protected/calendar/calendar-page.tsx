@@ -57,6 +57,9 @@ export function CalendarPage() {
     refetchEvents,
     permissions,
     isLoadingPermissions,
+    isFetchingPermissions,
+    errorPermissions,
+    refetchPermissions,
     createEventMutation,
     updateEventMutation,
     deleteEventMutation,
@@ -172,7 +175,8 @@ export function CalendarPage() {
   }
 
   const isCalendarLoading = isLoadingEvents || isLoadingPermissions
-  const isCalendarError = Boolean(errorEvents) && !isCalendarLoading
+  const isCalendarError =
+    Boolean(errorEvents || errorPermissions) && !isCalendarLoading
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -288,9 +292,10 @@ export function CalendarPage() {
       <CalendarStatusOverlay
         isLoading={isCalendarLoading}
         isError={isCalendarError}
-        isRetrying={isFetchingEvents}
+        isRetrying={isFetchingEvents || isFetchingPermissions}
         onRetry={() => {
           void refetchEvents()
+          void refetchPermissions()
         }}
       />
       <CalendarEventDialog
