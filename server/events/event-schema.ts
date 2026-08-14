@@ -131,6 +131,7 @@ const customerAgendaListSchema = z.object({
     .object({
       start: dateSchema,
       id: z.uuid("Evento inválido"),
+      cutoff: dateSchema,
     })
     .optional(),
   limit: z.coerce
@@ -173,6 +174,7 @@ export type GetCustomerPastEventsData = z.output<
 export type EventCursor = {
   start: Date
   id: string
+  cutoff: Date
 }
 
 export type SetEventWaitingInput = z.input<typeof setEventWaitingSchema>

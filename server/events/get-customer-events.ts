@@ -60,10 +60,11 @@ async function listCustomerAgendaEvents({
   limit: number
   ended: boolean
 }): Promise<AgendaPage> {
+  const cutoff = cursor?.cutoff ?? new Date()
   const filters: SQL[] = [
     eq(events.organizationId, organizationId),
     eq(events.customerId, customerId),
-    ended ? lte(events.end, new Date()) : gt(events.end, new Date()),
+    ended ? lte(events.end, cutoff) : gt(events.end, cutoff),
   ]
 
   if (cursor) {
@@ -105,7 +106,8 @@ async function listCustomerAgendaEvents({
 
   return {
     data: page.map(mapAgendaEvent),
-    nextCursor: hasMore && last ? { start: last.start, id: last.id } : null,
+    nextCursor:
+      hasMore && last ? { start: last.start, id: last.id, cutoff } : null,
   }
 }
 

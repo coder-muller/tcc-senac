@@ -28,6 +28,7 @@ function reviveCursor(cursor: EventCursor | null): EventCursor | null {
   return {
     id: cursor.id,
     start: new Date(cursor.start),
+    cutoff: new Date(cursor.cutoff),
   }
 }
 
