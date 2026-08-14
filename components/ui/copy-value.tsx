@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -27,6 +28,7 @@ function useCopyToClipboard() {
     try {
       await navigator.clipboard.writeText(value)
     } catch {
+      toast.error("Não foi possível copiar")
       return
     }
 
