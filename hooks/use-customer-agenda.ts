@@ -1,13 +1,10 @@
 "use client"
 
-import { useMemo } from "react"
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery } from "@tanstack/react-query"
 
 import type { CalendarEvent } from "@/lib/calendar"
-import { getClientTimeZone } from "@/lib/customers/agenda"
 import {
-  getCustomerMonthEvents,
-  getCustomerPastMonths,
+  getCustomerPastEvents,
   getCustomerUpcomingEvents,
 } from "@/server/events/get-customer-events"
 import type { EventCursor } from "@/server/events/event-schema"
@@ -35,8 +32,6 @@ function reviveCursor(cursor: EventCursor | null): EventCursor | null {
 }
 
 export function useCustomerAgenda(customerId: string, enabled: boolean) {
-  const timeZone = useMemo(() => getClientTimeZone(), [])
-
   const upcomingQuery = useInfiniteQuery({
     queryKey: eventsKeys.customerUpcoming(customerId),
     queryFn: async ({ pageParam }) => {
@@ -59,62 +54,45 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     staleTime: AGENDA_STALE_TIME_MS,
   })
 
-  const pastMonthsQuery = useQuery({
-    queryKey: eventsKeys.customerPastMonths(customerId, timeZone),
-    queryFn: async () => {
-      const response = await getCustomerPastMonths({ customerId, timeZone })
+  const pastQuery = useInfiniteQuery({
+    queryKey: eventsKeys.customerPast(customerId),
+    queryFn: async ({ pageParam }) => {
+      const response = await getCustomerPastEvents(
+        pageParam ? { customerId, cursor: pageParam } : { customerId }
+      )
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return response.data
+      return {
+        data: response.data.map(reviveCalendarEvent),
+        nextCursor: reviveCursor(response.nextCursor),
+      }
     },
+    initialPageParam: undefined as EventCursor | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,
     staleTime: AGENDA_STALE_TIME_MS,
   })
 
   const upcoming = upcomingQuery.data?.pages.flatMap((page) => page.data) ?? []
+  const past = pastQuery.data?.pages.flatMap((page) => page.data) ?? []
 
   return {
-    timeZone,
     upcoming,
     isLoadingUpcoming: upcomingQuery.isLoading,
-    isFetchingUpcoming: upcomingQuery.isFetching,
     errorUpcoming: upcomingQuery.error,
     refetchUpcoming: upcomingQuery.refetch,
     hasMoreUpcoming: upcomingQuery.hasNextPage ?? false,
     isFetchingMoreUpcoming: upcomingQuery.isFetchingNextPage,
     fetchMoreUpcoming: upcomingQuery.fetchNextPage,
-    pastMonths: pastMonthsQuery.data ?? [],
-    isLoadingPastMonths: pastMonthsQuery.isLoading,
-    errorPastMonths: pastMonthsQuery.error,
-    refetchPastMonths: pastMonthsQuery.refetch,
+    past,
+    isLoadingPast: pastQuery.isLoading,
+    errorPast: pastQuery.error,
+    refetchPast: pastQuery.refetch,
+    hasMorePast: pastQuery.hasNextPage ?? false,
+    isFetchingMorePast: pastQuery.isFetchingNextPage,
+    fetchMorePast: pastQuery.fetchNextPage,
   }
-}
-
-export function useCustomerMonthEvents(
-  customerId: string,
-  month: string,
-  timeZone: string,
-  enabled: boolean
-) {
-  return useQuery({
-    queryKey: eventsKeys.customerMonth(customerId, month, timeZone),
-    queryFn: async () => {
-      const response = await getCustomerMonthEvents({
-        customerId,
-        month,
-        timeZone,
-      })
-
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response.data.map(reviveCalendarEvent)
-    },
-    enabled,
-    staleTime: AGENDA_STALE_TIME_MS,
-  })
 }

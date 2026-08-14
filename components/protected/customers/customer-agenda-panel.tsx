@@ -3,15 +3,10 @@
 import Link from "next/link"
 import { ArrowRightIcon, CalendarDaysIcon } from "lucide-react"
 
+import { formatMonthKey, groupEventsByMonth } from "@/lib/customers/agenda"
 import { useCustomerAgenda } from "@/hooks/use-customer-agenda"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
   EmptyContent,
@@ -24,16 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 
 import { CustomerAgendaEvent } from "./customer-agenda-event"
-import { CustomerAgendaMonth } from "./customer-agenda-month"
 
 type CustomerAgendaPanelProps = {
   customerId: string
-}
-
-function SectionCount({ count }: { count: number }) {
-  return (
-    <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
-  )
 }
 
 function SectionError({ onRetry }: { onRetry: () => void }) {
@@ -49,6 +37,27 @@ function SectionError({ onRetry }: { onRetry: () => void }) {
   )
 }
 
+function LoadMoreButton({
+  isLoading,
+  onClick,
+}: {
+  isLoading: boolean
+  onClick: () => void
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="mt-3 self-start text-muted-foreground"
+      disabled={isLoading}
+      onClick={onClick}
+    >
+      {isLoading ? "Carregando..." : "Carregar mais"}
+    </Button>
+  )
+}
+
 function AgendaListSkeleton() {
   return (
     <div className="flex flex-col gap-4">
@@ -60,7 +69,6 @@ function AgendaListSkeleton() {
 
 export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   const {
-    timeZone,
     upcoming,
     isLoadingUpcoming,
     errorUpcoming,
@@ -68,18 +76,22 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
     hasMoreUpcoming,
     isFetchingMoreUpcoming,
     fetchMoreUpcoming,
-    pastMonths,
-    isLoadingPastMonths,
-    errorPastMonths,
-    refetchPastMonths,
+    past,
+    isLoadingPast,
+    errorPast,
+    refetchPast,
+    hasMorePast,
+    isFetchingMorePast,
+    fetchMorePast,
   } = useCustomerAgenda(customerId, true)
 
-  const isLoading = isLoadingUpcoming || isLoadingPastMonths
-  const bothFailed = Boolean(errorUpcoming && errorPastMonths)
+  const isLoading = isLoadingUpcoming || isLoadingPast
+  const bothFailed = Boolean(errorUpcoming && errorPast)
+  const pastMonths = groupEventsByMonth(past)
 
   function handleRetry() {
     void refetchUpcoming()
-    void refetchPastMonths()
+    void refetchPast()
   }
 
   if (isLoading) {
@@ -110,10 +122,9 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   }
 
   const hasUpcoming = upcoming.length > 0
-  const hasPast = pastMonths.length > 0
-  const pastCount = pastMonths.reduce((total, month) => total + month.count, 0)
+  const hasPast = past.length > 0
 
-  if (!hasUpcoming && !hasPast && !errorUpcoming && !errorPastMonths) {
+  if (!hasUpcoming && !hasPast && !errorUpcoming && !errorPast) {
     return (
       <section
         role="tabpanel"
@@ -159,11 +170,6 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
       <Card>
         <CardHeader>
           <CardTitle>Próximos</CardTitle>
-          {hasUpcoming ? (
-            <CardAction className="self-center">
-              <SectionCount count={upcoming.length} />
-            </CardAction>
-          ) : null}
         </CardHeader>
         <CardContent className="gap-1">
           {errorUpcoming ? (
@@ -176,16 +182,10 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
                 ))}
               </div>
               {hasMoreUpcoming ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="mt-2 self-start"
-                  disabled={isFetchingMoreUpcoming}
+                <LoadMoreButton
+                  isLoading={isFetchingMoreUpcoming}
                   onClick={() => void fetchMoreUpcoming()}
-                >
-                  {isFetchingMoreUpcoming ? "Carregando..." : "Ver mais"}
-                </Button>
+                />
               ) : null}
             </>
           ) : (
@@ -196,42 +196,39 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         </CardContent>
       </Card>
 
-      {errorPastMonths ? (
+      {errorPast ? (
         <Card>
           <CardHeader>
             <CardTitle>Anteriores</CardTitle>
           </CardHeader>
           <CardContent>
-            <SectionError onRetry={() => void refetchPastMonths()} />
+            <SectionError onRetry={() => void refetchPast()} />
           </CardContent>
         </Card>
       ) : hasPast ? (
         <Card>
           <CardHeader>
             <CardTitle>Anteriores</CardTitle>
-            <CardAction className="self-center">
-              <SectionCount count={pastCount} />
-            </CardAction>
           </CardHeader>
-          <CardContent>
-            <div className="relative">
-              <div
-                aria-hidden
-                className="absolute top-3 bottom-3 left-1 w-px bg-border"
-              />
-              <div className="flex flex-col">
-                {pastMonths.map((month, index) => (
-                  <CustomerAgendaMonth
-                    key={month.month}
-                    customerId={customerId}
-                    month={month.month}
-                    count={month.count}
-                    timeZone={timeZone}
-                    defaultOpen={index === 0}
-                  />
-                ))}
-              </div>
+          <CardContent className="gap-1">
+            <div className="flex flex-col gap-5">
+              {pastMonths.map((group) => (
+                <div key={group.month} className="flex flex-col">
+                  <h3 className="px-2 pb-1 text-sm font-medium">
+                    {formatMonthKey(group.month)}
+                  </h3>
+                  {group.events.map((event) => (
+                    <CustomerAgendaEvent key={event.id} event={event} />
+                  ))}
+                </div>
+              ))}
             </div>
+            {hasMorePast ? (
+              <LoadMoreButton
+                isLoading={isFetchingMorePast}
+                onClick={() => void fetchMorePast()}
+              />
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

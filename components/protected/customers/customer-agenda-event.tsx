@@ -22,6 +22,7 @@ export function CustomerAgendaEvent({ event }: CustomerAgendaEventProps) {
     ""
   )
   const waiting = isEventWaiting(event)
+  const label = event.description?.trim() || event.title
 
   return (
     <Link
@@ -39,7 +40,7 @@ export function CustomerAgendaEvent({ event }: CustomerAgendaEventProps) {
         className="size-1.5 shrink-0 rounded-full bg-(--event-accent)"
         aria-hidden
       />
-      <span className="min-w-0 flex-1 truncate text-sm">{event.title}</span>
+      <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
       {waiting ? (
         <span className="shrink-0 rounded-full bg-calendar-waiting/10 px-2 py-0.5 text-[11px] font-medium text-calendar-waiting">
           Em espera

@@ -123,20 +123,9 @@ export const getEventsSchema = z
     }
   })
 
-export const UPCOMING_EVENTS_PAGE_SIZE = 50
+export const CUSTOMER_AGENDA_PAGE_SIZE = 20
 
-const timeZoneSchema = z
-  .string()
-  .trim()
-  .min(1, "Fuso horário inválido")
-  .max(64, "Fuso horário inválido")
-  .regex(/^[A-Za-z0-9_+\-/]+$/, "Fuso horário inválido")
-
-const monthKeySchema = z
-  .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido")
-
-export const getCustomerUpcomingEventsSchema = z.object({
+const customerAgendaListSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
   cursor: z
     .object({
@@ -148,20 +137,12 @@ export const getCustomerUpcomingEventsSchema = z.object({
     .number()
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
-    .max(UPCOMING_EVENTS_PAGE_SIZE, "O limite deve ser no máximo 50")
-    .default(UPCOMING_EVENTS_PAGE_SIZE),
+    .max(CUSTOMER_AGENDA_PAGE_SIZE, "O limite deve ser no máximo 20")
+    .default(CUSTOMER_AGENDA_PAGE_SIZE),
 })
 
-export const getCustomerPastMonthsSchema = z.object({
-  customerId: z.uuid("Cliente inválido"),
-  timeZone: timeZoneSchema,
-})
-
-export const getCustomerMonthEventsSchema = z.object({
-  customerId: z.uuid("Cliente inválido"),
-  month: monthKeySchema,
-  timeZone: timeZoneSchema,
-})
+export const getCustomerUpcomingEventsSchema = customerAgendaListSchema
+export const getCustomerPastEventsSchema = customerAgendaListSchema
 
 export type EventWriteInput = z.input<typeof eventWriteSchema>
 export type EventWriteData = z.output<typeof eventWriteSchema>
@@ -182,24 +163,12 @@ export type GetCustomerUpcomingEventsData = z.output<
   typeof getCustomerUpcomingEventsSchema
 >
 
-export type GetCustomerPastMonthsInput = z.input<
-  typeof getCustomerPastMonthsSchema
+export type GetCustomerPastEventsInput = z.input<
+  typeof getCustomerPastEventsSchema
 >
-export type GetCustomerPastMonthsData = z.output<
-  typeof getCustomerPastMonthsSchema
+export type GetCustomerPastEventsData = z.output<
+  typeof getCustomerPastEventsSchema
 >
-
-export type GetCustomerMonthEventsInput = z.input<
-  typeof getCustomerMonthEventsSchema
->
-export type GetCustomerMonthEventsData = z.output<
-  typeof getCustomerMonthEventsSchema
->
-
-export type CustomerPastMonth = {
-  month: string
-  count: number
-}
 
 export type EventCursor = {
   start: Date
