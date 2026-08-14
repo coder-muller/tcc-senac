@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { BreadcrumbOverrideProvider } from "@/components/layout/breadcrumb-override"
 import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -46,15 +47,17 @@ export function AppShell({
         <SidebarInset
           className={cn("min-h-0", isCalendar && "overflow-hidden")}
         >
-          <SiteHeader organization={activeOrganization} />
-          <div
-            className={cn(
-              "flex min-h-0 flex-1 flex-col",
-              isCalendar ? "overflow-hidden" : "container mx-auto p-4 md:p-6"
-            )}
-          >
-            {children}
-          </div>
+          <BreadcrumbOverrideProvider>
+            <SiteHeader organization={activeOrganization} />
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col",
+                isCalendar ? "overflow-hidden" : "container mx-auto p-4 md:p-6"
+              )}
+            >
+              {children}
+            </div>
+          </BreadcrumbOverrideProvider>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

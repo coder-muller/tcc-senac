@@ -123,6 +123,28 @@ export const getEventsSchema = z
     }
   })
 
+export const CUSTOMER_AGENDA_PAGE_SIZE = 20
+
+const customerAgendaListSchema = z.object({
+  customerId: z.uuid("Cliente inválido"),
+  cursor: z
+    .object({
+      start: dateSchema,
+      id: z.uuid("Evento inválido"),
+      cutoff: dateSchema,
+    })
+    .optional(),
+  limit: z.coerce
+    .number()
+    .int("O limite deve ser um número inteiro")
+    .min(1, "O limite deve ser maior que 0")
+    .max(CUSTOMER_AGENDA_PAGE_SIZE, "O limite deve ser no máximo 20")
+    .default(CUSTOMER_AGENDA_PAGE_SIZE),
+})
+
+export const getCustomerUpcomingEventsSchema = customerAgendaListSchema
+export const getCustomerPastEventsSchema = customerAgendaListSchema
+
 export type EventWriteInput = z.input<typeof eventWriteSchema>
 export type EventWriteData = z.output<typeof eventWriteSchema>
 
@@ -134,6 +156,26 @@ export type UpdateEventData = z.output<typeof updateEventSchema>
 
 export type GetEventsInput = z.input<typeof getEventsSchema>
 export type GetEventsData = z.output<typeof getEventsSchema>
+
+export type GetCustomerUpcomingEventsInput = z.input<
+  typeof getCustomerUpcomingEventsSchema
+>
+export type GetCustomerUpcomingEventsData = z.output<
+  typeof getCustomerUpcomingEventsSchema
+>
+
+export type GetCustomerPastEventsInput = z.input<
+  typeof getCustomerPastEventsSchema
+>
+export type GetCustomerPastEventsData = z.output<
+  typeof getCustomerPastEventsSchema
+>
+
+export type EventCursor = {
+  start: Date
+  id: string
+  cutoff: Date
+}
 
 export type SetEventWaitingInput = z.input<typeof setEventWaitingSchema>
 export type SetEventWaitingData = z.output<typeof setEventWaitingSchema>

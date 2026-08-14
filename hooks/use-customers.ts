@@ -21,6 +21,7 @@ export const customersKeys = {
   all: ["customers"] as const,
   list: (params: { search: string; page: number; limit: number }) =>
     ["customers", params] as const,
+  detail: (id: string) => ["customers", "detail", id] as const,
   permissions: ["customers", "permissions"] as const,
 }
 
