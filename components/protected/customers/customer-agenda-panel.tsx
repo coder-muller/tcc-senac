@@ -86,7 +86,11 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   } = useCustomerAgenda(customerId, true)
 
   const isLoading = isLoadingUpcoming || isLoadingPast
-  const bothFailed = Boolean(errorUpcoming && errorPast)
+  const hasUpcoming = upcoming.length > 0
+  const hasPast = past.length > 0
+  const bothFailed = Boolean(
+    errorUpcoming && errorPast && !hasUpcoming && !hasPast
+  )
   const pastMonths = groupEventsByMonth(past)
 
   function handleRetry() {
@@ -120,9 +124,6 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
       </section>
     )
   }
-
-  const hasUpcoming = upcoming.length > 0
-  const hasPast = past.length > 0
 
   if (!hasUpcoming && !hasPast && !errorUpcoming && !errorPast) {
     return (
@@ -172,7 +173,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
           <CardTitle>Próximos</CardTitle>
         </CardHeader>
         <CardContent className="gap-1">
-          {errorUpcoming ? (
+          {errorUpcoming && !hasUpcoming ? (
             <SectionError onRetry={() => void refetchUpcoming()} />
           ) : hasUpcoming ? (
             <>
@@ -196,7 +197,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         </CardContent>
       </Card>
 
-      {errorPast ? (
+      {errorPast && !hasPast ? (
         <Card>
           <CardHeader>
             <CardTitle>Anteriores</CardTitle>
