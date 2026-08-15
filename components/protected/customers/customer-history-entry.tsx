@@ -230,7 +230,7 @@ export function CustomerHistoryEntryItem({
             </div>
           </div>
         ) : (
-          <p className="mt-1 text-sm whitespace-pre-wrap text-foreground/90">
+          <p className="text-sm whitespace-pre-wrap text-foreground/90">
             {entry.description}
           </p>
         )}

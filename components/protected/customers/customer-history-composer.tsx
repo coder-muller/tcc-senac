@@ -84,13 +84,20 @@ export function CustomerHistoryComposer({
         />
         <Button
           type="button"
-          size="sm"
           disabled={!canSubmit}
           onClick={() => void handleSubmit()}
+          aria-label="Adicionar ao histórico"
           className="duration-[160ms] ease-out active:scale-[0.97]"
         >
           {isSubmitting ? <Spinner /> : null}
-          {isSubmitting ? "Adicionando..." : "Adicionar ao histórico"}
+          {isSubmitting ? (
+            "Adicionando..."
+          ) : (
+            <>
+              <span className="sm:hidden">Adicionar</span>
+              <span className="hidden sm:inline">Adicionar ao histórico</span>
+            </>
+          )}
         </Button>
       </CardFooter>
     </Card>
