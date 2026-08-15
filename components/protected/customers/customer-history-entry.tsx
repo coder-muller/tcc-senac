@@ -1,10 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { getHistoryDateBounds } from "@/lib/customers/history"
+import type { HistoryDateBounds } from "@/lib/customers/history"
 import type { CustomerHistoryEntry } from "@/server/customers/customer-history-schema"
 import {
   AlertDialog,
@@ -44,6 +44,7 @@ type CustomerHistoryEntryItemProps = {
   isLast: boolean
   canUpdate: boolean
   canDelete: boolean
+  bounds: HistoryDateBounds
   onUpdate: (input: {
     id: string
     description: string
@@ -57,13 +58,11 @@ export function CustomerHistoryEntryItem({
   isLast,
   canUpdate,
   canDelete,
+  bounds,
   onUpdate,
   onDelete,
 }: CustomerHistoryEntryItemProps) {
-  const { today, startMonth, endMonth } = useMemo(
-    () => getHistoryDateBounds(),
-    []
-  )
+  const { today, startMonth, endMonth } = bounds
   const [isEditing, setIsEditing] = useState(false)
   const [description, setDescription] = useState(entry.description)
   const [occurredOn, setOccurredOn] = useState(entry.occurredOn)

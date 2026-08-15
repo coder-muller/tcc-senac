@@ -4,6 +4,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type InfiniteData,
 } from "@tanstack/react-query"
 
 import { createCustomerHistory } from "@/server/customers/create-customer-history"
@@ -20,6 +21,11 @@ import type {
 import { customersKeys } from "./use-customers"
 
 const HISTORY_STALE_TIME_MS = 30_000
+
+type HistoryPage = {
+  data: CustomerHistoryEntry[]
+  nextCursor: CustomerHistoryCursor | null
+}
 
 function reviveEntry(entry: CustomerHistoryEntry): CustomerHistoryEntry {
   return {
@@ -65,7 +71,18 @@ export function useCustomerHistory(customerId: string) {
     staleTime: HISTORY_STALE_TIME_MS,
   })
 
-  function invalidateHistory() {
+  function refreshHistory() {
+    queryClient.setQueryData<
+      InfiniteData<HistoryPage, CustomerHistoryCursor | undefined>
+    >(historyKey, (data) => {
+      if (!data) return data
+
+      return {
+        pages: data.pages.slice(0, 1),
+        pageParams: data.pageParams.slice(0, 1),
+      }
+    })
+
     return queryClient.invalidateQueries({ queryKey: historyKey })
   }
 
@@ -81,7 +98,7 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => invalidateHistory(),
+    onSuccess: () => refreshHistory(),
   })
 
   const updateMutation = useMutation({
@@ -96,7 +113,7 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => invalidateHistory(),
+    onSuccess: () => refreshHistory(),
   })
 
   const deleteMutation = useMutation({
@@ -109,7 +126,7 @@ export function useCustomerHistory(customerId: string) {
 
       return response.data
     },
-    onSuccess: () => invalidateHistory(),
+    onSuccess: () => refreshHistory(),
   })
 
   const entries = query.data?.pages.flatMap((page) => page.data) ?? []

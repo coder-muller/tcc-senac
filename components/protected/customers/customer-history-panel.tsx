@@ -5,6 +5,7 @@ import {
   groupHistoryByDay,
 } from "@/lib/customers/history"
 import { useCustomerHistory } from "@/hooks/use-customer-history"
+import { useHistoryDateBounds } from "@/hooks/use-history-date-bounds"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
@@ -65,6 +66,7 @@ export function CustomerHistoryPanel({
     updateHistory,
     deleteHistory,
   } = useCustomerHistory(customerId)
+  const bounds = useHistoryDateBounds()
 
   const groups = groupHistoryByDay(entries)
   const isEmpty = !isLoading && !error && entries.length === 0
@@ -78,6 +80,7 @@ export function CustomerHistoryPanel({
     >
       {canCreate ? (
         <CustomerHistoryComposer
+          bounds={bounds}
           onCreate={createHistory}
           isSubmitting={isCreating}
         />
@@ -129,6 +132,7 @@ export function CustomerHistoryPanel({
                     isLast={index === group.entries.length - 1}
                     canUpdate={canUpdate}
                     canDelete={canDelete}
+                    bounds={bounds}
                     onUpdate={updateHistory}
                     onDelete={deleteHistory}
                   />

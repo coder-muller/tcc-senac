@@ -37,7 +37,13 @@ export function groupHistoryByDay(
   return groups
 }
 
-export function getHistoryDateBounds(now = new Date()) {
+export type HistoryDateBounds = {
+  today: Date
+  startMonth: Date
+  endMonth: Date
+}
+
+export function getHistoryDateBounds(now = new Date()): HistoryDateBounds {
   const today = startOfDay(now)
 
   return {

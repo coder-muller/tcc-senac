@@ -1,9 +1,9 @@
 "use client"
 
-import { useMemo, useState, type KeyboardEvent } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { toast } from "sonner"
 
-import { getHistoryDateBounds } from "@/lib/customers/history"
+import type { HistoryDateBounds } from "@/lib/customers/history"
 import { toDateValue } from "@/lib/formatters"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
 type CustomerHistoryComposerProps = {
+  bounds: HistoryDateBounds
   onCreate: (input: {
     description: string
     occurredOn: string
@@ -20,13 +21,11 @@ type CustomerHistoryComposerProps = {
 }
 
 export function CustomerHistoryComposer({
+  bounds,
   onCreate,
   isSubmitting,
 }: CustomerHistoryComposerProps) {
-  const { today, startMonth, endMonth } = useMemo(
-    () => getHistoryDateBounds(),
-    []
-  )
+  const { today, startMonth, endMonth } = bounds
   const [description, setDescription] = useState("")
   const [occurredOn, setOccurredOn] = useState(() => toDateValue(today))
 
