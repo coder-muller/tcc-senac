@@ -1,9 +1,10 @@
 "use server"
 
-import { headers } from "next/headers"
+import { and, desc, eq, gt } from "drizzle-orm"
 
-import { auth } from "@/lib/auth/server"
 import { requireApiSession } from "@/lib/auth/session"
+import { db } from "@/lib/db"
+import { sessions } from "@/lib/db/schema"
 
 import type { AccountSession } from "./account-schema"
 
@@ -17,11 +18,25 @@ export async function getSessions(): Promise<
   }
 
   try {
-    const sessions = await auth.api.listSessions({
-      headers: await headers(),
-    })
+    const rows = await db
+      .select({
+        token: sessions.token,
+        createdAt: sessions.createdAt,
+        updatedAt: sessions.updatedAt,
+        expiresAt: sessions.expiresAt,
+        ipAddress: sessions.ipAddress,
+        userAgent: sessions.userAgent,
+      })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.userId, session.user.id),
+          gt(sessions.expiresAt, new Date())
+        )
+      )
+      .orderBy(desc(sessions.updatedAt))
 
-    const data: AccountSession[] = sessions
+    const data: AccountSession[] = rows
       .map((item) => ({
         token: item.token,
         createdAt: item.createdAt,
