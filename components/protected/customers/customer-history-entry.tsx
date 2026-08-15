@@ -131,7 +131,7 @@ export function CustomerHistoryEntryItem({
   }
 
   return (
-    <li className="relative flex gap-3">
+    <li className="group/history-entry relative flex gap-3">
       {isLast ? null : (
         <span
           aria-hidden
@@ -156,7 +156,7 @@ export function CustomerHistoryEntryItem({
                     variant="ghost"
                     size="icon-xs"
                     aria-label="Ações do registro"
-                    className="text-muted-foreground"
+                    className="text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:aria-expanded:opacity-100"
                   >
                     <MoreHorizontalIcon />
                   </Button>
