@@ -9,7 +9,7 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, FolderIcon, HistoryIcon, UserIcon } from "lucide-react"
+import { ArrowLeftIcon, FolderIcon, UserIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
 import { CustomerComingSoonPanel } from "./customer-coming-soon-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
+import { CustomerHistoryPanel } from "./customer-history-panel"
 import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
 import { CustomersDialog } from "./customers-dialog"
@@ -87,7 +88,9 @@ export function CustomerDetailPage() {
 
   useBreadcrumbOverride(customer?.name ?? null)
 
+  const canCreate = permissions?.canCreate ?? false
   const canUpdate = permissions?.canUpdate ?? false
+  const canDelete = permissions?.canDelete ?? false
 
   useEffect(() => {
     if (tabParam === tab) return
@@ -250,12 +253,11 @@ export function CustomerDetailPage() {
                 <CustomerAgendaPanel customerId={customer.id} />
               ) : null}
               {tab === "history" ? (
-                <CustomerComingSoonPanel
-                  id="customer-panel-history"
-                  labelledBy="customer-tab-history"
-                  icon={HistoryIcon}
-                  title="Nenhum histórico"
-                  description="O histórico deste cliente ainda não está disponível."
+                <CustomerHistoryPanel
+                  customerId={customer.id}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
                 />
               ) : null}
               {tab === "documents" ? (
