@@ -27,20 +27,25 @@ export function CustomerAgendaEvent({ event }: CustomerAgendaEventProps) {
   return (
     <Link
       href={`/calendar?date=${toISODate(event.start)}`}
-      className="-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 ease-out outline-none hover:bg-muted/60 focus-visible:bg-muted/60"
+      className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 transition-colors duration-150 ease-out-strong outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
-      <span className="flex w-8 shrink-0 flex-col leading-none select-none">
+      <time
+        dateTime={event.start.toISOString()}
+        className="flex w-9 shrink-0 flex-col items-center leading-none select-none"
+      >
         <span className="text-sm font-semibold tabular-nums">{dayLabel}</span>
         <span className="mt-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
           {monthLabel}
         </span>
-      </span>
+      </time>
       <span
         data-event-tone={event.tone}
         className="size-1.5 shrink-0 rounded-full bg-(--event-accent)"
         aria-hidden
       />
-      <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-sm" title={label}>
+        {label}
+      </span>
       {waiting ? (
         <span className="shrink-0 rounded-full bg-calendar-waiting/10 px-2 py-0.5 text-[11px] font-medium text-calendar-waiting">
           Em espera

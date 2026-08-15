@@ -1,12 +1,24 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRightIcon, CalendarDaysIcon } from "lucide-react"
+import { ArrowRightIcon, CalendarDaysIcon, ChevronDownIcon } from "lucide-react"
 
-import { formatMonthKey, groupEventsByMonth } from "@/lib/customers/agenda"
+import type { CalendarEvent } from "@/lib/calendar"
+import { formatEventCount } from "@/lib/customers/agenda"
 import { useCustomerAgenda } from "@/hooks/use-customer-agenda"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Empty,
   EmptyContent,
@@ -19,6 +31,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 
 import { CustomerAgendaEvent } from "./customer-agenda-event"
+
+const collapsibleTriggerClassName =
+  "mx-2 cursor-pointer items-center gap-0 rounded-lg px-4 py-2 transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
+
+const collapsiblePanelClassName =
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out-strong data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity] [&[hidden]:not([hidden='until-found'])]:hidden"
 
 type CustomerAgendaPanelProps = {
   customerId: string
@@ -61,9 +79,73 @@ function LoadMoreButton({
 function AgendaListSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <Skeleton className="h-44 w-full rounded-xl" />
-      <Skeleton className="h-56 w-full rounded-xl" />
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-14 w-full rounded-xl" />
     </div>
+  )
+}
+
+function AgendaEventsCard({
+  title,
+  defaultOpen,
+  events,
+  emptyMessage,
+  hasMore,
+  isFetchingMore,
+  onFetchMore,
+}: {
+  title: string
+  defaultOpen: boolean
+  events: CalendarEvent[]
+  emptyMessage: string
+  hasMore: boolean
+  isFetchingMore: boolean
+  onFetchMore: () => void
+}) {
+  const countLabel = formatEventCount(events.length)
+
+  return (
+    <Collapsible defaultOpen={defaultOpen} className="group/collapsible">
+      <Card className="gap-0 py-2">
+        <CollapsibleTrigger
+          nativeButton={false}
+          render={<CardHeader />}
+          className={collapsibleTriggerClassName}
+        >
+          <CardTitle>{title}</CardTitle>
+          <CardAction className="row-span-1 flex items-center gap-2 self-center">
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {countLabel}
+            </span>
+            <ChevronDownIcon
+              aria-hidden
+              className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
+            />
+          </CardAction>
+        </CollapsibleTrigger>
+        <CollapsibleContent className={collapsiblePanelClassName}>
+          <CardContent className="gap-1 pt-3 pb-4">
+            {events.length > 0 ? (
+              <>
+                <div className="flex flex-col">
+                  {events.map((event) => (
+                    <CustomerAgendaEvent key={event.id} event={event} />
+                  ))}
+                </div>
+                {hasMore ? (
+                  <LoadMoreButton
+                    isLoading={isFetchingMore}
+                    onClick={onFetchMore}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+            )}
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   )
 }
 
@@ -91,7 +173,6 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   const bothFailed = Boolean(
     errorUpcoming && errorPast && !hasUpcoming && !hasPast
   )
-  const pastMonths = groupEventsByMonth(past)
 
   function handleRetry() {
     void refetchUpcoming()
@@ -132,7 +213,7 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
         id="customer-panel-agenda"
         aria-labelledby="customer-tab-agenda"
       >
-        <Empty className="min-h-72 border-0">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <CalendarDaysIcon />
@@ -168,34 +249,26 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
       aria-labelledby="customer-tab-agenda"
       className="flex flex-col gap-4"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Próximos</CardTitle>
-        </CardHeader>
-        <CardContent className="gap-1">
-          {errorUpcoming && !hasUpcoming ? (
+      {errorUpcoming && !hasUpcoming ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Próximos</CardTitle>
+          </CardHeader>
+          <CardContent>
             <SectionError onRetry={() => void refetchUpcoming()} />
-          ) : hasUpcoming ? (
-            <>
-              <div className="flex flex-col">
-                {upcoming.map((event) => (
-                  <CustomerAgendaEvent key={event.id} event={event} />
-                ))}
-              </div>
-              {hasMoreUpcoming ? (
-                <LoadMoreButton
-                  isLoading={isFetchingMoreUpcoming}
-                  onClick={() => void fetchMoreUpcoming()}
-                />
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhum agendamento à frente.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : (
+        <AgendaEventsCard
+          title="Próximos"
+          defaultOpen={hasUpcoming}
+          events={upcoming}
+          emptyMessage="Nenhum agendamento à frente."
+          hasMore={hasMoreUpcoming}
+          isFetchingMore={isFetchingMoreUpcoming}
+          onFetchMore={() => void fetchMoreUpcoming()}
+        />
+      )}
 
       {errorPast && !hasPast ? (
         <Card>
@@ -206,33 +279,17 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
             <SectionError onRetry={() => void refetchPast()} />
           </CardContent>
         </Card>
-      ) : hasPast ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Anteriores</CardTitle>
-          </CardHeader>
-          <CardContent className="gap-1">
-            <div className="flex flex-col gap-5">
-              {pastMonths.map((group) => (
-                <div key={group.month} className="flex flex-col">
-                  <h3 className="px-2 pb-1 text-sm font-medium">
-                    {formatMonthKey(group.month)}
-                  </h3>
-                  {group.events.map((event) => (
-                    <CustomerAgendaEvent key={event.id} event={event} />
-                  ))}
-                </div>
-              ))}
-            </div>
-            {hasMorePast ? (
-              <LoadMoreButton
-                isLoading={isFetchingMorePast}
-                onClick={() => void fetchMorePast()}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
+      ) : (
+        <AgendaEventsCard
+          title="Anteriores"
+          defaultOpen={!hasUpcoming}
+          events={past}
+          emptyMessage="Nenhum agendamento anterior."
+          hasMore={hasMorePast}
+          isFetchingMore={isFetchingMorePast}
+          onFetchMore={() => void fetchMorePast()}
+        />
+      )}
     </section>
   )
 }
