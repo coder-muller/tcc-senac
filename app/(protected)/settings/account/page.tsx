@@ -4,6 +4,7 @@ import { DangerZoneCard } from "@/components/protected/account/danger-zone-card"
 import { ProfileCard } from "@/components/protected/account/profile-card"
 import { SessionsCard } from "@/components/protected/account/sessions-card"
 import { UserInfoForm } from "@/components/protected/account/user-info-form"
+import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { requireSession } from "@/lib/auth/session"
 import { getOwnedOrganizations } from "@/server/account/get-owned-organizations"
 
@@ -21,7 +22,12 @@ export default async function AccountSettingsPage() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="list-enter" style={enterStyle(1)}>
+      <SettingsPageHeader
+        title="Conta"
+        description="Seu perfil, sessões e dados pessoais."
+      />
+
+      <div className="list-enter" style={enterStyle(2)}>
         <ProfileCard
           name={user.name}
           email={user.email}
@@ -30,15 +36,15 @@ export default async function AccountSettingsPage() {
         />
       </div>
 
-      <div className="list-enter" style={enterStyle(2)}>
+      <div className="list-enter" style={enterStyle(3)}>
         <UserInfoForm userName={user.name} userEmail={user.email} />
       </div>
 
-      <div className="list-enter" style={enterStyle(3)}>
+      <div className="list-enter" style={enterStyle(4)}>
         <SessionsCard />
       </div>
 
-      <div className="list-enter" style={enterStyle(4)}>
+      <div className="list-enter" style={enterStyle(5)}>
         <DangerZoneCard
           userEmail={user.email}
           ownedOrganizations={ownedOrganizations}

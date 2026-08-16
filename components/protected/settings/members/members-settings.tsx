@@ -9,6 +9,7 @@ import { useOrganizationPermissions } from "@/hooks/use-organization-settings"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { SettingsPageHeader } from "../settings-page-header"
 import { ListErrorState } from "../shared/list-error-state"
 import { InvitationsList } from "./invitations-list"
 import { InviteMemberForm } from "./invite-member-form"
@@ -40,12 +41,10 @@ export function MembersSettings() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <header className="flex list-enter flex-col" style={enterStyle(1)}>
-        <h1 className="text-2xl font-semibold">Membros</h1>
-        <p className="text-sm text-muted-foreground">
-          Quem tem acesso a esta organização.
-        </p>
-      </header>
+      <SettingsPageHeader
+        title="Membros"
+        description="Quem tem acesso a esta organização."
+      />
 
       {permissionsError ? (
         <div className="list-enter" style={enterStyle(2)}>

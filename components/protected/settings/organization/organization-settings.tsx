@@ -9,6 +9,7 @@ import {
 } from "@/hooks/use-organization-settings"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { SettingsPageHeader } from "../settings-page-header"
 import { DeleteOrganizationCard } from "./delete-organization-card"
 import { OrganizationInfoForm } from "./organization-info-form"
 import { OrganizationProfileCard } from "./organization-profile-card"
@@ -32,6 +33,13 @@ export function OrganizationSettings() {
     error: settingsError,
   } = useOrganizationFeatureSettings({ enabled: canUpdateOrg })
 
+  const header = (
+    <SettingsPageHeader
+      title="Organização"
+      description="Nome, preferências e exclusão desta organização."
+    />
+  )
+
   if (
     isLoading ||
     isLoadingPermissions ||
@@ -39,6 +47,7 @@ export function OrganizationSettings() {
   ) {
     return (
       <div className="flex w-full flex-col gap-4">
+        {header}
         <Skeleton className="h-48 w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />
         <Skeleton className="h-40 w-full rounded-xl" />
@@ -53,18 +62,23 @@ export function OrganizationSettings() {
     !organization
   ) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {error?.message ??
-          permissionsError?.message ??
-          settingsError?.message ??
-          "Não foi possível carregar a organização"}
-      </p>
+      <div className="flex w-full flex-col gap-4">
+        {header}
+        <p className="text-sm text-muted-foreground">
+          {error?.message ??
+            permissionsError?.message ??
+            settingsError?.message ??
+            "Não foi possível carregar a organização"}
+        </p>
+      </div>
     )
   }
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="list-enter" style={enterStyle(1)}>
+      {header}
+
+      <div className="list-enter" style={enterStyle(2)}>
         <OrganizationProfileCard
           name={organization.name}
           slug={organization.slug}
@@ -72,7 +86,7 @@ export function OrganizationSettings() {
         />
       </div>
 
-      <div className="list-enter" style={enterStyle(2)}>
+      <div className="list-enter" style={enterStyle(3)}>
         <OrganizationInfoForm
           organization={organization}
           canUpdate={canUpdateOrg}
@@ -80,13 +94,13 @@ export function OrganizationSettings() {
       </div>
 
       {canUpdateOrg && settings ? (
-        <div className="list-enter" style={enterStyle(3)}>
+        <div className="list-enter" style={enterStyle(4)}>
           <WaitingQueueSettingsCard waitingEnabled={settings.waitingEnabled} />
         </div>
       ) : null}
 
       {permissions?.canDeleteOrg ? (
-        <div className="list-enter" style={enterStyle(canUpdateOrg ? 4 : 3)}>
+        <div className="list-enter" style={enterStyle(canUpdateOrg ? 5 : 4)}>
           <DeleteOrganizationCard
             organizationId={organization.id}
             organizationName={organization.name}
