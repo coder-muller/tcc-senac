@@ -4,7 +4,10 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customers } from "@/lib/db/schema"
-import { deleteCustomerDocumentObjects } from "@/server/documents/delete-customer-objects"
+import {
+  deleteStorageObjects,
+  listCustomerDocumentStorageKeys,
+} from "@/server/documents/delete-customer-objects"
 
 import { requireCustomerAccess } from "./customer-access"
 import { customerIdSchema } from "./customer-schema"
@@ -27,8 +30,10 @@ export async function deleteCustomer(input: {
     return { error: context.error }
   }
 
+  let storageKeys: string[]
+
   try {
-    await deleteCustomerDocumentObjects({
+    storageKeys = await listCustomerDocumentStorageKeys({
       customerId: result.data.id,
       organizationId: context.data.organizationId,
     })
@@ -48,6 +53,12 @@ export async function deleteCustomer(input: {
 
   if (!deleted) {
     return { error: "Cliente não encontrado" }
+  }
+
+  try {
+    await deleteStorageObjects(storageKeys)
+  } catch {
+    // customer row is already gone; leftover objects are preferable to listed missing files
   }
 
   return { data: { success: true } }

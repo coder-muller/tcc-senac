@@ -1,6 +1,9 @@
 "use server"
 
+import { and, eq } from "drizzle-orm"
+
 import { db } from "@/lib/db"
+import { isUniqueViolation } from "@/lib/db/errors"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
@@ -132,7 +135,11 @@ export async function completeUpload(
       .returning()
 
     if (!document) {
-      await deleteObject(finalKey)
+      try {
+        await deleteObject(finalKey)
+      } catch {
+        // insert did not persist; leftover object is safer than a raced delete
+      }
       return { error: "Não foi possível salvar o arquivo. Tente novamente." }
     }
 
@@ -143,8 +150,39 @@ export async function completeUpload(
     }
 
     return { data: toListItem(document) }
-  } catch {
-    await deleteObject(finalKey)
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const [existing] = await db
+        .select()
+        .from(customerDocuments)
+        .where(
+          and(
+            eq(customerDocuments.storageKey, finalKey),
+            eq(customerDocuments.organizationId, context.data.organizationId),
+            eq(customerDocuments.customerId, result.data.customerId)
+          )
+        )
+        .limit(1)
+
+      if (existing) {
+        try {
+          await deleteObject(result.data.key)
+        } catch {
+          // tmp lifecycle removes abandoned objects; the document is already saved
+        }
+
+        return { data: toListItem(existing) }
+      }
+
+      return { error: "Não foi possível salvar o arquivo. Tente novamente." }
+    }
+
+    try {
+      await deleteObject(finalKey)
+    } catch {
+      // insert failed; keep the copied object rather than risking a raced delete
+    }
+
     return { error: "Não foi possível salvar o arquivo. Tente novamente." }
   }
 }

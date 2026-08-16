@@ -30,12 +30,8 @@ export async function deleteDocument(
     return { error: context.error }
   }
 
-  const [document] = await db
-    .select({
-      id: customerDocuments.id,
-      storageKey: customerDocuments.storageKey,
-    })
-    .from(customerDocuments)
+  const [deleted] = await db
+    .delete(customerDocuments)
     .where(
       and(
         eq(customerDocuments.id, result.data.id),
@@ -43,30 +39,19 @@ export async function deleteDocument(
         eq(customerDocuments.organizationId, context.data.organizationId)
       )
     )
-    .limit(1)
+    .returning({
+      id: customerDocuments.id,
+      storageKey: customerDocuments.storageKey,
+    })
 
-  if (!document) {
+  if (!deleted) {
     return { error: "Documento não encontrado" }
   }
 
   try {
-    await deleteObject(document.storageKey)
+    await deleteObject(deleted.storageKey)
   } catch {
-    return { error: "Não foi possível excluir o arquivo. Tente novamente." }
-  }
-
-  const [deleted] = await db
-    .delete(customerDocuments)
-    .where(
-      and(
-        eq(customerDocuments.id, document.id),
-        eq(customerDocuments.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({ id: customerDocuments.id })
-
-  if (!deleted) {
-    return { error: "Documento não encontrado" }
+    // row is already gone; leftover object is preferable to a listed missing file
   }
 
   return { data: { success: true } }

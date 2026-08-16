@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { FolderIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -64,21 +64,45 @@ function DocumentsTableSkeleton() {
   )
 }
 
+function isAbortError(error: unknown) {
+  return error instanceof DOMException
+    ? error.name === "AbortError"
+    : error instanceof Error && error.name === "AbortError"
+}
+
 function putFile(
   url: string,
   file: File,
   contentType: string,
-  onProgress: (progress: number) => void
+  onProgress: (progress: number) => void,
+  signal: AbortSignal
 ) {
   return new Promise<void>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException("Aborted", "AbortError"))
+      return
+    }
+
     const xhr = new XMLHttpRequest()
     xhr.open("PUT", url)
     xhr.setRequestHeader("Content-Type", contentType)
+
+    const abort = () => {
+      xhr.abort()
+    }
+
+    signal.addEventListener("abort", abort, { once: true })
+
+    const cleanup = () => {
+      signal.removeEventListener("abort", abort)
+    }
+
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
       onProgress(Math.round((event.loaded / event.total) * 100))
     }
     xhr.onload = () => {
+      cleanup()
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve()
         return
@@ -87,7 +111,12 @@ function putFile(
       reject(new Error("Não foi possível enviar o arquivo. Tente novamente."))
     }
     xhr.onerror = () => {
+      cleanup()
       reject(new Error("Não foi possível enviar o arquivo. Tente novamente."))
+    }
+    xhr.onabort = () => {
+      cleanup()
+      reject(new DOMException("Aborted", "AbortError"))
     }
     xhr.send(file)
   })
@@ -121,18 +150,38 @@ export function CustomerDocumentsPanel({
 
   const [isDragging, setIsDragging] = useState(false)
   const [uploads, setUploads] = useState<PendingDocumentUpload[]>([])
+  const uploadsRef = useRef<PendingDocumentUpload[]>([])
+  const abortByIdRef = useRef(new Map<string, AbortController>())
 
   const isEmpty = !isLoading && !error && total === 0
 
+  function replaceUploads(
+    updater: (current: PendingDocumentUpload[]) => PendingDocumentUpload[]
+  ) {
+    const next = updater(uploadsRef.current)
+    uploadsRef.current = next
+    setUploads(next)
+  }
+
   function updateUpload(id: string, patch: Partial<PendingDocumentUpload>) {
-    setUploads((current) =>
+    replaceUploads((current) =>
       current.map((upload) =>
         upload.id === id ? { ...upload, ...patch } : upload
       )
     )
   }
 
+  function dismissUpload(id: string) {
+    abortByIdRef.current.get(id)?.abort()
+    abortByIdRef.current.delete(id)
+    replaceUploads((current) => current.filter((item) => item.id !== id))
+  }
+
   async function startUpload(upload: PendingDocumentUpload) {
+    const controller = new AbortController()
+    abortByIdRef.current.get(upload.id)?.abort()
+    abortByIdRef.current.set(upload.id, controller)
+
     updateUpload(upload.id, {
       state: "uploading",
       progress: 0,
@@ -145,17 +194,43 @@ export function CustomerDocumentsPanel({
         size: upload.file.size,
       })
 
-      await putFile(url, upload.file, upload.contentType, (progress) => {
-        updateUpload(upload.id, { progress })
-      })
+      if (controller.signal.aborted) return
 
-      await completeUpload({
+      await putFile(
+        url,
+        upload.file,
+        upload.contentType,
+        (progress) => {
+          updateUpload(upload.id, { progress })
+        },
+        controller.signal
+      )
+
+      if (controller.signal.aborted) return
+
+      const document = await completeUpload({
         key,
         originalName: upload.file.name,
       })
 
-      setUploads((current) => current.filter((item) => item.id !== upload.id))
+      if (controller.signal.aborted) {
+        try {
+          await deleteDocument(document.id)
+        } catch {
+          // upload was dismissed; ignore cleanup failure
+        }
+        return
+      }
+
+      abortByIdRef.current.delete(upload.id)
+      replaceUploads((current) =>
+        current.filter((item) => item.id !== upload.id)
+      )
     } catch (uploadError) {
+      if (controller.signal.aborted || isAbortError(uploadError)) {
+        return
+      }
+
       updateUpload(upload.id, {
         state: "error",
         error: getErrorMessage(
@@ -163,11 +238,15 @@ export function CustomerDocumentsPanel({
           "Não foi possível enviar o arquivo. Tente novamente."
         ),
       })
+    } finally {
+      if (abortByIdRef.current.get(upload.id) === controller) {
+        abortByIdRef.current.delete(upload.id)
+      }
     }
   }
 
   function handleFiles(files: File[]) {
-    const remainingSlots = MAX_FILES_PER_DROP - uploads.length
+    const remainingSlots = MAX_FILES_PER_DROP - uploadsRef.current.length
 
     if (remainingSlots <= 0) {
       toast.error("Aguarde os envios atuais ou envie no máximo 10 por vez.")
@@ -208,7 +287,7 @@ export function CustomerDocumentsPanel({
 
     if (accepted.length === 0) return
 
-    setUploads((current) => [...current, ...accepted])
+    replaceUploads((current) => [...current, ...accepted])
     for (const upload of accepted) {
       void startUpload(upload)
     }
@@ -286,13 +365,11 @@ export function CustomerDocumentsPanel({
       <CustomerDocumentsUploads
         uploads={uploads}
         onRetry={(id) => {
-          const upload = uploads.find((item) => item.id === id)
+          const upload = uploadsRef.current.find((item) => item.id === id)
           if (!upload) return
           void startUpload(upload)
         }}
-        onDismiss={(id) => {
-          setUploads((current) => current.filter((item) => item.id !== id))
-        }}
+        onDismiss={dismissUpload}
       />
 
       {isLoading ? <DocumentsTableSkeleton /> : null}

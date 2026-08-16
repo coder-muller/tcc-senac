@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { deleteObject } from "@/lib/storage/objects"
 
-export async function deleteCustomerDocumentObjects(input: {
+export async function listCustomerDocumentStorageKeys(input: {
   customerId: string
   organizationId: string
 }) {
@@ -18,7 +18,11 @@ export async function deleteCustomerDocumentObjects(input: {
       )
     )
 
-  for (const document of documents) {
-    await deleteObject(document.storageKey)
+  return documents.map((document) => document.storageKey)
+}
+
+export async function deleteStorageObjects(keys: string[]) {
+  for (const key of keys) {
+    await deleteObject(key)
   }
 }
