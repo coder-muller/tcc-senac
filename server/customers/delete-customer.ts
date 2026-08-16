@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customers } from "@/lib/db/schema"
+import { deleteCustomerDocumentObjects } from "@/server/documents/delete-customer-objects"
 
 import { requireCustomerAccess } from "./customer-access"
 import { customerIdSchema } from "./customer-schema"
@@ -24,6 +25,15 @@ export async function deleteCustomer(input: {
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  try {
+    await deleteCustomerDocumentObjects({
+      customerId: result.data.id,
+      organizationId: context.data.organizationId,
+    })
+  } catch {
+    return { error: "Não foi possível excluir os documentos do cliente" }
   }
 
   const [deleted] = await db
