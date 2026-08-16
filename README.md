@@ -4,13 +4,17 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 
 ## What's implemented
 
-- Better Auth with **Google OAuth**, organization, and admin plugins
-- Drizzle + PostgreSQL schema/migrations for auth and organizations
-- Sign-in, onboarding (create org or accept invitations), and a protected app shell
-- Collapsible sidebar (state restored from cookie), org switcher, user menu, and mobile header
-- Placeholder routes: `/dashboard`, `/settings`
-- Calendar UI at `/calendar`
-- Customers CRUD at `/customers`
+- **Auth** — Better Auth with Google OAuth, `organization` and `admin` plugins, Drizzle/Postgres adapter
+- **Session** — protected routes redirect to `/sign-in`; mutations use `requireApiSession`
+- **Onboarding** — users without membership create an organization or accept invitations
+- **App shell** — collapsible sidebar (cookie-hydrated), org switcher, user menu, invitation inbox, mobile header
+- **Calendar** — week/month views, event CRUD, waiting queue (org setting)
+- **Customers** — list/search CRUD; detail page with agenda, history, and documents
+- **Documents** — private R2 uploads (JPEG, PNG, WebP, HEIC, PDF, up to 50 MB), thumbnails, rename, preview, download
+- **Settings** — account (profile, sessions, delete), organization (profile, waiting queue, delete), members and invitations
+- **Org roles** — `owner`, `admin`, `member` via Better Auth access control (`lib/auth/permissions.ts`)
+
+`/dashboard` is still a placeholder.
 
 ## Tech Stack
 
@@ -19,7 +23,8 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 - **Language** — TypeScript
 - **Auth** — Better Auth (Google OAuth, organization, admin)
 - **Database** — PostgreSQL, Drizzle ORM + drizzle-kit
-- **Validation** — Zod, React Hook Form
+- **Storage** — Cloudflare R2 (private bucket, signed PUT/GET)
+- **Validation** — Zod, React Hook Form + `@hookform/resolvers`
 - **Client data** — TanStack Query
 - **Styling** — Tailwind CSS v4, shadcn/ui (Base Vega + Base UI), tw-animate-css
 - **UI** — Lucide icons, next-themes, Sonner, class-variance-authority, clsx + tailwind-merge
@@ -42,21 +47,27 @@ cp .env.example .env
 
 Required variables:
 
-| Variable               | Purpose                                      |
-| ---------------------- | -------------------------------------------- |
-| `DATABASE_URL`         | PostgreSQL connection string                 |
-| `BETTER_AUTH_SECRET`   | Auth secret (≥ 32 chars)                     |
-| `BETTER_AUTH_URL`      | App URL (e.g. `http://localhost:3000`)       |
-| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                       |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                   |
+| Variable               | Purpose                                |
+| ---------------------- | -------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string           |
+| `BETTER_AUTH_SECRET`   | Auth secret (≥ 32 chars)               |
+| `BETTER_AUTH_URL`      | App URL (e.g. `http://localhost:3000`) |
+| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                 |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret             |
+| `R2_ACCOUNT_ID`        | Cloudflare account ID                  |
+| `R2_ACCESS_KEY_ID`     | R2 API token access key                |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret                    |
+| `R2_BUCKET`            | Private bucket name                    |
 
-3. Apply migrations:
+3. Configure the R2 bucket (CORS + `tmp/` lifecycle). See [Cloudflare R2](#cloudflare-r2).
+
+4. Apply migrations:
 
 ```bash
 bun db:migrate
 ```
 
-4. Start the dev server:
+5. Start the dev server:
 
 ```bash
 bun dev
@@ -64,19 +75,65 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000). Sign in with Google; if you have no organization yet, you will land on onboarding.
 
+## Cloudflare R2
+
+Documents are private. The browser uploads and downloads through short-lived signed URLs; the bucket itself stays closed to public access.
+
+Object keys:
+
+| Prefix                                               | Purpose                                      |
+| ---------------------------------------------------- | -------------------------------------------- |
+| `tmp/{organizationId}/{uuid}.{ext}`                  | In-flight uploads (presigned PUT)            |
+| `orgs/{organizationId}/customers/{customerId}/{uuid}.{ext}` | Final documents after `completeUpload` |
+
+### CORS
+
+The app PUTs directly from the browser, so the bucket **must** allow CORS. A bucket created with only the env vars will fail the preflight (`Content-Type` is not allowed).
+
+In the Cloudflare dashboard: **R2 → bucket → Settings → CORS policy**.
+
+Example:
+
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3000"],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Add the production origin to `AllowedOrigins` when you deploy. See [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/).
+
+### Object lifecycle
+
+Canceled, crashed, or abandoned PUTs leave objects under `tmp/`. R2 does **not** expire those by default (the default lifecycle only aborts incomplete multipart uploads).
+
+Add a lifecycle rule:
+
+- **Prefix:** `tmp/`
+- **Action:** expire / delete objects after **1 day**
+
+See [R2 object lifecycles](https://developers.cloudflare.com/r2/buckets/object-lifecycles/).
+
+Final objects under `orgs/` are removed by the app when a document, customer, organization, or account is deleted.
+
 ## Scripts
 
-| Command            | Description                                        |
-| ------------------ | -------------------------------------------------- |
-| `bun dev`          | Start the development server                       |
-| `bun build`        | Build for production                               |
-| `bun start`        | Start the production server                        |
-| `bun check`        | Lint, build, typecheck, and format check           |
-| `bun format`       | Format code with Prettier                          |
-| `bun db:generate`  | Generate Drizzle migrations from schema            |
-| `bun db:migrate`   | Run pending migrations                             |
-| `bun db:studio`    | Open Drizzle Studio                                |
-| `bun auth:generate`| Regenerate Better Auth Drizzle schema              |
+| Command             | Description                              |
+| ------------------- | ---------------------------------------- |
+| `bun dev`           | Start the development server             |
+| `bun build`         | Build for production                     |
+| `bun start`         | Start the production server              |
+| `bun check`         | Lint, build, typecheck, and format check |
+| `bun format`        | Format code with Prettier                |
+| `bun db:generate`   | Generate Drizzle migrations from schema  |
+| `bun db:migrate`    | Run pending migrations                   |
+| `bun db:studio`     | Open Drizzle Studio                      |
+| `bun auth:generate` | Regenerate Better Auth Drizzle schema    |
 
 Run `bun check` and `bun format` after any implementation.
 
@@ -84,18 +141,27 @@ Run `bun check` and `bun format` after any implementation.
 
 ```
 app/
-  (public)/          # Marketing + /sign-in
-  (protected)/       # Session-gated shell + feature stubs
-  api/auth/          # Better Auth handler
+  (public)/                 # Marketing + /sign-in
+  (protected)/              # Session-gated shell (dashboard, calendar, customers, settings)
+  api/auth/                 # Better Auth handler
 components/
-  layout/            # App shell, sidebar, org switcher, user menu
-  auth/              # Sign-in UI
-  protected/         # Onboarding + org forms
+  layout/                   # App shell, sidebar, org switcher, user menu
+  auth/                     # Sign-in UI
+  protected/                # Onboarding, calendar, customers, settings
+  ui/                       # shadcn/ui primitives
 lib/
-  auth/              # Server/client auth, session, permissions
-  db/                # Drizzle client + schema
-server/organizations/# Org server actions
-drizzle/             # SQL migrations
+  auth/                     # Server/client auth, session, permissions
+  calendar/                 # Date helpers, layout, event form
+  customers/                # Document helpers, tabs
+  db/                       # Drizzle client + schema
+  storage/                  # R2 client, signed URLs, upload policy
+server/
+  account/                  # Profile, sessions, account deletion
+  customers/                # Customer + history CRUD
+  documents/                # Signed upload, list, rename, delete
+  events/                   # Event CRUD + waiting queue
+  organizations/            # Org, members, invitations, settings
+drizzle/                    # SQL migrations
 ```
 
 ## Adding Components
@@ -106,7 +172,7 @@ To add shadcn/ui components:
 bunx shadcn@latest add button
 ```
 
-Components are placed in the `components` directory and can be imported as follows:
+Components are placed in `components/ui` and imported as:
 
 ```tsx
 import { Button } from "@/components/ui/button"
