@@ -1,44 +1,33 @@
 import {
-  Building2Icon,
   CalendarDaysIcon,
   LayoutDashboardIcon,
   SettingsIcon,
-  UserIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
-
-export type NavSubItem = {
-  title: string
-  href: string
-  icon: LucideIcon
-}
 
 export type NavItem = {
   title: string
   href: string
   icon: LucideIcon
-  subItems?: NavSubItem[]
 }
 
 export const platformNav: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
   { title: "Clientes", href: "/customers", icon: UsersIcon },
-  {
-    title: "Configurações",
-    href: "/settings",
-    icon: SettingsIcon,
-    subItems: [
-      { title: "Conta", href: "/settings/account", icon: UserIcon },
-      {
-        title: "Organização",
-        href: "/settings/organization",
-        icon: Building2Icon,
-      },
-      { title: "Membros", href: "/settings/members", icon: UsersIcon },
-    ],
-  },
+  { title: "Configurações", href: "/settings", icon: SettingsIcon },
+]
+
+export type SettingsNavItem = {
+  title: string
+  href: string
+}
+
+export const settingsNav: SettingsNavItem[] = [
+  { title: "Conta", href: "/settings/account" },
+  { title: "Organização", href: "/settings/organization" },
+  { title: "Membros", href: "/settings/members" },
 ]
 
 export type BreadcrumbSegment = {
@@ -46,44 +35,29 @@ export type BreadcrumbSegment = {
   href: string
 }
 
-export function resolveNavItem(pathname: string): NavItem | NavSubItem {
-  for (const item of platformNav) {
-    const activeSubItem = item.subItems?.find(
-      (subItem) =>
-        pathname === subItem.href || pathname.startsWith(`${subItem.href}/`)
-    )
-
-    if (activeSubItem) {
-      return activeSubItem
-    }
-  }
-
-  return (
-    platformNav.find(
-      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
-    ) ?? platformNav[0]
-  )
+function isPathActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
-  for (const item of platformNav) {
-    const activeSubItem = item.subItems?.find(
-      (subItem) =>
-        pathname === subItem.href || pathname.startsWith(`${subItem.href}/`)
-    )
+  const settingsSection = settingsNav.find((item) =>
+    isPathActive(pathname, item.href)
+  )
 
-    if (activeSubItem) {
-      return [
-        { title: item.title, href: item.href },
-        { title: activeSubItem.title, href: activeSubItem.href },
-      ]
-    }
+  if (settingsSection) {
+    return [
+      { title: "Configurações", href: "/settings" },
+      { title: settingsSection.title, href: settingsSection.href },
+    ]
+  }
+
+  if (isPathActive(pathname, "/settings")) {
+    return [{ title: "Configurações", href: "/settings" }]
   }
 
   const current =
-    platformNav.find(
-      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
-    ) ?? platformNav[0]
+    platformNav.find((item) => isPathActive(pathname, item.href)) ??
+    platformNav[0]
 
   return [{ title: current.title, href: current.href }]
 }
