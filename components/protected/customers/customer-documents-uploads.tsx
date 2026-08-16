@@ -2,7 +2,7 @@
 
 import { RefreshCcwIcon, XIcon } from "lucide-react"
 
-import { documentTypeIcon, documentTypeLabel } from "@/lib/customers/documents"
+import { DocumentTypeGlyph, documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
 import {
   Attachment,
@@ -40,7 +40,6 @@ export function CustomerDocumentsUploads({
   return (
     <ul className="flex flex-col gap-2">
       {uploads.map((upload) => {
-        const Icon = documentTypeIcon(upload.contentType)
         const typeLabel = documentTypeLabel(upload.contentType)
         const isError = upload.state === "error"
         const description = isError
@@ -55,7 +54,7 @@ export function CustomerDocumentsUploads({
             >
               <AttachmentMedia>
                 {isError ? (
-                  <Icon />
+                  <DocumentTypeGlyph contentType={upload.contentType} />
                 ) : (
                   <Spinner aria-label={`Enviando ${upload.file.name}`} />
                 )}

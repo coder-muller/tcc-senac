@@ -1,3 +1,4 @@
+import { createElement } from "react"
 import {
   FileIcon,
   FileImageIcon,
@@ -59,4 +60,17 @@ export function documentTypeIcon(contentType: string): LucideIcon {
   }
 
   return FileIcon
+}
+
+export function DocumentTypeGlyph({
+  contentType,
+  className,
+}: {
+  contentType: string
+  className?: string
+}) {
+  return createElement(documentTypeIcon(contentType), {
+    className,
+    "aria-hidden": true,
+  })
 }

@@ -49,6 +49,7 @@ export async function createPresignedGetUrl(input: {
   disposition: "inline" | "attachment"
   filename: string
   contentType: string
+  expiresIn?: number
 }) {
   return getSignedUrl(
     r2,
@@ -61,7 +62,7 @@ export async function createPresignedGetUrl(input: {
       ),
       ResponseContentType: input.contentType,
     }),
-    { expiresIn: PRESIGNED_GET_EXPIRES_IN }
+    { expiresIn: input.expiresIn ?? PRESIGNED_GET_EXPIRES_IN }
   )
 }
 

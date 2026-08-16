@@ -10,7 +10,7 @@ import {
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
-import { documentTypeIcon, documentTypeLabel } from "@/lib/customers/documents"
+import { documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
 import { MAX_LABEL_LENGTH } from "@/lib/storage/upload-policy"
 import { cn } from "@/lib/utils"
@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+import { CustomerDocumentThumb } from "./customer-document-thumb"
 import { CustomerDocumentsRowActions } from "./customer-documents-row-actions"
 
 const LABEL_CLICK_DELAY_MS = 250
@@ -200,7 +201,6 @@ export function CustomerDocumentsTable({
       </TableHeader>
       <TableBody>
         {documents.map((document) => {
-          const Icon = documentTypeIcon(document.contentType)
           const isEditing = editingId === document.id
 
           return (
@@ -214,9 +214,11 @@ export function CustomerDocumentsTable({
             >
               <TableCell className="px-4 py-3">
                 <div className="flex max-w-xs min-w-40 items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
+                  <CustomerDocumentThumb
+                    contentType={document.contentType}
+                    label={document.label}
+                    previewUrl={document.previewUrl}
+                  />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <DocumentLabel
                       key={isEditing ? `edit-${document.id}` : document.id}

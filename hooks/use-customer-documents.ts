@@ -153,7 +153,7 @@ export function useCustomerDocuments(customerId: string) {
         return {
           ...current,
           data: current.data.map((item) =>
-            item.id === document.id ? document : item
+            item.id === document.id ? { ...item, ...document } : item
           ),
         }
       })

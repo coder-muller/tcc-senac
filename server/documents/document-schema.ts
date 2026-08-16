@@ -98,6 +98,7 @@ export type CustomerDocumentListItem = {
   sizeBytes: number
   createdAt: Date
   updatedAt: Date
+  previewUrl?: string | null
 }
 
 export type PaginatedDocuments = {
