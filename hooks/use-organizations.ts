@@ -24,12 +24,26 @@ export const PENDING_INVITATION_PAGE_SIZE = 5
 
 export const organizationKeys = {
   all: ["organizations"] as const,
+  activeId: ["organizations", "activeId"] as const,
   invitations: ["organizations", "invitations"] as const,
   invitationInbox: ["organizations", "invitations", "inbox"] as const,
 }
 
 function isOrganizationCatalogQuery(queryKey: readonly unknown[]) {
   return queryKey[0] !== "organizations"
+}
+
+function markActiveOrganization(
+  queryClient: ReturnType<typeof useQueryClient>,
+  organizationId: string
+) {
+  queryClient.setQueryData(organizationKeys.activeId, organizationId)
+}
+
+function getSyncedActiveOrganizationId(
+  queryClient: ReturnType<typeof useQueryClient>
+) {
+  return queryClient.getQueryData<string>(organizationKeys.activeId)
 }
 
 function flattenPages(
@@ -54,9 +68,22 @@ function reviveInvitationCursor(
   }
 }
 
+/** Clears tenant queries after an org switch. Skips if that org was already synced. */
 export async function resetActiveOrganizationQueries(
-  queryClient: ReturnType<typeof useQueryClient>
+  queryClient: ReturnType<typeof useQueryClient>,
+  organizationId?: string
 ) {
+  if (
+    organizationId &&
+    getSyncedActiveOrganizationId(queryClient) === organizationId
+  ) {
+    return
+  }
+
+  if (organizationId) {
+    markActiveOrganization(queryClient, organizationId)
+  }
+
   await queryClient.resetQueries({
     predicate: (query) => isOrganizationCatalogQuery(query.queryKey),
   })
@@ -137,8 +164,8 @@ export function useCreateOrganization() {
 
       return response.data
     },
-    onSuccess: async () => {
-      await resetActiveOrganizationQueries(queryClient)
+    onSuccess: async (organization) => {
+      await resetActiveOrganizationQueries(queryClient, organization.id)
     },
   })
 }
@@ -161,7 +188,7 @@ export function useAcceptInvitation() {
 
       return response.data
     },
-    onSuccess: async (_data, input) => {
+    onSuccess: async (data, input) => {
       await queryClient.invalidateQueries({
         queryKey: organizationKeys.invitations,
       })
@@ -170,7 +197,7 @@ export function useAcceptInvitation() {
         return
       }
 
-      await resetActiveOrganizationQueries(queryClient)
+      await resetActiveOrganizationQueries(queryClient, data.organizationId)
     },
   })
 }
@@ -209,8 +236,8 @@ export function useSetActiveOrganization() {
 
       return response.data
     },
-    onSuccess: async () => {
-      await resetActiveOrganizationQueries(queryClient)
+    onSuccess: async (data) => {
+      await resetActiveOrganizationQueries(queryClient, data.organizationId)
     },
   })
 }

@@ -127,8 +127,11 @@ export function useMembers() {
 
       return response.data
     },
-    onSuccess: async () => {
-      await resetActiveOrganizationQueries(queryClient)
+    onSuccess: async (data) => {
+      await resetActiveOrganizationQueries(
+        queryClient,
+        data.nextOrganizationId ?? undefined
+      )
     },
   })
 
