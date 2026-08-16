@@ -39,6 +39,34 @@ function toListItem(
   }
 }
 
+async function findDocumentByStorageKey(input: {
+  storageKey: string
+  organizationId: string
+  customerId: string
+}) {
+  const [document] = await db
+    .select()
+    .from(customerDocuments)
+    .where(
+      and(
+        eq(customerDocuments.storageKey, input.storageKey),
+        eq(customerDocuments.organizationId, input.organizationId),
+        eq(customerDocuments.customerId, input.customerId)
+      )
+    )
+    .limit(1)
+
+  return document ?? null
+}
+
+async function deleteTmpObject(key: string) {
+  try {
+    await deleteObject(key)
+  } catch {
+    // tmp lifecycle removes abandoned objects
+  }
+}
+
 export async function completeUpload(
   input: CompleteUploadInput
 ): Promise<{ data: CustomerDocumentListItem } | { error: string }> {
@@ -110,6 +138,17 @@ export async function completeUpload(
   })
   const now = new Date()
 
+  const existing = await findDocumentByStorageKey({
+    storageKey: finalKey,
+    organizationId: context.data.organizationId,
+    customerId: result.data.customerId,
+  })
+
+  if (existing) {
+    await deleteTmpObject(result.data.key)
+    return { data: toListItem(existing) }
+  }
+
   try {
     await copyObject(result.data.key, finalKey)
   } catch {
@@ -143,35 +182,20 @@ export async function completeUpload(
       return { error: "Não foi possível salvar o arquivo. Tente novamente." }
     }
 
-    try {
-      await deleteObject(result.data.key)
-    } catch {
-      // tmp lifecycle removes abandoned objects; the document is already saved
-    }
+    await deleteTmpObject(result.data.key)
 
     return { data: toListItem(document) }
   } catch (error) {
     if (isUniqueViolation(error)) {
-      const [existing] = await db
-        .select()
-        .from(customerDocuments)
-        .where(
-          and(
-            eq(customerDocuments.storageKey, finalKey),
-            eq(customerDocuments.organizationId, context.data.organizationId),
-            eq(customerDocuments.customerId, result.data.customerId)
-          )
-        )
-        .limit(1)
+      const existingDocument = await findDocumentByStorageKey({
+        storageKey: finalKey,
+        organizationId: context.data.organizationId,
+        customerId: result.data.customerId,
+      })
 
-      if (existing) {
-        try {
-          await deleteObject(result.data.key)
-        } catch {
-          // tmp lifecycle removes abandoned objects; the document is already saved
-        }
-
-        return { data: toListItem(existing) }
+      if (existingDocument) {
+        await deleteTmpObject(result.data.key)
+        return { data: toListItem(existingDocument) }
       }
 
       return { error: "Não foi possível salvar o arquivo. Tente novamente." }
