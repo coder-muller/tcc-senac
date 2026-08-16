@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 
+import { createDefaultOrganizationLogo } from "./default-organization-logo"
 import { generateUniqueSlug } from "./generate-slug"
 import { insertDefaultOrganizationSettings } from "./insert-default-organization-settings"
 import {
@@ -34,7 +35,7 @@ export async function createOrganization(
 
   try {
     const organization = await auth.api.createOrganization({
-      body: { name, slug },
+      body: { name, slug, logo: createDefaultOrganizationLogo() },
       headers: requestHeaders,
     })
 
