@@ -83,8 +83,19 @@ export type PendingInvitation = {
   inviterName: string
 }
 
+export const pendingInvitationCursorSchema = z.object({
+  createdAt: z.coerce
+    .date("Data inválida")
+    .refine((value) => !Number.isNaN(value.getTime()), "Data inválida"),
+  id: z.string().trim().min(1, "Convite inválido"),
+})
+
+export type PendingInvitationCursor = z.infer<
+  typeof pendingInvitationCursorSchema
+>
+
 export const getPendingInvitationsSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  cursor: pendingInvitationCursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
@@ -140,4 +151,8 @@ export type OrganizationInvitation = {
 export type PaginatedResult<T> = {
   data: T[]
   total: number
+}
+
+export type PendingInvitationsPage = PaginatedResult<PendingInvitation> & {
+  nextCursor: PendingInvitationCursor | null
 }

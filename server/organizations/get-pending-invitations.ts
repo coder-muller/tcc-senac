@@ -1,6 +1,6 @@
 "use server"
 
-import { and, count, desc, eq, gt, sql } from "drizzle-orm"
+import { and, count, desc, eq, gt, lt, or, sql, type SQL } from "drizzle-orm"
 
 import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
@@ -9,13 +9,12 @@ import { invitations, organizations, users } from "@/lib/db/schema"
 import {
   getPendingInvitationsSchema,
   type GetPendingInvitationsInput,
-  type PaginatedResult,
-  type PendingInvitation,
+  type PendingInvitationsPage,
 } from "./organization-schema"
 
 export async function getPendingInvitations(
   input: GetPendingInvitationsInput = {}
-): Promise<PaginatedResult<PendingInvitation> | { error: string }> {
+): Promise<PendingInvitationsPage | { error: string }> {
   const result = getPendingInvitationsSchema.safeParse(input)
 
   if (!result.success) {
@@ -28,12 +27,27 @@ export async function getPendingInvitations(
     return { error: "Não autorizado" }
   }
 
-  const { page, limit } = result.data
-  const where = and(
+  const { cursor, limit } = result.data
+  const pendingFilters: SQL[] = [
     sql`lower(${invitations.email}) = ${session.user.email.toLowerCase()}`,
     eq(invitations.status, "pending"),
-    gt(invitations.expiresAt, new Date())
-  )
+    gt(invitations.expiresAt, new Date()),
+  ]
+  const filters = [...pendingFilters]
+
+  if (cursor) {
+    const cursorFilter = or(
+      lt(invitations.createdAt, cursor.createdAt),
+      and(
+        eq(invitations.createdAt, cursor.createdAt),
+        lt(invitations.id, cursor.id)
+      )
+    )
+
+    if (cursorFilter) {
+      filters.push(cursorFilter)
+    }
+  }
 
   const [rows, [{ total }]] = await Promise.all([
     db
@@ -41,6 +55,7 @@ export async function getPendingInvitations(
         id: invitations.id,
         role: invitations.role,
         expiresAt: invitations.expiresAt,
+        createdAt: invitations.createdAt,
         organizationName: organizations.name,
         organizationLogo: organizations.logo,
         inviterName: users.name,
@@ -51,15 +66,21 @@ export async function getPendingInvitations(
         eq(invitations.organizationId, organizations.id)
       )
       .innerJoin(users, eq(invitations.inviterId, users.id))
-      .where(where)
+      .where(and(...filters))
       .orderBy(desc(invitations.createdAt), desc(invitations.id))
-      .limit(limit)
-      .offset((page - 1) * limit),
-    db.select({ total: count() }).from(invitations).where(where),
+      .limit(limit + 1),
+    db
+      .select({ total: count() })
+      .from(invitations)
+      .where(and(...pendingFilters)),
   ])
 
+  const hasMore = rows.length > limit
+  const page = hasMore ? rows.slice(0, limit) : rows
+  const last = page[page.length - 1]
+
   return {
-    data: rows.map((invitation) => ({
+    data: page.map((invitation) => ({
       id: invitation.id,
       role: invitation.role,
       expiresAt: invitation.expiresAt ?? new Date(),
@@ -68,5 +89,7 @@ export async function getPendingInvitations(
       inviterName: invitation.inviterName,
     })),
     total,
+    nextCursor:
+      hasMore && last ? { createdAt: last.createdAt, id: last.id } : null,
   }
 }

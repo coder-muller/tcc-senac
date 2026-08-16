@@ -16,6 +16,8 @@ import type {
   CreateOrganizationInput,
   PaginatedResult,
   PendingInvitation,
+  PendingInvitationCursor,
+  PendingInvitationsPage,
 } from "@/server/organizations/organization-schema"
 
 export const PENDING_INVITATION_PAGE_SIZE = 5
@@ -30,9 +32,9 @@ function isOrganizationCatalogQuery(queryKey: readonly unknown[]) {
   return queryKey[0] !== "organizations"
 }
 
-function flattenPages<T>(
-  pages: PaginatedResult<T>[] | undefined
-): PaginatedResult<T> | undefined {
+function flattenPages(
+  pages: PendingInvitationsPage[] | undefined
+): PaginatedResult<PendingInvitation> | undefined {
   if (!pages || pages.length === 0) return undefined
 
   return {
@@ -41,13 +43,15 @@ function flattenPages<T>(
   }
 }
 
-function getNextPageParam<T>(
-  lastPage: PaginatedResult<T>,
-  allPages: PaginatedResult<T>[]
-) {
-  const loaded = allPages.reduce((sum, page) => sum + page.data.length, 0)
-  if (loaded >= lastPage.total) return undefined
-  return allPages.length + 1
+function reviveInvitationCursor(
+  cursor: PendingInvitationCursor | null
+): PendingInvitationCursor | null {
+  if (!cursor) return null
+
+  return {
+    ...cursor,
+    createdAt: new Date(cursor.createdAt),
+  }
 }
 
 export async function resetActiveOrganizationQueries(
@@ -62,7 +66,7 @@ export function usePendingInvitations(initialData?: PendingInvitation[]) {
   return useQuery({
     queryKey: organizationKeys.invitations,
     queryFn: async () => {
-      const response = await getPendingInvitations({ page: 1, limit: 100 })
+      const response = await getPendingInvitations({ limit: 100 })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -88,19 +92,23 @@ export function usePendingInvitationInbox() {
   } = useInfiniteQuery({
     queryKey: organizationKeys.invitationInbox,
     queryFn: async ({ pageParam }) => {
-      const response = await getPendingInvitations({
-        page: pageParam,
-        limit: PENDING_INVITATION_PAGE_SIZE,
-      })
+      const response = await getPendingInvitations(
+        pageParam
+          ? { cursor: pageParam, limit: PENDING_INVITATION_PAGE_SIZE }
+          : { limit: PENDING_INVITATION_PAGE_SIZE }
+      )
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return response
+      return {
+        ...response,
+        nextCursor: reviveInvitationCursor(response.nextCursor),
+      }
     },
-    initialPageParam: 1,
-    getNextPageParam,
+    initialPageParam: undefined as PendingInvitationCursor | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   })
 
   return {
