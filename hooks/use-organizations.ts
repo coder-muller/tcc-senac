@@ -108,6 +108,7 @@ export function usePendingInvitationInbox() {
     isLoading,
     isFetching,
     isFetchingNextPage,
+    isFetchNextPageError,
     error: isFetchNextPageError ? null : error,
     refetch,
     fetchNextPage,

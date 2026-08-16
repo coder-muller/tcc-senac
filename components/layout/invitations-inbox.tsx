@@ -48,6 +48,7 @@ export function InvitationsInbox() {
     invitations,
     isLoading,
     isFetchingNextPage,
+    isFetchNextPageError,
     error,
     refetch,
     fetchNextPage,
@@ -146,6 +147,7 @@ export function InvitationsInbox() {
           items={items}
           isLoading={isLoading}
           isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
           error={error}
           hasNextPage={hasNextPage}
           pendingActions={pendingActions}
@@ -163,6 +165,7 @@ function InvitationsInboxBody({
   items,
   isLoading,
   isFetchingNextPage,
+  isFetchNextPageError,
   error,
   hasNextPage,
   pendingActions,
@@ -174,6 +177,7 @@ function InvitationsInboxBody({
   items: PendingInvitation[]
   isLoading: boolean
   isFetchingNextPage: boolean
+  isFetchNextPageError: boolean
   error: Error | null
   hasNextPage: boolean
   pendingActions: Record<string, PendingAction>
@@ -223,19 +227,36 @@ function InvitationsInboxBody({
           />
         ))}
       </ul>
-      {hasNextPage ? (
+      {hasNextPage || isFetchNextPageError ? (
         <div className="border-t p-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full"
-            disabled={isFetchingNextPage}
-            onClick={onLoadMore}
-          >
-            {isFetchingNextPage ? <Spinner className="size-3.5" /> : null}
-            {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
-          </Button>
+          {isFetchNextPageError && !isFetchingNextPage ? (
+            <div className="flex flex-col items-center gap-2 px-1 py-0.5 text-center">
+              <p role="alert" className="text-xs text-muted-foreground">
+                Não foi possível carregar mais convites.
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={onLoadMore}
+              >
+                Tentar de novo
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              disabled={isFetchingNextPage}
+              onClick={onLoadMore}
+            >
+              {isFetchingNextPage ? <Spinner className="size-3.5" /> : null}
+              {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
+            </Button>
+          )}
         </div>
       ) : null}
     </>
