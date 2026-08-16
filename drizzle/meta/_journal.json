@@ -43,6 +43,13 @@
       "when": 1786830797629,
       "tag": "0005_elite_mentor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786896798685,
+      "tag": "0006_wild_skaar",
+      "breakpoints": true
     }
   ]
 }
