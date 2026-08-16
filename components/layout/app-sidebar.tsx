@@ -1,5 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
+import { usePathname } from "next/navigation"
+
 import { NavMain } from "@/components/layout/nav-main"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
 import { SidebarBrand } from "@/components/layout/sidebar-brand"
@@ -9,6 +12,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
@@ -23,6 +27,13 @@ export function AppSidebar({
   organizations,
   activeOrganizationId,
 }: AppSidebarProps) {
+  const pathname = usePathname()
+  const { setOpenMobile } = useSidebar()
+
+  useEffect(() => {
+    setOpenMobile(false)
+  }, [pathname, setOpenMobile])
+
   return (
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader className="gap-2">
