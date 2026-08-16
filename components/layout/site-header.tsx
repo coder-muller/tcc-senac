@@ -3,9 +3,8 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BellIcon } from "lucide-react"
-
 import { useBreadcrumbOverrideLabel } from "@/components/layout/breadcrumb-override"
+import { InvitationsInbox } from "@/components/layout/invitations-inbox"
 import { resolveBreadcrumbs } from "@/components/layout/nav-items"
 import { OrgAvatar } from "@/components/layout/org-avatar"
 import {
@@ -16,7 +15,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
@@ -77,15 +75,7 @@ export function SiteHeader({ organization }: SiteHeaderProps) {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex shrink-0 items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled
-          aria-label="Notificações"
-        >
-          <BellIcon data-icon />
-        </Button>
+        <InvitationsInbox />
         <SidebarTrigger className="-mr-1 md:hidden" />
       </div>
     </header>
