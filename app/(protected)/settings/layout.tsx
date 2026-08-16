@@ -6,9 +6,9 @@ export default function SettingsLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 md:flex-row md:items-start md:gap-10">
       <SettingsSectionNav />
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }
