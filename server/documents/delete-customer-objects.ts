@@ -1,22 +1,20 @@
-import { and, eq } from "drizzle-orm"
+import { inArray } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { deleteObject } from "@/lib/storage/objects"
 
-export async function listCustomerDocumentStorageKeys(input: {
-  customerId: string
-  organizationId: string
-}) {
+export async function listOrganizationDocumentStorageKeys(
+  organizationIds: string[]
+) {
+  if (organizationIds.length === 0) {
+    return []
+  }
+
   const documents = await db
     .select({ storageKey: customerDocuments.storageKey })
     .from(customerDocuments)
-    .where(
-      and(
-        eq(customerDocuments.customerId, input.customerId),
-        eq(customerDocuments.organizationId, input.organizationId)
-      )
-    )
+    .where(inArray(customerDocuments.organizationId, organizationIds))
 
   return documents.map((document) => document.storageKey)
 }

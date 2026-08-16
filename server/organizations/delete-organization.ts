@@ -7,6 +7,10 @@ import { auth } from "@/lib/auth/server"
 import { requireFreshApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members, organizations } from "@/lib/db/schema"
+import {
+  deleteStorageObjects,
+  listOrganizationDocumentStorageKeys,
+} from "@/server/documents/delete-customer-objects"
 
 import { ensureActiveOrganization } from "./ensure-active-organization"
 import {
@@ -89,6 +93,14 @@ export async function deleteOrganization(
     return { error: "Você não tem permissão para excluir a organização" }
   }
 
+  let storageKeys: string[]
+
+  try {
+    storageKeys = await listOrganizationDocumentStorageKeys([organizationId])
+  } catch {
+    return { error: "Não foi possível excluir os documentos da organização" }
+  }
+
   try {
     await auth.api.deleteOrganization({
       body: { organizationId },
@@ -97,6 +109,12 @@ export async function deleteOrganization(
   } catch {
     await ensureActiveOrganization(userId, requestHeaders, organizationId)
     return { error: "Não foi possível excluir a organização" }
+  }
+
+  try {
+    await deleteStorageObjects(storageKeys)
+  } catch {
+    // organization row is already gone; leftover objects are preferable to listed missing files
   }
 
   const nextOrganizationId = await ensureActiveOrganization(
