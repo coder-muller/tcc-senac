@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { completeUpload } from "@/server/documents/complete-upload"
@@ -8,12 +10,14 @@ import { deleteDocument } from "@/server/documents/delete-document"
 import { getCustomerDocuments } from "@/server/documents/get-customer-documents"
 import { getDocumentUrl } from "@/server/documents/get-document-url"
 import { updateDocumentLabel } from "@/server/documents/update-document-label"
-import type {
-  CompleteUploadInput,
-  CreateUploadUrlInput,
-  CustomerDocumentListItem,
-  GetDocumentUrlInput,
-  UpdateDocumentLabelInput,
+import {
+  DOCUMENTS_PAGE_SIZE,
+  type CompleteUploadInput,
+  type CreateUploadUrlInput,
+  type CustomerDocumentListItem,
+  type GetDocumentUrlInput,
+  type PaginatedDocuments,
+  type UpdateDocumentLabelInput,
 } from "@/server/documents/document-schema"
 
 import { customersKeys } from "./use-customers"
@@ -28,25 +32,68 @@ function reviveDocument(
   }
 }
 
+function parsePage(value: string | null): number {
+  const page = Number(value)
+  if (!Number.isInteger(page) || page < 1) return 1
+  return page
+}
+
 export function useCustomerDocuments(customerId: string) {
   const queryClient = useQueryClient()
-  const documentsKey = customersKeys.documents(customerId)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const page = parsePage(searchParams.get("page"))
+  const limit = DOCUMENTS_PAGE_SIZE
+  const documentsKey = [...customersKeys.documents(customerId), page] as const
 
   const query = useQuery({
     queryKey: documentsKey,
     queryFn: async () => {
-      const response = await getCustomerDocuments({ customerId })
+      const response = await getCustomerDocuments({
+        customerId,
+        page,
+        limit,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return response.data.map(reviveDocument)
+      return {
+        data: response.data.map(reviveDocument),
+        total: response.total,
+      }
     },
   })
 
+  const total = query.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const isPageOutOfRange = query.data != null && page > totalPages
+
+  function replacePage(nextPage: number) {
+    const params = new URLSearchParams(searchParams.toString())
+
+    if (nextPage > 1) params.set("page", String(nextPage))
+    else params.delete("page")
+
+    const queryString = params.toString()
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+      scroll: false,
+    })
+  }
+
+  useEffect(() => {
+    if (query.isLoading || !isPageOutOfRange) return
+    replacePage(totalPages)
+    // replacePage is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
+  }, [isPageOutOfRange, query.isLoading, totalPages])
+
   function invalidateDocuments() {
-    return queryClient.invalidateQueries({ queryKey: documentsKey })
+    return queryClient.invalidateQueries({
+      queryKey: customersKeys.documents(customerId),
+    })
   }
 
   const createUploadUrlMutation = useMutation({
@@ -71,17 +118,9 @@ export function useCustomerDocuments(customerId: string) {
 
       return reviveDocument(response.data)
     },
-    onSuccess: (document) => {
-      queryClient.setQueryData<CustomerDocumentListItem[]>(
-        documentsKey,
-        (current) => {
-          if (!current) return [document]
-          if (current.some((item) => item.id === document.id)) {
-            return current
-          }
-          return [document, ...current]
-        }
-      )
+    onSuccess: async () => {
+      await invalidateDocuments()
+      if (page !== 1) replacePage(1)
     },
   })
 
@@ -108,11 +147,16 @@ export function useCustomerDocuments(customerId: string) {
       return reviveDocument(response.data)
     },
     onSuccess: (document) => {
-      queryClient.setQueryData<CustomerDocumentListItem[]>(
-        documentsKey,
-        (current) =>
-          current?.map((item) => (item.id === document.id ? document : item))
-      )
+      queryClient.setQueryData<PaginatedDocuments>(documentsKey, (current) => {
+        if (!current) return current
+
+        return {
+          ...current,
+          data: current.data.map((item) =>
+            item.id === document.id ? document : item
+          ),
+        }
+      })
     },
   })
 
@@ -126,18 +170,20 @@ export function useCustomerDocuments(customerId: string) {
 
       return id
     },
-    onSuccess: (id) => {
-      queryClient.setQueryData<CustomerDocumentListItem[]>(
-        documentsKey,
-        (current) => current?.filter((item) => item.id !== id)
-      )
-    },
+    onSuccess: () => invalidateDocuments(),
   })
 
   return {
-    documents: query.data ?? [],
-    isLoading: query.isLoading,
-    isFetching: query.isFetching,
+    documents: query.data?.data ?? [],
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+    handlePageChange: replacePage,
+    isLoading: query.isLoading || isPageOutOfRange,
+    isFetching: query.isFetching || isPageOutOfRange,
     error: query.error,
     refetch: query.refetch,
     invalidateDocuments,

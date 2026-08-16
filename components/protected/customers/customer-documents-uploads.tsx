@@ -13,6 +13,7 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from "@/components/ui/attachment"
+import { Spinner } from "@/components/ui/spinner"
 
 export type PendingDocumentUpload = {
   id: string
@@ -53,7 +54,11 @@ export function CustomerDocumentsUploads({
               className="w-full max-w-none"
             >
               <AttachmentMedia>
-                <Icon />
+                {isError ? (
+                  <Icon />
+                ) : (
+                  <Spinner aria-label={`Enviando ${upload.file.name}`} />
+                )}
               </AttachmentMedia>
               <AttachmentContent>
                 <AttachmentTitle>{upload.file.name}</AttachmentTitle>

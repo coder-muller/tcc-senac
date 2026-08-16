@@ -48,8 +48,21 @@ export const completeUploadSchema = z.object({
   label: documentLabelSchema.optional(),
 })
 
+export const DOCUMENTS_PAGE_SIZE = 20
+
 export const getCustomerDocumentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
+  page: z.coerce
+    .number()
+    .int("A página deve ser um número inteiro")
+    .min(1, "A página deve ser maior que 0")
+    .default(1),
+  limit: z.coerce
+    .number()
+    .int("O limite deve ser um número inteiro")
+    .min(1, "O limite deve ser maior que 0")
+    .max(100, "O limite deve ser no máximo 100")
+    .default(DOCUMENTS_PAGE_SIZE),
 })
 
 export const documentIdSchema = z.object({
@@ -85,4 +98,9 @@ export type CustomerDocumentListItem = {
   sizeBytes: number
   createdAt: Date
   updatedAt: Date
+}
+
+export type PaginatedDocuments = {
+  data: CustomerDocumentListItem[]
+  total: number
 }

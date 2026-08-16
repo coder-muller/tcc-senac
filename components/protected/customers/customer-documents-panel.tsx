@@ -10,6 +10,7 @@ import {
   MAX_FILE_SIZE_BYTES,
   MAX_FILES_PER_DROP,
 } from "@/lib/storage/upload-policy"
+import { cn } from "@/lib/utils"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import {
@@ -27,7 +28,7 @@ import {
   CustomerDocumentsUploads,
   type PendingDocumentUpload,
 } from "./customer-documents-uploads"
-import { CustomerRenameDocumentDialog } from "./customer-rename-document-dialog"
+import { CustomersPagination } from "./customers-pagination"
 
 type CustomerDocumentsPanelProps = {
   customerId: string
@@ -100,7 +101,14 @@ export function CustomerDocumentsPanel({
 }: CustomerDocumentsPanelProps) {
   const {
     documents,
+    total,
+    page,
+    limit,
+    hasNextPage,
+    hasPreviousPage,
+    handlePageChange,
     isLoading,
+    isFetching,
     error,
     refetch,
     createUploadUrl,
@@ -113,12 +121,8 @@ export function CustomerDocumentsPanel({
 
   const [isDragging, setIsDragging] = useState(false)
   const [uploads, setUploads] = useState<PendingDocumentUpload[]>([])
-  const [renaming, setRenaming] = useState<CustomerDocumentListItem | null>(
-    null
-  )
-  const [isRenaming, setIsRenaming] = useState(false)
 
-  const isEmpty = !isLoading && !error && documents.length === 0
+  const isEmpty = !isLoading && !error && total === 0
 
   function updateUpload(id: string, patch: Partial<PendingDocumentUpload>) {
     setUploads((current) =>
@@ -250,20 +254,17 @@ export function CustomerDocumentsPanel({
     }
   }
 
-  async function handleRename(label: string) {
-    if (!renaming) return
-
-    setIsRenaming(true)
+  async function handleRename(
+    document: CustomerDocumentListItem,
+    label: string
+  ) {
     try {
-      await updateLabel({ id: renaming.id, label })
-      toast.success("Nome atualizado")
-      setRenaming(null)
+      await updateLabel({ id: document.id, label })
     } catch (renameError) {
       toast.error(
         getErrorMessage(renameError, "Não foi possível renomear o documento")
       )
-    } finally {
-      setIsRenaming(false)
+      throw renameError
     }
   }
 
@@ -319,31 +320,34 @@ export function CustomerDocumentsPanel({
         </Empty>
       ) : null}
 
-      {!isLoading && !error && documents.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border">
+      {!isLoading && !error && total > 0 ? (
+        <div
+          className={cn(
+            "overflow-hidden rounded-lg border",
+            isFetching && "animate-pulse"
+          )}
+        >
           <CustomerDocumentsTable
             documents={documents}
             canUpdate={canUpdate}
             canDelete={canDelete}
             onOpen={handleOpen}
             onDownload={handleDownload}
-            onRename={setRenaming}
+            onRename={handleRename}
             onDelete={handleDelete}
             deletingDocumentId={deletingDocumentId}
           />
+          <CustomersPagination
+            page={page}
+            limit={limit}
+            total={total}
+            onPageChange={handlePageChange}
+            hasPreviousPage={hasPreviousPage}
+            hasNextPage={hasNextPage}
+            itemLabel="documentos"
+          />
         </div>
       ) : null}
-
-      <CustomerRenameDocumentDialog
-        isOpen={renaming !== null}
-        label={renaming?.label ?? ""}
-        isSubmitting={isRenaming}
-        onClose={() => {
-          if (isRenaming) return
-          setRenaming(null)
-        }}
-        onSubmit={handleRename}
-      />
     </section>
   )
 }

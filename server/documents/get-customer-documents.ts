@@ -1,6 +1,6 @@
 "use server"
 
-import { and, desc, eq } from "drizzle-orm"
+import { and, count, desc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
@@ -9,13 +9,13 @@ import { requireCustomerInOrganization } from "@/server/customers/require-custom
 
 import {
   getCustomerDocumentsSchema,
-  type CustomerDocumentListItem,
   type GetCustomerDocumentsInput,
+  type PaginatedDocuments,
 } from "./document-schema"
 
 export async function getCustomerDocuments(
   input: GetCustomerDocumentsInput
-): Promise<{ data: CustomerDocumentListItem[] } | { error: string }> {
+): Promise<PaginatedDocuments | { error: string }> {
   const result = getCustomerDocumentsSchema.safeParse(input)
 
   if (!result.success) {
@@ -40,28 +40,37 @@ export async function getCustomerDocuments(
     return { error: customer.error }
   }
 
-  try {
-    const documents = await db
-      .select({
-        id: customerDocuments.id,
-        customerId: customerDocuments.customerId,
-        label: customerDocuments.label,
-        originalName: customerDocuments.originalName,
-        contentType: customerDocuments.contentType,
-        sizeBytes: customerDocuments.sizeBytes,
-        createdAt: customerDocuments.createdAt,
-        updatedAt: customerDocuments.updatedAt,
-      })
-      .from(customerDocuments)
-      .where(
-        and(
-          eq(customerDocuments.organizationId, context.data.organizationId),
-          eq(customerDocuments.customerId, result.data.customerId)
-        )
-      )
-      .orderBy(desc(customerDocuments.createdAt), desc(customerDocuments.id))
+  const { customerId, page, limit } = result.data
+  const where = and(
+    eq(customerDocuments.organizationId, context.data.organizationId),
+    eq(customerDocuments.customerId, customerId)
+  )
 
-    return { data: documents }
+  try {
+    const [rows, totalRows] = await Promise.all([
+      db
+        .select({
+          id: customerDocuments.id,
+          customerId: customerDocuments.customerId,
+          label: customerDocuments.label,
+          originalName: customerDocuments.originalName,
+          contentType: customerDocuments.contentType,
+          sizeBytes: customerDocuments.sizeBytes,
+          createdAt: customerDocuments.createdAt,
+          updatedAt: customerDocuments.updatedAt,
+        })
+        .from(customerDocuments)
+        .where(where)
+        .orderBy(desc(customerDocuments.createdAt), desc(customerDocuments.id))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      db.select({ total: count() }).from(customerDocuments).where(where),
+    ])
+
+    return {
+      data: rows,
+      total: totalRows[0]?.total ?? 0,
+    }
   } catch {
     return { error: "Não foi possível carregar os documentos" }
   }
