@@ -14,9 +14,15 @@ export function CustomersLoadingState() {
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="px-4 text-muted-foreground">Cliente</TableHead>
-            <TableHead className="px-4 text-muted-foreground">Telefone</TableHead>
-            <TableHead className="px-4 text-muted-foreground">Documento</TableHead>
+            <TableHead className="px-4 text-muted-foreground">
+              Cliente
+            </TableHead>
+            <TableHead className="px-4 text-muted-foreground">
+              Telefone
+            </TableHead>
+            <TableHead className="px-4 text-muted-foreground">
+              Documento
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
