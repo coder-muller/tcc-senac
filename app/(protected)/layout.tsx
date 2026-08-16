@@ -31,7 +31,7 @@ export default async function ProtectedLayout({
     .orderBy(asc(members.createdAt))
 
   if (membershipRows.length === 0) {
-    const invitations = await getPendingInvitations()
+    const invitations = await getPendingInvitations({ limit: 100 })
 
     return (
       <QueryProvider>

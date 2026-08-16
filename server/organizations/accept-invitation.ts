@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth/session"
 
 export async function acceptInvitation(input: {
   invitationId: string
+  setActive?: boolean
 }): Promise<{ data: { organizationId: string } } | { error: string }> {
   const session = await getSession()
 
@@ -15,6 +16,7 @@ export async function acceptInvitation(input: {
   }
 
   const requestHeaders = await headers()
+  const setActive = input.setActive ?? true
 
   try {
     const result = await auth.api.acceptInvitation({
@@ -28,13 +30,15 @@ export async function acceptInvitation(input: {
 
     const organizationId = result.invitation.organizationId
 
-    try {
-      await auth.api.setActiveOrganization({
-        body: { organizationId },
-        headers: requestHeaders,
-      })
-    } catch {
-      // Membership exists; protected layout repairs activeOrganizationId on refresh.
+    if (setActive) {
+      try {
+        await auth.api.setActiveOrganization({
+          body: { organizationId },
+          headers: requestHeaders,
+        })
+      } catch {
+        // Membership exists; protected layout repairs activeOrganizationId on refresh.
+      }
     }
 
     return { data: { organizationId } }

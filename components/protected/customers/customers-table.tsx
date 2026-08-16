@@ -63,7 +63,9 @@ export function CustomersTable({
         <TableRow className="hover:bg-transparent">
           <TableHead className="px-4 text-muted-foreground">Cliente</TableHead>
           <TableHead className="px-4 text-muted-foreground">Telefone</TableHead>
-          <TableHead className="px-4 text-muted-foreground">Documento</TableHead>
+          <TableHead className="px-4 text-muted-foreground">
+            Documento
+          </TableHead>
           {showActions ? (
             <TableHead className="w-12 px-4">
               <span className="sr-only">Ações</span>

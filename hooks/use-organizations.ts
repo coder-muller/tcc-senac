@@ -1,22 +1,57 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import { acceptInvitation } from "@/server/organizations/accept-invitation"
 import { createOrganization } from "@/server/organizations/create-organization"
 import { getPendingInvitations } from "@/server/organizations/get-pending-invitations"
+import { rejectInvitation } from "@/server/organizations/reject-invitation"
 import { setActiveOrganization } from "@/server/organizations/set-active-organization"
 import type {
   CreateOrganizationInput,
+  PaginatedResult,
   PendingInvitation,
+  PendingInvitationCursor,
+  PendingInvitationsPage,
 } from "@/server/organizations/organization-schema"
 
-const organizationKeys = {
+export const PENDING_INVITATION_PAGE_SIZE = 5
+
+export const organizationKeys = {
+  all: ["organizations"] as const,
   invitations: ["organizations", "invitations"] as const,
+  invitationInbox: ["organizations", "invitations", "inbox"] as const,
 }
 
 function isOrganizationCatalogQuery(queryKey: readonly unknown[]) {
   return queryKey[0] !== "organizations"
+}
+
+function flattenPages(
+  pages: PendingInvitationsPage[] | undefined
+): PaginatedResult<PendingInvitation> | undefined {
+  if (!pages || pages.length === 0) return undefined
+
+  return {
+    data: pages.flatMap((page) => page.data),
+    total: pages[0]?.total ?? 0,
+  }
+}
+
+function reviveInvitationCursor(
+  cursor: PendingInvitationCursor | null
+): PendingInvitationCursor | null {
+  if (!cursor) return null
+
+  return {
+    ...cursor,
+    createdAt: new Date(cursor.createdAt),
+  }
 }
 
 export async function resetActiveOrganizationQueries(
@@ -31,7 +66,7 @@ export function usePendingInvitations(initialData?: PendingInvitation[]) {
   return useQuery({
     queryKey: organizationKeys.invitations,
     queryFn: async () => {
-      const response = await getPendingInvitations()
+      const response = await getPendingInvitations({ limit: 100 })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -41,6 +76,52 @@ export function usePendingInvitations(initialData?: PendingInvitation[]) {
     },
     initialData,
   })
+}
+
+export function usePendingInvitationInbox() {
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+  } = useInfiniteQuery({
+    queryKey: organizationKeys.invitationInbox,
+    queryFn: async ({ pageParam }) => {
+      const response = await getPendingInvitations(
+        pageParam
+          ? { cursor: pageParam, limit: PENDING_INVITATION_PAGE_SIZE }
+          : { limit: PENDING_INVITATION_PAGE_SIZE }
+      )
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return {
+        ...response,
+        nextCursor: reviveInvitationCursor(response.nextCursor),
+      }
+    },
+    initialPageParam: undefined as PendingInvitationCursor | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  })
+
+  return {
+    invitations: flattenPages(data?.pages),
+    isLoading,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    error: isFetchNextPageError ? null : error,
+    refetch,
+    fetchNextPage,
+    hasNextPage: hasNextPage ?? false,
+  }
 }
 
 export function useCreateOrganization() {
@@ -62,11 +143,16 @@ export function useCreateOrganization() {
   })
 }
 
+type AcceptInvitationInput = {
+  invitationId: string
+  setActive?: boolean
+}
+
 export function useAcceptInvitation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: { invitationId: string }) => {
+    mutationFn: async (input: AcceptInvitationInput) => {
       const response = await acceptInvitation(input)
 
       if ("error" in response) {
@@ -75,9 +161,37 @@ export function useAcceptInvitation() {
 
       return response.data
     },
-    onSuccess: async () => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.invitations })
+    onSuccess: async (_data, input) => {
+      await queryClient.invalidateQueries({
+        queryKey: organizationKeys.invitations,
+      })
+
+      if (input.setActive === false) {
+        return
+      }
+
       await resetActiveOrganizationQueries(queryClient)
+    },
+  })
+}
+
+export function useRejectInvitation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: { invitationId: string }) => {
+      const response = await rejectInvitation(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: organizationKeys.invitations,
+      })
     },
   })
 }
