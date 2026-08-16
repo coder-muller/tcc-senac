@@ -25,7 +25,7 @@ export function CustomersPagination({
   const end = Math.min(page * limit, total)
 
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-4 border-t px-4 py-2">
       <p className="text-sm text-muted-foreground">
         Exibindo{" "}
         <span className="font-medium text-foreground tabular-nums">
@@ -39,8 +39,8 @@ export function CustomersPagination({
       </p>
       <div className="flex items-center gap-2">
         <Button
-          variant="outline"
-          size="icon"
+          variant="ghost"
+          size="icon-sm"
           disabled={!hasPreviousPage}
           aria-label="Página anterior"
           onClick={() => onPageChange(page - 1)}
@@ -48,8 +48,8 @@ export function CustomersPagination({
           <ChevronLeftIcon />
         </Button>
         <Button
-          variant="outline"
-          size="icon"
+          variant="ghost"
+          size="icon-sm"
           disabled={!hasNextPage}
           aria-label="Próxima página"
           onClick={() => onPageChange(page + 1)}

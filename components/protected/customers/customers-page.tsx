@@ -12,6 +12,7 @@ import {
   customerFormSchema,
   type CustomerFormInput,
 } from "@/server/customers/customer-schema"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   InputGroup,
@@ -174,10 +175,14 @@ export function CustomersPage() {
     }
 
     return (
-      <>
+      <div
+        className={cn(
+          "overflow-hidden rounded-lg border",
+          isFetchingCustomers && "animate-pulse"
+        )}
+      >
         <CustomersTable
           customers={customers?.data ?? []}
-          isFetching={isFetchingCustomers}
           canUpdate={canUpdate}
           canDelete={canDelete}
           onEdit={handleOpenEditDialog}
@@ -193,7 +198,7 @@ export function CustomersPage() {
           hasPreviousPage={hasPreviousPage}
           hasNextPage={hasNextPage}
         />
-      </>
+      </div>
     )
   })()
 

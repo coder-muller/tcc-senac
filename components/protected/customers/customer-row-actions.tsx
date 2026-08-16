@@ -4,6 +4,7 @@ import { useState } from "react"
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 
 import type { Customer } from "@/lib/db/schema"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -43,6 +44,7 @@ export function CustomerRowActions({
   isDeleting,
 }: CustomerRowActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   if (!canUpdate && !canDelete) {
     return null
@@ -50,14 +52,19 @@ export function CustomerRowActions({
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger
           render={
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={`Ações para ${customer.name}`}
-              className="text-muted-foreground"
+              className={cn(
+                "text-muted-foreground transition-opacity duration-150",
+                menuOpen
+                  ? "opacity-100"
+                  : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+              )}
             >
               <MoreHorizontalIcon />
             </Button>
