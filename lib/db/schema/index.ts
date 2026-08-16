@@ -1,5 +1,6 @@
 export * from "./auth"
 export * from "./customers"
 export * from "./customer-history"
+export * from "./customer-documents"
 export * from "./events"
 export * from "./organization-settings"

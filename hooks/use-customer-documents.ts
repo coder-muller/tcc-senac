@@ -1,0 +1,199 @@
+"use client"
+
+import { useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { completeUpload } from "@/server/documents/complete-upload"
+import { createUploadUrl } from "@/server/documents/create-upload-url"
+import { deleteDocument } from "@/server/documents/delete-document"
+import { getCustomerDocuments } from "@/server/documents/get-customer-documents"
+import { getDocumentUrl } from "@/server/documents/get-document-url"
+import { updateDocumentLabel } from "@/server/documents/update-document-label"
+import {
+  DOCUMENTS_PAGE_SIZE,
+  type CompleteUploadInput,
+  type CreateUploadUrlInput,
+  type CustomerDocumentListItem,
+  type GetDocumentUrlInput,
+  type PaginatedDocuments,
+  type UpdateDocumentLabelInput,
+} from "@/server/documents/document-schema"
+
+import { customersKeys } from "./use-customers"
+
+function reviveDocument(
+  document: CustomerDocumentListItem
+): CustomerDocumentListItem {
+  return {
+    ...document,
+    createdAt: new Date(document.createdAt),
+    updatedAt: new Date(document.updatedAt),
+  }
+}
+
+function parsePage(value: string | null): number {
+  const page = Number(value)
+  if (!Number.isInteger(page) || page < 1) return 1
+  return page
+}
+
+export function useCustomerDocuments(customerId: string) {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const page = parsePage(searchParams.get("page"))
+  const limit = DOCUMENTS_PAGE_SIZE
+  const documentsKey = [...customersKeys.documents(customerId), page] as const
+
+  const query = useQuery({
+    queryKey: documentsKey,
+    queryFn: async () => {
+      const response = await getCustomerDocuments({
+        customerId,
+        page,
+        limit,
+      })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return {
+        data: response.data.map(reviveDocument),
+        total: response.total,
+      }
+    },
+  })
+
+  const total = query.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const isPageOutOfRange = query.data != null && page > totalPages
+
+  function replacePage(nextPage: number) {
+    const params = new URLSearchParams(searchParams.toString())
+
+    if (nextPage > 1) params.set("page", String(nextPage))
+    else params.delete("page")
+
+    const queryString = params.toString()
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+      scroll: false,
+    })
+  }
+
+  useEffect(() => {
+    if (query.isLoading || !isPageOutOfRange) return
+    replacePage(totalPages)
+    // replacePage is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
+  }, [isPageOutOfRange, query.isLoading, totalPages])
+
+  function invalidateDocuments() {
+    return queryClient.invalidateQueries({
+      queryKey: customersKeys.documents(customerId),
+    })
+  }
+
+  const createUploadUrlMutation = useMutation({
+    mutationFn: async (input: Omit<CreateUploadUrlInput, "customerId">) => {
+      const response = await createUploadUrl({ ...input, customerId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  const completeUploadMutation = useMutation({
+    mutationFn: async (input: Omit<CompleteUploadInput, "customerId">) => {
+      const response = await completeUpload({ ...input, customerId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveDocument(response.data)
+    },
+    onSuccess: async () => {
+      await invalidateDocuments()
+      if (page !== 1) replacePage(1)
+    },
+  })
+
+  const getUrlMutation = useMutation({
+    mutationFn: async (input: Omit<GetDocumentUrlInput, "customerId">) => {
+      const response = await getDocumentUrl({ ...input, customerId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  const updateLabelMutation = useMutation({
+    mutationFn: async (input: Omit<UpdateDocumentLabelInput, "customerId">) => {
+      const response = await updateDocumentLabel({ ...input, customerId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveDocument(response.data)
+    },
+    onSuccess: (document) => {
+      queryClient.setQueryData<PaginatedDocuments>(documentsKey, (current) => {
+        if (!current) return current
+
+        return {
+          ...current,
+          data: current.data.map((item) =>
+            item.id === document.id ? { ...item, ...document } : item
+          ),
+        }
+      })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await deleteDocument({ id, customerId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return id
+    },
+    onSuccess: () => invalidateDocuments(),
+  })
+
+  return {
+    documents: query.data?.data ?? [],
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+    handlePageChange: replacePage,
+    isLoading: query.isLoading || isPageOutOfRange,
+    isFetching: query.isFetching || isPageOutOfRange,
+    error: query.error,
+    refetch: query.refetch,
+    invalidateDocuments,
+    createUploadUrl: createUploadUrlMutation.mutateAsync,
+    completeUpload: completeUploadMutation.mutateAsync,
+    getDocumentUrl: getUrlMutation.mutateAsync,
+    updateLabel: updateLabelMutation.mutateAsync,
+    deleteDocument: deleteMutation.mutateAsync,
+    deletingDocumentId: deleteMutation.isPending
+      ? (deleteMutation.variables ?? null)
+      : null,
+  }
+}

@@ -9,7 +9,7 @@ import {
   useSearchParams,
 } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, FolderIcon, UserIcon } from "lucide-react"
+import { ArrowLeftIcon, UserIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -37,8 +37,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
-import { CustomerComingSoonPanel } from "./customer-coming-soon-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
+import { CustomerDocumentsPanel } from "./customer-documents-panel"
 import { CustomerHistoryPanel } from "./customer-history-panel"
 import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
@@ -261,12 +261,11 @@ export function CustomerDetailPage() {
                 />
               ) : null}
               {tab === "documents" ? (
-                <CustomerComingSoonPanel
-                  id="customer-panel-documents"
-                  labelledBy="customer-tab-documents"
-                  icon={FolderIcon}
-                  title="Nenhum documento"
-                  description="Os documentos deste cliente ainda não estão disponíveis."
+                <CustomerDocumentsPanel
+                  customerId={customer.id}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
                 />
               ) : null}
             </div>

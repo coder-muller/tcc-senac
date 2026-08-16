@@ -11,6 +11,7 @@ type CustomersPaginationProps = {
   onPageChange: (page: number) => void
   hasPreviousPage: boolean
   hasNextPage: boolean
+  itemLabel?: string
 }
 
 export function CustomersPagination({
@@ -20,6 +21,7 @@ export function CustomersPagination({
   onPageChange,
   hasPreviousPage,
   hasNextPage,
+  itemLabel = "clientes",
 }: CustomersPaginationProps) {
   const start = total > 0 ? (page - 1) * limit + 1 : 0
   const end = Math.min(page * limit, total)
@@ -35,7 +37,7 @@ export function CustomersPagination({
         <span className="font-medium text-foreground tabular-nums">
           {total}
         </span>{" "}
-        clientes
+        {itemLabel}
       </p>
       <div className="flex items-center gap-2">
         <Button
