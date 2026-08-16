@@ -64,6 +64,25 @@ function DocumentsTableSkeleton() {
   )
 }
 
+function openPreservedTab() {
+  const tab = window.open("about:blank", "_blank")
+
+  if (tab) {
+    tab.opener = null
+  }
+
+  return tab
+}
+
+function assignTabUrl(tab: Window | null, url: string, blockedMessage: string) {
+  if (!tab) {
+    toast.error(blockedMessage)
+    return
+  }
+
+  tab.location.replace(url)
+}
+
 function isAbortError(error: unknown) {
   return error instanceof DOMException
     ? error.name === "AbortError"
@@ -208,19 +227,12 @@ export function CustomerDocumentsPanel({
 
       if (controller.signal.aborted) return
 
-      const document = await completeUpload({
+      await completeUpload({
         key,
         originalName: upload.file.name,
       })
 
-      if (controller.signal.aborted) {
-        try {
-          await deleteDocument(document.id)
-        } catch {
-          // upload was dismissed; ignore cleanup failure
-        }
-        return
-      }
+      if (controller.signal.aborted) return
 
       abortByIdRef.current.delete(upload.id)
       replaceUploads((current) =>
@@ -294,13 +306,16 @@ export function CustomerDocumentsPanel({
   }
 
   async function handleOpen(document: CustomerDocumentListItem) {
+    const tab = openPreservedTab()
+
     try {
       const { url } = await getDocumentUrl({
         id: document.id,
         disposition: "inline",
       })
-      window.open(url, "_blank", "noopener,noreferrer")
+      assignTabUrl(tab, url, "Permita pop-ups para abrir o arquivo.")
     } catch (openError) {
+      tab?.close()
       toast.error(
         getErrorMessage(openError, "Não foi possível abrir o arquivo.")
       )
@@ -308,13 +323,16 @@ export function CustomerDocumentsPanel({
   }
 
   async function handleDownload(document: CustomerDocumentListItem) {
+    const tab = openPreservedTab()
+
     try {
       const { url } = await getDocumentUrl({
         id: document.id,
         disposition: "attachment",
       })
-      window.open(url, "_blank", "noopener,noreferrer")
+      assignTabUrl(tab, url, "Permita pop-ups para baixar o arquivo.")
     } catch (downloadError) {
+      tab?.close()
       toast.error(
         getErrorMessage(downloadError, "Não foi possível baixar o arquivo.")
       )
