@@ -32,7 +32,9 @@ export function SettingsSectionNav() {
     const list = listRef.current
     if (!list) return
 
-    const active = list.querySelector<HTMLAnchorElement>("[aria-current='page']")
+    const active = list.querySelector<HTMLAnchorElement>(
+      "[aria-current='page']"
+    )
     if (!active) return
 
     setIndicator({
