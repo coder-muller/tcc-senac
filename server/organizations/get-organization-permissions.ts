@@ -22,6 +22,7 @@ export async function getOrganizationPermissions(): Promise<
       currentRole: member.role,
       canUpdateOrg: roleCan(member.role, { organization: ["update"] }),
       canDeleteOrg: roleCan(member.role, { organization: ["delete"] }),
+      canManageStorage: roleCan(member.role, { organization: ["update"] }),
       canInvite: roleCan(member.role, { invitation: ["create"] }),
       canUpdateRole: roleCan(member.role, { member: ["update"] }),
       canRemoveMember: roleCan(member.role, { member: ["delete"] }),

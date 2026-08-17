@@ -101,7 +101,35 @@ export type CustomerDocumentListItem = {
   previewUrl?: string | null
 }
 
+export const getOrganizationStorageSchema = z.object({
+  page: z.coerce
+    .number()
+    .int("A página deve ser um número inteiro")
+    .min(1, "A página deve ser maior que 0")
+    .default(1),
+  limit: z.coerce
+    .number()
+    .int("O limite deve ser um número inteiro")
+    .min(1, "O limite deve ser maior que 0")
+    .max(100, "O limite deve ser no máximo 100")
+    .default(DOCUMENTS_PAGE_SIZE),
+})
+
+export type GetOrganizationStorageInput = z.input<
+  typeof getOrganizationStorageSchema
+>
+
 export type PaginatedDocuments = {
   data: CustomerDocumentListItem[]
+  total: number
+}
+
+export type OrganizationStorageDocument = CustomerDocumentListItem & {
+  customerName: string
+}
+
+export type OrganizationStorage = {
+  usedBytes: number
+  data: OrganizationStorageDocument[]
   total: number
 }

@@ -69,6 +69,7 @@ export type OrganizationPermissions = {
   currentRole: string
   canUpdateOrg: boolean
   canDeleteOrg: boolean
+  canManageStorage: boolean
   canInvite: boolean
   canUpdateRole: boolean
   canRemoveMember: boolean
