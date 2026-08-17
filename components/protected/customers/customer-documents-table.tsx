@@ -47,7 +47,7 @@ type CustomerDocumentsTableProps = {
   deletingDocumentId: string | null
 }
 
-function DocumentLabel({
+export function DocumentLabel({
   document,
   canUpdate,
   isEditing,
