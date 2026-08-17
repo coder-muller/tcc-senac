@@ -11,17 +11,8 @@ import {
 
 import { cn } from "@/lib/utils"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,45 +126,33 @@ export function CustomerDocumentsRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir documento?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Essa ação remove{" "}
-              <span className="font-medium text-foreground">
-                {document.label}
-              </span>{" "}
-              de forma permanente.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={async (event) => {
-                event.preventDefault()
-                try {
-                  await onDelete(document.id)
-                  setDeleteOpen(false)
-                } catch {
-                  // Keep the dialog open so the user can retry.
-                }
-              }}
-            >
-              {isDeleting ? (
-                <Spinner />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              {isDeleting ? "Excluindo..." : "Excluir documento"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CustomAlertDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Excluir documento?"
+        description={
+          <>
+            Essa ação remove{" "}
+            <span className="font-medium text-foreground">
+              {document.label}
+            </span>{" "}
+            de forma permanente.
+          </>
+        }
+        confirmLabel="Excluir documento"
+        isPending={isDeleting}
+        pendingLabel="Excluindo..."
+        onConfirm={() => {
+          void (async () => {
+            try {
+              await onDelete(document.id)
+              setDeleteOpen(false)
+            } catch {
+              // Keep the dialog open so the user can retry.
+            }
+          })()
+        }}
+      />
     </>
   )
 }

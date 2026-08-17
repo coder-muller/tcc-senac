@@ -6,16 +6,7 @@ import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 import type { Customer } from "@/lib/db/schema"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -95,45 +86,31 @@ export function CustomerRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir cliente?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Essa ação remove{" "}
-              <span className="font-medium text-foreground">
-                {customer.name}
-              </span>{" "}
-              de forma permanente.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={async (event) => {
-                event.preventDefault()
-                try {
-                  await onDelete(customer.id)
-                  setDeleteOpen(false)
-                } catch {
-                  // Keep the dialog open so the user can retry.
-                }
-              }}
-            >
-              {isDeleting ? (
-                <Spinner />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              {isDeleting ? "Excluindo..." : "Excluir cliente"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CustomAlertDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Excluir cliente?"
+        description={
+          <>
+            Essa ação remove{" "}
+            <span className="font-medium text-foreground">{customer.name}</span>{" "}
+            de forma permanente.
+          </>
+        }
+        confirmLabel="Excluir cliente"
+        isPending={isDeleting}
+        pendingLabel="Excluindo..."
+        onConfirm={() => {
+          void (async () => {
+            try {
+              await onDelete(customer.id)
+              setDeleteOpen(false)
+            } catch {
+              // Keep the dialog open so the user can retry.
+            }
+          })()
+        }}
+      />
     </>
   )
 }
