@@ -73,7 +73,7 @@ function CreateCustomerItem({
   onSelect: () => void
 }) {
   return (
-    <div className="-mx-1 -mb-1 border-t bg-muted/40 px-1 py-1">
+    <div className="sticky bottom-0 z-10 border-t bg-muted p-1">
       <CommandItem
         value={CREATE_CUSTOMER_VALUE}
         disabled={isCreating}
@@ -234,14 +234,14 @@ export function CustomerCombobox({
           align="start"
           className="w-[var(--anchor-width)] gap-0 p-0"
         >
-          <Command shouldFilter={false}>
+          <Command shouldFilter={false} className="p-0">
             <CommandInput
               placeholder="Buscar cliente..."
               value={query}
               disabled={isCreating}
               onValueChange={setQuery}
             />
-            <CommandList>
+            <CommandList className={canShowCreate ? "scroll-pb-14" : undefined}>
               {errorCustomers ? (
                 <p className="px-2 py-6 text-center text-sm text-muted-foreground">
                   Não foi possível carregar os clientes.
@@ -277,19 +277,19 @@ export function CustomerCombobox({
                       ))}
                     </CommandGroup>
                   ) : null}
+                  {canShowCreate ? (
+                    <CreateCustomerItem
+                      name={trimmedQuery}
+                      isCreating={isCreating}
+                      hasDuplicateName={hasDuplicateName}
+                      onSelect={() => {
+                        void handleCreate()
+                      }}
+                    />
+                  ) : null}
                 </>
               )}
             </CommandList>
-            {canShowCreate ? (
-              <CreateCustomerItem
-                name={trimmedQuery}
-                isCreating={isCreating}
-                hasDuplicateName={hasDuplicateName}
-                onSelect={() => {
-                  void handleCreate()
-                }}
-              />
-            ) : null}
           </Command>
         </PopoverContent>
       </Popover>
