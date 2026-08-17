@@ -1,7 +1,10 @@
 "use client"
 
+import { useCallback } from "react"
 import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
+
+import { useHotkey } from "@/hooks/use-hotkey"
 
 import {
   durationFromTimes,
@@ -35,6 +38,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -71,6 +75,23 @@ export function CalendarEventDialog({
   const startTime = form.watch("startTime")
   const titleLocked = customer != null
   const startDate = parseDateValue(date)
+
+  const handleSave = useCallback(() => {
+    if (isSubmitting) {
+      return
+    }
+
+    void form.handleSubmit(onSubmit)()
+  }, [form, isSubmitting, onSubmit])
+
+  useHotkey({
+    key: "Enter",
+    mod: true,
+    handler: handleSave,
+    enabled: isOpen && !isSubmitting,
+    ignoreWhenTyping: false,
+    ignoreWhenOverlay: false,
+  })
 
   return (
     <Dialog
@@ -428,13 +449,20 @@ export function CalendarEventDialog({
             />
 
             <DialogFooter>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+              >
                 {isSubmitting ? (
                   <Spinner />
                 ) : (
                   <CheckIcon data-icon="inline-start" />
                 )}
                 {isSubmitting ? "Salvando..." : "Salvar"}
+                {isSubmitting ? null : (
+                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+                )}
               </Button>
             </DialogFooter>
           </FieldGroup>

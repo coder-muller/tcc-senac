@@ -11,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 type CustomersEmptyStateProps = {
   onCreate: () => void
@@ -34,10 +35,11 @@ export function CustomersEmptyState({
       </EmptyHeader>
       {canCreate ? (
         <EmptyContent>
-          <Button onClick={onCreate}>
+          <Button onClick={onCreate} aria-keyshortcuts="n">
             <PlusIcon data-icon="inline-start" />
             <span className="hidden md:inline">Novo cliente</span>
             <span className="md:hidden">Cliente</span>
+            <ShortcutKbd keys={["n"]} data-icon="inline-end" />
           </Button>
         </EmptyContent>
       ) : null}

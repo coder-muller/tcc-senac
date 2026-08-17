@@ -1,8 +1,10 @@
 "use client"
 
+import { useCallback } from "react"
 import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useHotkey } from "@/hooks/use-hotkey"
 import type { Customer } from "@/lib/db/schema"
 import { applyMask } from "@/lib/masks"
 import type { CustomerFormInput } from "@/server/customers/customer-schema"
@@ -23,6 +25,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -43,6 +46,23 @@ export function CustomersDialog({
   selectedCustomer,
   form,
 }: CustomersDialogProps) {
+  const handleSave = useCallback(() => {
+    if (isSubmitting) {
+      return
+    }
+
+    void form.handleSubmit(onSubmit)()
+  }, [form, isSubmitting, onSubmit])
+
+  useHotkey({
+    key: "Enter",
+    mod: true,
+    handler: handleSave,
+    enabled: isOpen && !isSubmitting,
+    ignoreWhenTyping: false,
+    ignoreWhenOverlay: false,
+  })
+
   return (
     <Dialog
       open={isOpen}
@@ -217,13 +237,20 @@ export function CustomersDialog({
             />
 
             <DialogFooter>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+              >
                 {isSubmitting ? (
                   <Spinner />
                 ) : (
                   <CheckIcon data-icon="inline-start" />
                 )}
                 {isSubmitting ? "Salvando..." : "Salvar"}
+                {isSubmitting ? null : (
+                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+                )}
               </Button>
             </DialogFooter>
           </FieldGroup>

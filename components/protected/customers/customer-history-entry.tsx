@@ -6,17 +6,8 @@ import { toast } from "sonner"
 
 import type { HistoryDateBounds } from "@/lib/customers/history"
 import type { CustomerHistoryEntry } from "@/server/customers/customer-history-schema"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
@@ -234,36 +225,18 @@ export function CustomerHistoryEntryItem({
           </p>
         )}
       </div>
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir registro?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Essa ação remove este registro do histórico de forma permanente.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={async (event) => {
-                event.preventDefault()
-                await handleDelete()
-              }}
-            >
-              {isDeleting ? (
-                <Spinner />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              {isDeleting ? "Excluindo..." : "Excluir registro"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CustomAlertDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Excluir registro?"
+        description="Essa ação remove este registro do histórico de forma permanente."
+        confirmLabel="Excluir registro"
+        isPending={isDeleting}
+        pendingLabel="Excluindo..."
+        onConfirm={() => {
+          void handleDelete()
+        }}
+      />
     </li>
   )
 }

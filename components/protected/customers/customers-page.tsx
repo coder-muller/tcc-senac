@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, SearchIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useCustomers } from "@/hooks/use-customers"
+import { useHotkey } from "@/hooks/use-hotkey"
 import type { Customer } from "@/lib/db/schema"
 import {
   customerFormSchema,
@@ -19,6 +20,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 import { CustomersDialog } from "./customers-dialog"
 import { CustomersEmptyState } from "./empty-state"
@@ -48,6 +50,7 @@ export function CustomersPage() {
     null
   )
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const {
     customers,
@@ -79,11 +82,34 @@ export function CustomersPage() {
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
 
-  function handleOpenCreateDialog() {
+  const handleOpenCreateDialog = useCallback(() => {
     setSelectedCustomer(null)
     form.reset(emptyFormValues)
     setIsDialogOpen(true)
-  }
+  }, [form])
+
+  const handleFocusSearch = useCallback(() => {
+    const input = searchInputRef.current
+
+    if (!input) {
+      return
+    }
+
+    input.focus()
+    input.select()
+  }, [])
+
+  useHotkey({
+    key: "/",
+    handler: handleFocusSearch,
+    enabled: !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "n",
+    handler: handleOpenCreateDialog,
+    enabled: canCreate && !isDialogOpen,
+  })
 
   function handleOpenEditDialog(customer: Customer) {
     setSelectedCustomer(customer)
@@ -220,17 +246,23 @@ export function CustomersPage() {
               <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
+              ref={searchInputRef}
               placeholder="Buscar cliente"
               value={searchInput}
               onChange={(event) => handleSearchChange(event.target.value)}
               aria-label="Buscar cliente"
+              aria-keyshortcuts="/"
             />
+            <InputGroupAddon align="inline-end" className="hidden md:flex">
+              <ShortcutKbd keys={["/"]} grouped={false} />
+            </InputGroupAddon>
           </InputGroup>
           {canCreate ? (
-            <Button onClick={handleOpenCreateDialog}>
+            <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
               <PlusIcon data-icon="inline-start" />
               <span className="hidden md:inline">Novo cliente</span>
               <span className="md:hidden">Cliente</span>
+              <ShortcutKbd keys={["n"]} data-icon="inline-end" />
             </Button>
           ) : null}
         </div>

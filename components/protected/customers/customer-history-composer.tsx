@@ -1,13 +1,15 @@
 "use client"
 
-import { useState, type KeyboardEvent } from "react"
+import { useCallback, useRef, useState, type KeyboardEvent } from "react"
 import { toast } from "sonner"
 
+import { useHotkey } from "@/hooks/use-hotkey"
 import type { HistoryDateBounds } from "@/lib/customers/history"
 import { toDateValue } from "@/lib/formatters"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -26,6 +28,7 @@ export function CustomerHistoryComposer({
   isSubmitting,
 }: CustomerHistoryComposerProps) {
   const { today, startMonth, endMonth } = bounds
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [description, setDescription] = useState("")
   const [occurredOn, setOccurredOn] = useState(() => toDateValue(today))
 
@@ -56,10 +59,21 @@ export function CustomerHistoryComposer({
     void handleSubmit()
   }
 
+  const focusComposer = useCallback(() => {
+    textareaRef.current?.focus()
+  }, [])
+
+  useHotkey({
+    key: "n",
+    handler: focusComposer,
+    enabled: !isSubmitting,
+  })
+
   return (
     <Card className="gap-0 py-0">
       <CardContent className="px-4 pt-4 pb-2">
         <Textarea
+          ref={textareaRef}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -86,6 +100,7 @@ export function CustomerHistoryComposer({
           disabled={!canSubmit}
           onClick={() => void handleSubmit()}
           aria-label="Adicionar ao histórico"
+          aria-keyshortcuts="Meta+Enter Control+Enter"
           className="duration-[160ms] ease-out active:scale-[0.97]"
         >
           {isSubmitting ? <Spinner /> : null}
@@ -95,6 +110,7 @@ export function CustomerHistoryComposer({
             <>
               <span className="sm:hidden">Adicionar</span>
               <span className="hidden sm:inline">Adicionar ao histórico</span>
+              <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
             </>
           )}
         </Button>
