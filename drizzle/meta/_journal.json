@@ -57,6 +57,13 @@
       "when": 1786930410570,
       "tag": "0007_illegal_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786976419545,
+      "tag": "0008_enable_unaccent",
+      "breakpoints": true
     }
   ]
 }
