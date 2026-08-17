@@ -15,7 +15,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
+  CommandShortcut,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -59,6 +59,64 @@ function hasExactNameMatch(items: { name: string }[], query: string) {
   const normalized = normalizeName(query)
 
   return items.some((item) => normalizeName(item.name) === normalized)
+}
+
+function CreateCustomerItem({
+  name,
+  isCreating,
+  hasDuplicateName,
+  onSelect,
+}: {
+  name: string
+  isCreating: boolean
+  hasDuplicateName: boolean
+  onSelect: () => void
+}) {
+  return (
+    <div className="-mx-1 -mb-1 border-t bg-muted/40 px-1 py-1">
+      <CommandItem
+        value={CREATE_CUSTOMER_VALUE}
+        disabled={isCreating}
+        className={cn(
+          "rounded-md py-2 data-selected:bg-background",
+          hasDuplicateName && "items-start"
+        )}
+        onSelect={onSelect}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50",
+            hasDuplicateName && "mt-0.5"
+          )}
+        >
+          {isCreating ? (
+            <Spinner className="size-3" />
+          ) : (
+            <PlusIcon className="size-3 text-muted-foreground" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate">
+            {hasDuplicateName ? (
+              "Criar mesmo assim"
+            ) : (
+              <>
+                Criar{" "}
+                <span className="font-medium text-foreground">«{name}»</span>
+              </>
+            )}
+          </span>
+          {hasDuplicateName ? (
+            <span className="text-xs text-muted-foreground">
+              Já existe um cliente com esse nome
+            </span>
+          ) : null}
+        </span>
+        <CommandShortcut className="hidden" />
+      </CommandItem>
+    </div>
+  )
 }
 
 export function CustomerCombobox({
@@ -219,52 +277,19 @@ export function CustomerCombobox({
                       ))}
                     </CommandGroup>
                   ) : null}
-                  {canShowCreate ? (
-                    <>
-                      {items.length > 0 ? <CommandSeparator /> : null}
-                      <CommandGroup>
-                        <CommandItem
-                          value={CREATE_CUSTOMER_VALUE}
-                          disabled={isCreating}
-                          className={
-                            hasDuplicateName ? "items-start" : undefined
-                          }
-                          onSelect={() => {
-                            void handleCreate()
-                          }}
-                        >
-                          {isCreating ? (
-                            <Spinner
-                              className={
-                                hasDuplicateName ? "mt-0.5" : undefined
-                              }
-                            />
-                          ) : (
-                            <PlusIcon
-                              className={
-                                hasDuplicateName ? "mt-0.5" : undefined
-                              }
-                            />
-                          )}
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="truncate">
-                              {hasDuplicateName
-                                ? "Criar mesmo assim"
-                                : `Criar «${trimmedQuery}»`}
-                            </span>
-                            {hasDuplicateName ? (
-                              <span className="text-xs text-muted-foreground">
-                                Já existe um cliente com esse nome
-                              </span>
-                            ) : null}
-                          </span>
-                        </CommandItem>
-                      </CommandGroup>
-                    </>
-                  ) : null}
                 </>
               )}
             </CommandList>
+            {canShowCreate ? (
+              <CreateCustomerItem
+                name={trimmedQuery}
+                isCreating={isCreating}
+                hasDuplicateName={hasDuplicateName}
+                onSelect={() => {
+                  void handleCreate()
+                }}
+              />
+            ) : null}
           </Command>
         </PopoverContent>
       </Popover>
