@@ -123,14 +123,17 @@ export function StorageSettings() {
   }
 
   async function handleDownload(document: OrganizationStorageDocument) {
+    const tab = openPreservedTab()
+
     try {
       const { url } = await getDocumentUrl({
         id: document.id,
         customerId: document.customerId,
         disposition: "attachment",
       })
-      window.location.assign(url)
+      assignTabUrl(tab, url, "O navegador bloqueou o download do arquivo.")
     } catch (downloadError) {
+      tab?.close()
       toast.error(
         getErrorMessage(downloadError, "Não foi possível baixar o documento")
       )

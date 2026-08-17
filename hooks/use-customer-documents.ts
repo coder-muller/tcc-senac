@@ -163,6 +163,9 @@ export function useCustomerDocuments(customerId: string) {
           ),
         }
       })
+      void queryClient.invalidateQueries({
+        queryKey: organizationStorageKeys.all,
+      })
     },
   })
 
