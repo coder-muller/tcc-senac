@@ -47,6 +47,14 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+function hasExactNameMatch(items: { name: string }[], query: string) {
+  const normalized = query.trim().toLocaleLowerCase("pt-BR")
+
+  return items.some(
+    (item) => item.name.trim().toLocaleLowerCase("pt-BR") === normalized
+  )
+}
+
 export function CustomerCombobox({
   value,
   onChange,
@@ -93,6 +101,8 @@ export function CustomerCombobox({
     !errorCustomers &&
     !isPending &&
     customerFormSchema.shape.name.safeParse(trimmedQuery).success
+  const hasDuplicateName =
+    canShowCreate && hasExactNameMatch(items, trimmedQuery)
 
   function handleOpenChange(next: boolean) {
     if (!next && isCreating) {
@@ -210,13 +220,37 @@ export function CustomerCombobox({
                         <CommandItem
                           value={CREATE_CUSTOMER_VALUE}
                           disabled={isCreating}
+                          className={
+                            hasDuplicateName ? "items-start" : undefined
+                          }
                           onSelect={() => {
                             void handleCreate()
                           }}
                         >
-                          {isCreating ? <Spinner /> : <PlusIcon />}
-                          <span className="min-w-0 truncate">
-                            Criar «{trimmedQuery}»
+                          {isCreating ? (
+                            <Spinner
+                              className={
+                                hasDuplicateName ? "mt-0.5" : undefined
+                              }
+                            />
+                          ) : (
+                            <PlusIcon
+                              className={
+                                hasDuplicateName ? "mt-0.5" : undefined
+                              }
+                            />
+                          )}
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate">
+                              {hasDuplicateName
+                                ? "Criar mesmo assim"
+                                : `Criar «${trimmedQuery}»`}
+                            </span>
+                            {hasDuplicateName ? (
+                              <span className="text-xs text-muted-foreground">
+                                Já existe um cliente com esse nome
+                              </span>
+                            ) : null}
                           </span>
                         </CommandItem>
                       </CommandGroup>
