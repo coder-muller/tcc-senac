@@ -1,10 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronsUpDownIcon, XIcon } from "lucide-react"
+import { ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import { useCustomers } from "@/hooks/use-customers"
 import { cn } from "@/lib/utils"
+import { customerFormSchema } from "@/server/customers/customer-schema"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -13,15 +15,18 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from "@/components/ui/command"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
 
 const SEARCH_DEBOUNCE_MS = 300
 const COMBOBOX_LIMIT = 20
+const CREATE_CUSTOMER_VALUE = "create-customer"
 
 export type CustomerOption = {
   id: string
@@ -36,6 +41,10 @@ type CustomerComboboxProps = {
   name?: string
   placeholder?: string
   "aria-invalid"?: boolean
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
 }
 
 export function CustomerCombobox({
@@ -59,18 +68,37 @@ export function CustomerCombobox({
     return () => window.clearTimeout(timeoutId)
   }, [query])
 
-  const { customers, isLoadingCustomers, isFetchingCustomers, errorCustomers } =
-    useCustomers({
-      search,
-      page: 1,
-      limit: COMBOBOX_LIMIT,
-    })
+  const {
+    customers,
+    isLoadingCustomers,
+    isFetchingCustomers,
+    errorCustomers,
+    permissions,
+    createCustomerMutation,
+  } = useCustomers({
+    search,
+    page: 1,
+    limit: COMBOBOX_LIMIT,
+  })
 
   const items = customers?.data ?? []
   const isPending =
     isLoadingCustomers || (isFetchingCustomers && items.length === 0)
+  const isCreating = createCustomerMutation.isPending
+  const trimmedQuery = query.trim()
+  const canCreate = permissions?.canCreate ?? false
+  const canShowCreate =
+    canCreate &&
+    !disabled &&
+    !errorCustomers &&
+    !isPending &&
+    customerFormSchema.shape.name.safeParse(trimmedQuery).success
 
   function handleOpenChange(next: boolean) {
+    if (!next && isCreating) {
+      return
+    }
+
     setOpen(next)
     if (!next) {
       setQuery("")
@@ -80,6 +108,30 @@ export function CustomerCombobox({
 
   function handleClear() {
     onChange(null)
+  }
+
+  async function handleCreate() {
+    if (!canShowCreate || isCreating) {
+      return
+    }
+
+    try {
+      const customer = await createCustomerMutation.mutateAsync({
+        name: trimmedQuery,
+        email: "",
+        phone: "",
+        document: "",
+        notes: "",
+      })
+
+      onChange({ id: customer.id, name: customer.name })
+      setOpen(false)
+      setQuery("")
+      setSearch("")
+      toast.success("Cliente criado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível criar o cliente"))
+    }
   }
 
   return (
@@ -112,6 +164,7 @@ export function CustomerCombobox({
             <CommandInput
               placeholder="Buscar cliente..."
               value={query}
+              disabled={isCreating}
               onValueChange={setQuery}
             />
             <CommandList>
@@ -125,26 +178,50 @@ export function CustomerCombobox({
                 </p>
               ) : (
                 <>
-                  <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
-                  <CommandGroup>
-                    {items.map((customer) => (
-                      <CommandItem
-                        key={customer.id}
-                        value={customer.id}
-                        data-checked={customer.id === value?.id}
-                        onSelect={() => {
-                          onChange(
-                            customer.id === value?.id
-                              ? null
-                              : { id: customer.id, name: customer.name }
-                          )
-                          setOpen(false)
-                        }}
-                      >
-                        {customer.name}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
+                  {items.length === 0 && !canShowCreate ? (
+                    <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
+                  ) : null}
+                  {items.length > 0 ? (
+                    <CommandGroup>
+                      {items.map((customer) => (
+                        <CommandItem
+                          key={customer.id}
+                          value={customer.id}
+                          data-checked={customer.id === value?.id}
+                          disabled={isCreating}
+                          onSelect={() => {
+                            onChange(
+                              customer.id === value?.id
+                                ? null
+                                : { id: customer.id, name: customer.name }
+                            )
+                            setOpen(false)
+                          }}
+                        >
+                          {customer.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  ) : null}
+                  {canShowCreate ? (
+                    <>
+                      {items.length > 0 ? <CommandSeparator /> : null}
+                      <CommandGroup>
+                        <CommandItem
+                          value={CREATE_CUSTOMER_VALUE}
+                          disabled={isCreating}
+                          onSelect={() => {
+                            void handleCreate()
+                          }}
+                        >
+                          {isCreating ? <Spinner /> : <PlusIcon />}
+                          <span className="min-w-0 truncate">
+                            Criar «{trimmedQuery}»
+                          </span>
+                        </CommandItem>
+                      </CommandGroup>
+                    </>
+                  ) : null}
                 </>
               )}
             </CommandList>
@@ -156,7 +233,7 @@ export function CustomerCombobox({
           type="button"
           variant="outline"
           size="icon"
-          disabled={disabled}
+          disabled={disabled || isCreating}
           aria-label="Limpar cliente"
           onClick={handleClear}
         >
