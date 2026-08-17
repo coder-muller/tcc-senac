@@ -9,7 +9,19 @@ type UseHotkeyOptions = {
   mod?: boolean
   shift?: boolean
   ignoreWhenTyping?: boolean
+  ignoreWhenOverlay?: boolean
 }
+
+const overlaySelector = [
+  '[data-slot="dialog-content"]',
+  '[data-slot="alert-dialog-content"]',
+  '[data-slot="dropdown-menu-content"]',
+  '[data-slot="popover-content"]',
+  '[data-slot="select-content"]',
+  '[data-slot="sheet-content"]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+].join(",")
 
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
@@ -29,6 +41,10 @@ function isTypingTarget(target: EventTarget | null) {
   return Boolean(target.closest("[contenteditable=true]"))
 }
 
+function isInsideOverlay(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest(overlaySelector))
+}
+
 export function useHotkey({
   key,
   handler,
@@ -36,6 +52,7 @@ export function useHotkey({
   mod = false,
   shift = false,
   ignoreWhenTyping = true,
+  ignoreWhenOverlay = true,
 }: UseHotkeyOptions) {
   const handlerRef = useRef(handler)
 
@@ -57,6 +74,10 @@ export function useHotkey({
         return
       }
 
+      if (ignoreWhenOverlay && isInsideOverlay(event.target)) {
+        return
+      }
+
       if (event.key.toLowerCase() !== key.toLowerCase()) {
         return
       }
@@ -74,5 +95,5 @@ export function useHotkey({
     window.addEventListener("keydown", onKeyDown)
 
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [enabled, ignoreWhenTyping, key, mod, shift])
+  }, [enabled, ignoreWhenOverlay, ignoreWhenTyping, key, mod, shift])
 }

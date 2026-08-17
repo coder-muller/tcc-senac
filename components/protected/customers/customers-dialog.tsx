@@ -60,6 +60,7 @@ export function CustomersDialog({
     handler: handleSave,
     enabled: isOpen && !isSubmitting,
     ignoreWhenTyping: false,
+    ignoreWhenOverlay: false,
   })
 
   return (
