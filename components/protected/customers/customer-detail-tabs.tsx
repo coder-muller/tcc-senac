@@ -75,7 +75,7 @@ export function CustomerDetailTabs({
       className="-mx-1 flex [scrollbar-width:none] gap-8 overflow-x-auto border-b px-1 [&::-webkit-scrollbar]:hidden"
       onKeyDown={onKeyDown}
     >
-      {customerTabs.map((tab) => {
+      {customerTabs.map((tab, index) => {
         const isActive = tab === value
         const Icon = customerTabIcons[tab]
 
@@ -87,6 +87,7 @@ export function CustomerDetailTabs({
             id={`customer-tab-${tab}`}
             aria-selected={isActive}
             aria-controls={`customer-panel-${tab}`}
+            aria-keyshortcuts={String(index + 1)}
             tabIndex={isActive ? 0 : -1}
             className={cn(
               "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm transition-colors duration-150 ease-out",

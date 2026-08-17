@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import {
   useParams,
@@ -15,6 +15,7 @@ import { toast } from "sonner"
 
 import { useBreadcrumbOverride } from "@/components/layout/breadcrumb-override"
 import { useCustomer } from "@/hooks/use-customer"
+import { useHotkey } from "@/hooks/use-hotkey"
 import {
   DEFAULT_CUSTOMER_TAB,
   parseCustomerTab,
@@ -121,7 +122,7 @@ export function CustomerDetailPage() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
-  function handleOpenEditDialog() {
+  const handleOpenEditDialog = useCallback(() => {
     if (!customer) return
 
     form.reset({
@@ -132,7 +133,31 @@ export function CustomerDetailPage() {
       notes: customer.notes ?? "",
     })
     setIsDialogOpen(true)
-  }
+  }, [customer, form])
+
+  useHotkey({
+    key: "e",
+    handler: handleOpenEditDialog,
+    enabled: Boolean(customer) && canUpdate && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "1",
+    handler: () => setTab("agenda"),
+    enabled: Boolean(customer) && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "2",
+    handler: () => setTab("history"),
+    enabled: Boolean(customer) && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "3",
+    handler: () => setTab("documents"),
+    enabled: Boolean(customer) && !isDialogOpen,
+  })
 
   function resetDialog() {
     setIsDialogOpen(false)

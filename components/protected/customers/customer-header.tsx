@@ -5,6 +5,7 @@ import { PencilIcon } from "lucide-react"
 
 import type { Customer } from "@/lib/db/schema"
 import { Button } from "@/components/ui/button"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 function hueFromName(name: string) {
   let hash = 0
@@ -65,9 +66,11 @@ export function CustomerHeader({
           size="sm"
           className="shrink-0"
           onClick={onEdit}
+          aria-keyshortcuts="e"
         >
           <PencilIcon data-icon="inline-start" />
           Editar
+          <ShortcutKbd keys={["e"]} data-icon="inline-end" />
         </Button>
       ) : null}
     </header>

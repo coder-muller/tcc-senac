@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  useCallback,
   useRef,
   type ChangeEvent,
   type DragEvent,
@@ -8,8 +9,10 @@ import {
 } from "react"
 import { UploadIcon } from "lucide-react"
 
+import { useHotkey } from "@/hooks/use-hotkey"
 import { DOCUMENT_ACCEPT } from "@/lib/customers/documents"
 import { cn } from "@/lib/utils"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 type CustomerDocumentsDropzoneProps = {
   disabled?: boolean
@@ -25,6 +28,17 @@ export function CustomerDocumentsDropzone({
   onFiles,
 }: CustomerDocumentsDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const openPicker = useCallback(() => {
+    if (disabled) return
+    inputRef.current?.click()
+  }, [disabled])
+
+  useHotkey({
+    key: "u",
+    handler: openPicker,
+    enabled: !disabled,
+  })
 
   function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return
@@ -59,7 +73,7 @@ export function CustomerDocumentsDropzone({
     if (disabled) return
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
-    inputRef.current?.click()
+    openPicker()
   }
 
   return (
@@ -68,6 +82,7 @@ export function CustomerDocumentsDropzone({
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
       aria-label="Enviar arquivos"
+      aria-keyshortcuts="u"
       className={cn(
         "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center transition-[border-color,background-color,transform] duration-150 ease-out outline-none",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -77,10 +92,7 @@ export function CustomerDocumentsDropzone({
           : "border-border hover:border-foreground/40 hover:bg-muted/30",
         disabled && "pointer-events-none opacity-50"
       )}
-      onClick={() => {
-        if (disabled) return
-        inputRef.current?.click()
-      }}
+      onClick={openPicker}
       onKeyDown={onKeyDown}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -99,8 +111,9 @@ export function CustomerDocumentsDropzone({
         <UploadIcon className="size-4" aria-hidden />
       </span>
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">
+        <p className="inline-flex items-center justify-center gap-2 text-sm font-medium">
           Solte arquivos aqui ou escolha arquivos
+          <ShortcutKbd keys={["u"]} />
         </p>
         <p className="text-xs text-muted-foreground">
           Tamanho máximo: 50 MB · Até 10 arquivos
