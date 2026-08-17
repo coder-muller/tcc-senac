@@ -1,13 +1,15 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useEvents } from "@/hooks/use-events"
+import { useHotkey } from "@/hooks/use-hotkey"
 import {
   addView,
+  calendarViews,
   createEventFormSchema,
   createEventFromForm,
   getCreateEventDefaults,
@@ -177,50 +179,59 @@ export function CalendarPage() {
   const isCalendarLoading = isLoadingEvents || isLoadingPermissions
   const isCalendarError =
     Boolean(errorEvents || errorPermissions) && !isCalendarLoading
+  const shortcutsEnabled =
+    !isDialogOpen && !isCalendarLoading && !isCalendarError
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
-        return
-      }
+  const goToday = useCallback(() => {
+    setParams({ date: startOfLocalDay(new Date()) })
+  }, [setParams])
 
-      const target = event.target as HTMLElement | null
+  const goPrevious = useCallback(() => {
+    setParams({ date: addView(date, view, -1) })
+  }, [date, setParams, view])
 
-      if (target?.closest("input, textarea, select, [contenteditable=true]")) {
-        return
-      }
+  const goNext = useCallback(() => {
+    setParams({ date: addView(date, view, 1) })
+  }, [date, setParams, view])
 
-      if (isDialogOpen || isCalendarLoading || isCalendarError) {
-        return
-      }
+  const cycleView = useCallback(() => {
+    const currentIndex = calendarViews.indexOf(view)
+    const nextView = calendarViews[(currentIndex + 1) % calendarViews.length]
 
-      if (event.key === "t" || event.key === "T") {
-        setParams({ date: startOfLocalDay(new Date()) })
-        return
-      }
+    if (!nextView) return
 
-      if ((event.key === "c" || event.key === "C") && canCreate) {
-        event.preventDefault()
-        openCreate()
-      }
-    }
+    setParams({ view: nextView })
+  }, [setParams, view])
 
-    window.addEventListener("keydown", onKeyDown)
+  useHotkey({
+    key: "n",
+    handler: openCreate,
+    enabled: shortcutsEnabled && canCreate,
+  })
 
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [
-    canCreate,
-    isCalendarError,
-    isCalendarLoading,
-    isDialogOpen,
-    openCreate,
-    setParams,
-  ])
+  useHotkey({
+    key: "t",
+    handler: goToday,
+    enabled: shortcutsEnabled,
+  })
+
+  useHotkey({
+    key: "ArrowLeft",
+    handler: goPrevious,
+    enabled: shortcutsEnabled,
+  })
+
+  useHotkey({
+    key: "ArrowRight",
+    handler: goNext,
+    enabled: shortcutsEnabled,
+  })
+
+  useHotkey({
+    key: ".",
+    handler: cycleView,
+    enabled: shortcutsEnabled,
+  })
 
   const isSubmitting =
     form.formState.isSubmitting ||
@@ -241,9 +252,9 @@ export function CalendarPage() {
           date={date}
           view={view}
           canCreate={canCreate}
-          onToday={() => setParams({ date: startOfLocalDay(new Date()) })}
-          onPrevious={() => setParams({ date: addView(date, view, -1) })}
-          onNext={() => setParams({ date: addView(date, view, 1) })}
+          onToday={goToday}
+          onPrevious={goPrevious}
+          onNext={goNext}
           onViewChange={(nextView) => setParams({ view: nextView })}
           onCreate={openCreate}
         />

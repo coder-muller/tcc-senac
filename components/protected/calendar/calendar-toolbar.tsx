@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type CalendarToolbarProps = {
@@ -60,9 +61,11 @@ export function CalendarToolbar({
           size="sm"
           variant="outline"
           onClick={onToday}
+          aria-keyshortcuts="t"
           className="hidden shrink-0 md:inline-flex"
         >
           Hoje
+          <ShortcutKbd keys={["t"]} data-icon="inline-end" />
         </Button>
         <div className="flex items-center">
           <Button
@@ -133,6 +136,7 @@ export function CalendarToolbar({
         size="sm"
         spacing={0}
         aria-label="Vista do calendário"
+        aria-keyshortcuts="."
         className="hidden md:flex"
         onValueChange={(next) => {
           const nextView = next[0]
@@ -162,9 +166,11 @@ export function CalendarToolbar({
           onClick={onCreate}
           className="shrink-0 md:w-auto md:gap-1 md:px-2.5 md:has-data-[icon=inline-start]:pl-1.5"
           aria-label="Novo evento"
+          aria-keyshortcuts="n"
         >
           <PlusIcon data-icon="inline-start" />
           <span className="hidden md:inline">Novo evento</span>
+          <ShortcutKbd keys={["n"]} data-icon="inline-end" />
         </Button>
       ) : null}
     </div>
