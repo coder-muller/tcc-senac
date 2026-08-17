@@ -47,12 +47,18 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
-function hasExactNameMatch(items: { name: string }[], query: string) {
-  const normalized = query.trim().toLocaleLowerCase("pt-BR")
+function normalizeName(value: string) {
+  return value
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("pt-BR")
+}
 
-  return items.some(
-    (item) => item.name.trim().toLocaleLowerCase("pt-BR") === normalized
-  )
+function hasExactNameMatch(items: { name: string }[], query: string) {
+  const normalized = normalizeName(query)
+
+  return items.some((item) => normalizeName(item.name) === normalized)
 }
 
 export function CustomerCombobox({
