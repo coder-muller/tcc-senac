@@ -16,7 +16,7 @@ import {
 
 function ilikeContains(column: PgColumn, value: string) {
   const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`${column} ilike ${pattern} escape '!'`
+  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
 }
 
 export async function getCustomers(
