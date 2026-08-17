@@ -64,7 +64,7 @@ export function CustomerHistoryComposer({
   }, [])
 
   useHotkey({
-    key: "c",
+    key: "n",
     handler: focusComposer,
     enabled: !isSubmitting,
   })
