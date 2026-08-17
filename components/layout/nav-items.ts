@@ -27,6 +27,7 @@ export type SettingsNavItem = {
 export const settingsNav: SettingsNavItem[] = [
   { title: "Conta", href: "/settings/account" },
   { title: "Organização", href: "/settings/organization" },
+  { title: "Armazenamento", href: "/settings/storage" },
   { title: "Membros", href: "/settings/members" },
 ]
 

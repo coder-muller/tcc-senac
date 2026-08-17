@@ -20,6 +20,7 @@ import {
   type UpdateDocumentLabelInput,
 } from "@/server/documents/document-schema"
 
+import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { customersKeys } from "./use-customers"
 
 function reviveDocument(
@@ -91,9 +92,14 @@ export function useCustomerDocuments(customerId: string) {
   }, [isPageOutOfRange, query.isLoading, totalPages])
 
   function invalidateDocuments() {
-    return queryClient.invalidateQueries({
-      queryKey: customersKeys.documents(customerId),
-    })
+    return Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: customersKeys.documents(customerId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: organizationStorageKeys.all,
+      }),
+    ])
   }
 
   const createUploadUrlMutation = useMutation({
@@ -156,6 +162,9 @@ export function useCustomerDocuments(customerId: string) {
             item.id === document.id ? { ...item, ...document } : item
           ),
         }
+      })
+      void queryClient.invalidateQueries({
+        queryKey: organizationStorageKeys.all,
       })
     },
   })

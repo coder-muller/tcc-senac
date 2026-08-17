@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { createCustomer } from "@/server/customers/create-customer"
 import { deleteCustomer } from "@/server/customers/delete-customer"
 import { getCustomerPermissions } from "@/server/customers/get-customer-permissions"
@@ -138,7 +139,12 @@ export function useCustomers(options: UseCustomersOptions = {}) {
   })
 
   function invalidateCustomers() {
-    queryClient.invalidateQueries({ queryKey: customersKeys.all })
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: customersKeys.all }),
+      queryClient.invalidateQueries({
+        queryKey: organizationStorageKeys.all,
+      }),
+    ])
   }
 
   function handleSearchChange(value: string) {
