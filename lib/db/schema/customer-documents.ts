@@ -41,6 +41,11 @@ export const customerDocuments = pgTable(
       table.customerId,
       table.createdAt
     ),
+    index("customer_documents_organizationId_sizeBytes_id_idx").on(
+      table.organizationId,
+      table.sizeBytes,
+      table.id
+    ),
   ]
 )
 

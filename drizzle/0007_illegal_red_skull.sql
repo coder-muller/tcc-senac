@@ -1,0 +1,1 @@
+CREATE INDEX "customer_documents_organizationId_sizeBytes_id_idx" ON "customer_documents" USING btree ("organization_id","size_bytes","id");
