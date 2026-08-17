@@ -1,7 +1,14 @@
 "use client"
 
-import { useId, useState, type ReactElement, type ReactNode } from "react"
+import {
+  useCallback,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 
+import { useHotkey } from "@/hooks/use-hotkey"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { CopyValue } from "@/components/ui/copy-value"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 
 type CustomAlertDialogSharedProps = {
@@ -95,10 +103,21 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
     }
   }
 
-  function handleConfirm() {
-    if (isPending || !isConfirmed) return
+  const isConfirmDisabled = isPending || !isConfirmed
+
+  const handleConfirm = useCallback(() => {
+    if (isConfirmDisabled) return
     onConfirm()
-  }
+  }, [isConfirmDisabled, onConfirm])
+
+  useHotkey({
+    key: "Enter",
+    mod: true,
+    handler: handleConfirm,
+    enabled: open && !isConfirmDisabled,
+    ignoreWhenTyping: false,
+    ignoreWhenOverlay: false,
+  })
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
@@ -148,11 +167,15 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
           <Button
             type="button"
             variant={confirmVariant}
-            disabled={isPending || !isConfirmed}
+            disabled={isConfirmDisabled}
             onClick={handleConfirm}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
           >
             {isPending ? <Spinner /> : null}
             {isPending ? pendingLabel : confirmLabel}
+            {isPending ? null : (
+              <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+            )}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
