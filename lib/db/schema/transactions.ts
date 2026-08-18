@@ -7,10 +7,12 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 
 import { organizations, users } from "./auth"
 import { categories } from "./categories"
+import { events } from "./events"
 
 export const transactionType = pgEnum("transaction_type", ["INCOME", "EXPENSE"])
 
@@ -27,6 +29,9 @@ export const transactions = pgTable(
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
     categoryId: text("category_id").references(() => categories.id, {
       onDelete: "restrict",
+    }),
+    eventId: text("event_id").references(() => events.id, {
+      onDelete: "cascade",
     }),
     createdByUserId: text("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -49,6 +54,7 @@ export const transactions = pgTable(
       table.organizationId,
       table.categoryId
     ),
+    uniqueIndex("transactions_event_id_uidx").on(table.eventId),
   ]
 )
 
@@ -63,6 +69,10 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   category: one(categories, {
     fields: [transactions.categoryId],
     references: [categories.id],
+  }),
+  event: one(events, {
+    fields: [transactions.eventId],
+    references: [events.id],
   }),
   createdBy: one(users, {
     fields: [transactions.createdByUserId],
