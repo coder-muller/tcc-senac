@@ -10,7 +10,6 @@ import { z } from "zod"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useTransactions } from "@/hooks/use-transactions"
-import type { Transaction } from "@/lib/db/schema"
 import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
 import { cn } from "@/lib/utils"
@@ -24,7 +23,10 @@ import {
 } from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { transactionTypeSchema } from "@/server/transactions/transaction-schema"
+import {
+  transactionTypeSchema,
+  type TransactionListItem,
+} from "@/server/transactions/transaction-schema"
 
 import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
@@ -61,6 +63,12 @@ const financesFormSchema = z.object({
     .regex(dateOnlyPattern, "Data inválida")
     .refine((value) => parseDateValue(value) !== null, "Data inválida"),
   amount: z.string().trim().min(1, "Informe o valor"),
+  category: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+    })
+    .nullable(),
 })
 
 function emptyFormValues(): TransactionFormValues {
@@ -69,6 +77,7 @@ function emptyFormValues(): TransactionFormValues {
     description: "",
     occurredOn: toDateValue(new Date()),
     amount: "",
+    category: null,
   }
 }
 
@@ -77,7 +86,7 @@ export function FinancesPage() {
     string | null
   >(null)
   const [selectedTransaction, setSelectedTransaction] =
-    useState<Transaction | null>(null)
+    useState<TransactionListItem | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -152,13 +161,17 @@ export function FinancesPage() {
     enabled: canCreate && !isDialogOpen,
   })
 
-  function handleOpenEditDialog(transaction: Transaction) {
+  function handleOpenEditDialog(transaction: TransactionListItem) {
     setSelectedTransaction(transaction)
     form.reset({
       type: transaction.type,
       description: transaction.description,
       occurredOn: transaction.occurredOn,
       amount: maskBRL(transaction.amount),
+      category:
+        transaction.categoryId && transaction.categoryName
+          ? { id: transaction.categoryId, name: transaction.categoryName }
+          : null,
     })
     setIsDialogOpen(true)
   }
@@ -185,6 +198,7 @@ export function FinancesPage() {
           description: data.description,
           occurredOn: data.occurredOn,
           amount,
+          categoryId: data.category?.id ?? null,
         })
         toast.success("Transação atualizada")
       } else {
@@ -193,6 +207,7 @@ export function FinancesPage() {
           description: data.description,
           occurredOn: data.occurredOn,
           amount,
+          categoryId: data.category?.id ?? null,
         })
         toast.success("Transação criada")
       }

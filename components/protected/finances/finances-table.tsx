@@ -1,6 +1,6 @@
 "use client"
 
-import type { Transaction } from "@/lib/db/schema"
+import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/table"
 
 import { formatTransactionDate } from "./transaction-format"
-import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
 import { TransactionRowActions } from "./transaction-row-actions"
 import { TransactionTypeIcon } from "./transaction-type-icon"
 
@@ -26,11 +25,11 @@ function isRowInteractive(target: EventTarget | null) {
 
 type TransactionGroup = {
   date: string
-  items: Transaction[]
+  items: TransactionListItem[]
 }
 
 function groupTransactionsByDate(
-  transactions: Transaction[]
+  transactions: TransactionListItem[]
 ): TransactionGroup[] {
   const groups: TransactionGroup[] = []
 
@@ -48,10 +47,10 @@ function groupTransactionsByDate(
 }
 
 type FinancesTableProps = {
-  transactions: Transaction[]
+  transactions: TransactionListItem[]
   canUpdate: boolean
   canDelete: boolean
-  onEdit: (transaction: Transaction) => void
+  onEdit: (transaction: TransactionListItem) => void
   onDelete: (transactionId: string) => Promise<void>
   deletingTransactionId: string | null
 }
@@ -100,9 +99,16 @@ export function FinancesTable({
                 <TableCell className="px-4 py-3">
                   <div className="flex max-w-md min-w-0 items-center gap-3">
                     <TransactionTypeIcon type={transaction.type} />
-                    <p className="truncate text-sm font-medium">
-                      {transaction.description}
-                    </p>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="truncate text-sm font-medium">
+                        {transaction.description}
+                      </p>
+                      {transaction.categoryName ? (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {transaction.categoryName}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell className="px-4 py-3">
@@ -168,9 +174,11 @@ export function FinancesTable({
                       <p className="truncate text-sm font-medium">
                         {transaction.description}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {TRANSACTION_TYPE_LABEL[transaction.type]}
-                      </p>
+                      {transaction.categoryName ? (
+                        <p className="text-xs text-muted-foreground">
+                          {transaction.categoryName}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <span

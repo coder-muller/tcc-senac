@@ -3,6 +3,8 @@
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
 
+import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
+
 import { requireTransactionAccess } from "./transaction-access"
 import {
   createTransactionSchema,
@@ -27,6 +29,19 @@ export async function createTransaction(
     return { error: context.error }
   }
 
+  const categoryId = result.data.categoryId
+
+  if (categoryId) {
+    const category = await requireCategoryInOrganization(
+      categoryId,
+      context.data.organizationId
+    )
+
+    if ("error" in category) {
+      return { error: category.error }
+    }
+  }
+
   const now = new Date()
 
   const [transaction] = await db
@@ -38,6 +53,7 @@ export async function createTransaction(
       description: result.data.description,
       occurredOn: result.data.occurredOn,
       amount: result.data.amount,
+      categoryId,
       createdByUserId: context.data.userId,
       createdAt: now,
       updatedAt: now,

@@ -5,6 +5,8 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 
+import { insertDefaultCategories } from "@/server/categories/insert-default-categories"
+
 import { createDefaultOrganizationLogo } from "./default-organization-logo"
 import { generateUniqueSlug } from "./generate-slug"
 import { insertDefaultOrganizationSettings } from "./insert-default-organization-settings"
@@ -44,6 +46,12 @@ export async function createOrganization(
     }
 
     await insertDefaultOrganizationSettings(organization.id)
+
+    try {
+      await insertDefaultCategories(organization.id)
+    } catch {
+      // Org exists; default categories can be added later in settings.
+    }
 
     try {
       await auth.api.setActiveOrganization({

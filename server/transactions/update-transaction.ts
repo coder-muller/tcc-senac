@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
 
+import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
+
 import { requireTransactionAccess } from "./transaction-access"
 import { requireTransactionInOrganization } from "./require-transaction-in-organization"
 import {
@@ -39,6 +41,19 @@ export async function updateTransaction(
     return { error: existing.error }
   }
 
+  const categoryId = result.data.categoryId
+
+  if (categoryId) {
+    const category = await requireCategoryInOrganization(
+      categoryId,
+      context.data.organizationId
+    )
+
+    if ("error" in category) {
+      return { error: category.error }
+    }
+  }
+
   const [transaction] = await db
     .update(transactions)
     .set({
@@ -46,6 +61,7 @@ export async function updateTransaction(
       description: result.data.description,
       occurredOn: result.data.occurredOn,
       amount: result.data.amount,
+      categoryId,
       updatedAt: new Date(),
     })
     .where(

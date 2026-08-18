@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import type { Transaction } from "@/lib/db/schema"
 import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -17,6 +18,24 @@ const amountSchema = z.preprocess(
     .refine((value) => value !== "0.00", "O valor deve ser maior que zero")
 )
 
+const emptyToNull = (value: unknown) => {
+  if (value === null || value === undefined) {
+    return null
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    return trimmed === "" ? null : trimmed
+  }
+
+  return value
+}
+
+const optionalCategoryIdSchema = z.preprocess(
+  emptyToNull,
+  z.uuid("Categoria inválida").nullable()
+)
+
 export const transactionFormSchema = z.object({
   type: transactionTypeSchema,
   description: z
@@ -29,6 +48,7 @@ export const transactionFormSchema = z.object({
     .regex(dateOnlyPattern, "Data inválida")
     .refine((value) => parseDateValue(value) !== null, "Data inválida"),
   amount: amountSchema,
+  categoryId: optionalCategoryIdSchema,
 })
 
 export const transactionIdSchema = z.object({
@@ -93,6 +113,10 @@ export type TransactionPermissions = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+}
+
+export type TransactionListItem = Transaction & {
+  categoryName: string | null
 }
 
 export type TransactionMonthSummary = {

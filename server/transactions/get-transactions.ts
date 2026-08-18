@@ -1,16 +1,17 @@
 "use server"
 
-import { and, count, desc, eq, sql } from "drizzle-orm"
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
-import { transactions, type Transaction } from "@/lib/db/schema"
+import { categories, transactions } from "@/lib/db/schema"
 
 import { requireTransactionAccess } from "./transaction-access"
 import {
   getTransactionsSchema,
   type GetTransactionsInput,
   type PaginatedResult,
+  type TransactionListItem,
 } from "./transaction-schema"
 
 function ilikeContains(column: PgColumn, value: string) {
@@ -20,7 +21,7 @@ function ilikeContains(column: PgColumn, value: string) {
 
 export async function getTransactions(
   input: GetTransactionsInput
-): Promise<PaginatedResult<Transaction> | { error: string }> {
+): Promise<PaginatedResult<TransactionListItem> | { error: string }> {
   const result = getTransactionsSchema.safeParse(input)
 
   if (!result.success) {
@@ -52,8 +53,12 @@ export async function getTransactions(
 
   const [rows, totalRows] = await Promise.all([
     db
-      .select()
+      .select({
+        ...getTableColumns(transactions),
+        categoryName: categories.name,
+      })
       .from(transactions)
+      .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(where)
       .orderBy(
         desc(transactions.occurredOn),
