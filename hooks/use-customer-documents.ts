@@ -97,6 +97,9 @@ export function useCustomerDocuments(customerId: string) {
         queryKey: customersKeys.documents(customerId),
       }),
       queryClient.invalidateQueries({
+        queryKey: customersKeys.lists(),
+      }),
+      queryClient.invalidateQueries({
         queryKey: organizationStorageKeys.all,
       }),
     ])

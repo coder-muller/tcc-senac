@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import type { Customer } from "@/lib/db/schema"
 import {
   normalizeDocument,
   validateDocument,
@@ -113,6 +114,10 @@ export type UpdateCustomerData = z.output<typeof updateCustomerSchema>
 
 export type GetCustomersInput = z.input<typeof getCustomersSchema>
 export type GetCustomersData = z.output<typeof getCustomersSchema>
+
+export type CustomerListItem = Customer & {
+  hasDocuments: boolean
+}
 
 export type CustomerPermissions = {
   canCreate: boolean

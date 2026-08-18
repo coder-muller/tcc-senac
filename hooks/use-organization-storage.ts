@@ -148,6 +148,9 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     onSuccess: (input) => {
       void invalidateStorage()
       void invalidateCustomerDocuments(input.customerId)
+      void queryClient.invalidateQueries({
+        queryKey: customersKeys.lists(),
+      })
     },
   })
 

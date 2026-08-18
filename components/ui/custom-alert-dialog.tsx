@@ -30,15 +30,23 @@ type CustomAlertDialogSharedProps = {
   title: string
   description?: ReactNode
   children?: ReactNode
-  onConfirm: () => void
-  confirmLabel: string
-  cancelLabel?: string
-  confirmVariant?: React.ComponentProps<typeof Button>["variant"]
   isPending?: boolean
   pendingLabel?: string
-  confirmation?: string
-  confirmationPlaceholder?: string
-}
+} & (
+  | {
+      tone?: "destructive"
+      onConfirm: () => void
+      confirmLabel: string
+      cancelLabel?: string
+      confirmVariant?: React.ComponentProps<typeof Button>["variant"]
+      confirmation?: string
+      confirmationPlaceholder?: string
+    }
+  | {
+      tone: "acknowledge"
+      acknowledgeLabel?: string
+    }
+)
 
 type CustomAlertDialogTriggerProps = CustomAlertDialogSharedProps & {
   trigger: ReactElement
@@ -56,19 +64,21 @@ export type CustomAlertDialogProps =
   CustomAlertDialogTriggerProps | CustomAlertDialogControlledProps
 
 export function CustomAlertDialog(props: CustomAlertDialogProps) {
+  const isAcknowledge = props.tone === "acknowledge"
+
   const {
     title,
     description,
     children,
-    onConfirm,
-    confirmLabel,
-    cancelLabel = "Cancelar",
-    confirmVariant = "destructive",
     isPending = false,
     pendingLabel = "Aguarde...",
-    confirmation,
-    confirmationPlaceholder,
   } = props
+
+  const onConfirm = isAcknowledge ? undefined : props.onConfirm
+  const confirmation = isAcknowledge ? undefined : props.confirmation
+  const confirmationPlaceholder = isAcknowledge
+    ? undefined
+    : props.confirmationPlaceholder
 
   const inputId = useId()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
@@ -106,15 +116,15 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
   const isConfirmDisabled = isPending || !isConfirmed
 
   const handleConfirm = useCallback(() => {
-    if (isConfirmDisabled) return
+    if (isAcknowledge || isConfirmDisabled || !onConfirm) return
     onConfirm()
-  }, [isConfirmDisabled, onConfirm])
+  }, [isAcknowledge, isConfirmDisabled, onConfirm])
 
   useHotkey({
     key: "Enter",
     mod: true,
     handler: handleConfirm,
-    enabled: open && !isConfirmDisabled,
+    enabled: open && !isAcknowledge && !isConfirmDisabled,
     ignoreWhenTyping: false,
     ignoreWhenOverlay: false,
   })
@@ -161,22 +171,31 @@ export function CustomAlertDialog(props: CustomAlertDialogProps) {
         ) : null}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            {cancelLabel}
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            variant={confirmVariant}
-            disabled={isConfirmDisabled}
-            onClick={handleConfirm}
-            aria-keyshortcuts="Meta+Enter Control+Enter"
-          >
-            {isPending ? <Spinner /> : null}
-            {isPending ? pendingLabel : confirmLabel}
-            {isPending ? null : (
-              <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
-            )}
-          </Button>
+          {isAcknowledge ? (
+            <AlertDialogCancel disabled={isPending} variant="default">
+              {isPending ? <Spinner /> : null}
+              {isPending ? pendingLabel : (props.acknowledgeLabel ?? "Entendi")}
+            </AlertDialogCancel>
+          ) : (
+            <>
+              <AlertDialogCancel disabled={isPending}>
+                {props.cancelLabel ?? "Cancelar"}
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                variant={props.confirmVariant ?? "destructive"}
+                disabled={isConfirmDisabled}
+                onClick={handleConfirm}
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+              >
+                {isPending ? <Spinner /> : null}
+                {isPending ? pendingLabel : props.confirmLabel}
+                {isPending ? null : (
+                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+                )}
+              </Button>
+            </>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
