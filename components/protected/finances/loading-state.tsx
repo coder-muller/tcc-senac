@@ -60,7 +60,10 @@ function FinancesTableSkeleton() {
             <TableCell className="px-4 py-3">
               <div className="flex items-center gap-3">
                 <Skeleton className="size-8 rounded-md" />
-                <Skeleton className="h-4 w-44" />
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
               </div>
             </TableCell>
             <TableCell className="px-4 py-3">

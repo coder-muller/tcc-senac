@@ -5,8 +5,9 @@ import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
-import type { Transaction } from "@/lib/db/schema"
+import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { maskBRL } from "@/lib/masks"
+import { CategoryCombobox } from "@/components/protected/settings/categories/category-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
@@ -42,6 +43,7 @@ export type TransactionFormValues = {
   description: string
   occurredOn: string
   amount: string
+  category: { id: string; name: string } | null
 }
 
 type TransactionsDialogProps = {
@@ -49,7 +51,7 @@ type TransactionsDialogProps = {
   onClose: () => void
   onSubmit: (data: TransactionFormValues) => void
   isSubmitting: boolean
-  selectedTransaction: Transaction | null
+  selectedTransaction: TransactionListItem | null
   form: UseFormReturn<TransactionFormValues>
 }
 
@@ -164,6 +166,28 @@ export function TransactionsDialog({
                       disabled={isSubmitting}
                       autoFocus
                       maxLength={200}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="category"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="category">Categoria</FieldLabel>
+                  <FieldContent>
+                    <CategoryCombobox
+                      id="category"
+                      value={field.value}
+                      disabled={isSubmitting}
+                      aria-invalid={fieldState.invalid}
+                      onChange={field.onChange}
                     />
                   </FieldContent>
                   {fieldState.error ? (

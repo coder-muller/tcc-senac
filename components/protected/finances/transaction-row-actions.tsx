@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 
-import type { Transaction } from "@/lib/db/schema"
+import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
@@ -20,10 +20,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
 
 type TransactionRowActionsProps = {
-  transaction: Transaction
+  transaction: TransactionListItem
   canUpdate: boolean
   canDelete: boolean
-  onEdit: (transaction: Transaction) => void
+  onEdit: (transaction: TransactionListItem) => void
   onDelete: (transactionId: string) => Promise<void>
   isDeleting: boolean
 }

@@ -173,7 +173,10 @@ export function useTransactions() {
   })
 
   function invalidateTransactions() {
-    return queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ["categories"] }),
+    ])
   }
 
   function handleSearchChange(value: string) {
