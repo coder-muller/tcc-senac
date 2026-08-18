@@ -88,7 +88,7 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     staleTime: AGENDA_STALE_TIME_MS,
   })
 
-  const { data: permissions } = useQuery({
+  const { data: permissions, error: errorPermissions } = useQuery({
     queryKey: eventsKeys.permissions,
     queryFn: async () => {
       const response = await getEventPermissions()
@@ -154,6 +154,7 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
     },
+    errorPermissions,
     restoreMutation,
     deleteMutation,
   }

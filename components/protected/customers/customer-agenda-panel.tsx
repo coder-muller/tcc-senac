@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowRightIcon, CalendarDaysIcon, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -192,11 +193,24 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
     isFetchingMorePast,
     fetchMorePast,
     permissions,
+    errorPermissions,
     restoreMutation,
     deleteMutation,
   } = useCustomerAgenda(customerId, true)
 
   const isLoading = isLoadingUpcoming || isLoadingPast
+
+  useEffect(() => {
+    if (!errorPermissions) return
+
+    toast.error(
+      getErrorMessage(
+        errorPermissions,
+        "Não foi possível carregar as permissões"
+      )
+    )
+  }, [errorPermissions])
+
   const hasUpcoming = upcoming.length > 0
   const hasPast = past.length > 0
   const bothFailed = Boolean(
