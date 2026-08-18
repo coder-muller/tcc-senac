@@ -27,6 +27,7 @@ const eventColumns = {
   customerId: events.customerId,
   customerName: customers.name,
   waitingAt: events.waitingAt,
+  canceledAt: events.canceledAt,
 }
 
 type AgendaPage = {

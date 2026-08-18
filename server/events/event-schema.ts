@@ -99,6 +99,10 @@ export const setEventWaitingSchema = eventIdSchema.extend({
   waiting: z.boolean(),
 })
 
+export const setEventCanceledSchema = eventIdSchema.extend({
+  canceled: z.boolean(),
+})
+
 export const getEventsSchema = z
   .object({
     from: dateSchema,
@@ -179,6 +183,9 @@ export type EventCursor = {
 
 export type SetEventWaitingInput = z.input<typeof setEventWaitingSchema>
 export type SetEventWaitingData = z.output<typeof setEventWaitingSchema>
+
+export type SetEventCanceledInput = z.input<typeof setEventCanceledSchema>
+export type SetEventCanceledData = z.output<typeof setEventCanceledSchema>
 
 export type EventPermissions = {
   canCreate: boolean

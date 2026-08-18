@@ -193,6 +193,10 @@ export function isEventWaiting(event: { waitingAt?: Date | null }) {
   return event.waitingAt != null
 }
 
+export function isEventCanceled(event: { canceledAt?: Date | null }) {
+  return event.canceledAt != null
+}
+
 export function formatWaitingWait(waitingAt: Date, now: Date): string {
   const minutes = Math.max(0, differenceInMinutes(now, waitingAt))
 

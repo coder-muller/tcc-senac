@@ -19,6 +19,7 @@ function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
     start: new Date(event.start),
     end: new Date(event.end),
     waitingAt: event.waitingAt ? new Date(event.waitingAt) : undefined,
+    canceledAt: event.canceledAt ? new Date(event.canceledAt) : undefined,
   }
 }
 
