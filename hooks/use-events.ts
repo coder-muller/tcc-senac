@@ -154,7 +154,7 @@ export function useEvents(range: { from: Date; to: Date }) {
 
       return response.data
     },
-    onSuccess: invalidateEvents,
+    onSuccess: invalidateEventsAndTransactions,
   })
 
   const setEventWaitingMutation = useMutation({
