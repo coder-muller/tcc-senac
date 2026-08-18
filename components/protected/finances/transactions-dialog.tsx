@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback } from "react"
-import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -34,9 +34,8 @@ import {
 } from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
-import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
+import { TransactionTypeToggle } from "./transaction-type-toggle"
 
 export type TransactionFormValues = {
   type: "INCOME" | "EXPENSE"
@@ -112,37 +111,12 @@ export function TransactionsDialog({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Tipo</FieldLabel>
                   <FieldContent>
-                    <ToggleGroup
-                      value={[field.value]}
-                      variant="outline"
-                      size="sm"
-                      spacing={0}
-                      className="w-full"
-                      aria-label="Tipo da transação"
-                      onValueChange={(next) => {
-                        const selected = next[0]
-                        if (selected === "INCOME" || selected === "EXPENSE") {
-                          field.onChange(selected)
-                        }
-                      }}
-                    >
-                      <ToggleGroupItem
-                        value="INCOME"
-                        className="flex-1"
-                        disabled={isSubmitting}
-                      >
-                        <ArrowDownLeftIcon data-icon="inline-start" />
-                        {TRANSACTION_TYPE_LABEL.INCOME}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem
-                        value="EXPENSE"
-                        className="flex-1"
-                        disabled={isSubmitting}
-                      >
-                        <ArrowUpRightIcon data-icon="inline-start" />
-                        {TRANSACTION_TYPE_LABEL.EXPENSE}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
+                    <TransactionTypeToggle
+                      value={field.value}
+                      disabled={isSubmitting}
+                      invalid={fieldState.invalid}
+                      onChange={field.onChange}
+                    />
                   </FieldContent>
                   {fieldState.error ? (
                     <FieldError>{fieldState.error.message}</FieldError>
