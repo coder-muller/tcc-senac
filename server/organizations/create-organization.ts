@@ -46,7 +46,12 @@ export async function createOrganization(
     }
 
     await insertDefaultOrganizationSettings(organization.id)
-    await insertDefaultCategories(organization.id)
+
+    try {
+      await insertDefaultCategories(organization.id)
+    } catch {
+      // Org exists; default categories can be added later in settings.
+    }
 
     try {
       await auth.api.setActiveOrganization({
