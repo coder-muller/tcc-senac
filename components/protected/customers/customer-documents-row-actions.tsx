@@ -139,6 +139,7 @@ export function CustomerDocumentsRowActions({
             de forma permanente.
           </>
         }
+        confirmation={document.label}
         confirmLabel="Excluir documento"
         isPending={isDeleting}
         pendingLabel="Excluindo..."
