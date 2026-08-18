@@ -12,6 +12,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -38,6 +39,7 @@ export function TransactionRowActions({
 }: TransactionRowActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const isEventLinked = Boolean(transaction.eventId)
 
   if (!canUpdate && !canDelete) {
     return null
@@ -63,58 +65,68 @@ export function TransactionRowActions({
             </Button>
           }
         />
-        <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            {canUpdate ? (
-              <DropdownMenuItem onClick={() => onEdit(transaction)}>
-                <PencilIcon />
-                Editar
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuGroup>
-          {canDelete ? (
+        <DropdownMenuContent align="end" className="max-w-64">
+          {isEventLinked ? (
+            <DropdownMenuLabel className="font-normal text-pretty">
+              Criada a partir de um evento. Não pode ser editada.
+            </DropdownMenuLabel>
+          ) : (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={isDeleting}
-                onClick={() => setDeleteOpen(true)}
-              >
-                {isDeleting ? <Spinner /> : <TrashIcon />}
-                {isDeleting ? "Excluindo..." : "Excluir"}
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                {canUpdate ? (
+                  <DropdownMenuItem onClick={() => onEdit(transaction)}>
+                    <PencilIcon />
+                    Editar
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuGroup>
+              {canDelete ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isDeleting}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    {isDeleting ? <Spinner /> : <TrashIcon />}
+                    {isDeleting ? "Excluindo..." : "Excluir"}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <CustomAlertDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Excluir transação?"
-        description={
-          <>
-            Essa ação remove{" "}
-            <span className="font-medium text-foreground">
-              {transaction.description}
-            </span>{" "}
-            ({TRANSACTION_TYPE_LABEL[transaction.type]}) de forma permanente.
-          </>
-        }
-        confirmLabel="Excluir transação"
-        isPending={isDeleting}
-        pendingLabel="Excluindo..."
-        onConfirm={() => {
-          void (async () => {
-            try {
-              await onDelete(transaction.id)
-              setDeleteOpen(false)
-            } catch {
-              // Keep the dialog open so the user can retry.
-            }
-          })()
-        }}
-      />
+      {isEventLinked ? null : (
+        <CustomAlertDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          title="Excluir transação?"
+          description={
+            <>
+              Essa ação remove{" "}
+              <span className="font-medium text-foreground">
+                {transaction.description}
+              </span>{" "}
+              ({TRANSACTION_TYPE_LABEL[transaction.type]}) de forma permanente.
+            </>
+          }
+          confirmLabel="Excluir transação"
+          isPending={isDeleting}
+          pendingLabel="Excluindo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onDelete(transaction.id)
+                setDeleteOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      )}
     </>
   )
 }

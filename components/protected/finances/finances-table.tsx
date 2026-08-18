@@ -87,59 +87,72 @@ export function FinancesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.map((transaction) => (
-              <TableRow
-                key={transaction.id}
-                className={cn(canUpdate && "group/row cursor-pointer")}
-                onClick={(event) => {
-                  if (!canUpdate || isRowInteractive(event.target)) return
-                  onEdit(transaction)
-                }}
-              >
-                <TableCell className="px-4 py-3">
-                  <div className="flex max-w-md min-w-0 items-center gap-3">
-                    <TransactionTypeIcon type={transaction.type} />
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <p className="truncate text-sm font-medium">
-                        {transaction.description}
-                      </p>
-                      {transaction.categoryName ? (
-                        <p className="truncate text-xs text-muted-foreground">
-                          {transaction.categoryName}
+            {transactions.map((transaction) => {
+              const isEventLinked = Boolean(transaction.eventId)
+
+              return (
+                <TableRow
+                  key={transaction.id}
+                  className={cn(
+                    showActions && "group/row",
+                    canUpdate && !isEventLinked && "cursor-pointer"
+                  )}
+                  onClick={(event) => {
+                    if (
+                      !canUpdate ||
+                      isEventLinked ||
+                      isRowInteractive(event.target)
+                    ) {
+                      return
+                    }
+                    onEdit(transaction)
+                  }}
+                >
+                  <TableCell className="px-4 py-3">
+                    <div className="flex max-w-md min-w-0 items-center gap-3">
+                      <TransactionTypeIcon type={transaction.type} />
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <p className="truncate text-sm font-medium">
+                          {transaction.description}
                         </p>
-                      ) : null}
+                        {transaction.categoryName ? (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {transaction.categoryName}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 py-3">
-                  <span className="text-muted-foreground tabular-nums">
-                    {formatTransactionDate(transaction.occurredOn)}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-3 text-right">
-                  <span
-                    className={cn(
-                      "font-medium tabular-nums",
-                      transaction.type === "EXPENSE" && "text-destructive"
-                    )}
-                  >
-                    {formatBRL(transaction.amount)}
-                  </span>
-                </TableCell>
-                {showActions ? (
-                  <TableCell className="w-12 px-4 py-3 text-right">
-                    <TransactionRowActions
-                      transaction={transaction}
-                      canUpdate={canUpdate}
-                      canDelete={canDelete}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      isDeleting={deletingTransactionId === transaction.id}
-                    />
                   </TableCell>
-                ) : null}
-              </TableRow>
-            ))}
+                  <TableCell className="px-4 py-3">
+                    <span className="text-muted-foreground tabular-nums">
+                      {formatTransactionDate(transaction.occurredOn)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
+                    <span
+                      className={cn(
+                        "font-medium tabular-nums",
+                        transaction.type === "EXPENSE" && "text-destructive"
+                      )}
+                    >
+                      {formatBRL(transaction.amount)}
+                    </span>
+                  </TableCell>
+                  {showActions ? (
+                    <TableCell className="w-12 px-4 py-3 text-right">
+                      <TransactionRowActions
+                        transaction={transaction}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        isDeleting={deletingTransactionId === transaction.id}
+                      />
+                    </TableCell>
+                  ) : null}
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
@@ -155,6 +168,7 @@ export function FinancesTable({
                 const isLastItem =
                   groupIndex === groups.length - 1 &&
                   itemIndex === group.items.length - 1
+                const isEventLinked = Boolean(transaction.eventId)
 
                 return (
                   <li
@@ -162,10 +176,16 @@ export function FinancesTable({
                     className={cn(
                       "group/row flex min-h-11 items-center gap-3 px-4 py-3",
                       !isLastItem && "border-b",
-                      canUpdate && "cursor-pointer"
+                      canUpdate && !isEventLinked && "cursor-pointer"
                     )}
                     onClick={(event) => {
-                      if (!canUpdate || isRowInteractive(event.target)) return
+                      if (
+                        !canUpdate ||
+                        isEventLinked ||
+                        isRowInteractive(event.target)
+                      ) {
+                        return
+                      }
                       onEdit(transaction)
                     }}
                   >

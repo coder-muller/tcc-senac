@@ -6,9 +6,11 @@ import { transactions } from "@/lib/db/schema"
 export async function requireTransactionInOrganization(
   transactionId: string,
   organizationId: string
-): Promise<{ data: { id: string } } | { error: string }> {
+): Promise<
+  { data: { id: string; eventId: string | null } } | { error: string }
+> {
   const [transaction] = await db
-    .select({ id: transactions.id })
+    .select({ id: transactions.id, eventId: transactions.eventId })
     .from(transactions)
     .where(
       and(
