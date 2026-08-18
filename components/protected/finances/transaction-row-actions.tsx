@@ -1,7 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
+import {
+  LockIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react"
 
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { cn } from "@/lib/utils"
@@ -53,7 +58,11 @@ export function TransactionRowActions({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Ações para ${transaction.description}`}
+              aria-label={
+                isEventLinked
+                  ? `${transaction.description} está vinculada a um evento`
+                  : `Ações para ${transaction.description}`
+              }
               className={cn(
                 "text-muted-foreground transition-opacity duration-150",
                 menuOpen
@@ -61,15 +70,17 @@ export function TransactionRowActions({
                   : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
               )}
             >
-              <MoreHorizontalIcon />
+              {isEventLinked ? <LockIcon /> : <MoreHorizontalIcon />}
             </Button>
           }
         />
         <DropdownMenuContent align="end" className="max-w-64">
           {isEventLinked ? (
-            <DropdownMenuLabel className="font-normal text-pretty">
-              Criada a partir de um evento. Não pode ser editada.
-            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="font-normal text-pretty">
+                Criada a partir de um evento. Não pode ser editada.
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
           ) : (
             <>
               <DropdownMenuGroup>
