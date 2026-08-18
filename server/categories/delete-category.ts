@@ -1,6 +1,6 @@
 "use server"
 
-import { and, count, eq } from "drizzle-orm"
+import { and, asc, count, desc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
@@ -28,20 +28,29 @@ export async function deleteCategory(input: {
 
   try {
     const outcome = await db.transaction(async (tx) => {
-      const [category] = await tx
-        .select({ id: categories.id })
+      const orgCategories = await tx
+        .select({
+          id: categories.id,
+          isDefault: categories.isDefault,
+        })
         .from(categories)
-        .where(
-          and(
-            eq(categories.id, result.data.id),
-            eq(categories.organizationId, context.data.organizationId)
-          )
+        .where(eq(categories.organizationId, context.data.organizationId))
+        .orderBy(
+          desc(categories.isDefault),
+          asc(categories.name),
+          desc(categories.createdAt),
+          desc(categories.id)
         )
         .for("update")
-        .limit(1)
+
+      const category = orgCategories.find((item) => item.id === result.data.id)
 
       if (!category) {
         return { found: false as const }
+      }
+
+      if (orgCategories.length === 1) {
+        return { found: true as const, isLast: true as const }
       }
 
       const [linked] = await tx
@@ -59,6 +68,7 @@ export async function deleteCategory(input: {
       if (transactionCount > 0) {
         return {
           found: true as const,
+          isLast: false as const,
           hasTransactions: true as const,
           transactionCount,
         }
@@ -78,8 +88,27 @@ export async function deleteCategory(input: {
         return { found: false as const }
       }
 
+      if (category.isDefault) {
+        const replacement = orgCategories.find(
+          (item) => item.id !== category.id
+        )
+
+        if (replacement) {
+          await tx
+            .update(categories)
+            .set({ isDefault: true, updatedAt: new Date() })
+            .where(
+              and(
+                eq(categories.id, replacement.id),
+                eq(categories.organizationId, context.data.organizationId)
+              )
+            )
+        }
+      }
+
       return {
         found: true as const,
+        isLast: false as const,
         hasTransactions: false as const,
         transactionCount: 0,
       }
@@ -87,6 +116,13 @@ export async function deleteCategory(input: {
 
     if (!outcome.found) {
       return { error: "Categoria não encontrada" }
+    }
+
+    if (outcome.isLast) {
+      return {
+        error:
+          "Não é possível excluir a última categoria. Cadastre outra antes de excluir.",
+      }
     }
 
     if (outcome.hasTransactions) {

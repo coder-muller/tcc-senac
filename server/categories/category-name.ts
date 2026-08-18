@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { categories } from "@/lib/db/schema"
 
 export function namesMatch(column: typeof categories.name, value: string) {
-  return sql`lower(unaccent(${column})) = lower(unaccent(${value}))`
+  return sql`lower(public.immutable_unaccent(${column})) = lower(public.immutable_unaccent(${value}))`
 }
 
 export async function categoryNameTaken(input: {

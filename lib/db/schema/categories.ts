@@ -32,6 +32,10 @@ export const categories = pgTable(
     uniqueIndex("categories_organizationId_isDefault_uidx")
       .on(table.organizationId)
       .where(sql`${table.isDefault}`),
+    uniqueIndex("categories_organizationId_normalizedName_uidx").on(
+      table.organizationId,
+      sql`lower(public.immutable_unaccent(${table.name}))`
+    ),
   ]
 )
 

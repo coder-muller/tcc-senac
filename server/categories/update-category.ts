@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
+import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
 
 import { requireCategoryAccess } from "./category-access"
@@ -55,18 +56,26 @@ export async function updateCategory(
     return { error: "Já existe uma categoria com esse nome" }
   }
 
-  const [category] = await db
-    .update(categories)
-    .set({
-      name: result.data.name,
-      updatedAt: new Date(),
-    })
-    .where(eq(categories.id, result.data.id))
-    .returning()
+  try {
+    const [category] = await db
+      .update(categories)
+      .set({
+        name: result.data.name,
+        updatedAt: new Date(),
+      })
+      .where(eq(categories.id, result.data.id))
+      .returning()
 
-  if (!category) {
+    if (!category) {
+      return { error: "Não foi possível atualizar a categoria" }
+    }
+
+    return { data: category }
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { error: "Já existe uma categoria com esse nome" }
+    }
+
     return { error: "Não foi possível atualizar a categoria" }
   }
-
-  return { data: category }
 }
