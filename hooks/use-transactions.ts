@@ -24,7 +24,6 @@ export const transactionsKeys = {
     search: string
     page: number
     limit: number
-    month: string
     type?: "INCOME" | "EXPENSE"
   }) => ["transactions", "list", params] as const,
   summary: (month: string) => ["transactions", "summary", month] as const,
@@ -141,16 +140,10 @@ export function useTransactions() {
     error: errorTransactions,
     refetch: refetchTransactions,
   } = useQuery({
-    queryKey: transactionsKeys.list({ search, page, limit, type, month }),
+    queryKey: transactionsKeys.list({ search, page, limit, type }),
     enabled: canReadList,
     queryFn: async () => {
-      const response = await getTransactions({
-        search,
-        page,
-        limit,
-        type,
-        month,
-      })
+      const response = await getTransactions({ search, page, limit, type })
 
       if ("error" in response) {
         throw new Error(response.error)

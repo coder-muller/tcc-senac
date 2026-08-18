@@ -52,7 +52,6 @@ export const getTransactionsSchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   type: transactionTypeSchema.optional(),
-  month: monthSchema,
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")

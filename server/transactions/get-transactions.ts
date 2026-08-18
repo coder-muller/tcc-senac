@@ -1,13 +1,12 @@
 "use server"
 
-import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm"
+import { and, count, desc, eq, sql } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
 
 import { requireTransactionAccess } from "./transaction-access"
-import { getMonthDateRange } from "./month-range"
 import {
   getTransactionsSchema,
   type GetTransactionsInput,
@@ -37,14 +36,9 @@ export async function getTransactions(
     return { error: context.error }
   }
 
-  const { search, type, page, limit, month } = result.data
-  const { start, end } = getMonthDateRange(month)
+  const { search, type, page, limit } = result.data
 
-  const filters = [
-    eq(transactions.organizationId, context.data.organizationId),
-    gte(transactions.occurredOn, start),
-    lte(transactions.occurredOn, end),
-  ]
+  const filters = [eq(transactions.organizationId, context.data.organizationId)]
 
   if (search) {
     filters.push(ilikeContains(transactions.description, search))
