@@ -7,25 +7,12 @@ import { transactions } from "@/lib/db/schema"
 import { toBRLAmountString } from "@/lib/formatters"
 
 import { requireTransactionAccess } from "./transaction-access"
+import { getMonthDateRange } from "./month-range"
 import {
   getTransactionMonthSummarySchema,
   type GetTransactionMonthSummaryInput,
   type TransactionMonthSummary,
 } from "./transaction-schema"
-
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
-function isLeapYear(year: number): boolean {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-}
-
-function getDaysInMonth(year: number, month: number): number {
-  if (month === 2) {
-    return isLeapYear(year) ? 29 : 28
-  }
-
-  return DAYS_IN_MONTH[month - 1] ?? 31
-}
 
 function amountStringToCents(value: string): number {
   const match = value.match(/^(\d{1,10})\.(\d{2})$/)
@@ -88,12 +75,7 @@ export async function getTransactionMonthSummary(
     return { error: context.error }
   }
 
-  const [yearStr, monthStr] = result.data.month.split("-")
-  const year = Number(yearStr)
-  const month = Number(monthStr)
-  const daysInMonth = getDaysInMonth(year, month)
-  const start = `${yearStr}-${monthStr}-01`
-  const end = `${yearStr}-${monthStr}-${String(daysInMonth).padStart(2, "0")}`
+  const { start, end } = getMonthDateRange(result.data.month)
 
   const [summary] = await db
     .select({

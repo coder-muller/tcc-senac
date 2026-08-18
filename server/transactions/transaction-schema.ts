@@ -40,6 +40,10 @@ export const updateTransactionSchema = transactionIdSchema.merge(
   transactionFormSchema
 )
 
+export const monthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido")
+
 export const getTransactionsSchema = z.object({
   search: z
     .string()
@@ -48,6 +52,7 @@ export const getTransactionsSchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   type: transactionTypeSchema.optional(),
+  month: monthSchema,
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")
@@ -62,7 +67,7 @@ export const getTransactionsSchema = z.object({
 })
 
 export const getTransactionMonthSummarySchema = z.object({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido"),
+  month: monthSchema,
 })
 
 export type TransactionFormInput = z.input<typeof transactionFormSchema>
