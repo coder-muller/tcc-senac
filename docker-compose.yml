@@ -1,0 +1,48 @@
+# Image is built on a developer machine and published to the registry.
+# The VPS only pulls and runs — never `docker compose build`.
+# See scripts/docker-release.sh.
+services:
+  moment:
+    image: registry.example.com/moment:latest
+    pull_policy: always
+    container_name: moment
+    restart: unless-stopped
+    env_file:
+      - .env
+    mem_limit: 512m
+    mem_reservation: 256m
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-public
+
+      - traefik.http.routers.moment-http.rule=Host(`moment.example.com`)
+      - traefik.http.routers.moment-http.entrypoints=http
+      - traefik.http.routers.moment-http.middlewares=https-redirect
+
+      - traefik.http.routers.moment-https.rule=Host(`moment.example.com`)
+      - traefik.http.routers.moment-https.entrypoints=https
+      - traefik.http.routers.moment-https.tls=true
+      - traefik.http.routers.moment-https.tls.certresolver=le
+      - traefik.http.routers.moment-https.service=moment-service
+
+      - traefik.http.services.moment-service.loadbalancer.server.port=3333
+      - traefik.http.middlewares.https-redirect.redirectscheme.scheme=https
+      - traefik.http.middlewares.https-redirect.redirectscheme.permanent=true
+    networks:
+      - traefik-public
+
+networks:
+  traefik-public:
+    external: true
