@@ -3,6 +3,7 @@ import { ptBR } from "date-fns/locale"
 
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+import { Separator } from "@/components/ui/separator"
 import type { TransactionMonthSummary } from "@/server/transactions/transaction-schema"
 
 import { FinancesSummarySkeleton } from "./loading-state"
@@ -30,14 +31,7 @@ export function FinancesMonthSummary({
   isLoading,
 }: FinancesMonthSummaryProps) {
   if (isLoading && !summary) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          {formatMonthTitle(month)}
-        </p>
-        <FinancesSummarySkeleton />
-      </div>
-    )
+    return <FinancesSummarySkeleton monthLabel={formatMonthTitle(month)} />
   }
 
   const income = summary?.income ?? "0.00"
@@ -45,33 +39,35 @@ export function FinancesMonthSummary({
   const balance = summary?.balance ?? "0.00"
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{formatMonthTitle(month)}</p>
-      <div className="grid grid-cols-3 gap-4 md:gap-8">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs text-muted-foreground">Receitas</p>
-          <p className="truncate font-heading text-lg font-semibold tracking-tight tabular-nums md:text-xl">
-            {formatBRL(income)}
-          </p>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs text-muted-foreground">Despesas</p>
-          <p className="truncate font-heading text-lg font-semibold tracking-tight tabular-nums md:text-xl">
-            {formatBRL(expense)}
-          </p>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs text-muted-foreground">Saldo</p>
-          <p
-            className={cn(
-              "truncate font-heading text-lg font-semibold tracking-tight tabular-nums md:text-xl",
-              isNegativeAmount(balance) && "text-muted-foreground"
-            )}
-          >
-            {formatBRL(balance)}
-          </p>
-        </div>
+    <section aria-label={`Resumo de ${formatMonthTitle(month)}`}>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm text-muted-foreground">
+          {formatMonthTitle(month)}
+        </p>
+        <p
+          className={cn(
+            "font-heading text-2xl font-semibold tracking-tight text-pretty tabular-nums md:text-3xl",
+            isNegativeAmount(balance) && "text-destructive"
+          )}
+        >
+          {formatBRL(balance)}
+        </p>
       </div>
-    </div>
+      <Separator className="my-4" />
+      <dl className="grid grid-cols-2 gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <dt className="text-xs text-muted-foreground">Receitas</dt>
+          <dd className="truncate font-heading text-base font-medium tracking-tight tabular-nums md:text-lg">
+            {formatBRL(income)}
+          </dd>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <dt className="text-xs text-muted-foreground">Despesas</dt>
+          <dd className="truncate font-heading text-base font-medium tracking-tight tabular-nums md:text-lg">
+            {formatBRL(expense)}
+          </dd>
+        </div>
+      </dl>
+    </section>
   )
 }

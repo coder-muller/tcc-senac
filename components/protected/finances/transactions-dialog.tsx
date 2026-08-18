@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback } from "react"
-import { CheckIcon } from "lucide-react"
+import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -25,6 +25,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -123,6 +129,7 @@ export function TransactionsDialog({
                         className="flex-1"
                         disabled={isSubmitting}
                       >
+                        <ArrowDownLeftIcon data-icon="inline-start" />
                         {TRANSACTION_TYPE_LABEL.INCOME}
                       </ToggleGroupItem>
                       <ToggleGroupItem
@@ -130,6 +137,7 @@ export function TransactionsDialog({
                         className="flex-1"
                         disabled={isSubmitting}
                       >
+                        <ArrowUpRightIcon data-icon="inline-start" />
                         {TRANSACTION_TYPE_LABEL.EXPENSE}
                       </ToggleGroupItem>
                     </ToggleGroup>
@@ -198,22 +206,27 @@ export function TransactionsDialog({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={field.name}>Valor</FieldLabel>
                     <FieldContent>
-                      <Input
-                        id={field.name}
-                        name={field.name}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        aria-invalid={fieldState.invalid}
-                        placeholder="0,00"
-                        disabled={isSubmitting}
-                        className="tabular-nums"
-                        value={field.value}
-                        onChange={(event) =>
-                          field.onChange(maskBRL(event.target.value))
-                        }
-                        onBlur={field.onBlur}
-                        ref={field.ref}
-                      />
+                      <InputGroup>
+                        <InputGroupAddon>
+                          <InputGroupText>R$</InputGroupText>
+                        </InputGroupAddon>
+                        <InputGroupInput
+                          id={field.name}
+                          name={field.name}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          aria-invalid={fieldState.invalid}
+                          placeholder="0,00"
+                          disabled={isSubmitting}
+                          className="tabular-nums"
+                          value={field.value}
+                          onChange={(event) =>
+                            field.onChange(maskBRL(event.target.value))
+                          }
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                        />
+                      </InputGroup>
                     </FieldContent>
                     {fieldState.error ? (
                       <FieldError>{fieldState.error.message}</FieldError>

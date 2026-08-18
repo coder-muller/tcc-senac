@@ -37,7 +37,8 @@ export function FinancesEmptyState({
         <EmptyContent>
           <Button onClick={onCreate} aria-keyshortcuts="n">
             <PlusIcon data-icon="inline-start" />
-            Nova transação
+            <span className="sm:hidden">Nova</span>
+            <span className="hidden sm:inline">Nova transação</span>
             <ShortcutKbd keys={["n"]} data-icon="inline-end" />
           </Button>
         </EmptyContent>

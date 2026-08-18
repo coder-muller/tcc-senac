@@ -2,19 +2,26 @@
 
 import { LockIcon } from "lucide-react"
 
-import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
-import { Card, CardContent } from "@/components/ui/card"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export function FinancesLockedState() {
   return (
-    <Card size="sm">
-      <CardContent>
-        <ListEmptyState
-          icon={LockIcon}
-          title="Acesso restrito"
-          description="Somente administradores podem ver as finanças desta organização."
-        />
-      </CardContent>
-    </Card>
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <LockIcon />
+        </EmptyMedia>
+        <EmptyTitle>Acesso restrito</EmptyTitle>
+        <EmptyDescription>
+          Somente administradores podem ver as finanças desta organização.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   )
 }

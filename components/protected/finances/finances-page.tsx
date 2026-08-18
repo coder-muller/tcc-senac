@@ -1,5 +1,6 @@
 "use client"
 
+import type { CSSProperties } from "react"
 import { useCallback, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, SearchIcon } from "lucide-react"
@@ -14,6 +15,7 @@ import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
 import { cn } from "@/lib/utils"
 import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   InputGroup,
@@ -36,6 +38,10 @@ import {
   TransactionsDialog,
   type TransactionFormValues,
 } from "./transactions-dialog"
+
+function enterStyle(index: number): CSSProperties {
+  return { "--enter-index": index } as CSSProperties
+}
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -230,22 +236,38 @@ export function FinancesPage() {
     updateTransactionMutation.isPending
 
   const header = (
-    <div className="flex flex-col gap-1">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
+    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
         Finanças
       </h1>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-pretty text-muted-foreground">
         Acompanhe receitas e despesas da organização.
       </p>
     </div>
   )
 
+  const createButton = canCreate ? (
+    <Button
+      onClick={handleOpenCreateDialog}
+      aria-keyshortcuts="n"
+      className="w-full shrink-0 lg:w-auto"
+    >
+      <PlusIcon data-icon="inline-start" />
+      <span>Nova transação</span>
+      <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+    </Button>
+  ) : null
+
   if (isLoadingPermissions) {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <FinancesSummarySkeleton />
-        <FinancesLoadingState />
+        <div className="list-enter" style={enterStyle(2)}>
+          <FinancesSummarySkeleton />
+        </div>
+        <div className="list-enter" style={enterStyle(3)}>
+          <FinancesLoadingState />
+        </div>
       </div>
     )
   }
@@ -254,10 +276,12 @@ export function FinancesPage() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <FinancesErrorState
-          title="Não foi possível carregar as permissões"
-          onRetry={() => void refetchPermissions()}
-        />
+        <div className="list-enter" style={enterStyle(2)}>
+          <FinancesErrorState
+            title="Não foi possível carregar as permissões"
+            onRetry={() => void refetchPermissions()}
+          />
+        </div>
       </div>
     )
   }
@@ -266,7 +290,9 @@ export function FinancesPage() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <FinancesLockedState />
+        <div className="list-enter" style={enterStyle(2)}>
+          <FinancesLockedState />
+        </div>
       </div>
     )
   }
@@ -333,83 +359,90 @@ export function FinancesPage() {
       <div className="flex flex-col gap-6">
         {header}
 
-        {errorSummary ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Não foi possível carregar o resumo do mês.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refetchSummary()}
-            >
-              Recarregar
-            </Button>
-          </div>
-        ) : (
-          <FinancesMonthSummary
-            month={month}
-            summary={summary}
-            isLoading={isLoadingSummary}
-          />
-        )}
+        <div className="list-enter" style={enterStyle(2)}>
+          {errorSummary ? (
+            <Alert>
+              <AlertTitle>Não foi possível carregar o resumo do mês</AlertTitle>
+              <AlertDescription className="flex flex-col gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refetchSummary()}
+                >
+                  Recarregar
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <FinancesMonthSummary
+              month={month}
+              summary={summary}
+              isLoading={isLoadingSummary}
+            />
+          )}
+        </div>
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-            <InputGroup className="w-full max-w-sm">
-              <InputGroupAddon>
-                <SearchIcon />
-              </InputGroupAddon>
-              <InputGroupInput
-                ref={searchInputRef}
-                placeholder="Buscar descrição"
-                value={searchInput}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                aria-label="Buscar transação"
-                aria-keyshortcuts="/"
-              />
-              <InputGroupAddon align="inline-end" className="hidden md:flex">
-                <ShortcutKbd keys={["/"]} grouped={false} />
-              </InputGroupAddon>
-            </InputGroup>
-            <ToggleGroup
-              value={[type ?? "ALL"]}
-              variant="outline"
-              size="sm"
-              spacing={0}
-              aria-label="Filtrar por tipo"
-              onValueChange={(next) => {
-                const selected = next[0]
-                if (selected === "INCOME" || selected === "EXPENSE") {
-                  handleTypeChange(selected)
-                  return
-                }
-                if (selected === "ALL") {
-                  handleTypeChange(undefined)
-                }
-              }}
+        <div
+          className="flex list-enter flex-col gap-3 lg:flex-row lg:items-center"
+          style={enterStyle(3)}
+        >
+          <InputGroup className="w-full lg:max-w-sm">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              ref={searchInputRef}
+              placeholder="Buscar descrição"
+              value={searchInput}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              aria-label="Buscar transação"
+              aria-keyshortcuts="/"
+            />
+            <InputGroupAddon align="inline-end" className="hidden md:flex">
+              <ShortcutKbd keys={["/"]} grouped={false} />
+            </InputGroupAddon>
+          </InputGroup>
+          <ToggleGroup
+            value={[type ?? "ALL"]}
+            variant="outline"
+            spacing={0}
+            className="w-full lg:w-auto"
+            aria-label="Filtrar por tipo"
+            onValueChange={(next) => {
+              const selected = next[0]
+              if (selected === "INCOME" || selected === "EXPENSE") {
+                handleTypeChange(selected)
+                return
+              }
+              if (selected === "ALL") {
+                handleTypeChange(undefined)
+              }
+            }}
+          >
+            <ToggleGroupItem value="ALL" className="flex-1 px-3 lg:flex-none">
+              Todas
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="INCOME"
+              className="flex-1 px-3 lg:flex-none"
             >
-              <ToggleGroupItem value="ALL" className="px-3">
-                Todas
-              </ToggleGroupItem>
-              <ToggleGroupItem value="INCOME" className="px-3">
-                {TRANSACTION_TYPE_LABEL.INCOME}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="EXPENSE" className="px-3">
-                {TRANSACTION_TYPE_LABEL.EXPENSE}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          {canCreate ? (
-            <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
-              <PlusIcon data-icon="inline-start" />
-              Nova transação
-              <ShortcutKbd keys={["n"]} data-icon="inline-end" />
-            </Button>
+              {TRANSACTION_TYPE_LABEL.INCOME}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="EXPENSE"
+              className="flex-1 px-3 lg:flex-none"
+            >
+              {TRANSACTION_TYPE_LABEL.EXPENSE}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {createButton ? (
+            <div className="w-full lg:ml-auto lg:w-auto">{createButton}</div>
           ) : null}
         </div>
 
-        {content}
+        <div className="list-enter" style={enterStyle(4)}>
+          {content}
+        </div>
       </div>
 
       <TransactionsDialog
