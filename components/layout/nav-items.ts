@@ -3,6 +3,7 @@ import {
   LayoutDashboardIcon,
   SettingsIcon,
   UsersIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -16,6 +17,7 @@ export const platformNav: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
   { title: "Clientes", href: "/customers", icon: UsersIcon },
+  { title: "Finanças", href: "/finances", icon: WalletIcon },
   { title: "Configurações", href: "/settings", icon: SettingsIcon },
 ]
 

@@ -28,16 +28,16 @@ export function CustomersPagination({
 
   return (
     <div className="flex items-center justify-between gap-4 border-t px-4 py-2">
-      <p className="text-sm text-muted-foreground">
-        Exibindo{" "}
+      <p className="min-w-0 truncate text-sm text-muted-foreground">
+        <span className="hidden sm:inline">Exibindo </span>
         <span className="font-medium text-foreground tabular-nums">
           {start}-{end}
         </span>{" "}
         de{" "}
         <span className="font-medium text-foreground tabular-nums">
           {total}
-        </span>{" "}
-        {itemLabel}
+        </span>
+        <span className="hidden sm:inline"> {itemLabel}</span>
       </p>
       <div className="flex items-center gap-2">
         <Button

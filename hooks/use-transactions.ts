@@ -1,0 +1,278 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { createTransaction } from "@/server/transactions/create-transaction"
+import { deleteTransaction } from "@/server/transactions/delete-transaction"
+import { getTransactionMonthSummary } from "@/server/transactions/get-transaction-month-summary"
+import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
+import { getTransactions } from "@/server/transactions/get-transactions"
+import { updateTransaction } from "@/server/transactions/update-transaction"
+import type {
+  CreateTransactionInput,
+  UpdateTransactionInput,
+} from "@/server/transactions/transaction-schema"
+
+const DEFAULT_LIMIT = 10
+const SEARCH_DEBOUNCE_MS = 300
+
+export const transactionsKeys = {
+  all: ["transactions"] as const,
+  list: (params: {
+    search: string
+    page: number
+    limit: number
+    type?: "INCOME" | "EXPENSE"
+  }) => ["transactions", "list", params] as const,
+  summary: (month: string) => ["transactions", "summary", month] as const,
+  permissions: ["transactions", "permissions"] as const,
+}
+
+function parsePage(value: string | null): number {
+  const page = Number(value)
+  if (!Number.isInteger(page) || page < 1) return 1
+  return page
+}
+
+function parseSearch(value: string | null): string {
+  return value?.trim() ?? ""
+}
+
+function parseType(value: string | null): "INCOME" | "EXPENSE" | undefined {
+  if (value === "INCOME" || value === "EXPENSE") return value
+  return undefined
+}
+
+function getCurrentMonth(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+}
+
+export function useTransactions() {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const limit = DEFAULT_LIMIT
+  const search = parseSearch(searchParams.get("q"))
+  const page = parsePage(searchParams.get("page"))
+  const type = parseType(searchParams.get("type"))
+  const month = getCurrentMonth()
+
+  const [searchInput, setSearchInput] = useState(search)
+  const [prevSearch, setPrevSearch] = useState(search)
+
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setSearchInput(search)
+  }
+
+  function replaceListParams(next: {
+    q?: string
+    page?: number
+    type?: "INCOME" | "EXPENSE" | null
+  }) {
+    const params = new URLSearchParams(searchParams.toString())
+
+    const nextSearch = next.q !== undefined ? next.q : search
+    const nextPage = next.page !== undefined ? next.page : page
+    const nextType = next.type === undefined ? type : (next.type ?? undefined)
+
+    if (nextSearch) params.set("q", nextSearch)
+    else params.delete("q")
+
+    if (nextType) params.set("type", nextType)
+    else params.delete("type")
+
+    if (nextPage > 1) params.set("page", String(nextPage))
+    else params.delete("page")
+
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  useEffect(() => {
+    if (searchInput === search) return
+
+    if (searchInput === "") {
+      replaceListParams({ q: "", page: 1 })
+      return
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      replaceListParams({ q: searchInput.trim(), page: 1 })
+    }, SEARCH_DEBOUNCE_MS)
+
+    return () => window.clearTimeout(timeoutId)
+    // Only react to searchInput. When `search` changes from the URL, render
+    // sync updates searchInput; including `search` here would push the stale
+    // input back into the URL on back/forward navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce only on searchInput
+  }, [searchInput])
+
+  const {
+    data: permissions,
+    isLoading: isLoadingPermissions,
+    error: errorPermissions,
+    refetch: refetchPermissions,
+  } = useQuery({
+    queryKey: transactionsKeys.permissions,
+    queryFn: async () => {
+      const response = await getTransactionPermissions()
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  const canReadList = !isLoadingPermissions && permissions?.canRead === true
+
+  const {
+    data: transactions,
+    isLoading: isLoadingTransactions,
+    isFetching: isFetchingTransactions,
+    error: errorTransactions,
+    refetch: refetchTransactions,
+  } = useQuery({
+    queryKey: transactionsKeys.list({ search, page, limit, type }),
+    enabled: canReadList,
+    queryFn: async () => {
+      const response = await getTransactions({ search, page, limit, type })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response
+    },
+  })
+
+  const {
+    data: summary,
+    isLoading: isLoadingSummary,
+    error: errorSummary,
+    refetch: refetchSummary,
+  } = useQuery({
+    queryKey: transactionsKeys.summary(month),
+    enabled: canReadList,
+    queryFn: async () => {
+      const response = await getTransactionMonthSummary({ month })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  function invalidateTransactions() {
+    return queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchInput(value)
+  }
+
+  function handlePageChange(nextPage: number) {
+    replaceListParams({ page: nextPage })
+  }
+
+  function handleTypeChange(nextType: "INCOME" | "EXPENSE" | undefined) {
+    replaceListParams({ type: nextType ?? null, page: 1 })
+  }
+
+  const createTransactionMutation = useMutation({
+    mutationFn: async (input: CreateTransactionInput) => {
+      const response = await createTransaction(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateTransactions,
+  })
+
+  const updateTransactionMutation = useMutation({
+    mutationFn: async (input: UpdateTransactionInput) => {
+      const response = await updateTransaction(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateTransactions,
+  })
+
+  const deleteTransactionMutation = useMutation({
+    mutationFn: async (transactionId: string) => {
+      const response = await deleteTransaction({ id: transactionId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateTransactions,
+  })
+
+  const total = transactions?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const hasTransactions = total > 0
+  const isPageOutOfRange = transactions != null && page > totalPages
+
+  useEffect(() => {
+    if (!canReadList || isLoadingTransactions || !isPageOutOfRange) return
+    replaceListParams({ page: totalPages })
+    // replaceListParams is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
+  }, [canReadList, isLoadingTransactions, isPageOutOfRange, totalPages])
+
+  return {
+    transactions,
+    isLoadingTransactions: isLoadingTransactions || isPageOutOfRange,
+    isFetchingTransactions: isFetchingTransactions || isPageOutOfRange,
+    errorTransactions,
+    refetchTransactions,
+
+    summary,
+    isLoadingSummary,
+    errorSummary,
+    refetchSummary,
+    month,
+
+    permissions,
+    isLoadingPermissions,
+    errorPermissions,
+    refetchPermissions,
+
+    createTransactionMutation,
+    updateTransactionMutation,
+    deleteTransactionMutation,
+
+    handlePageChange,
+    handleSearchChange,
+    handleTypeChange,
+
+    page,
+    limit,
+    search,
+    searchInput,
+    type,
+    hasTransactions,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+  }
+}
