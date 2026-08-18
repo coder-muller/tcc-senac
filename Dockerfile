@@ -1,11 +1,20 @@
-# Bun for install; Node for `next build` and `server.js`.
+# Bun for install; Node 22 (glibc) for `next build` and `server.js`.
 # Next 16 breaks under the Bun runtime ("Expected CommonJS module to have a
 # function wrapper") both at build and when serving standalone SSR chunks.
-FROM oven/bun:1.3.5-alpine AS base
+#
+# linux/amd64 on Apple Silicon runs under QEMU. Alpine + Turbopack workers
+# SIGSEGV there, so the builder uses Debian Node and `next build --webpack`
+# with a single worker.
 
-FROM base AS deps
+FROM oven/bun:1.3.5-slim AS bun-bin
 
-RUN apk add --no-cache libc6-compat
+FROM node:22-bookworm-slim AS deps
+
+COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -13,21 +22,13 @@ COPY package.json bun.lock ./
 
 RUN bun install --frozen-lockfile
 
-FROM base AS builder
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Placeholders so `lib/env.ts` can parse during `next build`. These stay in the
-# builder stage only — production secrets come from `env_file` at runtime.
-ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
-ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-min-32-chars
-ENV BETTER_AUTH_URL=https://moment.example.com
-ENV GOOGLE_CLIENT_ID=build-placeholder
-ENV GOOGLE_CLIENT_SECRET=build-placeholder
-ENV R2_ACCOUNT_ID=build-placeholder
-ENV R2_ACCESS_KEY_ID=build-placeholder
-ENV R2_SECRET_ACCESS_KEY=build-placeholder
-ENV R2_BUCKET=build-placeholder
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+ENV NEXT_BUILD_CPUS=1
 
 COPY --from=deps /app/node_modules ./node_modules
 
@@ -35,13 +36,24 @@ COPY . .
 
 RUN mkdir -p public
 
-ENV NEXT_TELEMETRY_DISABLED=1
+# Placeholders for `lib/env.ts` during `next build`. Written as a file so they
+# never persist as image ENV and never reach the runner. Production secrets
+# come from `env_file` at runtime.
+RUN printf '%s\n' \
+  'DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build' \
+  'BETTER_AUTH_SECRET=build-time-placeholder-secret-min-32-chars' \
+  'BETTER_AUTH_URL=https://moment.example.com' \
+  'GOOGLE_CLIENT_ID=build-placeholder' \
+  'GOOGLE_CLIENT_SECRET=build-placeholder' \
+  'R2_ACCOUNT_ID=build-placeholder' \
+  'R2_ACCESS_KEY_ID=build-placeholder' \
+  'R2_SECRET_ACCESS_KEY=build-placeholder' \
+  'R2_BUCKET=build-placeholder' \
+  > .env.production
 
-RUN apk add --no-cache nodejs
+RUN node node_modules/next/dist/bin/next build --webpack
 
-RUN node node_modules/next/dist/bin/next build
-
-FROM base AS runner
+FROM node:22-bookworm-slim AS runner
 
 WORKDIR /app
 
@@ -50,10 +62,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3333
 ENV HOSTNAME=0.0.0.0
 
-RUN apk add --no-cache nodejs
-
-RUN addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 nextjs
+RUN groupadd --system --gid 1001 nodejs \
+  && useradd --system --uid 1001 --gid nodejs nextjs
 
 RUN mkdir .next && chown nextjs:nodejs .next
 
