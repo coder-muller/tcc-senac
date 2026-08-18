@@ -36,10 +36,12 @@ type CalendarTimeGridProps = {
   canDelete: boolean
   waitingEnabled: boolean
   deletingEventId: string | null
+  cancelingEventId: string | null
   waitingEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
+  onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
 }
 
@@ -51,10 +53,12 @@ export function CalendarTimeGrid({
   canDelete,
   waitingEnabled,
   deletingEventId,
+  cancelingEventId,
   waitingEventId,
   onDayClick,
   onEdit,
   onDelete,
+  onCancel,
   onToggleWaiting,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -217,9 +221,11 @@ export function CalendarTimeGrid({
                       canDelete={canDelete}
                       waitingEnabled={waitingEnabled}
                       isDeleting={deletingEventId === item.event.id}
+                      isCanceling={cancelingEventId === item.event.id}
                       isTogglingWaiting={waitingEventId === item.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
                     />
                   </div>
@@ -299,9 +305,11 @@ export function CalendarTimeGrid({
                       canDelete={canDelete}
                       waitingEnabled={waitingEnabled}
                       isDeleting={deletingEventId === laid.event.id}
+                      isCanceling={cancelingEventId === laid.event.id}
                       isTogglingWaiting={waitingEventId === laid.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
                     />
                   ))}

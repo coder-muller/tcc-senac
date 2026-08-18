@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ClockIcon, PencilIcon, TrashIcon } from "lucide-react"
+import { BanIcon, ClockIcon, PencilIcon, TrashIcon } from "lucide-react"
 
 import {
   formatTimeRange,
@@ -45,9 +45,11 @@ type CalendarEventBlockProps = {
   canDelete: boolean
   waitingEnabled: boolean
   isDeleting?: boolean
+  isCanceling?: boolean
   isTogglingWaiting?: boolean
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
+  onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
 }
 
@@ -60,12 +62,15 @@ export function CalendarEventBlock({
   canDelete,
   waitingEnabled,
   isDeleting = false,
+  isCanceling = false,
   isTogglingWaiting = false,
   onEdit,
   onDelete,
+  onCancel,
   onToggleWaiting,
 }: CalendarEventBlockProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
   const height = layout?.height ?? 0
   const compact = variant === "timed" && height < 24
@@ -204,6 +209,19 @@ export function CalendarEventBlock({
                 </ContextMenuItem>
               </ContextMenuGroup>
             ) : null}
+            {canUpdate ? <ContextMenuSeparator /> : null}
+            {canUpdate ? (
+              <ContextMenuGroup>
+                <ContextMenuItem
+                  variant="destructive"
+                  disabled={isCanceling}
+                  onClick={() => setCancelOpen(true)}
+                >
+                  <BanIcon />
+                  Cancelar
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            ) : null}
             {canUpdate && canDelete ? <ContextMenuSeparator /> : null}
             {canDelete ? (
               <ContextMenuGroup>
@@ -232,6 +250,34 @@ export function CalendarEventBlock({
           {popoverContent}
         </Popover>
       )}
+      {canUpdate ? (
+        <CustomAlertDialog
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          title="Cancelar este evento?"
+          description={
+            <>
+              <span className="font-medium text-foreground">{event.title}</span>{" "}
+              sai do calendário
+              {event.customerId ? " e permanece na agenda do cliente" : ""}.
+            </>
+          }
+          confirmLabel="Cancelar evento"
+          cancelLabel="Voltar"
+          isPending={isCanceling}
+          pendingLabel="Cancelando..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onCancel(event)
+                setCancelOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
       {canDelete ? (
         <CustomAlertDialog
           open={deleteOpen}
