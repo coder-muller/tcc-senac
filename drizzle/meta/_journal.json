@@ -64,6 +64,13 @@
       "when": 1786976419545,
       "tag": "0008_enable_unaccent",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1787055698311,
+      "tag": "0009_skinny_killraven",
+      "breakpoints": true
     }
   ]
 }

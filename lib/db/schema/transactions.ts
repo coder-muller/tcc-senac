@@ -1,0 +1,59 @@
+import { relations } from "drizzle-orm"
+import {
+  date,
+  index,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core"
+
+import { organizations, users } from "./auth"
+
+export const transactionType = pgEnum("transaction_type", ["INCOME", "EXPENSE"])
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    type: transactionType("type").notNull(),
+    description: text("description").notNull(),
+    occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    createdByUserId: text("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at")
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("transactions_organizationId_occurredOn_idx").on(
+      table.organizationId,
+      table.occurredOn
+    ),
+    index("transactions_organizationId_type_idx").on(
+      table.organizationId,
+      table.type
+    ),
+  ]
+)
+
+export type Transaction = typeof transactions.$inferSelect
+export type TransactionType = (typeof transactionType.enumValues)[number]
+
+export const transactionsRelations = relations(transactions, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [transactions.organizationId],
+    references: [organizations.id],
+  }),
+  createdBy: one(users, {
+    fields: [transactions.createdByUserId],
+    references: [users.id],
+  }),
+}))
