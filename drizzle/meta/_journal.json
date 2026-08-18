@@ -85,6 +85,13 @@
       "when": 1787079850916,
       "tag": "0011_swift_barracuda",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1787081967156,
+      "tag": "0012_thick_spacker_dave",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "canceled_at" timestamp with time zone;
