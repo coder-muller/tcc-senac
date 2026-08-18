@@ -34,7 +34,9 @@ function getInitials(name: string) {
 function isRowInteractive(target: EventTarget | null) {
   return (
     target instanceof Element &&
-    Boolean(target.closest("a, button, [role='menuitem']"))
+    Boolean(
+      target.closest("a, button, [role='menuitem'], input, textarea, select")
+    )
   )
 }
 
