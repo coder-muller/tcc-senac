@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import type { Customer } from "@/lib/db/schema"
 import { formatDocument, formatPhone } from "@/lib/formatters"
+import type { CustomerListItem } from "@/server/customers/customer-schema"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Table,
@@ -38,7 +39,7 @@ function isRowInteractive(target: EventTarget | null) {
 }
 
 type CustomersTableProps = {
-  customers: Customer[]
+  customers: CustomerListItem[]
   canUpdate: boolean
   canDelete: boolean
   onEdit: (customer: Customer) => void

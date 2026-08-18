@@ -5,6 +5,7 @@ import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 
 import type { Customer } from "@/lib/db/schema"
 import { cn } from "@/lib/utils"
+import type { CustomerListItem } from "@/server/customers/customer-schema"
 import { Button } from "@/components/ui/button"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
@@ -18,7 +19,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 
 type CustomerRowActionsProps = {
-  customer: Customer
+  customer: CustomerListItem
   canUpdate: boolean
   canDelete: boolean
   onEdit: (customer: Customer) => void
@@ -89,27 +90,39 @@ export function CustomerRowActions({
       <CustomAlertDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Excluir cliente?"
-        description={
-          <>
-            Essa ação remove{" "}
-            <span className="font-medium text-foreground">{customer.name}</span>{" "}
-            de forma permanente.
-          </>
-        }
-        confirmLabel="Excluir cliente"
-        isPending={isDeleting}
-        pendingLabel="Excluindo..."
-        onConfirm={() => {
-          void (async () => {
-            try {
-              await onDelete(customer.id)
-              setDeleteOpen(false)
-            } catch {
-              // Keep the dialog open so the user can retry.
+        {...(customer.hasDocuments
+          ? {
+              tone: "acknowledge" as const,
+              title: "Não é possível excluir",
+              description:
+                "Este cliente tem documentos vinculados. Exclua os documentos na ficha do cliente antes de tentar excluir.",
             }
-          })()
-        }}
+          : {
+              title: "Excluir cliente?",
+              description: (
+                <>
+                  Essa ação remove{" "}
+                  <span className="font-medium text-foreground">
+                    {customer.name}
+                  </span>{" "}
+                  de forma permanente.
+                </>
+              ),
+              confirmation: customer.name,
+              confirmLabel: "Excluir cliente",
+              isPending: isDeleting,
+              pendingLabel: "Excluindo...",
+              onConfirm: () => {
+                void (async () => {
+                  try {
+                    await onDelete(customer.id)
+                    setDeleteOpen(false)
+                  } catch {
+                    // Keep the dialog open so the user can retry.
+                  }
+                })()
+              },
+            })}
       />
     </>
   )
