@@ -20,8 +20,9 @@ const SEARCH_DEBOUNCE_MS = 300
 
 export const customersKeys = {
   all: ["customers"] as const,
+  lists: () => ["customers", "list"] as const,
   list: (params: { search: string; page: number; limit: number }) =>
-    ["customers", params] as const,
+    ["customers", "list", params] as const,
   detail: (id: string) => ["customers", "detail", id] as const,
   history: (id: string) => ["customers", "history", id] as const,
   documents: (id: string) => ["customers", "documents", id] as const,
