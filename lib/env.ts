@@ -19,4 +19,36 @@ const envSchema = z.object({
   R2_BUCKET: z.string().min(1),
 })
 
-export const env = envSchema.parse(process.env)
+export type Env = z.infer<typeof envSchema>
+
+/**
+ * Dynamic `process.env["…"]` lookups so Next.js does not inline production
+ * secrets into the standalone bundle at `next build`. Values come from the
+ * container `env_file` at runtime.
+ */
+function readProcessEnv() {
+  return {
+    DATABASE_URL: process.env["DATABASE_URL"],
+    BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"],
+    BETTER_AUTH_URL: process.env["BETTER_AUTH_URL"],
+    GOOGLE_CLIENT_ID: process.env["GOOGLE_CLIENT_ID"],
+    GOOGLE_CLIENT_SECRET: process.env["GOOGLE_CLIENT_SECRET"],
+    R2_ACCOUNT_ID: process.env["R2_ACCOUNT_ID"],
+    R2_ACCESS_KEY_ID: process.env["R2_ACCESS_KEY_ID"],
+    R2_SECRET_ACCESS_KEY: process.env["R2_SECRET_ACCESS_KEY"],
+    R2_BUCKET: process.env["R2_BUCKET"],
+  }
+}
+
+let cached: Env | undefined
+
+function loadEnv(): Env {
+  cached ??= envSchema.parse(readProcessEnv())
+  return cached
+}
+
+export const env: Env = new Proxy({} as Env, {
+  get(_target, prop: string) {
+    return loadEnv()[prop as keyof Env]
+  },
+})
