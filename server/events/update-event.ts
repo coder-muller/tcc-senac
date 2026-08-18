@@ -29,36 +29,6 @@ export async function updateEvent(
     return { error: context.error }
   }
 
-  const [existing] = await db
-    .select({ id: events.id })
-    .from(events)
-    .where(
-      and(
-        eq(events.id, result.data.id),
-        eq(events.organizationId, context.data.organizationId)
-      )
-    )
-    .limit(1)
-
-  if (!existing) {
-    return { error: "Evento não encontrado" }
-  }
-
-  const [linkedPayment] = await db
-    .select({ id: transactions.id })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.eventId, result.data.id),
-        eq(transactions.organizationId, context.data.organizationId)
-      )
-    )
-    .limit(1)
-
-  if (linkedPayment) {
-    return { error: "Não é possível editar um evento que possui pagamento" }
-  }
-
   const customer = await resolveEventCustomer(
     context.data.organizationId,
     result.data.customerId
@@ -70,28 +40,73 @@ export async function updateEvent(
 
   const title = customer.data?.name ?? result.data.title
 
-  const [row] = await db
-    .update(events)
-    .set({
-      customerId: customer.data?.id ?? null,
-      title,
-      description: result.data.description,
-      start: result.data.start,
-      end: result.data.end,
-      allDay: result.data.allDay,
-      tone: result.data.tone,
-      updatedAt: new Date(),
-    })
-    .where(eq(events.id, result.data.id))
-    .returning()
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: events.id })
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
 
-  if (!row) {
-    return { error: "Não foi possível atualizar o evento" }
+    if (!existing) {
+      return { ok: false as const, error: "Evento não encontrado" }
+    }
+
+    const [linkedPayment] = await tx
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.eventId, existing.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .limit(1)
+
+    if (linkedPayment) {
+      return {
+        ok: false as const,
+        error: "Não é possível editar um evento que possui pagamento",
+      }
+    }
+
+    const [row] = await tx
+      .update(events)
+      .set({
+        customerId: customer.data?.id ?? null,
+        title,
+        description: result.data.description,
+        start: result.data.start,
+        end: result.data.end,
+        allDay: result.data.allDay,
+        tone: result.data.tone,
+        updatedAt: new Date(),
+      })
+      .where(eq(events.id, existing.id))
+      .returning()
+
+    if (!row) {
+      return {
+        ok: false as const,
+        error: "Não foi possível atualizar o evento",
+      }
+    }
+
+    return { ok: true as const, data: row }
+  })
+
+  if (!outcome.ok) {
+    return { error: outcome.error }
   }
 
   return {
     data: mapCalendarEvent({
-      ...row,
+      ...outcome.data,
       customerName: customer.data?.name ?? null,
     }),
   }

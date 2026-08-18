@@ -32,57 +32,84 @@ export async function setEventCanceled(
     return { error: context.error }
   }
 
-  if (result.data.canceled) {
-    const [linkedPayment] = await db
-      .select({ id: transactions.id })
-      .from(transactions)
+  const outcome = await db.transaction(async (tx) => {
+    const [event] = await tx
+      .select({ id: events.id })
+      .from(events)
       .where(
         and(
-          eq(transactions.eventId, result.data.id),
-          eq(transactions.organizationId, context.data.organizationId)
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
         )
       )
+      .for("update")
       .limit(1)
 
-    if (linkedPayment) {
-      return { error: "Remova o pagamento antes de cancelar o evento" }
+    if (!event) {
+      return { ok: false as const, error: "Evento não encontrado" }
     }
-  }
 
-  const canceledAt = result.data.canceled ? new Date() : null
+    if (result.data.canceled) {
+      const [linkedPayment] = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.eventId, event.id),
+            eq(transactions.organizationId, context.data.organizationId)
+          )
+        )
+        .limit(1)
 
-  const [row] = await db
-    .update(events)
-    .set(
-      result.data.canceled
-        ? {
-            canceledAt,
-            waitingAt: null,
-            updatedAt: new Date(),
-          }
-        : {
-            canceledAt,
-            updatedAt: new Date(),
-          }
-    )
-    .where(
-      and(
-        eq(events.id, result.data.id),
-        eq(events.organizationId, context.data.organizationId)
+      if (linkedPayment) {
+        return {
+          ok: false as const,
+          error: "Remova o pagamento antes de cancelar o evento",
+        }
+      }
+    }
+
+    const canceledAt = result.data.canceled ? new Date() : null
+
+    const [row] = await tx
+      .update(events)
+      .set(
+        result.data.canceled
+          ? {
+              canceledAt,
+              waitingAt: null,
+              updatedAt: new Date(),
+            }
+          : {
+              canceledAt,
+              updatedAt: new Date(),
+            }
       )
-    )
-    .returning()
+      .where(
+        and(
+          eq(events.id, event.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .returning()
 
-  if (!row) {
-    return { error: "Evento não encontrado" }
+    if (!row) {
+      return { ok: false as const, error: "Evento não encontrado" }
+    }
+
+    return { ok: true as const, data: row }
+  })
+
+  if (!outcome.ok) {
+    return { error: outcome.error }
   }
 
   let customerName: string | null = null
 
-  if (row.customerId) {
+  if (outcome.data.customerId) {
     const customer = await resolveEventCustomer(
       context.data.organizationId,
-      row.customerId
+      outcome.data.customerId
     )
 
     if (!("error" in customer)) {
@@ -92,7 +119,7 @@ export async function setEventCanceled(
 
   return {
     data: mapCalendarEvent({
-      ...row,
+      ...outcome.data,
       customerName,
     }),
   }
