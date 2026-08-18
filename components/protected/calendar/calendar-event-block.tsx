@@ -1,7 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { BanIcon, ClockIcon, PencilIcon, TrashIcon } from "lucide-react"
+import {
+  BanIcon,
+  BanknoteIcon,
+  ClockIcon,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react"
 
 import {
   formatTimeRange,
@@ -47,10 +53,13 @@ type CalendarEventBlockProps = {
   isDeleting?: boolean
   isCanceling?: boolean
   isTogglingWaiting?: boolean
+  isRemovingPayment?: boolean
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onAddPayment: (event: CalendarEvent) => void
+  onRemovePayment: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarEventBlock({
@@ -64,13 +73,18 @@ export function CalendarEventBlock({
   isDeleting = false,
   isCanceling = false,
   isTogglingWaiting = false,
+  isRemovingPayment = false,
   onEdit,
   onDelete,
   onCancel,
   onToggleWaiting,
+  onAddPayment,
+  onRemovePayment,
 }: CalendarEventBlockProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [removePaymentOpen, setRemovePaymentOpen] = useState(false)
+  const isPaid = Boolean(event.paymentId)
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
   const height = layout?.height ?? 0
   const compact = variant === "timed" && height < 24
@@ -201,24 +215,43 @@ export function CalendarEventBlock({
             {popoverContent}
           </Popover>
           <ContextMenuContent>
-            {canUpdate ? (
-              <ContextMenuGroup>
-                <ContextMenuItem onClick={() => onEdit(event)}>
-                  <PencilIcon />
-                  Editar
-                </ContextMenuItem>
-              </ContextMenuGroup>
+            {canUpdate && !isPaid ? (
+              <>
+                <ContextMenuGroup>
+                  <ContextMenuItem onClick={() => onAddPayment(event)}>
+                    <BanknoteIcon />
+                    Adicionar pagamento
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                  <ContextMenuItem onClick={() => onEdit(event)}>
+                    <PencilIcon />
+                    Editar
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                  <ContextMenuItem
+                    variant="destructive"
+                    disabled={isCanceling}
+                    onClick={() => setCancelOpen(true)}
+                  >
+                    <BanIcon />
+                    Cancelar
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+              </>
             ) : null}
-            {canUpdate ? <ContextMenuSeparator /> : null}
-            {canUpdate ? (
+            {canUpdate && isPaid ? (
               <ContextMenuGroup>
                 <ContextMenuItem
                   variant="destructive"
-                  disabled={isCanceling}
-                  onClick={() => setCancelOpen(true)}
+                  disabled={isRemovingPayment}
+                  onClick={() => setRemovePaymentOpen(true)}
                 >
-                  <BanIcon />
-                  Cancelar
+                  {isRemovingPayment ? <Spinner /> : <BanknoteIcon />}
+                  Remover pagamento
                 </ContextMenuItem>
               </ContextMenuGroup>
             ) : null}
@@ -250,7 +283,7 @@ export function CalendarEventBlock({
           {popoverContent}
         </Popover>
       )}
-      {canUpdate ? (
+      {canUpdate && !isPaid ? (
         <CustomAlertDialog
           open={cancelOpen}
           onOpenChange={setCancelOpen}
@@ -288,6 +321,7 @@ export function CalendarEventBlock({
               Essa ação remove{" "}
               <span className="font-medium text-foreground">{event.title}</span>{" "}
               do calendário.
+              {isPaid ? " O pagamento lançado também será excluído." : null}
             </>
           }
           confirmLabel="Excluir evento"
@@ -298,6 +332,34 @@ export function CalendarEventBlock({
               try {
                 await onDelete(event)
                 setDeleteOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+      {canUpdate && isPaid ? (
+        <CustomAlertDialog
+          open={removePaymentOpen}
+          onOpenChange={setRemovePaymentOpen}
+          title="Remover pagamento?"
+          description={
+            <>
+              Essa ação remove o lançamento financeiro vinculado a{" "}
+              <span className="font-medium text-foreground">{event.title}</span>
+              .
+            </>
+          }
+          confirmLabel="Remover pagamento"
+          cancelLabel="Voltar"
+          isPending={isRemovingPayment}
+          pendingLabel="Removendo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onRemovePayment(event)
+                setRemovePaymentOpen(false)
               } catch {
                 // Keep the dialog open so the user can retry.
               }

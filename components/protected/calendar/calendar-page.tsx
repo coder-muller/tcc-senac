@@ -12,6 +12,7 @@ import {
   calendarViews,
   createEventFormSchema,
   createEventFromForm,
+  eventPaymentFormSchema,
   getCreateEventDefaults,
   getEventFormValues,
   getVisibleRange,
@@ -19,8 +20,11 @@ import {
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
+  type EventPaymentFormInput,
 } from "@/lib/calendar"
+import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
+import { CalendarEventPaymentDialog } from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { CalendarMonthView } from "@/components/protected/calendar/calendar-month-view"
 import { CalendarStatusOverlay } from "@/components/protected/calendar/calendar-status-overlay"
 import { CalendarTimeGrid } from "@/components/protected/calendar/calendar-time-grid"
@@ -67,9 +71,13 @@ export function CalendarPage() {
     deleteEventMutation,
     setEventWaitingMutation,
     setEventCanceledMutation,
+    createEventPaymentMutation,
+    deleteEventPaymentMutation,
   } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
+  const [paymentEvent, setPaymentEvent] = useState<CalendarEvent | null>(null)
   const gridDates = useMemo(
     () => (view === "day" ? [date] : getWeekDays(date)),
     [date, view]
@@ -78,6 +86,14 @@ export function CalendarPage() {
   const form = useForm<CreateEventFormInput>({
     resolver: zodResolver(createEventFormSchema),
     defaultValues: emptyFormValues,
+  })
+
+  const paymentForm = useForm<EventPaymentFormInput>({
+    resolver: zodResolver(eventPaymentFormSchema),
+    defaultValues: {
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+    },
   })
 
   const canCreate = permissions?.canCreate ?? false
@@ -92,6 +108,9 @@ export function CalendarPage() {
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const removingPaymentEventId = deleteEventPaymentMutation.isPending
+    ? (deleteEventPaymentMutation.variables?.id ?? null)
     : null
 
   const openCreate = useCallback(() => {
@@ -149,6 +168,65 @@ export function CalendarPage() {
     }
   }
 
+  function resetPaymentDialog() {
+    setPaymentEvent(null)
+    setIsPaymentDialogOpen(false)
+    paymentForm.reset({
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+    })
+  }
+
+  function handleAddPayment(event: CalendarEvent) {
+    if (!canUpdate) return
+
+    setPaymentEvent(event)
+    paymentForm.reset({
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+    })
+    setIsPaymentDialogOpen(true)
+  }
+
+  async function handleSubmitPayment(data: EventPaymentFormInput) {
+    if (!paymentEvent) return
+
+    const amount = parseBRLAmount(data.amount)
+
+    if (!amount || amount === "0.00") {
+      paymentForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    try {
+      await createEventPaymentMutation.mutateAsync({
+        id: paymentEvent.id,
+        occurredOn: data.occurredOn,
+        amount,
+      })
+      toast.success("Pagamento adicionado")
+      resetPaymentDialog()
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível adicionar o pagamento")
+      )
+    }
+  }
+
+  async function handleRemovePayment(event: CalendarEvent) {
+    try {
+      await deleteEventPaymentMutation.mutateAsync({ id: event.id })
+      toast.success("Pagamento removido")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível remover o pagamento")
+      )
+      throw error
+    }
+  }
+
   async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
     try {
       await setEventWaitingMutation.mutateAsync({
@@ -202,7 +280,10 @@ export function CalendarPage() {
   const isCalendarError =
     Boolean(errorEvents || errorPermissions) && !isCalendarLoading
   const shortcutsEnabled =
-    !isDialogOpen && !isCalendarLoading && !isCalendarError
+    !isDialogOpen &&
+    !isPaymentDialogOpen &&
+    !isCalendarLoading &&
+    !isCalendarError
 
   const goToday = useCallback(() => {
     setParams({ date: startOfLocalDay(new Date()) })
@@ -291,11 +372,14 @@ export function CalendarPage() {
               deletingEventId={deletingEventId}
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
+              removingPaymentEventId={removingPaymentEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
               onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
+              onAddPayment={handleAddPayment}
+              onRemovePayment={handleRemovePayment}
             />
           ) : (
             <CalendarTimeGrid
@@ -308,11 +392,14 @@ export function CalendarPage() {
               deletingEventId={deletingEventId}
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
+              removingPaymentEventId={removingPaymentEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
               onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
+              onAddPayment={handleAddPayment}
+              onRemovePayment={handleRemovePayment}
             />
           )}
           {waitingEnabled ? (
@@ -342,6 +429,16 @@ export function CalendarPage() {
         isSubmitting={isSubmitting}
         selectedEvent={selectedEvent}
         form={form}
+      />
+      <CalendarEventPaymentDialog
+        isOpen={isPaymentDialogOpen}
+        onClose={resetPaymentDialog}
+        onSubmit={handleSubmitPayment}
+        isSubmitting={
+          paymentForm.formState.isSubmitting ||
+          createEventPaymentMutation.isPending
+        }
+        form={paymentForm}
       />
     </section>
   )
