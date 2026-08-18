@@ -66,6 +66,7 @@ export function CalendarPage() {
     updateEventMutation,
     deleteEventMutation,
     setEventWaitingMutation,
+    setEventCanceledMutation,
   } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
@@ -85,6 +86,9 @@ export function CalendarPage() {
   const waitingEnabled = permissions?.waitingEnabled ?? false
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
+    : null
+  const cancelingEventId = setEventCanceledMutation.isPending
+    ? (setEventCanceledMutation.variables?.id ?? null)
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
@@ -123,6 +127,24 @@ export function CalendarPage() {
       toast.success("Evento excluído")
     } catch (error) {
       toast.error(getErrorMessage(error, "Não foi possível excluir o evento"))
+      throw error
+    }
+  }
+
+  async function handleCancel(event: CalendarEvent) {
+    try {
+      await setEventCanceledMutation.mutateAsync({
+        id: event.id,
+        canceled: true,
+      })
+
+      if (selectedEvent?.id === event.id) {
+        resetDialog()
+      }
+
+      toast.success("Evento cancelado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível cancelar o evento"))
       throw error
     }
   }
@@ -267,10 +289,12 @@ export function CalendarPage() {
               canDelete={canDelete}
               waitingEnabled={waitingEnabled}
               deletingEventId={deletingEventId}
+              cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
+              onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
             />
           ) : (
@@ -282,10 +306,12 @@ export function CalendarPage() {
               canDelete={canDelete}
               waitingEnabled={waitingEnabled}
               deletingEventId={deletingEventId}
+              cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
+              onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
             />
           )}

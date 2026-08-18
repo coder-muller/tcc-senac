@@ -1,6 +1,6 @@
 "use server"
 
-import { and, asc, eq, gt, lt } from "drizzle-orm"
+import { and, asc, eq, gt, isNull, lt } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
@@ -42,6 +42,7 @@ export async function getEvents(
       customerId: events.customerId,
       customerName: customers.name,
       waitingAt: events.waitingAt,
+      canceledAt: events.canceledAt,
     })
     .from(events)
     .leftJoin(
@@ -54,6 +55,7 @@ export async function getEvents(
     .where(
       and(
         eq(events.organizationId, context.data.organizationId),
+        isNull(events.canceledAt),
         lt(events.start, to),
         gt(events.end, from)
       )

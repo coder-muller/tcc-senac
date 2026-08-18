@@ -1,7 +1,9 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowRightIcon, CalendarDaysIcon, ChevronDownIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { formatEventCount } from "@/lib/customers/agenda"
@@ -85,6 +87,10 @@ function AgendaListSkeleton() {
   )
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
 function AgendaEventsCard({
   title,
   defaultOpen,
@@ -93,6 +99,12 @@ function AgendaEventsCard({
   hasMore,
   isFetchingMore,
   onFetchMore,
+  canUpdate,
+  canDelete,
+  restoringEventId,
+  deletingEventId,
+  onRestore,
+  onDelete,
 }: {
   title: string
   defaultOpen: boolean
@@ -101,6 +113,12 @@ function AgendaEventsCard({
   hasMore: boolean
   isFetchingMore: boolean
   onFetchMore: () => void
+  canUpdate: boolean
+  canDelete: boolean
+  restoringEventId: string | null
+  deletingEventId: string | null
+  onRestore: (eventId: string) => Promise<void>
+  onDelete: (eventId: string) => Promise<void>
 }) {
   const countLabel = formatEventCount(events.length)
 
@@ -129,7 +147,16 @@ function AgendaEventsCard({
               <>
                 <div className="flex flex-col">
                   {events.map((event) => (
-                    <CustomerAgendaEvent key={event.id} event={event} />
+                    <CustomerAgendaEvent
+                      key={event.id}
+                      event={event}
+                      canUpdate={canUpdate}
+                      canDelete={canDelete}
+                      isRestoring={restoringEventId === event.id}
+                      isDeleting={deletingEventId === event.id}
+                      onRestore={onRestore}
+                      onDelete={onDelete}
+                    />
                   ))}
                 </div>
                 {hasMore ? (
@@ -165,9 +192,25 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
     hasMorePast,
     isFetchingMorePast,
     fetchMorePast,
+    permissions,
+    errorPermissions,
+    restoreMutation,
+    deleteMutation,
   } = useCustomerAgenda(customerId, true)
 
   const isLoading = isLoadingUpcoming || isLoadingPast
+
+  useEffect(() => {
+    if (!errorPermissions) return
+
+    toast.error(
+      getErrorMessage(
+        errorPermissions,
+        "Não foi possível carregar as permissões"
+      )
+    )
+  }, [errorPermissions])
+
   const hasUpcoming = upcoming.length > 0
   const hasPast = past.length > 0
   const bothFailed = Boolean(
@@ -177,6 +220,25 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
   function handleRetry() {
     void refetchUpcoming()
     void refetchPast()
+  }
+
+  async function handleRestore(eventId: string) {
+    try {
+      await restoreMutation.mutateAsync(eventId)
+      toast.success("Evento reativado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível reativar o evento"))
+    }
+  }
+
+  async function handleDelete(eventId: string) {
+    try {
+      await deleteMutation.mutateAsync(eventId)
+      toast.success("Evento excluído")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o evento"))
+      throw error
+    }
   }
 
   if (isLoading) {
@@ -267,6 +329,18 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
           hasMore={hasMoreUpcoming}
           isFetchingMore={isFetchingMoreUpcoming}
           onFetchMore={() => void fetchMoreUpcoming()}
+          canUpdate={permissions.canUpdate}
+          canDelete={permissions.canDelete}
+          restoringEventId={
+            restoreMutation.isPending
+              ? (restoreMutation.variables ?? null)
+              : null
+          }
+          deletingEventId={
+            deleteMutation.isPending ? (deleteMutation.variables ?? null) : null
+          }
+          onRestore={handleRestore}
+          onDelete={handleDelete}
         />
       )}
 
@@ -288,6 +362,18 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
           hasMore={hasMorePast}
           isFetchingMore={isFetchingMorePast}
           onFetchMore={() => void fetchMorePast()}
+          canUpdate={permissions.canUpdate}
+          canDelete={permissions.canDelete}
+          restoringEventId={
+            restoreMutation.isPending
+              ? (restoreMutation.variables ?? null)
+              : null
+          }
+          deletingEventId={
+            deleteMutation.isPending ? (deleteMutation.variables ?? null) : null
+          }
+          onRestore={handleRestore}
+          onDelete={handleDelete}
         />
       )}
     </section>

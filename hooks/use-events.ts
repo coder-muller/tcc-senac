@@ -7,11 +7,13 @@ import { createEvent } from "@/server/events/create-event"
 import { deleteEvent } from "@/server/events/delete-event"
 import type {
   CreateEventInput,
+  SetEventCanceledInput,
   SetEventWaitingInput,
   UpdateEventInput,
 } from "@/server/events/event-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { getEvents } from "@/server/events/get-events"
+import { setEventCanceled } from "@/server/events/set-event-canceled"
 import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
 
@@ -33,6 +35,7 @@ function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
     start: new Date(event.start),
     end: new Date(event.end),
     waitingAt: event.waitingAt ? new Date(event.waitingAt) : undefined,
+    canceledAt: event.canceledAt ? new Date(event.canceledAt) : undefined,
   }
 }
 
@@ -174,6 +177,19 @@ export function useEvents(range: { from: Date; to: Date }) {
     },
   })
 
+  const setEventCanceledMutation = useMutation({
+    mutationFn: async (input: SetEventCanceledInput) => {
+      const response = await setEventCanceled(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onSuccess: invalidateEvents,
+  })
+
   return {
     events: events ?? [],
     isLoadingEvents,
@@ -189,5 +205,6 @@ export function useEvents(range: { from: Date; to: Date }) {
     updateEventMutation,
     deleteEventMutation,
     setEventWaitingMutation,
+    setEventCanceledMutation,
   }
 }
