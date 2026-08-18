@@ -1,0 +1,33 @@
+import { z } from "zod"
+
+import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
+
+import { eventIdSchema } from "./event-schema"
+
+const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
+
+const amountSchema = z.preprocess(
+  (value) => (typeof value === "string" ? parseBRLAmount(value) : value),
+  z
+    .string("Informe o valor")
+    .regex(/^\d{1,10}\.\d{2}$/, "Valor inválido")
+    .refine((value) => value !== "0.00", "O valor deve ser maior que zero")
+)
+
+const occurredOnSchema = z
+  .string()
+  .regex(dateOnlyPattern, "Data inválida")
+  .refine((value) => parseDateValue(value) !== null, "Data inválida")
+
+export const createEventPaymentSchema = eventIdSchema.extend({
+  occurredOn: occurredOnSchema,
+  amount: amountSchema,
+})
+
+export const deleteEventPaymentSchema = eventIdSchema
+
+export type CreateEventPaymentInput = z.input<typeof createEventPaymentSchema>
+export type CreateEventPaymentData = z.output<typeof createEventPaymentSchema>
+
+export type DeleteEventPaymentInput = z.input<typeof deleteEventPaymentSchema>
+export type DeleteEventPaymentData = z.output<typeof deleteEventPaymentSchema>

@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { events } from "@/lib/db/schema"
+import { events, transactions } from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -30,6 +30,23 @@ export async function setEventCanceled(
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  if (result.data.canceled) {
+    const [linkedPayment] = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.eventId, result.data.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .limit(1)
+
+    if (linkedPayment) {
+      return { error: "Remova o pagamento antes de cancelar o evento" }
+    }
   }
 
   const canceledAt = result.data.canceled ? new Date() : null

@@ -4,7 +4,7 @@ import { and, asc, eq, gt, isNull, lt } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { customers, events } from "@/lib/db/schema"
+import { customers, events, transactions } from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import { getEventsSchema, type GetEventsInput } from "./event-schema"
@@ -43,6 +43,7 @@ export async function getEvents(
       customerName: customers.name,
       waitingAt: events.waitingAt,
       canceledAt: events.canceledAt,
+      paymentId: transactions.id,
     })
     .from(events)
     .leftJoin(
@@ -50,6 +51,13 @@ export async function getEvents(
       and(
         eq(events.customerId, customers.id),
         eq(customers.organizationId, events.organizationId)
+      )
+    )
+    .leftJoin(
+      transactions,
+      and(
+        eq(events.id, transactions.eventId),
+        eq(transactions.organizationId, events.organizationId)
       )
     )
     .where(

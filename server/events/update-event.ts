@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { events } from "@/lib/db/schema"
+import { events, transactions } from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
@@ -42,6 +42,21 @@ export async function updateEvent(
 
   if (!existing) {
     return { error: "Evento não encontrado" }
+  }
+
+  const [linkedPayment] = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.eventId, result.data.id),
+        eq(transactions.organizationId, context.data.organizationId)
+      )
+    )
+    .limit(1)
+
+  if (linkedPayment) {
+    return { error: "Não é possível editar um evento que possui pagamento" }
   }
 
   const customer = await resolveEventCustomer(
