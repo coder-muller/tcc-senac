@@ -29,7 +29,10 @@ export function FinancesSummarySkeleton({
         {Array.from({ length: 2 }).map((_, index) => (
           <div key={index} className="flex flex-col gap-2">
             <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-5 w-24 md:w-32" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-8 rounded-md" />
+              <Skeleton className="h-5 w-24 md:w-32" />
+            </div>
           </div>
         ))}
       </div>

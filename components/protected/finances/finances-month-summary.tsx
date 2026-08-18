@@ -1,12 +1,14 @@
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
+import type { TransactionType } from "@/lib/db/schema"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import { Separator } from "@/components/ui/separator"
 import type { TransactionMonthSummary } from "@/server/transactions/transaction-schema"
 
 import { FinancesSummarySkeleton } from "./loading-state"
+import { TransactionTypeIcon } from "./transaction-type-icon"
 
 function formatMonthTitle(month: string) {
   const [year, monthNumber] = month.split("-").map(Number)
@@ -17,6 +19,33 @@ function formatMonthTitle(month: string) {
 
 function isNegativeAmount(value: string) {
   return value.startsWith("-")
+}
+
+function SummaryStat({
+  type,
+  label,
+  amount,
+}: {
+  type: TransactionType
+  label: string
+  amount: string
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 items-center gap-2">
+        <TransactionTypeIcon type={type} />
+        <span
+          className={cn(
+            "truncate font-heading text-base font-medium tracking-tight tabular-nums md:text-lg",
+            type === "EXPENSE" && "text-destructive"
+          )}
+        >
+          {formatBRL(amount)}
+        </span>
+      </dd>
+    </div>
+  )
 }
 
 type FinancesMonthSummaryProps = {
@@ -55,18 +84,8 @@ export function FinancesMonthSummary({
       </div>
       <Separator className="my-4" />
       <dl className="grid grid-cols-2 gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-xs text-muted-foreground">Receitas</dt>
-          <dd className="truncate font-heading text-base font-medium tracking-tight tabular-nums md:text-lg">
-            {formatBRL(income)}
-          </dd>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-xs text-muted-foreground">Despesas</dt>
-          <dd className="truncate font-heading text-base font-medium tracking-tight tabular-nums md:text-lg">
-            {formatBRL(expense)}
-          </dd>
-        </div>
+        <SummaryStat type="INCOME" label="Receitas" amount={income} />
+        <SummaryStat type="EXPENSE" label="Despesas" amount={expense} />
       </dl>
     </section>
   )
