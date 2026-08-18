@@ -1,14 +1,25 @@
 "use server"
 
-import { and, asc, count, desc, eq, or, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  desc,
+  exists,
+  eq,
+  getTableColumns,
+  or,
+  sql,
+} from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
-import { customers, type Customer } from "@/lib/db/schema"
+import { customerDocuments, customers } from "@/lib/db/schema"
 import { normalizeDocument } from "@/lib/validators/user-data"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
+  type CustomerListItem,
   getCustomersSchema,
   type GetCustomersInput,
   type PaginatedResult,
@@ -21,7 +32,7 @@ function ilikeContains(column: PgColumn, value: string) {
 
 export async function getCustomers(
   input: GetCustomersInput
-): Promise<PaginatedResult<Customer> | { error: string }> {
+): Promise<PaginatedResult<CustomerListItem> | { error: string }> {
   const result = getCustomersSchema.safeParse(input)
 
   if (!result.success) {
@@ -65,10 +76,24 @@ export async function getCustomers(
   }
 
   const where = and(...filters)
+  const hasDocuments = sql<boolean>`${exists(
+    db
+      .select({ id: customerDocuments.id })
+      .from(customerDocuments)
+      .where(
+        and(
+          eq(customerDocuments.organizationId, context.data.organizationId),
+          eq(customerDocuments.customerId, customers.id)
+        )
+      )
+  )}`
 
   const [rows, totalRows] = await Promise.all([
     db
-      .select()
+      .select({
+        ...getTableColumns(customers),
+        hasDocuments,
+      })
       .from(customers)
       .where(where)
       .orderBy(

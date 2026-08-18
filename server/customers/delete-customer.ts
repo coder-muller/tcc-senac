@@ -4,7 +4,6 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments, customers } from "@/lib/db/schema"
-import { deleteStorageObjects } from "@/server/documents/delete-customer-objects"
 
 import { requireCustomerAccess } from "./customer-access"
 import { customerIdSchema } from "./customer-schema"
@@ -27,8 +26,6 @@ export async function deleteCustomer(input: {
     return { error: context.error }
   }
 
-  let storageKeys: string[]
-
   try {
     const outcome = await db.transaction(async (tx) => {
       const [customer] = await tx
@@ -47,8 +44,8 @@ export async function deleteCustomer(input: {
         return { found: false as const }
       }
 
-      const documents = await tx
-        .select({ storageKey: customerDocuments.storageKey })
+      const [document] = await tx
+        .select({ id: customerDocuments.id })
         .from(customerDocuments)
         .where(
           and(
@@ -56,6 +53,11 @@ export async function deleteCustomer(input: {
             eq(customerDocuments.organizationId, context.data.organizationId)
           )
         )
+        .limit(1)
+
+      if (document) {
+        return { found: true as const, hasDocuments: true as const }
+      }
 
       const [deleted] = await tx
         .delete(customers)
@@ -73,7 +75,7 @@ export async function deleteCustomer(input: {
 
       return {
         found: true as const,
-        storageKeys: documents.map((document) => document.storageKey),
+        hasDocuments: false as const,
       }
     })
 
@@ -81,15 +83,14 @@ export async function deleteCustomer(input: {
       return { error: "Cliente não encontrado" }
     }
 
-    storageKeys = outcome.storageKeys
+    if (outcome.hasDocuments) {
+      return {
+        error:
+          "Este cliente tem documentos vinculados. Exclua os documentos antes de excluir o cliente.",
+      }
+    }
   } catch {
-    return { error: "Não foi possível excluir os documentos do cliente" }
-  }
-
-  try {
-    await deleteStorageObjects(storageKeys)
-  } catch {
-    // customer row is already gone; leftover objects are preferable to listed missing files
+    return { error: "Não foi possível excluir o cliente" }
   }
 
   return { data: { success: true } }
