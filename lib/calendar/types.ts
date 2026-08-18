@@ -25,6 +25,7 @@ export type CalendarEvent = {
   customer?: string
   waitingAt?: Date
   canceledAt?: Date
+  paymentId?: string
 }
 
 export const TONE_COLOR_LABELS: Record<EventTone, string> = {

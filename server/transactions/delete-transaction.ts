@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { transactions } from "@/lib/db/schema"
 
 import { requireTransactionAccess } from "./transaction-access"
+import { requireTransactionInOrganization } from "./require-transaction-in-organization"
 import { transactionIdSchema } from "./transaction-schema"
 
 export async function deleteTransaction(input: {
@@ -24,6 +25,22 @@ export async function deleteTransaction(input: {
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  const existing = await requireTransactionInOrganization(
+    result.data.id,
+    context.data.organizationId
+  )
+
+  if ("error" in existing) {
+    return { error: existing.error }
+  }
+
+  if (existing.data.eventId !== null) {
+    return {
+      error:
+        "Esta transação está vinculada a um evento e não pode ser excluída",
+    }
   }
 
   const [deleted] = await db

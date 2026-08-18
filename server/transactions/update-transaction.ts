@@ -41,6 +41,12 @@ export async function updateTransaction(
     return { error: existing.error }
   }
 
+  if (existing.data.eventId !== null) {
+    return {
+      error: "Esta transação está vinculada a um evento e não pode ser editada",
+    }
+  }
+
   const categoryId = result.data.categoryId
 
   if (categoryId) {
