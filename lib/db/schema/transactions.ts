@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { organizations, users } from "./auth"
+import { categories } from "./categories"
 
 export const transactionType = pgEnum("transaction_type", ["INCOME", "EXPENSE"])
 
@@ -24,6 +25,9 @@ export const transactions = pgTable(
     description: text("description").notNull(),
     occurredOn: date("occurred_on", { mode: "string" }).notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    categoryId: text("category_id").references(() => categories.id, {
+      onDelete: "restrict",
+    }),
     createdByUserId: text("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -41,6 +45,10 @@ export const transactions = pgTable(
       table.organizationId,
       table.type
     ),
+    index("transactions_organizationId_categoryId_idx").on(
+      table.organizationId,
+      table.categoryId
+    ),
   ]
 )
 
@@ -51,6 +59,10 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   organization: one(organizations, {
     fields: [transactions.organizationId],
     references: [organizations.id],
+  }),
+  category: one(categories, {
+    fields: [transactions.categoryId],
+    references: [categories.id],
   }),
   createdBy: one(users, {
     fields: [transactions.createdByUserId],

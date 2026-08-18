@@ -71,6 +71,13 @@
       "when": 1787055698311,
       "tag": "0009_skinny_killraven",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1787076462495,
+      "tag": "0010_flaky_blue_blade",
+      "breakpoints": true
     }
   ]
 }
