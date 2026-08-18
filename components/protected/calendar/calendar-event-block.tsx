@@ -170,6 +170,12 @@ export function CalendarEventBlock({
           <ClockIcon className="mt-0.5 size-3.5 shrink-0" />
           <span>{timeLabel}</span>
         </div>
+        {isPaid ? (
+          <div className="flex items-center gap-2">
+            <BanknoteIcon className="size-3.5 shrink-0" />
+            <span>Pago</span>
+          </div>
+        ) : null}
         {event.description ? (
           <p className="text-sm text-pretty">{event.description}</p>
         ) : null}
@@ -204,7 +210,7 @@ export function CalendarEventBlock({
               render={
                 <PopoverTrigger
                   data-event-tone={event.tone}
-                  aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}`}
+                  aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}`}
                   className={triggerClassName}
                   style={triggerStyle}
                 />
@@ -274,7 +280,7 @@ export function CalendarEventBlock({
         <Popover>
           <PopoverTrigger
             data-event-tone={event.tone}
-            aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}`}
+            aria-label={`${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}`}
             className={triggerClassName}
             style={triggerStyle}
           >
