@@ -73,7 +73,7 @@ const financesFormSchema = z.object({
 
 function emptyFormValues(): TransactionFormValues {
   return {
-    type: "INCOME",
+    type: "EXPENSE",
     description: "",
     occurredOn: toDateValue(new Date()),
     amount: "",
