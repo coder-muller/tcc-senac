@@ -1,13 +1,21 @@
 "use client"
 
-import { useInfiniteQuery } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import type { CalendarEvent } from "@/lib/calendar"
+import { deleteEvent } from "@/server/events/delete-event"
+import type { EventCursor } from "@/server/events/event-schema"
 import {
   getCustomerPastEvents,
   getCustomerUpcomingEvents,
 } from "@/server/events/get-customer-events"
-import type { EventCursor } from "@/server/events/event-schema"
+import { getEventPermissions } from "@/server/events/get-event-permissions"
+import { setEventCanceled } from "@/server/events/set-event-canceled"
 
 import { eventsKeys } from "./use-events"
 
@@ -34,6 +42,8 @@ function reviveCursor(cursor: EventCursor | null): EventCursor | null {
 }
 
 export function useCustomerAgenda(customerId: string, enabled: boolean) {
+  const queryClient = useQueryClient()
+
   const upcomingQuery = useInfiniteQuery({
     queryKey: eventsKeys.customerUpcoming(customerId),
     queryFn: async ({ pageParam }) => {
@@ -78,6 +88,50 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     staleTime: AGENDA_STALE_TIME_MS,
   })
 
+  const { data: permissions } = useQuery({
+    queryKey: eventsKeys.permissions,
+    queryFn: async () => {
+      const response = await getEventPermissions()
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    enabled,
+  })
+
+  function invalidateEvents() {
+    void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
+  }
+
+  const restoreMutation = useMutation({
+    mutationFn: async (eventId: string) => {
+      const response = await setEventCanceled({ id: eventId, canceled: false })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onSuccess: invalidateEvents,
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: async (eventId: string) => {
+      const response = await deleteEvent({ id: eventId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEvents,
+  })
+
   const upcoming = upcomingQuery.data?.pages.flatMap((page) => page.data) ?? []
   const past = pastQuery.data?.pages.flatMap((page) => page.data) ?? []
 
@@ -96,5 +150,11 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     hasMorePast: pastQuery.hasNextPage ?? false,
     isFetchingMorePast: pastQuery.isFetchingNextPage,
     fetchMorePast: pastQuery.fetchNextPage,
+    permissions: {
+      canUpdate: permissions?.canUpdate ?? false,
+      canDelete: permissions?.canDelete ?? false,
+    },
+    restoreMutation,
+    deleteMutation,
   }
 }
