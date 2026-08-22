@@ -53,6 +53,7 @@ export async function getCustomerDocuments(
         .select({
           id: customerDocuments.id,
           customerId: customerDocuments.customerId,
+          historyId: customerDocuments.historyId,
           label: customerDocuments.label,
           originalName: customerDocuments.originalName,
           contentType: customerDocuments.contentType,

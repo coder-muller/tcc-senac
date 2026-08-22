@@ -46,6 +46,7 @@ export async function updateDocumentLabel(
     .returning({
       id: customerDocuments.id,
       customerId: customerDocuments.customerId,
+      historyId: customerDocuments.historyId,
       label: customerDocuments.label,
       originalName: customerDocuments.originalName,
       contentType: customerDocuments.contentType,

@@ -46,6 +46,7 @@ export const completeUploadSchema = z.object({
   key: z.string().min(1, "Arquivo inválido"),
   originalName: originalNameSchema,
   label: documentLabelSchema.optional(),
+  historyId: z.uuid("Registro inválido").optional(),
 })
 
 export const DOCUMENTS_PAGE_SIZE = 20
@@ -92,6 +93,7 @@ export type DeleteDocumentInput = z.input<typeof deleteDocumentSchema>
 export type CustomerDocumentListItem = {
   id: string
   customerId: string
+  historyId: string | null
   label: string
   originalName: string
   contentType: (typeof ALLOWED_CONTENT_TYPES)[number] | string
