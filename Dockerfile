@@ -2,13 +2,13 @@
 # Next 16 breaks under the Bun runtime ("Expected CommonJS module to have a
 # function wrapper") both at build and when serving standalone SSR chunks.
 #
-# linux/amd64 on Apple Silicon runs under QEMU. Alpine + Turbopack workers
-# SIGSEGV there, so the builder uses Debian Node and `next build --webpack`
-# with a single worker.
+# deps + builder run on the host architecture (Apple Silicon is native arm64).
+# Only the runner is linux/amd64 for the VPS. Building the whole image under
+# QEMU is what forced a single webpack worker and made `next build` crawl.
 
-FROM oven/bun:1.3.5-slim AS bun-bin
+FROM --platform=$BUILDPLATFORM oven/bun:1.3.5-slim AS bun-bin
 
-FROM node:22-bookworm-slim AS deps
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS deps
 
 COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
 
@@ -22,13 +22,12 @@ COPY package.json bun.lock ./
 
 RUN bun install --frozen-lockfile
 
-FROM node:22-bookworm-slim AS builder
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
-ENV NEXT_BUILD_CPUS=1
 
 COPY --from=deps /app/node_modules ./node_modules
 
@@ -51,7 +50,7 @@ RUN printf '%s\n' \
   'R2_BUCKET=build-placeholder' \
   > .env.production
 
-RUN node node_modules/next/dist/bin/next build --webpack
+RUN node node_modules/next/dist/bin/next build
 
 FROM node:22-bookworm-slim AS runner
 
