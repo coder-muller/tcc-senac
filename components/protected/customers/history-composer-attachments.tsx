@@ -4,6 +4,7 @@ import { RefreshCcwIcon, XIcon } from "lucide-react"
 
 import { DocumentTypeGlyph, documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
+import { cn } from "@/lib/utils"
 import type {
   DraftHistoryAttachment,
   PendingHistoryUpload,
@@ -48,7 +49,7 @@ export function HistoryComposerAttachments({
   if (items.length === 0) return null
 
   return (
-    <AttachmentGroup className={className}>
+    <AttachmentGroup className={cn("gap-2", className)}>
       {items.map((item) => {
         if (item.kind === "existing") {
           const { document } = item
@@ -56,9 +57,10 @@ export function HistoryComposerAttachments({
           return (
             <Attachment
               key={document.id}
-              size="sm"
+              size="xs"
               orientation="vertical"
               state="done"
+              className="w-16!"
             >
               <AttachmentMedia>
                 <DocumentTypeGlyph contentType={document.contentType} />
@@ -69,7 +71,7 @@ export function HistoryComposerAttachments({
                   {documentTypeLabel(document.contentType)}
                 </AttachmentDescription>
               </AttachmentContent>
-              <AttachmentActions>
+              <AttachmentActions className="group-data-[orientation=vertical]/attachment:top-1 group-data-[orientation=vertical]/attachment:right-1">
                 <AttachmentAction
                   aria-label={`Remover ${document.label} deste registro`}
                   disabled={disabled}
@@ -90,9 +92,10 @@ export function HistoryComposerAttachments({
         return (
           <Attachment
             key={upload.id}
-            size="sm"
+            size="xs"
             orientation="vertical"
             state={state}
+            className="w-16!"
           >
             <AttachmentMedia variant={showImage ? "image" : "icon"}>
               {state === "uploading" ? (
@@ -115,7 +118,7 @@ export function HistoryComposerAttachments({
                     : `${typeLabel} · ${formatFileSize(upload.file.size)}`}
               </AttachmentDescription>
             </AttachmentContent>
-            <AttachmentActions>
+            <AttachmentActions className="group-data-[orientation=vertical]/attachment:top-1 group-data-[orientation=vertical]/attachment:right-1">
               {state === "error" ? (
                 <AttachmentAction
                   aria-label={`Tentar enviar ${upload.file.name} de novo`}

@@ -93,7 +93,14 @@ export function CustomerHistoryComposer({
 
   return (
     <Card className="gap-0 py-0">
-      <CardContent className="px-4 pt-4 pb-2">
+      <CardContent className="flex flex-col gap-2 px-4 pt-3 pb-2">
+        <HistoryComposerAttachments
+          items={attachments.items}
+          disabled={isSubmitting}
+          onRemoveExisting={attachments.removeExisting}
+          onDismissUpload={attachments.dismissUpload}
+          onRetryUpload={attachments.retryUpload}
+        />
         <Textarea
           ref={textareaRef}
           value={description}
@@ -106,14 +113,6 @@ export function CustomerHistoryComposer({
           className="min-h-[72px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
         />
       </CardContent>
-      <HistoryComposerAttachments
-        items={attachments.items}
-        disabled={isSubmitting}
-        className="px-4"
-        onRemoveExisting={attachments.removeExisting}
-        onDismissUpload={attachments.dismissUpload}
-        onRetryUpload={attachments.retryUpload}
-      />
       <CardFooter className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3">
         <div className="flex items-center gap-2">
           <HistoryAttachmentMenu

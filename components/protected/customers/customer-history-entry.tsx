@@ -92,6 +92,13 @@ function HistoryEntryEditor({
 
   return (
     <div className="mt-2 flex flex-col gap-3">
+      <HistoryComposerAttachments
+        items={attachments.items}
+        disabled={isSaving}
+        onRemoveExisting={attachments.removeExisting}
+        onDismissUpload={attachments.dismissUpload}
+        onRetryUpload={attachments.retryUpload}
+      />
       <Textarea
         value={description}
         onChange={(event) => setDescription(event.target.value)}
@@ -99,13 +106,6 @@ function HistoryEntryEditor({
         maxLength={2000}
         disabled={isSaving}
         className="min-h-[72px] resize-none"
-      />
-      <HistoryComposerAttachments
-        items={attachments.items}
-        disabled={isSaving}
-        onRemoveExisting={attachments.removeExisting}
-        onDismissUpload={attachments.dismissUpload}
-        onRetryUpload={attachments.retryUpload}
       />
       <div className="flex flex-wrap items-center gap-2">
         <HistoryAttachmentMenu
