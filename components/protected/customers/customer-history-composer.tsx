@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, type KeyboardEvent } from "react"
 import { toast } from "sonner"
 
+import { useHistoryComposerAttachments } from "@/hooks/use-history-composer-attachments"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { HistoryDateBounds } from "@/lib/customers/history"
 import { toDateValue } from "@/lib/formatters"
@@ -13,16 +14,23 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
+import { HistoryAttachmentMenu } from "./history-attachment-menu"
+import { HistoryComposerAttachments } from "./history-composer-attachments"
+
 type CustomerHistoryComposerProps = {
+  customerId: string
   bounds: HistoryDateBounds
   onCreate: (input: {
     description: string
     occurredOn: string
+    uploads: Array<{ key: string; originalName: string }>
+    documentIds: string[]
   }) => Promise<unknown>
   isSubmitting: boolean
 }
 
 export function CustomerHistoryComposer({
+  customerId,
   bounds,
   onCreate,
   isSubmitting,
@@ -31,17 +39,31 @@ export function CustomerHistoryComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [description, setDescription] = useState("")
   const [occurredOn, setOccurredOn] = useState(() => toDateValue(today))
+  const attachments = useHistoryComposerAttachments({
+    customerId,
+    disabled: isSubmitting,
+  })
 
   const trimmed = description.trim()
-  const canSubmit = trimmed.length > 0 && occurredOn.length > 0 && !isSubmitting
+  const canSubmit =
+    trimmed.length > 0 &&
+    occurredOn.length > 0 &&
+    !isSubmitting &&
+    attachments.attachmentsReady
 
   async function handleSubmit() {
     if (!canSubmit) return
 
     try {
-      await onCreate({ description: trimmed, occurredOn })
+      await onCreate({
+        description: trimmed,
+        occurredOn,
+        uploads: attachments.payload.uploads,
+        documentIds: attachments.payload.documentIds,
+      })
       setDescription("")
       setOccurredOn(toDateValue(today))
+      attachments.clearAfterSubmit()
       toast.success("Registro adicionado")
     } catch (error) {
       toast.error(
@@ -84,17 +106,35 @@ export function CustomerHistoryComposer({
           className="min-h-[72px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
         />
       </CardContent>
+      <HistoryComposerAttachments
+        items={attachments.items}
+        disabled={isSubmitting}
+        className="px-4"
+        onRemoveExisting={attachments.removeExisting}
+        onDismissUpload={attachments.dismissUpload}
+        onRetryUpload={attachments.retryUpload}
+      />
       <CardFooter className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3">
-        <DatePickerInput
-          value={occurredOn}
-          onChange={setOccurredOn}
-          toDate={today}
-          startMonth={startMonth}
-          endMonth={endMonth}
-          disabled={isSubmitting}
-          aria-label="Data do fato"
-          className="w-[10.5rem]"
-        />
+        <div className="flex items-center gap-2">
+          <HistoryAttachmentMenu
+            customerId={customerId}
+            attachedIds={attachments.existing.map((document) => document.id)}
+            remainingSlots={attachments.remainingSlots}
+            disabled={isSubmitting}
+            onAddFiles={attachments.addFiles}
+            onAddExisting={attachments.addExistingDocuments}
+          />
+          <DatePickerInput
+            value={occurredOn}
+            onChange={setOccurredOn}
+            toDate={today}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            disabled={isSubmitting}
+            aria-label="Data do fato"
+            className="w-[10.5rem]"
+          />
+        </div>
         <Button
           type="button"
           disabled={!canSubmit}

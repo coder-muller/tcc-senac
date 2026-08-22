@@ -18,6 +18,7 @@ import type {
   UpdateCustomerHistoryInput,
 } from "@/server/customers/customer-history-schema"
 
+import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { customersKeys } from "./use-customers"
 
 const HISTORY_STALE_TIME_MS = 30_000
@@ -32,6 +33,7 @@ function reviveEntry(entry: CustomerHistoryEntry): CustomerHistoryEntry {
     ...entry,
     createdAt: new Date(entry.createdAt),
     updatedAt: new Date(entry.updatedAt),
+    attachments: entry.attachments ?? [],
   }
 }
 
@@ -86,6 +88,16 @@ export function useCustomerHistory(customerId: string) {
     return queryClient.invalidateQueries({ queryKey: historyKey })
   }
 
+  function refreshHistoryAndDocuments() {
+    void refreshHistory()
+    void queryClient.invalidateQueries({
+      queryKey: customersKeys.documents(customerId),
+    })
+    void queryClient.invalidateQueries({
+      queryKey: organizationStorageKeys.all,
+    })
+  }
+
   const createMutation = useMutation({
     mutationFn: async (
       input: Omit<CreateCustomerHistoryInput, "customerId">
@@ -98,7 +110,7 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => refreshHistory(),
+    onSuccess: () => refreshHistoryAndDocuments(),
   })
 
   const updateMutation = useMutation({
@@ -113,7 +125,7 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => refreshHistory(),
+    onSuccess: () => refreshHistoryAndDocuments(),
   })
 
   const deleteMutation = useMutation({
@@ -126,7 +138,7 @@ export function useCustomerHistory(customerId: string) {
 
       return response.data
     },
-    onSuccess: () => refreshHistory(),
+    onSuccess: () => refreshHistoryAndDocuments(),
   })
 
   const entries = query.data?.pages.flatMap((page) => page.data) ?? []

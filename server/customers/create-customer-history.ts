@@ -12,6 +12,7 @@ import {
   type CreateCustomerHistoryInput,
   type CustomerHistoryEntry,
 } from "./customer-history-schema"
+import { syncHistoryAttachments } from "./history-attachments"
 import { requireCustomerInOrganization } from "./require-customer-in-organization"
 
 export async function createCustomerHistory(
@@ -61,6 +62,20 @@ export async function createCustomerHistory(
     return { error: "Não foi possível adicionar o registro" }
   }
 
+  const synced = await syncHistoryAttachments({
+    organizationId: context.data.organizationId,
+    customerId: result.data.customerId,
+    userId: context.data.userId,
+    historyId: entry.id,
+    documentIds: result.data.documentIds,
+    uploads: result.data.uploads,
+  })
+
+  if ("error" in synced) {
+    await db.delete(customerHistory).where(eq(customerHistory.id, entry.id))
+    return { error: synced.error }
+  }
+
   const [author] = await db
     .select({
       id: users.id,
@@ -84,6 +99,7 @@ export async function createCustomerHistory(
         name: author?.name ?? REMOVED_HISTORY_AUTHOR_NAME,
         image: author?.image ?? null,
       },
+      attachments: synced.attachments,
     },
   }
 }

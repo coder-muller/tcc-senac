@@ -15,6 +15,7 @@ import { formatFileSize } from "@/lib/formatters"
 import { MAX_LABEL_LENGTH } from "@/lib/storage/upload-policy"
 import { cn } from "@/lib/utils"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
+import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -235,11 +236,21 @@ export function CustomerDocumentsTable({
                         setEditingId(null)
                       }}
                     />
-                    <p className="truncate text-xs text-muted-foreground">
-                      {format(document.createdAt, "d MMM yyyy", {
-                        locale: ptBR,
-                      })}
-                    </p>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <p className="truncate text-xs text-muted-foreground">
+                        {format(document.createdAt, "d MMM yyyy", {
+                          locale: ptBR,
+                        })}
+                      </p>
+                      {document.historyId ? (
+                        <Badge
+                          variant="outline"
+                          className="h-4 shrink-0 rounded-md px-1.5 text-[10px] font-medium text-muted-foreground"
+                        >
+                          Histórico
+                        </Badge>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </TableCell>

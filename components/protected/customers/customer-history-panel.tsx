@@ -80,6 +80,7 @@ export function CustomerHistoryPanel({
     >
       {canCreate ? (
         <CustomerHistoryComposer
+          customerId={customerId}
           bounds={bounds}
           onCreate={createHistory}
           isSubmitting={isCreating}
@@ -128,6 +129,7 @@ export function CustomerHistoryPanel({
                 {group.entries.map((entry, index) => (
                   <CustomerHistoryEntryItem
                     key={entry.id}
+                    customerId={customerId}
                     entry={entry}
                     isLast={index === group.entries.length - 1}
                     canUpdate={canUpdate}

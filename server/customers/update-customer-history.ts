@@ -12,6 +12,7 @@ import {
   type CustomerHistoryEntry,
   type UpdateCustomerHistoryInput,
 } from "./customer-history-schema"
+import { syncHistoryAttachments } from "./history-attachments"
 
 export async function updateCustomerHistory(
   input: UpdateCustomerHistoryInput
@@ -64,6 +65,19 @@ export async function updateCustomerHistory(
     return { error: "Não foi possível atualizar o registro" }
   }
 
+  const synced = await syncHistoryAttachments({
+    organizationId: context.data.organizationId,
+    customerId: result.data.customerId,
+    userId: context.data.userId,
+    historyId: entry.id,
+    documentIds: result.data.documentIds,
+    uploads: result.data.uploads,
+  })
+
+  if ("error" in synced) {
+    return synced
+  }
+
   const [author] = entry.createdByUserId
     ? await db
         .select({
@@ -89,6 +103,7 @@ export async function updateCustomerHistory(
         name: author?.name ?? REMOVED_HISTORY_AUTHOR_NAME,
         image: author?.image ?? null,
       },
+      attachments: synced.attachments,
     },
   }
 }

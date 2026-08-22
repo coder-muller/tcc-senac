@@ -4,6 +4,7 @@ import { useState } from "react"
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { useHistoryComposerAttachments } from "@/hooks/use-history-composer-attachments"
 import type { HistoryDateBounds } from "@/lib/customers/history"
 import type { CustomerHistoryEntry } from "@/server/customers/customer-history-schema"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -21,6 +22,10 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
+import { HistoryAttachmentChips } from "./history-attachment-chips"
+import { HistoryAttachmentMenu } from "./history-attachment-menu"
+import { HistoryComposerAttachments } from "./history-composer-attachments"
+
 function getInitials(name: string) {
   return name
     .split(" ")
@@ -30,21 +35,133 @@ function getInitials(name: string) {
     .join("")
 }
 
+type HistoryUpdateInput = {
+  id: string
+  description: string
+  occurredOn: string
+  uploads: Array<{ key: string; originalName: string }>
+  documentIds: string[]
+}
+
 type CustomerHistoryEntryItemProps = {
+  customerId: string
   entry: CustomerHistoryEntry
   isLast: boolean
   canUpdate: boolean
   canDelete: boolean
   bounds: HistoryDateBounds
-  onUpdate: (input: {
-    id: string
-    description: string
-    occurredOn: string
-  }) => Promise<unknown>
+  onUpdate: (input: HistoryUpdateInput) => Promise<unknown>
   onDelete: (id: string) => Promise<unknown>
 }
 
+function HistoryEntryEditor({
+  customerId,
+  entry,
+  bounds,
+  isSaving,
+  onSave,
+  onCancel,
+}: {
+  customerId: string
+  entry: CustomerHistoryEntry
+  bounds: HistoryDateBounds
+  isSaving: boolean
+  onSave: (input: {
+    description: string
+    occurredOn: string
+    uploads: Array<{ key: string; originalName: string }>
+    documentIds: string[]
+  }) => Promise<void>
+  onCancel: () => void
+}) {
+  const { today, startMonth, endMonth } = bounds
+  const [description, setDescription] = useState(entry.description)
+  const [occurredOn, setOccurredOn] = useState(entry.occurredOn)
+  const attachments = useHistoryComposerAttachments({
+    customerId,
+    initialAttachments: entry.attachments,
+    disabled: isSaving,
+  })
+
+  const trimmed = description.trim()
+  const canSave =
+    trimmed.length > 0 &&
+    occurredOn.length > 0 &&
+    !isSaving &&
+    attachments.attachmentsReady
+
+  return (
+    <div className="mt-2 flex flex-col gap-3">
+      <Textarea
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        aria-label="Editar o que aconteceu"
+        maxLength={2000}
+        disabled={isSaving}
+        className="min-h-[72px] resize-none"
+      />
+      <HistoryComposerAttachments
+        items={attachments.items}
+        disabled={isSaving}
+        onRemoveExisting={attachments.removeExisting}
+        onDismissUpload={attachments.dismissUpload}
+        onRetryUpload={attachments.retryUpload}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <HistoryAttachmentMenu
+          customerId={customerId}
+          currentHistoryId={entry.id}
+          attachedIds={attachments.existing.map((document) => document.id)}
+          remainingSlots={attachments.remainingSlots}
+          disabled={isSaving}
+          onAddFiles={attachments.addFiles}
+          onAddExisting={attachments.addExistingDocuments}
+        />
+        <DatePickerInput
+          value={occurredOn}
+          onChange={setOccurredOn}
+          toDate={today}
+          startMonth={startMonth}
+          endMonth={endMonth}
+          disabled={isSaving}
+          aria-label="Data do fato"
+          className="w-[10.5rem]"
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={!canSave}
+          onClick={() =>
+            void onSave({
+              description: trimmed,
+              occurredOn,
+              uploads: attachments.payload.uploads,
+              documentIds: attachments.payload.documentIds,
+            })
+          }
+          className="duration-[160ms] ease-out active:scale-[0.97]"
+        >
+          {isSaving ? <Spinner /> : null}
+          {isSaving ? "Salvando..." : "Salvar"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={isSaving}
+          onClick={onCancel}
+        >
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function CustomerHistoryEntryItem({
+  customerId,
   entry,
   isLast,
   canUpdate,
@@ -53,41 +170,25 @@ export function CustomerHistoryEntryItem({
   onUpdate,
   onDelete,
 }: CustomerHistoryEntryItemProps) {
-  const { today, startMonth, endMonth } = bounds
   const [isEditing, setIsEditing] = useState(false)
-  const [description, setDescription] = useState(entry.description)
-  const [occurredOn, setOccurredOn] = useState(entry.occurredOn)
   const [isSaving, setIsSaving] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const showActions = canUpdate || canDelete
-  const trimmed = description.trim()
-  const canSave =
-    trimmed.length > 0 && occurredOn.length > 0 && !isSaving && !isDeleting
 
-  function startEditing() {
-    setDescription(entry.description)
-    setOccurredOn(entry.occurredOn)
-    setIsEditing(true)
-  }
-
-  function cancelEditing() {
-    setDescription(entry.description)
-    setOccurredOn(entry.occurredOn)
-    setIsEditing(false)
-  }
-
-  async function handleSave() {
-    if (!canSave) return
-
+  async function handleSave(input: {
+    description: string
+    occurredOn: string
+    uploads: Array<{ key: string; originalName: string }>
+    documentIds: string[]
+  }) {
     setIsSaving(true)
 
     try {
       await onUpdate({
         id: entry.id,
-        description: trimmed,
-        occurredOn,
+        ...input,
       })
       setIsEditing(false)
       toast.success("Registro atualizado")
@@ -155,7 +256,7 @@ export function CustomerHistoryEntryItem({
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   {canUpdate ? (
-                    <DropdownMenuItem onClick={startEditing}>
+                    <DropdownMenuItem onClick={() => setIsEditing(true)}>
                       <PencilIcon />
                       Editar
                     </DropdownMenuItem>
@@ -178,58 +279,33 @@ export function CustomerHistoryEntryItem({
           ) : null}
         </div>
         {isEditing ? (
-          <div className="mt-2 flex flex-col gap-3">
-            <Textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              aria-label="Editar o que aconteceu"
-              maxLength={2000}
-              disabled={isSaving}
-              className="min-h-[72px] resize-none"
-            />
-            <DatePickerInput
-              value={occurredOn}
-              onChange={setOccurredOn}
-              toDate={today}
-              startMonth={startMonth}
-              endMonth={endMonth}
-              disabled={isSaving}
-              aria-label="Data do fato"
-              className="w-[10.5rem]"
-            />
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                disabled={!canSave}
-                onClick={() => void handleSave()}
-                className="duration-[160ms] ease-out active:scale-[0.97]"
-              >
-                {isSaving ? <Spinner /> : null}
-                {isSaving ? "Salvando..." : "Salvar"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isSaving}
-                onClick={cancelEditing}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </div>
+          <HistoryEntryEditor
+            customerId={customerId}
+            entry={entry}
+            bounds={bounds}
+            isSaving={isSaving}
+            onSave={handleSave}
+            onCancel={() => setIsEditing(false)}
+          />
         ) : (
-          <p className="text-sm whitespace-pre-wrap text-foreground/90">
-            {entry.description}
-          </p>
+          <>
+            <p className="text-sm whitespace-pre-wrap text-foreground/90">
+              {entry.description}
+            </p>
+            <HistoryAttachmentChips
+              customerId={customerId}
+              attachments={entry.attachments}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+            />
+          </>
         )}
       </div>
       <CustomAlertDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Excluir registro?"
-        description="Essa ação remove este registro do histórico de forma permanente."
+        description="Essa ação remove este registro do histórico de forma permanente. Os arquivos anexados continuam na aba Documentos."
         confirmLabel="Excluir registro"
         isPending={isDeleting}
         pendingLabel="Excluindo..."

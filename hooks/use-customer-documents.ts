@@ -97,6 +97,9 @@ export function useCustomerDocuments(customerId: string) {
         queryKey: customersKeys.documents(customerId),
       }),
       queryClient.invalidateQueries({
+        queryKey: customersKeys.history(customerId),
+      }),
+      queryClient.invalidateQueries({
         queryKey: customersKeys.lists(),
       }),
       queryClient.invalidateQueries({
@@ -208,4 +211,30 @@ export function useCustomerDocuments(customerId: string) {
       ? (deleteMutation.variables ?? null)
       : null,
   }
+}
+
+export function useCustomerDocumentLibrary(
+  customerId: string,
+  enabled: boolean
+) {
+  return useQuery({
+    queryKey: customersKeys.documentLibrary(customerId),
+    enabled,
+    queryFn: async () => {
+      const response = await getCustomerDocuments({
+        customerId,
+        page: 1,
+        limit: 100,
+      })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return {
+        data: response.data.map(reviveDocument),
+        total: response.total,
+      }
+    },
+  })
 }
