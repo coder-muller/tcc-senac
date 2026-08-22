@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner"
 
 import { customersKeys } from "@/hooks/use-customers"
+import { DocumentTypeGlyph } from "@/lib/customers/documents"
 import { MAX_LABEL_LENGTH } from "@/lib/storage/upload-policy"
 import type { HistoryAttachment } from "@/server/customers/customer-history-schema"
 import { deleteDocument } from "@/server/documents/delete-document"
@@ -231,11 +232,18 @@ export function HistoryAttachmentChips({
                       aria-label={`Abrir ${attachment.label}`}
                       disabled={isOpening}
                       onClick={() => void handleOpen(attachment)}
-                      className="inline-flex max-w-[12rem] items-center rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-muted active:scale-[0.96] disabled:opacity-60"
+                      className="inline-flex max-w-[12rem] items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-muted active:scale-[0.96] disabled:opacity-60"
                     />
                   }
                 >
-                  {isOpening ? <Spinner className="mr-1 size-3" /> : null}
+                  {isOpening ? (
+                    <Spinner className="size-3" />
+                  ) : (
+                    <DocumentTypeGlyph
+                      contentType={attachment.contentType}
+                      className="size-3 shrink-0 text-muted-foreground"
+                    />
+                  )}
                   <span className="truncate">{attachment.label}</span>
                 </ContextMenuTrigger>
                 <ContextMenuContent>
