@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -10,6 +10,7 @@ import type { CustomerHistoryEntry } from "@/server/customers/customer-history-s
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
   DropdownMenu,
@@ -19,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -90,73 +92,100 @@ function HistoryEntryEditor({
     !isSaving &&
     attachments.attachmentsReady
 
+  function handleSave() {
+    if (!canSave) return
+
+    void onSave({
+      description: trimmed,
+      occurredOn,
+      uploads: attachments.payload.uploads,
+      documentIds: attachments.payload.documentIds,
+    })
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      if (!isSaving) onCancel()
+      return
+    }
+
+    if (event.key !== "Enter" || (!event.metaKey && !event.ctrlKey)) return
+
+    event.preventDefault()
+    handleSave()
+  }
+
   return (
-    <div className="mt-2 flex flex-col gap-3">
-      <HistoryComposerAttachments
-        items={attachments.items}
-        disabled={isSaving}
-        onRemoveExisting={attachments.removeExisting}
-        onDismissUpload={attachments.dismissUpload}
-        onRetryUpload={attachments.retryUpload}
-      />
-      <Textarea
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        aria-label="Editar o que aconteceu"
-        maxLength={2000}
-        disabled={isSaving}
-        className="min-h-[72px] resize-none"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <HistoryAttachmentMenu
-          customerId={customerId}
-          currentHistoryId={entry.id}
-          attachedIds={attachments.existing.map((document) => document.id)}
-          remainingSlots={attachments.remainingSlots}
+    <Card className="mt-2 gap-0 py-0">
+      <CardContent className="flex flex-col gap-2 px-4 pt-3 pb-2">
+        <HistoryComposerAttachments
+          items={attachments.items}
           disabled={isSaving}
-          onAddFiles={attachments.addFiles}
-          onAddExisting={attachments.addExistingDocuments}
+          onRemoveExisting={attachments.removeExisting}
+          onDismissUpload={attachments.dismissUpload}
+          onRetryUpload={attachments.retryUpload}
         />
-        <DatePickerInput
-          value={occurredOn}
-          onChange={setOccurredOn}
-          toDate={today}
-          startMonth={startMonth}
-          endMonth={endMonth}
+        <Textarea
+          autoFocus
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label="Editar o que aconteceu"
+          maxLength={2000}
           disabled={isSaving}
-          aria-label="Data do fato"
-          className="w-[10.5rem]"
+          className="min-h-[72px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
         />
-      </div>
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          disabled={!canSave}
-          onClick={() =>
-            void onSave({
-              description: trimmed,
-              occurredOn,
-              uploads: attachments.payload.uploads,
-              documentIds: attachments.payload.documentIds,
-            })
-          }
-          className="duration-[160ms] ease-out active:scale-[0.97]"
-        >
-          {isSaving ? <Spinner /> : null}
-          {isSaving ? "Salvando..." : "Salvar"}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={isSaving}
-          onClick={onCancel}
-        >
-          Cancelar
-        </Button>
-      </div>
-    </div>
+      </CardContent>
+      <CardFooter className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3">
+        <div className="flex items-center gap-2">
+          <HistoryAttachmentMenu
+            customerId={customerId}
+            currentHistoryId={entry.id}
+            attachedIds={attachments.existing.map((document) => document.id)}
+            remainingSlots={attachments.remainingSlots}
+            disabled={isSaving}
+            onAddFiles={attachments.addFiles}
+            onAddExisting={attachments.addExistingDocuments}
+          />
+          <DatePickerInput
+            value={occurredOn}
+            onChange={setOccurredOn}
+            toDate={today}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            disabled={isSaving}
+            aria-label="Data do fato"
+            className="w-[10.5rem]"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isSaving}
+            onClick={onCancel}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canSave}
+            onClick={handleSave}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+            className="duration-[160ms] ease-out active:scale-[0.96]"
+          >
+            {isSaving ? <Spinner /> : null}
+            {isSaving ? "Salvando..." : "Salvar"}
+            {isSaving ? null : (
+              <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+            )}
+          </Button>
+        </div>
+      </CardFooter>
+    </Card>
   )
 }
 
