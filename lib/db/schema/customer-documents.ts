@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { organizations, users } from "./auth"
+import { customerHistory } from "./customer-history"
 import { customers } from "./customers"
 
 export const customerDocuments = pgTable(
@@ -21,6 +22,9 @@ export const customerDocuments = pgTable(
     customerId: text("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
+    historyId: text("history_id").references(() => customerHistory.id, {
+      onDelete: "set null",
+    }),
     label: text("label").notNull(),
     originalName: text("original_name").notNull(),
     contentType: text("content_type").notNull(),
@@ -46,6 +50,10 @@ export const customerDocuments = pgTable(
       table.sizeBytes,
       table.id
     ),
+    index("customer_documents_organizationId_historyId_idx").on(
+      table.organizationId,
+      table.historyId
+    ),
   ]
 )
 
@@ -61,6 +69,10 @@ export const customerDocumentsRelations = relations(
     customer: one(customers, {
       fields: [customerDocuments.customerId],
       references: [customers.id],
+    }),
+    history: one(customerHistory, {
+      fields: [customerDocuments.historyId],
+      references: [customerHistory.id],
     }),
     createdBy: one(users, {
       fields: [customerDocuments.createdByUserId],

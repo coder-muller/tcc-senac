@@ -12,7 +12,9 @@ import {
   type CustomerHistoryCursor,
   type CustomerHistoryEntry,
   type GetCustomerHistoryInput,
+  type HistoryAttachment,
 } from "./customer-history-schema"
+import { listHistoryAttachments } from "./history-attachments"
 import { requireCustomerInOrganization } from "./require-customer-in-organization"
 
 type HistoryPage = {
@@ -20,17 +22,20 @@ type HistoryPage = {
   nextCursor: CustomerHistoryCursor | null
 }
 
-function mapHistoryEntry(row: {
-  id: string
-  customerId: string
-  description: string
-  occurredOn: string
-  createdAt: Date
-  updatedAt: Date
-  authorId: string | null
-  authorName: string | null
-  authorImage: string | null
-}): CustomerHistoryEntry {
+function mapHistoryEntry(
+  row: {
+    id: string
+    customerId: string
+    description: string
+    occurredOn: string
+    createdAt: Date
+    updatedAt: Date
+    authorId: string | null
+    authorName: string | null
+    authorImage: string | null
+  },
+  attachments: HistoryAttachment[]
+): CustomerHistoryEntry {
   return {
     id: row.id,
     customerId: row.customerId,
@@ -43,6 +48,7 @@ function mapHistoryEntry(row: {
       name: row.authorName ?? REMOVED_HISTORY_AUTHOR_NAME,
       image: row.authorImage,
     },
+    attachments,
   }
 }
 
@@ -124,7 +130,14 @@ export async function getCustomerHistory(
     const hasMore = rows.length > limit
     const page = hasMore ? rows.slice(0, limit) : rows
     const last = page[page.length - 1]
-    const data = page.map(mapHistoryEntry)
+    const attachmentsByHistory = await listHistoryAttachments({
+      organizationId: context.data.organizationId,
+      customerId,
+      historyIds: page.map((row) => row.id),
+    })
+    const data = page.map((row) =>
+      mapHistoryEntry(row, attachmentsByHistory.get(row.id) ?? [])
+    )
 
     return {
       data,

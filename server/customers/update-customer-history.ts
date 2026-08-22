@@ -12,6 +12,7 @@ import {
   type CustomerHistoryEntry,
   type UpdateCustomerHistoryInput,
 } from "./customer-history-schema"
+import { syncHistoryAttachments } from "./history-attachments"
 
 export async function updateCustomerHistory(
   input: UpdateCustomerHistoryInput
@@ -48,6 +49,19 @@ export async function updateCustomerHistory(
 
   if (!existing) {
     return { error: "Registro não encontrado" }
+  }
+
+  const synced = await syncHistoryAttachments({
+    organizationId: context.data.organizationId,
+    customerId: result.data.customerId,
+    userId: context.data.userId,
+    historyId: existing.id,
+    documentIds: result.data.documentIds,
+    uploads: result.data.uploads,
+  })
+
+  if ("error" in synced) {
+    return synced
   }
 
   const [entry] = await db
@@ -89,6 +103,7 @@ export async function updateCustomerHistory(
         name: author?.name ?? REMOVED_HISTORY_AUTHOR_NAME,
         image: author?.image ?? null,
       },
+      attachments: synced.attachments,
     },
   }
 }

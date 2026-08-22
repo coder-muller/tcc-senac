@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 import { parseDateValue, toDateValue } from "@/lib/formatters"
+import { MAX_FILES_PER_DROP } from "@/lib/storage/upload-policy"
+import { originalNameSchema } from "@/server/documents/document-schema"
 
 export const CUSTOMER_HISTORY_PAGE_SIZE = 20
 export const REMOVED_HISTORY_AUTHOR_NAME = "Membro removido"
@@ -38,13 +40,39 @@ export const historyWriteSchema = z.object({
   occurredOn: historyOccurredOnSchema,
 })
 
-export const createCustomerHistorySchema = historyWriteSchema
-export const updateCustomerHistorySchema = historyEntryIdSchema.merge(
-  z.object({
-    description: historyDescriptionSchema,
-    occurredOn: historyOccurredOnSchema,
-  })
+export const historyPendingUploadSchema = z.object({
+  key: z.string().min(1, "Arquivo inválido"),
+  originalName: originalNameSchema,
+})
+
+export const historyAttachmentsInputSchema = z.object({
+  uploads: z
+    .array(historyPendingUploadSchema)
+    .max(
+      MAX_FILES_PER_DROP,
+      `No máximo ${MAX_FILES_PER_DROP} anexos por registro`
+    )
+    .default([]),
+  documentIds: z
+    .array(z.uuid("Documento inválido"))
+    .max(
+      MAX_FILES_PER_DROP,
+      `No máximo ${MAX_FILES_PER_DROP} anexos por registro`
+    )
+    .default([]),
+})
+
+export const createCustomerHistorySchema = historyWriteSchema.merge(
+  historyAttachmentsInputSchema
 )
+export const updateCustomerHistorySchema = historyEntryIdSchema
+  .merge(
+    z.object({
+      description: historyDescriptionSchema,
+      occurredOn: historyOccurredOnSchema,
+    })
+  )
+  .merge(historyAttachmentsInputSchema)
 
 export const deleteCustomerHistorySchema = historyEntryIdSchema
 
@@ -73,6 +101,13 @@ export type CustomerHistoryAuthor = {
   image: string | null
 }
 
+export type HistoryAttachment = {
+  id: string
+  label: string
+  originalName: string
+  contentType: string
+}
+
 export type CustomerHistoryEntry = {
   id: string
   customerId: string
@@ -81,6 +116,7 @@ export type CustomerHistoryEntry = {
   createdAt: Date
   updatedAt: Date
   author: CustomerHistoryAuthor
+  attachments: HistoryAttachment[]
 }
 
 export type CustomerHistoryCursor = {
