@@ -1,0 +1,3 @@
+ALTER TABLE "customer_documents" ADD COLUMN "history_id" text;--> statement-breakpoint
+ALTER TABLE "customer_documents" ADD CONSTRAINT "customer_documents_history_id_customer_history_id_fk" FOREIGN KEY ("history_id") REFERENCES "public"."customer_history"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "customer_documents_organizationId_historyId_idx" ON "customer_documents" USING btree ("organization_id","history_id");
