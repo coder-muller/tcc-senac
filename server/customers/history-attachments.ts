@@ -2,12 +2,44 @@ import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
+import { deleteObject } from "@/lib/storage/objects"
 import { MAX_FILES_PER_DROP } from "@/lib/storage/upload-policy"
 import { finalizeTmpUpload } from "@/server/documents/finalize-tmp-upload"
 
 import type { HistoryAttachment } from "./customer-history-schema"
 
 export const HISTORY_ATTACHMENTS_MAX = MAX_FILES_PER_DROP
+
+async function deleteCreatedDocuments(input: {
+  organizationId: string
+  customerId: string
+  documents: Array<{ id: string; storageKey: string }>
+}) {
+  if (input.documents.length === 0) {
+    return
+  }
+
+  await db.delete(customerDocuments).where(
+    and(
+      eq(customerDocuments.organizationId, input.organizationId),
+      eq(customerDocuments.customerId, input.customerId),
+      inArray(
+        customerDocuments.id,
+        input.documents.map((document) => document.id)
+      )
+    )
+  )
+
+  await Promise.all(
+    input.documents.map(async (document) => {
+      try {
+        await deleteObject(document.storageKey)
+      } catch {
+        // row is already gone; leftover object is preferable to a listed missing file
+      }
+    })
+  )
+}
 
 function toHistoryAttachment(row: {
   id: string
@@ -111,50 +143,8 @@ export async function syncHistoryAttachments(input: {
     }
   }
 
-  const now = new Date()
-
-  await db.transaction(async (tx) => {
-    if (uniqueDocumentIds.length === 0) {
-      await tx
-        .update(customerDocuments)
-        .set({ historyId: null, updatedAt: now })
-        .where(
-          and(
-            eq(customerDocuments.organizationId, input.organizationId),
-            eq(customerDocuments.customerId, input.customerId),
-            eq(customerDocuments.historyId, input.historyId)
-          )
-        )
-      return
-    }
-
-    await tx
-      .update(customerDocuments)
-      .set({ historyId: null, updatedAt: now })
-      .where(
-        and(
-          eq(customerDocuments.organizationId, input.organizationId),
-          eq(customerDocuments.customerId, input.customerId),
-          eq(customerDocuments.historyId, input.historyId),
-          notInArray(customerDocuments.id, uniqueDocumentIds)
-        )
-      )
-
-    await tx
-      .update(customerDocuments)
-      .set({ historyId: input.historyId, updatedAt: now })
-      .where(
-        and(
-          eq(customerDocuments.organizationId, input.organizationId),
-          eq(customerDocuments.customerId, input.customerId),
-          inArray(customerDocuments.id, uniqueDocumentIds),
-          or(
-            isNull(customerDocuments.historyId),
-            eq(customerDocuments.historyId, input.historyId)
-          )
-        )
-      )
-  })
+  const created: Array<{ id: string; storageKey: string }> = []
+  const existingIds = new Set(uniqueDocumentIds)
 
   for (const upload of input.uploads) {
     const finalized = await finalizeTmpUpload({
@@ -163,12 +153,82 @@ export async function syncHistoryAttachments(input: {
       userId: input.userId,
       key: upload.key,
       originalName: upload.originalName,
-      historyId: input.historyId,
     })
 
     if ("error" in finalized) {
+      await deleteCreatedDocuments({
+        organizationId: input.organizationId,
+        customerId: input.customerId,
+        documents: created,
+      })
       return finalized
     }
+
+    if (!existingIds.has(finalized.data.id)) {
+      created.push({
+        id: finalized.data.id,
+        storageKey: finalized.data.storageKey,
+      })
+      existingIds.add(finalized.data.id)
+    }
+  }
+
+  const linkedIds = [
+    ...uniqueDocumentIds,
+    ...created.map((document) => document.id),
+  ]
+  const now = new Date()
+
+  try {
+    await db.transaction(async (tx) => {
+      if (linkedIds.length === 0) {
+        await tx
+          .update(customerDocuments)
+          .set({ historyId: null, updatedAt: now })
+          .where(
+            and(
+              eq(customerDocuments.organizationId, input.organizationId),
+              eq(customerDocuments.customerId, input.customerId),
+              eq(customerDocuments.historyId, input.historyId)
+            )
+          )
+        return
+      }
+
+      await tx
+        .update(customerDocuments)
+        .set({ historyId: null, updatedAt: now })
+        .where(
+          and(
+            eq(customerDocuments.organizationId, input.organizationId),
+            eq(customerDocuments.customerId, input.customerId),
+            eq(customerDocuments.historyId, input.historyId),
+            notInArray(customerDocuments.id, linkedIds)
+          )
+        )
+
+      await tx
+        .update(customerDocuments)
+        .set({ historyId: input.historyId, updatedAt: now })
+        .where(
+          and(
+            eq(customerDocuments.organizationId, input.organizationId),
+            eq(customerDocuments.customerId, input.customerId),
+            inArray(customerDocuments.id, linkedIds),
+            or(
+              isNull(customerDocuments.historyId),
+              eq(customerDocuments.historyId, input.historyId)
+            )
+          )
+        )
+    })
+  } catch {
+    await deleteCreatedDocuments({
+      organizationId: input.organizationId,
+      customerId: input.customerId,
+      documents: created,
+    })
+    return { error: "Não foi possível salvar os anexos. Tente novamente." }
   }
 
   const attachments = await listHistoryAttachments({

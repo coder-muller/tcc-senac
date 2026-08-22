@@ -51,6 +51,19 @@ export async function updateCustomerHistory(
     return { error: "Registro não encontrado" }
   }
 
+  const synced = await syncHistoryAttachments({
+    organizationId: context.data.organizationId,
+    customerId: result.data.customerId,
+    userId: context.data.userId,
+    historyId: existing.id,
+    documentIds: result.data.documentIds,
+    uploads: result.data.uploads,
+  })
+
+  if ("error" in synced) {
+    return synced
+  }
+
   const [entry] = await db
     .update(customerHistory)
     .set({
@@ -63,19 +76,6 @@ export async function updateCustomerHistory(
 
   if (!entry) {
     return { error: "Não foi possível atualizar o registro" }
-  }
-
-  const synced = await syncHistoryAttachments({
-    organizationId: context.data.organizationId,
-    customerId: result.data.customerId,
-    userId: context.data.userId,
-    historyId: entry.id,
-    documentIds: result.data.documentIds,
-    uploads: result.data.uploads,
-  })
-
-  if ("error" in synced) {
-    return synced
   }
 
   const [author] = entry.createdByUserId
