@@ -1,10 +1,10 @@
-# Image is built on a developer machine and published to the registry.
-# The VPS only pulls and runs — never `docker compose build`.
+# Image is built on a developer machine and loaded on the VPS over SSH.
+# The VPS never runs `docker compose build` or `docker compose pull`.
 # See scripts/docker-release.sh.
 services:
   moment:
-    image: registry.example.com/moment:latest
-    pull_policy: always
+    image: moment:latest
+    pull_policy: never
     container_name: moment
     restart: unless-stopped
     env_file:
