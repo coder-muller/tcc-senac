@@ -20,7 +20,7 @@ import {
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
-  type EventPaymentFormInput,
+  type EventPaymentFormValues,
 } from "@/lib/calendar"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
@@ -88,11 +88,12 @@ export function CalendarPage() {
     defaultValues: emptyFormValues,
   })
 
-  const paymentForm = useForm<EventPaymentFormInput>({
+  const paymentForm = useForm<EventPaymentFormValues>({
     resolver: zodResolver(eventPaymentFormSchema),
     defaultValues: {
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     },
   })
 
@@ -174,6 +175,7 @@ export function CalendarPage() {
     paymentForm.reset({
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     })
   }
 
@@ -184,11 +186,12 @@ export function CalendarPage() {
     paymentForm.reset({
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     })
     setIsPaymentDialogOpen(true)
   }
 
-  async function handleSubmitPayment(data: EventPaymentFormInput) {
+  async function handleSubmitPayment(data: EventPaymentFormValues) {
     if (!paymentEvent) return
 
     const amount = parseBRLAmount(data.amount)
@@ -205,6 +208,7 @@ export function CalendarPage() {
         id: paymentEvent.id,
         occurredOn: data.occurredOn,
         amount,
+        paymentMethod: data.paymentMethod,
       })
       toast.success("Pagamento adicionado")
       resetPaymentDialog()

@@ -21,7 +21,7 @@ import {
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
-  type EventPaymentFormInput,
+  type EventPaymentFormValues,
 } from "@/lib/calendar"
 import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
@@ -119,11 +119,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     defaultValues: emptyFormValues,
   })
 
-  const paymentForm = useForm<EventPaymentFormInput>({
+  const paymentForm = useForm<EventPaymentFormValues>({
     resolver: zodResolver(eventPaymentFormSchema),
     defaultValues: {
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     },
   })
 
@@ -205,6 +206,7 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     paymentForm.reset({
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     })
   }
 
@@ -215,11 +217,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     paymentForm.reset({
       occurredOn: toDateValue(new Date()),
       amount: "",
+      paymentMethod: null,
     })
     setIsPaymentDialogOpen(true)
   }
 
-  async function handleSubmitPayment(data: EventPaymentFormInput) {
+  async function handleSubmitPayment(data: EventPaymentFormValues) {
     if (!paymentEvent) return
 
     const amount = parseBRLAmount(data.amount)
@@ -236,6 +239,7 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
         id: paymentEvent.id,
         occurredOn: data.occurredOn,
         amount,
+        paymentMethod: data.paymentMethod,
       })
       toast.success("Pagamento adicionado")
       resetPaymentDialog()
