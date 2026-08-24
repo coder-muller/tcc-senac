@@ -80,10 +80,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
 
     if (isSameDay(previousToday, today)) return
 
-    setFocusedDate((current) =>
-      isSameDay(current, previousToday) ? today : current
-    )
-  }, [today])
+    setFocusedDate((current) => {
+      if (isSameDay(current, previousToday)) return today
+      if (weekDays.some((day) => isSameDay(day, current))) return current
+      return today
+    })
+  }, [today, weekDays])
 
   const {
     events,
