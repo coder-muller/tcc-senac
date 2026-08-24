@@ -7,10 +7,9 @@ import { transactions } from "@/lib/db/schema"
 import { toBRLAmountString } from "@/lib/formatters"
 
 import { requireTransactionAccess } from "./transaction-access"
-import { getMonthDateRange } from "./month-range"
 import {
   getTransactionMonthSummarySchema,
-  type GetTransactionMonthSummaryInput,
+  type GetTransactionPeriodSummaryInput,
   type TransactionMonthSummary,
 } from "./transaction-schema"
 
@@ -58,7 +57,7 @@ function formatSignedBalanceCents(cents: number): string {
 }
 
 export async function getTransactionMonthSummary(
-  input: GetTransactionMonthSummaryInput
+  input: GetTransactionPeriodSummaryInput
 ): Promise<{ data: TransactionMonthSummary } | { error: string }> {
   const result = getTransactionMonthSummarySchema.safeParse(input)
 
@@ -75,7 +74,7 @@ export async function getTransactionMonthSummary(
     return { error: context.error }
   }
 
-  const { start, end } = getMonthDateRange(result.data.month)
+  const { from, to } = result.data
 
   const [summary] = await db
     .select({
@@ -86,8 +85,8 @@ export async function getTransactionMonthSummary(
     .where(
       and(
         eq(transactions.organizationId, context.data.organizationId),
-        gte(transactions.occurredOn, start),
-        lte(transactions.occurredOn, end)
+        gte(transactions.occurredOn, from),
+        lte(transactions.occurredOn, to)
       )
     )
 
