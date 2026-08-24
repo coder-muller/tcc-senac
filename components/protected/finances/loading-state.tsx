@@ -35,7 +35,7 @@ export function FinancesSummaryStatsSkeleton() {
 export function FinancesSummarySkeleton() {
   return (
     <div className="flex flex-col gap-1">
-      <Skeleton className="h-8 w-44" />
+      <Skeleton className="h-8 w-20" />
       <FinancesSummaryBalanceSkeleton />
       <FinancesSummaryStatsSkeleton />
     </div>

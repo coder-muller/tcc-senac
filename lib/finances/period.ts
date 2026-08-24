@@ -1,8 +1,5 @@
 import {
-  addDays,
   addMonths,
-  addYears,
-  differenceInCalendarDays,
   endOfMonth,
   endOfYear,
   format,
@@ -127,40 +124,6 @@ export function isCalendarYearRange(range: DateOnlyRange): boolean {
     isSameDay(dates.from, startOfYear(dates.from)) &&
     isSameDay(dates.to, endOfYear(dates.from))
   )
-}
-
-export function shiftPeriod(
-  range: DateOnlyRange,
-  direction: 1 | -1
-): DateOnlyRange {
-  const dates = rangeDates(range)
-
-  if (!dates) {
-    return range
-  }
-
-  if (isCalendarYearRange(range)) {
-    const shifted = addYears(dates.from, direction)
-    return {
-      from: toDateValue(startOfYear(shifted)),
-      to: toDateValue(endOfYear(shifted)),
-    }
-  }
-
-  if (isCalendarMonthRange(range)) {
-    const shifted = addMonths(dates.from, direction)
-    return {
-      from: toDateValue(startOfMonth(shifted)),
-      to: toDateValue(endOfMonth(shifted)),
-    }
-  }
-
-  const inclusiveDays = differenceInCalendarDays(dates.to, dates.from) + 1
-
-  return {
-    from: toDateValue(addDays(dates.from, direction * inclusiveDays)),
-    to: toDateValue(addDays(dates.to, direction * inclusiveDays)),
-  }
 }
 
 export function matchPeriodPreset(

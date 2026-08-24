@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ChevronDownIcon } from "lucide-react"
 import { useState } from "react"
 import { type DateRange } from "react-day-picker"
 
@@ -12,7 +12,6 @@ import {
   formatPeriodLabel,
   getPresetRange,
   matchPeriodPreset,
-  shiftPeriod,
 } from "@/lib/finances/period"
 import { parseDateValue, toDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -31,9 +30,6 @@ type FinancesPeriodControlProps = {
   to: string
   onChange: (range: DateOnlyRange) => void
 }
-
-const chevronClassName =
-  "transition-[transform,background-color,color] duration-150 ease-out-strong motion-reduce:transition-none active:scale-[0.96] motion-reduce:active:scale-100"
 
 export function FinancesPeriodControl({
   from,
@@ -73,84 +69,68 @@ export function FinancesPeriodControl({
         from: toDateValue(selected.from),
         to: toDateValue(selected.to),
       })
-      setOpen(false)
     }
   }
 
   return (
-    <div className="flex min-w-0 items-center">
-      <Popover open={open} onOpenChange={handleOpenChange}>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-label="Escolher período"
-              className="-ml-2 min-w-0 truncate px-2 text-sm font-normal text-muted-foreground hover:text-foreground"
-            />
-          }
-        >
-          <span className="truncate">{label}</span>
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          className="w-auto gap-3 p-3"
-          aria-labelledby="finances-period-label"
-        >
-          <PopoverTitle id="finances-period-label" className="sr-only">
-            {label}
-          </PopoverTitle>
-          <div className="flex flex-col gap-0.5">
-            {PERIOD_PRESETS.map((preset) => (
-              <Button
-                key={preset}
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-pressed={activePreset === preset}
-                className={cn(
-                  "w-full justify-start",
-                  activePreset === preset && "bg-muted text-foreground"
-                )}
-                onClick={() => handlePresetClick(preset)}
-              >
-                {PERIOD_PRESET_LABEL[preset]}
-              </Button>
-            ))}
-          </div>
-          <Separator />
-          <Calendar
-            mode="range"
-            selected={draft}
-            month={month ?? fromDate}
-            onMonthChange={setMonth}
-            onSelect={handleSelect}
-            captionLayout="dropdown"
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label="Escolher período"
+            className="-ml-2 h-8 w-auto gap-0.5 self-start px-2 text-sm font-normal text-muted-foreground hover:text-foreground active:scale-[0.97] motion-reduce:active:scale-100"
           />
-        </PopoverContent>
-      </Popover>
-
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Período anterior"
-        className={chevronClassName}
-        onClick={() => onChange(shiftPeriod(range, -1))}
+        }
       >
-        <ChevronLeftIcon data-icon />
-      </Button>
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Próximo período"
-        className={chevronClassName}
-        onClick={() => onChange(shiftPeriod(range, 1))}
+        <span className="truncate tabular-nums">{label}</span>
+        <ChevronDownIcon
+          aria-hidden
+          data-icon="inline-end"
+          className={cn(
+            "size-3.5 text-muted-foreground transition-transform duration-200 ease-out-strong motion-reduce:transition-none",
+            open && "rotate-180"
+          )}
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-auto gap-3 p-3"
+        aria-labelledby="finances-period-label"
       >
-        <ChevronRightIcon data-icon />
-      </Button>
-    </div>
+        <PopoverTitle id="finances-period-label" className="sr-only">
+          {label}
+        </PopoverTitle>
+        <div className="flex flex-col gap-0.5">
+          {PERIOD_PRESETS.map((preset) => (
+            <Button
+              key={preset}
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={activePreset === preset}
+              className={cn(
+                "w-full justify-start",
+                activePreset === preset && "bg-muted text-foreground"
+              )}
+              onClick={() => handlePresetClick(preset)}
+            >
+              {PERIOD_PRESET_LABEL[preset]}
+            </Button>
+          ))}
+        </div>
+        <Separator />
+        <Calendar
+          mode="range"
+          selected={draft}
+          month={month ?? fromDate}
+          onMonthChange={setMonth}
+          onSelect={handleSelect}
+          captionLayout="dropdown"
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
