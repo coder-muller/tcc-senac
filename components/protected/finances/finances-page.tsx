@@ -100,7 +100,6 @@ export function FinancesPage() {
     isLoadingSummary,
     errorSummary,
     refetchSummary,
-    month,
     permissions,
     isLoadingPermissions,
     errorPermissions,
@@ -111,6 +110,7 @@ export function FinancesPage() {
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
+    handlePeriodChange,
     hasTransactions,
     hasNextPage,
     hasPreviousPage,
@@ -119,6 +119,8 @@ export function FinancesPage() {
     search,
     searchInput,
     type,
+    from,
+    to,
   } = useTransactions()
 
   const form = useForm<TransactionFormValues>({
@@ -377,7 +379,9 @@ export function FinancesPage() {
         <div className="list-enter" style={enterStyle(2)}>
           {errorSummary ? (
             <Alert>
-              <AlertTitle>Não foi possível carregar o resumo do mês</AlertTitle>
+              <AlertTitle>
+                Não foi possível carregar o resumo do período
+              </AlertTitle>
               <AlertDescription className="flex flex-col gap-2">
                 <Button
                   variant="outline"
@@ -390,7 +394,9 @@ export function FinancesPage() {
             </Alert>
           ) : (
             <FinancesMonthSummary
-              month={month}
+              from={from}
+              to={to}
+              onPeriodChange={handlePeriodChange}
               summary={summary}
               isLoading={isLoadingSummary}
             />

@@ -4,6 +4,11 @@ import { useEffect, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import {
+  isCurrentMonthRange,
+  resolvePeriodRange,
+  type DateOnlyRange,
+} from "@/lib/finances/period"
 import { createTransaction } from "@/server/transactions/create-transaction"
 import { deleteTransaction } from "@/server/transactions/delete-transaction"
 import { getTransactionMonthSummary } from "@/server/transactions/get-transaction-month-summary"
@@ -25,8 +30,11 @@ export const transactionsKeys = {
     page: number
     limit: number
     type?: "INCOME" | "EXPENSE"
+    from: string
+    to: string
   }) => ["transactions", "list", params] as const,
-  summary: (month: string) => ["transactions", "summary", month] as const,
+  summary: (params: { from: string; to: string }) =>
+    ["transactions", "summary", params] as const,
   permissions: ["transactions", "permissions"] as const,
 }
 
@@ -45,11 +53,6 @@ function parseType(value: string | null): "INCOME" | "EXPENSE" | undefined {
   return undefined
 }
 
-function getCurrentMonth(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
-}
-
 export function useTransactions() {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -60,7 +63,10 @@ export function useTransactions() {
   const search = parseSearch(searchParams.get("q"))
   const page = parsePage(searchParams.get("page"))
   const type = parseType(searchParams.get("type"))
-  const month = getCurrentMonth()
+  const period = resolvePeriodRange(
+    searchParams.get("from"),
+    searchParams.get("to")
+  )
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -74,12 +80,14 @@ export function useTransactions() {
     q?: string
     page?: number
     type?: "INCOME" | "EXPENSE" | null
+    period?: DateOnlyRange
   }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextPage = next.page !== undefined ? next.page : page
     const nextType = next.type === undefined ? type : (next.type ?? undefined)
+    const nextPeriod = next.period ?? period
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
@@ -89,6 +97,14 @@ export function useTransactions() {
 
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
+
+    if (isCurrentMonthRange(nextPeriod)) {
+      params.delete("from")
+      params.delete("to")
+    } else {
+      params.set("from", nextPeriod.from)
+      params.set("to", nextPeriod.to)
+    }
 
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
@@ -140,10 +156,24 @@ export function useTransactions() {
     error: errorTransactions,
     refetch: refetchTransactions,
   } = useQuery({
-    queryKey: transactionsKeys.list({ search, page, limit, type }),
+    queryKey: transactionsKeys.list({
+      search,
+      page,
+      limit,
+      type,
+      from: period.from,
+      to: period.to,
+    }),
     enabled: canReadList,
     queryFn: async () => {
-      const response = await getTransactions({ search, page, limit, type })
+      const response = await getTransactions({
+        search,
+        page,
+        limit,
+        type,
+        from: period.from,
+        to: period.to,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -159,10 +189,16 @@ export function useTransactions() {
     error: errorSummary,
     refetch: refetchSummary,
   } = useQuery({
-    queryKey: transactionsKeys.summary(month),
+    queryKey: transactionsKeys.summary({
+      from: period.from,
+      to: period.to,
+    }),
     enabled: canReadList,
     queryFn: async () => {
-      const response = await getTransactionMonthSummary({ month })
+      const response = await getTransactionMonthSummary({
+        from: period.from,
+        to: period.to,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -189,6 +225,10 @@ export function useTransactions() {
 
   function handleTypeChange(nextType: "INCOME" | "EXPENSE" | undefined) {
     replaceListParams({ type: nextType ?? null, page: 1 })
+  }
+
+  function handlePeriodChange(nextPeriod: DateOnlyRange) {
+    replaceListParams({ period: nextPeriod, page: 1 })
   }
 
   const createTransactionMutation = useMutation({
@@ -253,7 +293,8 @@ export function useTransactions() {
     isLoadingSummary,
     errorSummary,
     refetchSummary,
-    month,
+    from: period.from,
+    to: period.to,
 
     permissions,
     isLoadingPermissions,
@@ -267,6 +308,7 @@ export function useTransactions() {
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
+    handlePeriodChange,
 
     page,
     limit,
