@@ -22,7 +22,7 @@ export function DashboardWeekStrip({
   return (
     <div
       aria-label="Dias da semana"
-      className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:thin] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:snap-none md:overflow-visible md:px-0"
+      className="flex snap-x snap-mandatory [scrollbar-width:thin] gap-2 overflow-x-auto pb-1 md:snap-none md:overflow-visible"
     >
       {days.map((day) => {
         const isToday = isSameDay(day.date, today)
@@ -53,7 +53,7 @@ export function DashboardWeekStrip({
             <span
               className={cn(
                 "font-heading text-2xl leading-none font-semibold tracking-tight tabular-nums",
-                !isToday && "text-foreground/80"
+                isToday ? "text-destructive" : "text-foreground/80"
               )}
             >
               {day.date.getDate()}
@@ -67,7 +67,7 @@ export function DashboardWeekStrip({
 
 export function DashboardWeekStripSkeleton() {
   return (
-    <div className="-mx-4 flex gap-2 overflow-hidden px-4 md:mx-0 md:px-0">
+    <div className="flex gap-2 overflow-hidden">
       {Array.from({ length: 7 }, (_, index) => (
         <div
           key={index}
