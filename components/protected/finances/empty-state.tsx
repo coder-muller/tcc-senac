@@ -28,9 +28,9 @@ export function FinancesEmptyState({
         <EmptyMedia variant="icon">
           <WalletIcon />
         </EmptyMedia>
-        <EmptyTitle>Nenhuma transação lançada</EmptyTitle>
+        <EmptyTitle>Nenhuma transação neste período</EmptyTitle>
         <EmptyDescription>
-          Registre a primeira receita ou despesa para acompanhar o mês.
+          Não há receitas ou despesas no intervalo selecionado.
         </EmptyDescription>
       </EmptyHeader>
       {canCreate ? (

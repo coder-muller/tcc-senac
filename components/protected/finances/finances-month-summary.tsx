@@ -1,21 +1,16 @@
-import { format } from "date-fns"
-import { ptBR } from "date-fns/locale"
-
+import { type DateOnlyRange, formatPeriodLabel } from "@/lib/finances/period"
 import type { TransactionType } from "@/lib/db/schema"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import { Separator } from "@/components/ui/separator"
 import type { TransactionMonthSummary } from "@/server/transactions/transaction-schema"
 
-import { FinancesSummarySkeleton } from "./loading-state"
+import { FinancesPeriodControl } from "./finances-period-control"
+import {
+  FinancesSummaryBalanceSkeleton,
+  FinancesSummaryStatsSkeleton,
+} from "./loading-state"
 import { TransactionTypeIcon } from "./transaction-type-icon"
-
-function formatMonthTitle(month: string) {
-  const [year, monthNumber] = month.split("-").map(Number)
-  const parsed = new Date(year, monthNumber - 1, 1)
-  const label = format(parsed, "MMMM yyyy", { locale: ptBR })
-  return label.charAt(0).toUpperCase() + label.slice(1)
-}
 
 function isNegativeAmount(value: string) {
   return value.startsWith("-")
@@ -49,44 +44,53 @@ function SummaryStat({
 }
 
 type FinancesMonthSummaryProps = {
-  month: string
+  from: string
+  to: string
+  onPeriodChange: (range: DateOnlyRange) => void
   summary: TransactionMonthSummary | undefined
   isLoading: boolean
 }
 
 export function FinancesMonthSummary({
-  month,
+  from,
+  to,
+  onPeriodChange,
   summary,
   isLoading,
 }: FinancesMonthSummaryProps) {
-  if (isLoading && !summary) {
-    return <FinancesSummarySkeleton monthLabel={formatMonthTitle(month)} />
-  }
-
+  const periodLabel = formatPeriodLabel({ from, to })
   const income = summary?.income ?? "0.00"
   const expense = summary?.expense ?? "0.00"
   const balance = summary?.balance ?? "0.00"
 
   return (
-    <section aria-label={`Resumo de ${formatMonthTitle(month)}`}>
+    <section aria-label={`Resumo de ${periodLabel}`}>
       <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">
-          {formatMonthTitle(month)}
-        </p>
-        <p
-          className={cn(
-            "font-heading text-2xl font-semibold tracking-tight text-pretty tabular-nums md:text-3xl",
-            isNegativeAmount(balance) && "text-destructive"
-          )}
-        >
-          {formatBRL(balance)}
-        </p>
+        <FinancesPeriodControl from={from} to={to} onChange={onPeriodChange} />
+        {isLoading && !summary ? (
+          <FinancesSummaryBalanceSkeleton />
+        ) : (
+          <p
+            className={cn(
+              "font-heading text-2xl font-semibold tracking-tight text-pretty tabular-nums md:text-3xl",
+              isNegativeAmount(balance) && "text-destructive"
+            )}
+          >
+            {formatBRL(balance)}
+          </p>
+        )}
       </div>
-      <Separator className="my-4" />
-      <dl className="grid grid-cols-2 gap-4">
-        <SummaryStat type="INCOME" label="Receitas" amount={income} />
-        <SummaryStat type="EXPENSE" label="Despesas" amount={expense} />
-      </dl>
+      {isLoading && !summary ? (
+        <FinancesSummaryStatsSkeleton />
+      ) : (
+        <>
+          <Separator className="my-4" />
+          <dl className="grid grid-cols-2 gap-4">
+            <SummaryStat type="INCOME" label="Receitas" amount={income} />
+            <SummaryStat type="EXPENSE" label="Despesas" amount={expense} />
+          </dl>
+        </>
+      )}
     </section>
   )
 }

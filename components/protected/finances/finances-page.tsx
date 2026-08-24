@@ -71,11 +71,14 @@ const financesFormSchema = z.object({
     .nullable(),
 })
 
-function emptyFormValues(): TransactionFormValues {
+function emptyFormValues(from?: string, to?: string): TransactionFormValues {
+  const today = toDateValue(new Date())
+  const occurredOn = from && to && (today < from || today > to) ? to : today
+
   return {
     type: "EXPENSE",
     description: "",
-    occurredOn: toDateValue(new Date()),
+    occurredOn,
     amount: "",
     category: null,
   }
@@ -100,7 +103,6 @@ export function FinancesPage() {
     isLoadingSummary,
     errorSummary,
     refetchSummary,
-    month,
     permissions,
     isLoadingPermissions,
     errorPermissions,
@@ -111,6 +113,7 @@ export function FinancesPage() {
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
+    handlePeriodChange,
     hasTransactions,
     hasNextPage,
     hasPreviousPage,
@@ -119,11 +122,13 @@ export function FinancesPage() {
     search,
     searchInput,
     type,
+    from,
+    to,
   } = useTransactions()
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(financesFormSchema),
-    defaultValues: emptyFormValues(),
+    defaultValues: emptyFormValues(from, to),
   })
 
   const canRead = permissions?.canRead ?? false
@@ -134,9 +139,9 @@ export function FinancesPage() {
 
   const handleOpenCreateDialog = useCallback(() => {
     setSelectedTransaction(null)
-    form.reset(emptyFormValues())
+    form.reset(emptyFormValues(from, to))
     setIsDialogOpen(true)
-  }, [form])
+  }, [form, from, to])
 
   const handleFocusSearch = useCallback(() => {
     const input = searchInputRef.current
@@ -179,7 +184,7 @@ export function FinancesPage() {
   function resetDialog() {
     setSelectedTransaction(null)
     setIsDialogOpen(false)
-    form.reset(emptyFormValues())
+    form.reset(emptyFormValues(from, to))
   }
 
   async function handleSubmitTransaction(data: TransactionFormValues) {
@@ -377,7 +382,9 @@ export function FinancesPage() {
         <div className="list-enter" style={enterStyle(2)}>
           {errorSummary ? (
             <Alert>
-              <AlertTitle>Não foi possível carregar o resumo do mês</AlertTitle>
+              <AlertTitle>
+                Não foi possível carregar o resumo do período
+              </AlertTitle>
               <AlertDescription className="flex flex-col gap-2">
                 <Button
                   variant="outline"
@@ -390,7 +397,9 @@ export function FinancesPage() {
             </Alert>
           ) : (
             <FinancesMonthSummary
-              month={month}
+              from={from}
+              to={to}
+              onPeriodChange={handlePeriodChange}
               summary={summary}
               isLoading={isLoadingSummary}
             />
