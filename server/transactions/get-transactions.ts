@@ -1,6 +1,15 @@
 "use server"
 
-import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm"
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  lte,
+  sql,
+} from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
@@ -37,9 +46,13 @@ export async function getTransactions(
     return { error: context.error }
   }
 
-  const { search, type, page, limit } = result.data
+  const { search, type, page, limit, from, to } = result.data
 
-  const filters = [eq(transactions.organizationId, context.data.organizationId)]
+  const filters = [
+    eq(transactions.organizationId, context.data.organizationId),
+    gte(transactions.occurredOn, from),
+    lte(transactions.occurredOn, to),
+  ]
 
   if (search) {
     filters.push(ilikeContains(transactions.description, search))

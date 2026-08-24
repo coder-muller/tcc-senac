@@ -16,6 +16,15 @@ import { events } from "./events"
 
 export const transactionType = pgEnum("transaction_type", ["INCOME", "EXPENSE"])
 
+export const paymentMethod = pgEnum("payment_method", [
+  "CASH",
+  "CREDIT_CARD",
+  "DEBIT_CARD",
+  "PIX",
+  "TRANSFER",
+  "OTHER",
+])
+
 export const transactions = pgTable(
   "transactions",
   {
@@ -24,6 +33,7 @@ export const transactions = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     type: transactionType("type").notNull(),
+    paymentMethod: paymentMethod("payment_method"),
     description: text("description").notNull(),
     occurredOn: date("occurred_on", { mode: "string" }).notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
@@ -60,6 +70,7 @@ export const transactions = pgTable(
 
 export type Transaction = typeof transactions.$inferSelect
 export type TransactionType = (typeof transactionType.enumValues)[number]
+export type PaymentMethod = (typeof paymentMethod.enumValues)[number]
 
 export const transactionsRelations = relations(transactions, ({ one }) => ({
   organization: one(organizations, {

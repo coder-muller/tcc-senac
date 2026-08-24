@@ -1,6 +1,7 @@
 "use client"
 
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
+import { PAYMENT_METHOD_LABEL } from "@/lib/finances/payment-method"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import {
@@ -75,6 +76,9 @@ export function FinancesTable({
               <TableHead className="px-4 text-muted-foreground">
                 Transação
               </TableHead>
+              <TableHead className="px-4 text-muted-foreground">
+                Método
+              </TableHead>
               <TableHead className="px-4 text-muted-foreground">Data</TableHead>
               <TableHead className="px-4 text-right text-muted-foreground">
                 Valor
@@ -122,6 +126,13 @@ export function FinancesTable({
                         ) : null}
                       </div>
                     </div>
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
+                    {transaction.paymentMethod ? (
+                      <span className="text-muted-foreground">
+                        {PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="px-4 py-3">
                     <span className="text-muted-foreground tabular-nums">
@@ -197,6 +208,11 @@ export function FinancesTable({
                       {transaction.categoryName ? (
                         <p className="text-xs text-muted-foreground">
                           {transaction.categoryName}
+                        </p>
+                      ) : null}
+                      {transaction.paymentMethod ? (
+                        <p className="text-xs text-muted-foreground">
+                          {PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
                         </p>
                       ) : null}
                     </div>

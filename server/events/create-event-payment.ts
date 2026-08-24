@@ -113,6 +113,7 @@ export async function createEventPayment(
           id: crypto.randomUUID(),
           organizationId: context.data.organizationId,
           type: "INCOME",
+          paymentMethod: result.data.paymentMethod,
           description,
           occurredOn: result.data.occurredOn,
           amount: result.data.amount,

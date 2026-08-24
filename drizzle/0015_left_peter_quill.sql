@@ -1,0 +1,2 @@
+CREATE TYPE "public"."payment_method" AS ENUM('CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'PIX', 'TRANSFER', 'OTHER');--> statement-breakpoint
+ALTER TABLE "transactions" ADD COLUMN "payment_method" "payment_method";

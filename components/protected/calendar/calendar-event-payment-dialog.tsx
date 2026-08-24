@@ -5,8 +5,9 @@ import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
-import type { EventPaymentFormInput } from "@/lib/calendar"
+import type { EventPaymentFormValues } from "@/lib/calendar"
 import { maskBRL } from "@/lib/masks"
+import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
@@ -36,9 +37,9 @@ import { Spinner } from "@/components/ui/spinner"
 type CalendarEventPaymentDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: EventPaymentFormInput) => void | Promise<void>
+  onSubmit: (data: EventPaymentFormValues) => void | Promise<void>
   isSubmitting: boolean
-  form: UseFormReturn<EventPaymentFormInput>
+  form: UseFormReturn<EventPaymentFormValues>
 }
 
 export function CalendarEventPaymentDialog({
@@ -80,7 +81,9 @@ export function CalendarEventPaymentDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Adicionar pagamento</DialogTitle>
-          <DialogDescription>Informe a data e o valor.</DialogDescription>
+          <DialogDescription>
+            Informe a data, o valor e, se quiser, o método de pagamento.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
@@ -147,6 +150,30 @@ export function CalendarEventPaymentDialog({
                 )}
               />
             </div>
+
+            <Controller
+              control={form.control}
+              name="paymentMethod"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="paymentMethod">
+                    Método de pagamento
+                  </FieldLabel>
+                  <FieldContent>
+                    <PaymentMethodCombobox
+                      id="paymentMethod"
+                      value={field.value}
+                      disabled={isSubmitting}
+                      aria-invalid={fieldState.invalid}
+                      onChange={field.onChange}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
 
             <DialogFooter>
               <Button

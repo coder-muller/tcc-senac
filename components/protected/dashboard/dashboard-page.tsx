@@ -1,0 +1,444 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { format, isSameDay, startOfDay } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { PlusIcon } from "lucide-react"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import { useEvents } from "@/hooks/use-events"
+import { useHotkey } from "@/hooks/use-hotkey"
+import {
+  createEventFormSchema,
+  createEventFromForm,
+  eventPaymentFormSchema,
+  getCreateEventDefaults,
+  getEventFormValues,
+  getVisibleRange,
+  getWeekDays,
+  startOfLocalDay,
+  type CalendarEvent,
+  type CreateEventFormInput,
+  type EventPaymentFormValues,
+} from "@/lib/calendar"
+import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
+import { parseBRLAmount, toDateValue } from "@/lib/formatters"
+import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
+import { CalendarEventPaymentDialog } from "@/components/protected/calendar/calendar-event-payment-dialog"
+import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
+import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { Button } from "@/components/ui/button"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { Skeleton } from "@/components/ui/skeleton"
+
+import { DashboardDayAgenda } from "./dashboard-day-agenda"
+import {
+  DashboardWeekStrip,
+  DashboardWeekStripSkeleton,
+} from "./dashboard-week-strip"
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function toWriteInput(event: CalendarEvent) {
+  return {
+    title: event.title,
+    description: event.description ?? null,
+    start: event.start,
+    end: event.end,
+    allDay: event.allDay,
+    tone: event.tone,
+    customerId: event.customerId ?? null,
+  }
+}
+
+function capitalizePt(value: string) {
+  if (!value) return value
+
+  return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
+}
+
+type DashboardPageProps = {
+  firstName: string
+}
+
+export function DashboardPage({ firstName }: DashboardPageProps) {
+  const clock = useCalendarNow()
+  const now = useMemo(() => clock ?? new Date(), [clock])
+  const today = startOfLocalDay(now)
+  const weekRange = useMemo(() => getVisibleRange(today, "week"), [today])
+  const weekDays = useMemo(() => getWeekDays(today), [today])
+  const [focusedDate, setFocusedDate] = useState(today)
+  const previousTodayRef = useRef(today)
+
+  useEffect(() => {
+    const previousToday = previousTodayRef.current
+    previousTodayRef.current = today
+
+    if (isSameDay(previousToday, today)) return
+
+    setFocusedDate((current) => {
+      if (isSameDay(current, previousToday)) return today
+      if (weekDays.some((day) => isSameDay(day, current))) return current
+      return today
+    })
+  }, [today, weekDays])
+
+  const {
+    events,
+    isLoadingEvents,
+    errorEvents,
+    refetchEvents,
+    permissions,
+    isLoadingPermissions,
+    errorPermissions,
+    refetchPermissions,
+    createEventMutation,
+    updateEventMutation,
+    deleteEventMutation,
+    setEventWaitingMutation,
+    setEventCanceledMutation,
+    createEventPaymentMutation,
+    deleteEventPaymentMutation,
+  } = useEvents(weekRange)
+
+  const emptyFormValues = useMemo(
+    () => getCreateEventDefaults(today, now),
+    [now, today]
+  )
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
+  const [paymentEvent, setPaymentEvent] = useState<CalendarEvent | null>(null)
+
+  const form = useForm<CreateEventFormInput>({
+    resolver: zodResolver(createEventFormSchema),
+    defaultValues: emptyFormValues,
+  })
+
+  const paymentForm = useForm<EventPaymentFormValues>({
+    resolver: zodResolver(eventPaymentFormSchema),
+    defaultValues: {
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+      paymentMethod: null,
+    },
+  })
+
+  const canCreate = permissions?.canCreate ?? false
+  const canUpdate = permissions?.canUpdate ?? false
+  const canDelete = permissions?.canDelete ?? false
+  const waitingEnabled = permissions?.waitingEnabled ?? false
+  const deletingEventId = deleteEventMutation.isPending
+    ? (deleteEventMutation.variables ?? null)
+    : null
+  const cancelingEventId = setEventCanceledMutation.isPending
+    ? (setEventCanceledMutation.variables?.id ?? null)
+    : null
+  const waitingEventId = setEventWaitingMutation.isPending
+    ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const removingPaymentEventId = deleteEventPaymentMutation.isPending
+    ? (deleteEventPaymentMutation.variables?.id ?? null)
+    : null
+
+  const openCreate = useCallback(() => {
+    if (!canCreate) return
+
+    setSelectedEvent(null)
+    form.reset(getCreateEventDefaults(focusedDate, now))
+    setIsDialogOpen(true)
+  }, [canCreate, focusedDate, form, now])
+
+  function openEdit(event: CalendarEvent) {
+    if (!canUpdate) return
+
+    setSelectedEvent(event)
+    form.reset(getEventFormValues(event))
+    setIsDialogOpen(true)
+  }
+
+  function resetDialog() {
+    setSelectedEvent(null)
+    setIsDialogOpen(false)
+    form.reset(emptyFormValues)
+  }
+
+  async function handleDelete(event: CalendarEvent) {
+    try {
+      await deleteEventMutation.mutateAsync(event.id)
+
+      if (selectedEvent?.id === event.id) {
+        resetDialog()
+      }
+
+      toast.success("Evento excluído")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o evento"))
+      throw error
+    }
+  }
+
+  async function handleCancel(event: CalendarEvent) {
+    try {
+      await setEventCanceledMutation.mutateAsync({
+        id: event.id,
+        canceled: true,
+      })
+
+      if (selectedEvent?.id === event.id) {
+        resetDialog()
+      }
+
+      toast.success("Evento cancelado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível cancelar o evento"))
+      throw error
+    }
+  }
+
+  function resetPaymentDialog() {
+    setPaymentEvent(null)
+    setIsPaymentDialogOpen(false)
+    paymentForm.reset({
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+      paymentMethod: null,
+    })
+  }
+
+  function handleAddPayment(event: CalendarEvent) {
+    if (!canUpdate) return
+
+    setPaymentEvent(event)
+    paymentForm.reset({
+      occurredOn: toDateValue(new Date()),
+      amount: "",
+      paymentMethod: null,
+    })
+    setIsPaymentDialogOpen(true)
+  }
+
+  async function handleSubmitPayment(data: EventPaymentFormValues) {
+    if (!paymentEvent) return
+
+    const amount = parseBRLAmount(data.amount)
+
+    if (!amount || amount === "0.00") {
+      paymentForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    try {
+      await createEventPaymentMutation.mutateAsync({
+        id: paymentEvent.id,
+        occurredOn: data.occurredOn,
+        amount,
+        paymentMethod: data.paymentMethod,
+      })
+      toast.success("Pagamento adicionado")
+      resetPaymentDialog()
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível adicionar o pagamento")
+      )
+    }
+  }
+
+  async function handleRemovePayment(event: CalendarEvent) {
+    try {
+      await deleteEventPaymentMutation.mutateAsync({ id: event.id })
+      toast.success("Pagamento removido")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível remover o pagamento")
+      )
+      throw error
+    }
+  }
+
+  async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
+    try {
+      await setEventWaitingMutation.mutateAsync({
+        id: event.id,
+        waiting,
+      })
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          waiting
+            ? "Não foi possível marcar como aguardando"
+            : "Não foi possível marcar como atendido"
+        )
+      )
+      throw error
+    }
+  }
+
+  async function handleSubmit(data: CreateEventFormInput) {
+    const parsed = createEventFormSchema.parse(data)
+    const event = createEventFromForm(parsed, selectedEvent?.id)
+    const input = toWriteInput(event)
+
+    try {
+      if (selectedEvent) {
+        await updateEventMutation.mutateAsync({
+          id: selectedEvent.id,
+          ...input,
+        })
+        toast.success("Evento atualizado")
+      } else {
+        await createEventMutation.mutateAsync(input)
+        toast.success("Evento criado")
+      }
+
+      resetDialog()
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          selectedEvent
+            ? "Não foi possível atualizar o evento"
+            : "Não foi possível criar o evento"
+        )
+      )
+    }
+  }
+
+  const isLoading = isLoadingEvents || isLoadingPermissions
+  const isError = Boolean(errorEvents || errorPermissions) && !isLoading
+  const shortcutsEnabled =
+    !isDialogOpen && !isPaymentDialogOpen && !isLoading && !isError
+
+  useHotkey({
+    key: "n",
+    handler: openCreate,
+    enabled: shortcutsEnabled && canCreate,
+  })
+
+  const daySummaries = useMemo(
+    () => summarizeWeekDays(events, weekDays),
+    [events, weekDays]
+  )
+  const sections = useMemo(
+    () =>
+      groupDayAgenda(events, focusedDate, now, {
+        waitingEnabled,
+      }),
+    [events, focusedDate, now, waitingEnabled]
+  )
+  const focusedIsToday = isSameDay(focusedDate, today)
+  const dayTitle = focusedIsToday
+    ? "Hoje"
+    : capitalizePt(format(focusedDate, "EEEE", { locale: ptBR }))
+  const dateSubtitle = capitalizePt(
+    format(today, "EEEE, d 'de' MMMM yyyy", { locale: ptBR })
+  )
+  const isSubmitting =
+    form.formState.isSubmitting ||
+    createEventMutation.isPending ||
+    updateEventMutation.isPending
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">
+            Olá, {firstName}
+          </h1>
+          <p className="text-muted-foreground">{dateSubtitle}</p>
+        </div>
+        {canCreate ? (
+          <Button
+            type="button"
+            onClick={openCreate}
+            className="shrink-0"
+            aria-label="Novo evento"
+            aria-keyshortcuts="n"
+          >
+            <PlusIcon data-icon="inline-start" />
+            <span className="hidden sm:inline">Novo evento</span>
+            <span className="sm:hidden">Novo</span>
+            <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+          </Button>
+        ) : null}
+      </div>
+
+      {isError ? (
+        <ListErrorState
+          title="Não foi possível carregar a agenda"
+          onRetry={() => {
+            void refetchEvents()
+            void refetchPermissions()
+          }}
+        />
+      ) : isLoading ? (
+        <div className="flex flex-col gap-8">
+          <DashboardWeekStripSkeleton />
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <DashboardWeekStrip
+            days={daySummaries}
+            focusedDate={focusedDate}
+            today={today}
+            onSelectDay={(date) => setFocusedDate(startOfDay(date))}
+          />
+          <DashboardDayAgenda
+            title={dayTitle}
+            focusedDate={focusedDate}
+            now={now}
+            sections={sections}
+            canCreate={canCreate}
+            isToday={focusedIsToday}
+            onCreate={openCreate}
+            canUpdate={canUpdate}
+            canDelete={canDelete}
+            waitingEnabled={waitingEnabled}
+            deletingEventId={deletingEventId}
+            cancelingEventId={cancelingEventId}
+            waitingEventId={waitingEventId}
+            removingPaymentEventId={removingPaymentEventId}
+            onEdit={openEdit}
+            onDelete={handleDelete}
+            onCancel={handleCancel}
+            onToggleWaiting={handleToggleWaiting}
+            onAddPayment={handleAddPayment}
+            onRemovePayment={handleRemovePayment}
+          />
+        </>
+      )}
+
+      <CalendarEventDialog
+        isOpen={isDialogOpen}
+        onClose={resetDialog}
+        onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
+        selectedEvent={selectedEvent}
+        form={form}
+      />
+      <CalendarEventPaymentDialog
+        isOpen={isPaymentDialogOpen}
+        onClose={resetPaymentDialog}
+        onSubmit={handleSubmitPayment}
+        isSubmitting={
+          paymentForm.formState.isSubmitting ||
+          createEventPaymentMutation.isPending
+        }
+        form={paymentForm}
+      />
+    </div>
+  )
+}

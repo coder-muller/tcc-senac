@@ -2,6 +2,8 @@ import { z } from "zod"
 
 import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 
+import { optionalPaymentMethodSchema } from "@/server/transactions/transaction-schema"
+
 import { eventIdSchema } from "./event-schema"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -22,6 +24,7 @@ const occurredOnSchema = z
 export const createEventPaymentSchema = eventIdSchema.extend({
   occurredOn: occurredOnSchema,
   amount: amountSchema,
+  paymentMethod: optionalPaymentMethodSchema,
 })
 
 export const deleteEventPaymentSchema = eventIdSchema
