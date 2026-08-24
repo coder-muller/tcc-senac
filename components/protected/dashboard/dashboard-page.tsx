@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { format, isSameDay, startOfDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -72,6 +72,19 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
   const weekRange = useMemo(() => getVisibleRange(today, "week"), [today])
   const weekDays = useMemo(() => getWeekDays(today), [today])
   const [focusedDate, setFocusedDate] = useState(today)
+  const previousTodayRef = useRef(today)
+
+  useEffect(() => {
+    const previousToday = previousTodayRef.current
+    previousTodayRef.current = today
+
+    if (isSameDay(previousToday, today)) return
+
+    setFocusedDate((current) =>
+      isSameDay(current, previousToday) ? today : current
+    )
+  }, [today])
+
   const {
     events,
     isLoadingEvents,
