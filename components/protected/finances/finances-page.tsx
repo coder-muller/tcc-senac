@@ -25,6 +25,7 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   transactionTypeSchema,
+  paymentMethodSchema,
   type TransactionListItem,
 } from "@/server/transactions/transaction-schema"
 
@@ -69,6 +70,7 @@ const financesFormSchema = z.object({
       name: z.string(),
     })
     .nullable(),
+  paymentMethod: paymentMethodSchema.nullable(),
 })
 
 function emptyFormValues(from?: string, to?: string): TransactionFormValues {
@@ -81,6 +83,7 @@ function emptyFormValues(from?: string, to?: string): TransactionFormValues {
     occurredOn,
     amount: "",
     category: null,
+    paymentMethod: null,
   }
 }
 
@@ -177,6 +180,7 @@ export function FinancesPage() {
         transaction.categoryId && transaction.categoryName
           ? { id: transaction.categoryId, name: transaction.categoryName }
           : null,
+      paymentMethod: transaction.paymentMethod,
     })
     setIsDialogOpen(true)
   }
@@ -204,6 +208,7 @@ export function FinancesPage() {
           occurredOn: data.occurredOn,
           amount,
           categoryId: data.category?.id ?? null,
+          paymentMethod: data.paymentMethod,
         })
         toast.success("Transação atualizada")
       } else {
@@ -213,6 +218,7 @@ export function FinancesPage() {
           occurredOn: data.occurredOn,
           amount,
           categoryId: data.category?.id ?? null,
+          paymentMethod: data.paymentMethod,
         })
         toast.success("Transação criada")
       }

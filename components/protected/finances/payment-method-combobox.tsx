@@ -1,0 +1,150 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { ChevronsUpDownIcon, XIcon } from "lucide-react"
+
+import {
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_METHOD_VALUES,
+} from "@/lib/finances/payment-method"
+import type { PaymentMethod } from "@/lib/db/schema"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+
+type PaymentMethodComboboxProps = {
+  value: PaymentMethod | null
+  onChange: (paymentMethod: PaymentMethod | null) => void
+  disabled?: boolean
+  id?: string
+  name?: string
+  placeholder?: string
+  "aria-invalid"?: boolean
+}
+
+function normalizeName(value: string) {
+  return value
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("pt-BR")
+}
+
+export function PaymentMethodCombobox({
+  value,
+  onChange,
+  disabled,
+  id,
+  name,
+  placeholder = "Selecionar método",
+  "aria-invalid": ariaInvalid,
+}: PaymentMethodComboboxProps) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+
+  const items = useMemo(() => {
+    const normalizedQuery = normalizeName(query)
+
+    if (!normalizedQuery) {
+      return PAYMENT_METHOD_VALUES
+    }
+
+    return PAYMENT_METHOD_VALUES.filter((method) =>
+      normalizeName(PAYMENT_METHOD_LABEL[method]).includes(normalizedQuery)
+    )
+  }, [query])
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (!next) {
+      setQuery("")
+    }
+  }
+
+  function handleClear() {
+    onChange(null)
+  }
+
+  return (
+    <div className="flex w-full items-center gap-1">
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger
+          disabled={disabled}
+          render={
+            <Button
+              id={id}
+              name={name}
+              type="button"
+              variant="outline"
+              aria-expanded={open}
+              aria-invalid={ariaInvalid}
+              className="w-full min-w-0 flex-1 justify-between font-normal"
+            />
+          }
+        >
+          <span className={cn("truncate", !value && "text-muted-foreground")}>
+            {value ? PAYMENT_METHOD_LABEL[value] : placeholder}
+          </span>
+          <ChevronsUpDownIcon data-icon="inline-end" className="opacity-50" />
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="w-[var(--anchor-width)] gap-0 p-0"
+        >
+          <Command shouldFilter={false} className="p-0">
+            <CommandInput
+              placeholder="Buscar método..."
+              value={query}
+              onValueChange={setQuery}
+            />
+            <CommandList>
+              {items.length === 0 ? (
+                <CommandEmpty>Nenhum método encontrado.</CommandEmpty>
+              ) : (
+                <CommandGroup>
+                  {items.map((method) => (
+                    <CommandItem
+                      key={method}
+                      value={method}
+                      data-checked={method === value}
+                      onSelect={() => {
+                        onChange(method === value ? null : method)
+                        setOpen(false)
+                      }}
+                    >
+                      {PAYMENT_METHOD_LABEL[method]}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {value ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          disabled={disabled}
+          aria-label="Limpar método de pagamento"
+          onClick={handleClear}
+        >
+          <XIcon />
+        </Button>
+      ) : null}
+    </div>
+  )
+}
