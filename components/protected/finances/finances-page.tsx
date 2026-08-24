@@ -71,11 +71,14 @@ const financesFormSchema = z.object({
     .nullable(),
 })
 
-function emptyFormValues(): TransactionFormValues {
+function emptyFormValues(from?: string, to?: string): TransactionFormValues {
+  const today = toDateValue(new Date())
+  const occurredOn = from && to && (today < from || today > to) ? to : today
+
   return {
     type: "EXPENSE",
     description: "",
-    occurredOn: toDateValue(new Date()),
+    occurredOn,
     amount: "",
     category: null,
   }
@@ -125,7 +128,7 @@ export function FinancesPage() {
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(financesFormSchema),
-    defaultValues: emptyFormValues(),
+    defaultValues: emptyFormValues(from, to),
   })
 
   const canRead = permissions?.canRead ?? false
@@ -136,9 +139,9 @@ export function FinancesPage() {
 
   const handleOpenCreateDialog = useCallback(() => {
     setSelectedTransaction(null)
-    form.reset(emptyFormValues())
+    form.reset(emptyFormValues(from, to))
     setIsDialogOpen(true)
-  }, [form])
+  }, [form, from, to])
 
   const handleFocusSearch = useCallback(() => {
     const input = searchInputRef.current
@@ -181,7 +184,7 @@ export function FinancesPage() {
   function resetDialog() {
     setSelectedTransaction(null)
     setIsDialogOpen(false)
-    form.reset(emptyFormValues())
+    form.reset(emptyFormValues(from, to))
   }
 
   async function handleSubmitTransaction(data: TransactionFormValues) {
