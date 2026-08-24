@@ -1,14 +1,20 @@
 "use client"
 
 import Link from "next/link"
-import { CalendarDaysIcon, PlusIcon } from "lucide-react"
+import { CalendarDaysIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
 
 import { formatNowLabel, toISODate, type CalendarEvent } from "@/lib/calendar"
+import { formatEventCount } from "@/lib/customers/agenda"
 import {
   dayAgendaIsEmpty,
   type DayAgendaSections,
 } from "@/lib/dashboard/agenda"
 import { Button } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Empty,
   EmptyContent,
@@ -19,6 +25,12 @@ import {
 } from "@/components/ui/empty"
 
 import { DashboardEventRow } from "./dashboard-event-row"
+
+const collapsibleTriggerClassName =
+  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
+
+const collapsiblePanelClassName =
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out-strong data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity] [&[hidden]:not([hidden='until-found'])]:hidden"
 
 type EventRowHandlers = {
   canUpdate: boolean
@@ -96,6 +108,42 @@ function EventList({
   )
 }
 
+function PastEventsCollapsible({
+  events,
+  now,
+  defaultOpen,
+  handlers,
+}: {
+  events: CalendarEvent[]
+  now: Date
+  defaultOpen: boolean
+  handlers: EventRowHandlers
+}) {
+  const countLabel = formatEventCount(events.length)
+
+  return (
+    <Collapsible defaultOpen={defaultOpen} className="group/collapsible pt-4">
+      <CollapsibleTrigger className={collapsibleTriggerClassName}>
+        <span className="text-xs font-medium text-muted-foreground">
+          Já passou
+        </span>
+        <span className="ml-auto flex items-center gap-2">
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {countLabel}
+          </span>
+          <ChevronDownIcon
+            aria-hidden
+            className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
+          />
+        </span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className={collapsiblePanelClassName}>
+        <EventList events={events} now={now} dimmed handlers={handlers} />
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 export function DashboardDayAgenda({
   title,
   focusedDate,
@@ -109,8 +157,12 @@ export function DashboardDayAgenda({
   const empty = dayAgendaIsEmpty(sections)
   const showNowLine =
     sections.nowAware &&
-    (sections.past.length > 0 || sections.happening.length > 0) &&
+    sections.happening.length > 0 &&
     sections.upcoming.length > 0
+  const pastDefaultOpen =
+    sections.waiting.length === 0 &&
+    sections.happening.length === 0 &&
+    sections.upcoming.length === 0
 
   return (
     <section aria-labelledby="dashboard-day-title" className="flex flex-col">
@@ -179,18 +231,6 @@ export function DashboardDayAgenda({
 
           {sections.nowAware ? (
             <>
-              {sections.past.length > 0 ? (
-                <>
-                  <SectionLabel>Já passou</SectionLabel>
-                  <EventList
-                    events={sections.past}
-                    now={now}
-                    dimmed
-                    handlers={handlers}
-                  />
-                </>
-              ) : null}
-
               {sections.happening.length > 0 ? (
                 <>
                   <SectionLabel>Acontecendo</SectionLabel>
@@ -218,7 +258,7 @@ export function DashboardDayAgenda({
 
               {sections.upcoming.length > 0 ? (
                 <>
-                  {sections.past.length > 0 || sections.happening.length > 0 ? (
+                  {sections.happening.length > 0 ? (
                     <SectionLabel>Em seguida</SectionLabel>
                   ) : (
                     <SectionLabel>Falta hoje</SectionLabel>
@@ -229,6 +269,15 @@ export function DashboardDayAgenda({
                     handlers={handlers}
                   />
                 </>
+              ) : null}
+
+              {sections.past.length > 0 ? (
+                <PastEventsCollapsible
+                  events={sections.past}
+                  now={now}
+                  defaultOpen={pastDefaultOpen}
+                  handlers={handlers}
+                />
               ) : null}
             </>
           ) : (
