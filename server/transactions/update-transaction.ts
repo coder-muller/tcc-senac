@@ -64,6 +64,7 @@ export async function updateTransaction(
     .update(transactions)
     .set({
       type: result.data.type,
+      paymentMethod: result.data.paymentMethod,
       description: result.data.description,
       occurredOn: result.data.occurredOn,
       amount: result.data.amount,

@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { Transaction } from "@/lib/db/schema"
+import { PAYMENT_METHOD_VALUES } from "@/lib/finances/payment-method"
 import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -23,6 +24,11 @@ const transactionPeriodSchema = z
 export const transactionTypeSchema = z.enum(
   ["INCOME", "EXPENSE"],
   "Tipo inválido"
+)
+
+export const paymentMethodSchema = z.enum(
+  PAYMENT_METHOD_VALUES,
+  "Método de pagamento inválido"
 )
 
 const amountSchema = z.preprocess(
@@ -51,6 +57,11 @@ const optionalCategoryIdSchema = z.preprocess(
   z.uuid("Categoria inválida").nullable()
 )
 
+export const optionalPaymentMethodSchema = z.preprocess(
+  emptyToNull,
+  paymentMethodSchema.nullable()
+)
+
 export const transactionFormSchema = z.object({
   type: transactionTypeSchema,
   description: z
@@ -61,6 +72,7 @@ export const transactionFormSchema = z.object({
   occurredOn: dateOnlySchema,
   amount: amountSchema,
   categoryId: optionalCategoryIdSchema,
+  paymentMethod: optionalPaymentMethodSchema,
 })
 
 export const transactionIdSchema = z.object({

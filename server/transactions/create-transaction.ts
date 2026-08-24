@@ -50,6 +50,7 @@ export async function createTransaction(
       id: crypto.randomUUID(),
       organizationId: context.data.organizationId,
       type: result.data.type,
+      paymentMethod: result.data.paymentMethod,
       description: result.data.description,
       occurredOn: result.data.occurredOn,
       amount: result.data.amount,

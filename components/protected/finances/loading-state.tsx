@@ -50,6 +50,7 @@ function FinancesTableSkeleton() {
           <TableHead className="px-4 text-muted-foreground">
             Transação
           </TableHead>
+          <TableHead className="px-4 text-muted-foreground">Método</TableHead>
           <TableHead className="px-4 text-muted-foreground">Data</TableHead>
           <TableHead className="px-4 text-right text-muted-foreground">
             Valor
@@ -67,6 +68,9 @@ function FinancesTableSkeleton() {
                   <Skeleton className="h-3 w-20" />
                 </div>
               </div>
+            </TableCell>
+            <TableCell className="px-4 py-3">
+              <Skeleton className="h-4 w-24" />
             </TableCell>
             <TableCell className="px-4 py-3">
               <Skeleton className="h-4 w-16" />
