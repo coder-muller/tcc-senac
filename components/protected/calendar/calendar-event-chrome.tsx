@@ -1,0 +1,325 @@
+"use client"
+
+import { useState, type CSSProperties, type ReactNode } from "react"
+import Link from "next/link"
+import {
+  BanIcon,
+  BanknoteIcon,
+  ClockIcon,
+  PencilIcon,
+  TrashIcon,
+  UserIcon,
+} from "lucide-react"
+
+import {
+  formatTimeRange,
+  isEventWaiting,
+  type CalendarEvent,
+} from "@/lib/calendar"
+import { Button } from "@/components/ui/button"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
+import {
+  Popover,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
+
+export type CalendarEventChromeProps = {
+  event: CalendarEvent
+  canUpdate: boolean
+  canDelete: boolean
+  waitingEnabled: boolean
+  isDeleting?: boolean
+  isCanceling?: boolean
+  isTogglingWaiting?: boolean
+  isRemovingPayment?: boolean
+  triggerClassName?: string
+  triggerStyle?: CSSProperties
+  popoverSide?: "top" | "right" | "bottom" | "left"
+  children: ReactNode
+  onEdit: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => Promise<void>
+  onCancel: (event: CalendarEvent) => Promise<void>
+  onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onAddPayment: (event: CalendarEvent) => void
+  onRemovePayment: (event: CalendarEvent) => Promise<void>
+}
+
+export function CalendarEventChrome({
+  event,
+  canUpdate,
+  canDelete,
+  waitingEnabled,
+  isDeleting = false,
+  isCanceling = false,
+  isTogglingWaiting = false,
+  isRemovingPayment = false,
+  triggerClassName,
+  triggerStyle,
+  popoverSide = "right",
+  children,
+  onEdit,
+  onDelete,
+  onCancel,
+  onToggleWaiting,
+  onAddPayment,
+  onRemovePayment,
+}: CalendarEventChromeProps) {
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [removePaymentOpen, setRemovePaymentOpen] = useState(false)
+  const isPaid = Boolean(event.paymentId)
+  const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
+  const showMenu = canUpdate || canDelete
+  const waiting = waitingEnabled && isEventWaiting(event)
+  const ariaLabel = `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}`
+
+  const popoverContent = (
+    <PopoverContent
+      align="start"
+      side={popoverSide}
+      className="w-64 gap-3 p-3 duration-150"
+    >
+      <PopoverHeader>
+        <PopoverTitle className="font-heading text-base leading-tight font-semibold">
+          {event.title}
+        </PopoverTitle>
+      </PopoverHeader>
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <div className="flex items-start gap-2">
+          <ClockIcon className="mt-0.5 size-3.5 shrink-0" />
+          <span>{timeLabel}</span>
+        </div>
+        {event.customer ? (
+          event.customerId ? (
+            <Link
+              href={`/customers/${event.customerId}`}
+              className="flex items-center gap-2 text-foreground outline-none hover:underline focus-visible:underline"
+            >
+              <UserIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate">{event.customer}</span>
+            </Link>
+          ) : (
+            <div className="flex items-center gap-2">
+              <UserIcon className="size-3.5 shrink-0" />
+              <span className="min-w-0 truncate">{event.customer}</span>
+            </div>
+          )
+        ) : null}
+        {isPaid ? (
+          <div className="flex items-center gap-2">
+            <BanknoteIcon className="size-3.5 shrink-0" />
+            <span>Pago</span>
+          </div>
+        ) : null}
+        {event.description ? (
+          <p className="text-sm text-pretty">{event.description}</p>
+        ) : null}
+      </div>
+      {waitingEnabled && canUpdate ? (
+        <Button
+          type="button"
+          size="sm"
+          variant={waiting ? "default" : "outline"}
+          className="w-full"
+          disabled={isTogglingWaiting}
+          aria-pressed={waiting}
+          onClick={() => {
+            void onToggleWaiting(event, !waiting)
+          }}
+        >
+          {isTogglingWaiting ? <Spinner data-icon="inline-start" /> : null}
+          {waiting ? "Atendido" : "Aguardando"}
+        </Button>
+      ) : waiting ? (
+        <p className="text-xs font-medium text-calendar-waiting">Aguardando</p>
+      ) : null}
+    </PopoverContent>
+  )
+
+  return (
+    <>
+      {showMenu ? (
+        <ContextMenu>
+          <Popover>
+            <ContextMenuTrigger
+              render={
+                <PopoverTrigger
+                  data-event-tone={event.tone}
+                  aria-label={ariaLabel}
+                  className={triggerClassName}
+                  style={triggerStyle}
+                />
+              }
+            >
+              {children}
+            </ContextMenuTrigger>
+            {popoverContent}
+          </Popover>
+          <ContextMenuContent>
+            {canUpdate && !isPaid ? (
+              <>
+                <ContextMenuGroup>
+                  <ContextMenuItem onClick={() => onAddPayment(event)}>
+                    <BanknoteIcon />
+                    Adicionar pagamento
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                  <ContextMenuItem onClick={() => onEdit(event)}>
+                    <PencilIcon />
+                    Editar
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+                <ContextMenuSeparator />
+                <ContextMenuGroup>
+                  <ContextMenuItem
+                    variant="destructive"
+                    disabled={isCanceling}
+                    onClick={() => setCancelOpen(true)}
+                  >
+                    <BanIcon />
+                    Cancelar
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+              </>
+            ) : null}
+            {canUpdate && isPaid ? (
+              <ContextMenuGroup>
+                <ContextMenuItem
+                  variant="destructive"
+                  disabled={isRemovingPayment}
+                  onClick={() => setRemovePaymentOpen(true)}
+                >
+                  {isRemovingPayment ? <Spinner /> : <BanknoteIcon />}
+                  Remover pagamento
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            ) : null}
+            {canUpdate && canDelete ? <ContextMenuSeparator /> : null}
+            {canDelete ? (
+              <ContextMenuGroup>
+                <ContextMenuItem
+                  variant="destructive"
+                  disabled={isDeleting}
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  {isDeleting ? <Spinner /> : <TrashIcon />}
+                  Excluir
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            ) : null}
+          </ContextMenuContent>
+        </ContextMenu>
+      ) : (
+        <Popover>
+          <PopoverTrigger
+            data-event-tone={event.tone}
+            aria-label={ariaLabel}
+            className={triggerClassName}
+            style={triggerStyle}
+          >
+            {children}
+          </PopoverTrigger>
+          {popoverContent}
+        </Popover>
+      )}
+      {canUpdate && !isPaid ? (
+        <CustomAlertDialog
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          title="Cancelar este evento?"
+          description={
+            <>
+              <span className="font-medium text-foreground">{event.title}</span>{" "}
+              sai do calendário
+              {event.customerId ? " e permanece na agenda do cliente" : ""}.
+            </>
+          }
+          confirmLabel="Cancelar evento"
+          cancelLabel="Voltar"
+          isPending={isCanceling}
+          pendingLabel="Cancelando..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onCancel(event)
+                setCancelOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+      {canDelete ? (
+        <CustomAlertDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          title="Excluir evento?"
+          description={
+            <>
+              Essa ação remove{" "}
+              <span className="font-medium text-foreground">{event.title}</span>{" "}
+              do calendário.
+              {isPaid ? " O pagamento lançado também será excluído." : null}
+            </>
+          }
+          confirmLabel="Excluir evento"
+          isPending={isDeleting}
+          pendingLabel="Excluindo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onDelete(event)
+                setDeleteOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+      {canUpdate && isPaid ? (
+        <CustomAlertDialog
+          open={removePaymentOpen}
+          onOpenChange={setRemovePaymentOpen}
+          title="Remover pagamento?"
+          description={
+            <>
+              Essa ação remove o lançamento financeiro vinculado a{" "}
+              <span className="font-medium text-foreground">{event.title}</span>
+              .
+            </>
+          }
+          confirmLabel="Remover pagamento"
+          cancelLabel="Voltar"
+          isPending={isRemovingPayment}
+          pendingLabel="Removendo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onRemovePayment(event)
+                setRemovePaymentOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
