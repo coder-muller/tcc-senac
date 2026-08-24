@@ -37,7 +37,7 @@ export function DashboardWeekStrip({
             aria-label={`${weekdayShort(day.date)} ${day.date.getDate()}, ${day.count === 1 ? "1 evento" : `${day.count} eventos`}`}
             onClick={() => onSelectDay(day.date)}
             className={cn(
-              "flex min-w-[4.75rem] shrink-0 snap-start flex-col items-stretch gap-1 rounded-xl px-3 py-2.5 text-left outline-none md:min-w-0 md:flex-1",
+              "flex min-w-[4.25rem] shrink-0 snap-start flex-col items-start gap-1 rounded-xl px-3 py-2.5 text-left outline-none md:min-w-0 md:flex-1",
               "transition-[transform,background-color,box-shadow] duration-150 ease-out",
               "hover:bg-muted/70",
               "focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -47,13 +47,8 @@ export function DashboardWeekStrip({
                 : "bg-muted/30"
             )}
           >
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {weekdayShort(day.date)}
-              </span>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {day.count}
-              </span>
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {weekdayShort(day.date)}
             </span>
             <span
               className={cn(
@@ -62,9 +57,6 @@ export function DashboardWeekStrip({
               )}
             >
               {day.date.getDate()}
-            </span>
-            <span className="mt-0.5 min-h-4 w-full truncate text-xs text-muted-foreground">
-              {day.peekTitle ?? "Livre"}
             </span>
           </button>
         )
@@ -79,7 +71,7 @@ export function DashboardWeekStripSkeleton() {
       {Array.from({ length: 7 }, (_, index) => (
         <div
           key={index}
-          className="h-[5.75rem] min-w-[4.75rem] flex-1 rounded-xl bg-muted/50 md:min-w-0"
+          className="h-[4.25rem] min-w-[4.25rem] flex-1 rounded-xl bg-muted/50 md:min-w-0"
         />
       ))}
     </div>

@@ -304,8 +304,8 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
   })
 
   const daySummaries = useMemo(
-    () => summarizeWeekDays(events, weekDays, now),
-    [events, now, weekDays]
+    () => summarizeWeekDays(events, weekDays),
+    [events, weekDays]
   )
   const sections = useMemo(
     () =>
