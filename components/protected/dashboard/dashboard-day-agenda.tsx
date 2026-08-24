@@ -247,12 +247,13 @@ export function DashboardDayAgenda({
                 <div
                   role="separator"
                   aria-label={`Agora, ${formatNowLabel(now)}`}
-                  className="flex items-center gap-3 px-2 py-3"
+                  className="flex items-center gap-2 px-2 py-3"
                 >
-                  <span className="text-xs font-medium tabular-nums">
+                  <span className="font-mono text-[10px] font-medium text-calendar-now tabular-nums">
                     {formatNowLabel(now)}
                   </span>
-                  <span className="h-px flex-1 bg-foreground/20" />
+                  <span className="size-1.5 shrink-0 rounded-full bg-calendar-now" />
+                  <span className="h-px min-w-0 flex-1 bg-calendar-now" />
                 </div>
               ) : null}
 
