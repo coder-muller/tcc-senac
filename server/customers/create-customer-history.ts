@@ -4,6 +4,11 @@ import { eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerHistory, users } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -42,6 +47,12 @@ export async function createCustomerHistory(
     return { error: customer.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
 
   const [entry] = await db
@@ -74,6 +85,28 @@ export async function createCustomerHistory(
   if ("error" in synced) {
     await db.delete(customerHistory).where(eq(customerHistory.id, entry.id))
     return { error: synced.error }
+  }
+
+  try {
+    await recordAuditLog(db, {
+      organizationId: context.data.organizationId,
+      actor,
+      action: "customer.history.create",
+      entityType: "customer_history",
+      entityId: entry.id,
+      entityLabel: customer.data.name,
+      previous: null,
+      next: entry,
+    })
+  } catch (error) {
+    await db.delete(customerHistory).where(eq(customerHistory.id, entry.id))
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
   }
 
   const [author] = await db

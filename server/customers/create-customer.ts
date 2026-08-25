@@ -2,6 +2,11 @@
 
 import { db } from "@/lib/db"
 import { customers, type Customer } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -27,26 +32,61 @@ export async function createCustomer(
     return { error: context.error }
   }
 
-  const now = new Date()
+  const actor = await getAuditActor(context.data.member.role)
 
-  const [customer] = await db
-    .insert(customers)
-    .values({
-      id: crypto.randomUUID(),
-      organizationId: context.data.organizationId,
-      name: result.data.name,
-      email: result.data.email,
-      phone: result.data.phone,
-      document: result.data.document,
-      notes: result.data.notes,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning()
-
-  if (!customer) {
-    return { error: "Não foi possível criar o cliente" }
+  if ("error" in actor) {
+    return actor
   }
 
-  return { data: customer }
+  const now = new Date()
+
+  try {
+    const customer = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(customers)
+        .values({
+          id: crypto.randomUUID(),
+          organizationId: context.data.organizationId,
+          name: result.data.name,
+          email: result.data.email,
+          phone: result.data.phone,
+          document: result.data.document,
+          notes: result.data.notes,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning()
+
+      if (!created) {
+        return null
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "customer.create",
+        entityType: "customer",
+        entityId: created.id,
+        entityLabel: created.name,
+        previous: null,
+        next: created,
+      })
+
+      return created
+    })
+
+    if (!customer) {
+      return { error: "Não foi possível criar o cliente" }
+    }
+
+    return { data: customer }
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
+  }
 }
