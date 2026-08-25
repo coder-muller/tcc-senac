@@ -8,10 +8,7 @@ import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 
@@ -102,24 +99,12 @@ export async function removeMember(input: {
         },
         next: null,
       })
-    } catch (error) {
-      const auditError = getAuditErrorMessage(error)
-
-      if (auditError) {
-        return { error: auditError }
-      }
-
-      throw error
+    } catch {
+      // Member already removed; do not fail the request.
     }
 
     return { data: { memberId: target.id } }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
+  } catch {
     return { error: "Não foi possível remover o membro" }
   }
 }

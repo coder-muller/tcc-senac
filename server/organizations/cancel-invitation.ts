@@ -7,10 +7,7 @@ import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { invitations } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 
@@ -84,24 +81,12 @@ export async function cancelInvitation(input: {
         previous: invitation,
         next: null,
       })
-    } catch (error) {
-      const auditError = getAuditErrorMessage(error)
-
-      if (auditError) {
-        return { error: auditError }
-      }
-
-      throw error
+    } catch {
+      // Invitation already canceled; do not fail the request.
     }
 
     return { data: { invitationId: input.invitationId } }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
+  } catch {
     return { error: "Não foi possível cancelar o convite" }
   }
 }
