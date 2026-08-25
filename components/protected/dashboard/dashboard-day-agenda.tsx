@@ -259,11 +259,7 @@ export function DashboardDayAgenda({
 
               {sections.upcoming.length > 0 ? (
                 <>
-                  {sections.happening.length > 0 ? (
-                    <SectionLabel>Em seguida</SectionLabel>
-                  ) : (
-                    <SectionLabel>Falta hoje</SectionLabel>
-                  )}
+                  <SectionLabel>Em seguida</SectionLabel>
                   <EventList
                     events={sections.upcoming}
                     now={now}
