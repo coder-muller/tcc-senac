@@ -6,6 +6,11 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { deleteObject } from "@/lib/storage/objects"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import {
   deleteDocumentSchema,
@@ -30,28 +35,74 @@ export async function deleteDocument(
     return { error: context.error }
   }
 
-  const [deleted] = await db
-    .delete(customerDocuments)
-    .where(
-      and(
-        eq(customerDocuments.id, result.data.id),
-        eq(customerDocuments.customerId, result.data.customerId),
-        eq(customerDocuments.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({
-      id: customerDocuments.id,
-      storageKey: customerDocuments.storageKey,
-    })
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (!deleted) {
-    return { error: "Documento não encontrado" }
+  if ("error" in actor) {
+    return actor
   }
 
   try {
-    await deleteObject(deleted.storageKey)
-  } catch {
-    // row is already gone; leftover object is preferable to a listed missing file
+    const deleted = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(customerDocuments)
+        .where(
+          and(
+            eq(customerDocuments.id, result.data.id),
+            eq(customerDocuments.customerId, result.data.customerId),
+            eq(customerDocuments.organizationId, context.data.organizationId)
+          )
+        )
+        .for("update")
+        .limit(1)
+
+      if (!existing) {
+        return null
+      }
+
+      const [removed] = await tx
+        .delete(customerDocuments)
+        .where(eq(customerDocuments.id, existing.id))
+        .returning({
+          id: customerDocuments.id,
+          storageKey: customerDocuments.storageKey,
+        })
+
+      if (!removed) {
+        return null
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "customer.document.delete",
+        entityType: "customer_document",
+        entityId: existing.id,
+        entityLabel: existing.label,
+        previous: existing,
+        next: null,
+      })
+
+      return removed
+    })
+
+    if (!deleted) {
+      return { error: "Documento não encontrado" }
+    }
+
+    try {
+      await deleteObject(deleted.storageKey)
+    } catch {
+      // row is already gone; leftover object is preferable to a listed missing file
+    }
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
   }
 
   return { data: { success: true } }
