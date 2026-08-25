@@ -97,22 +97,27 @@ export function AdminUsers() {
       return <AdminUsersEmptyState />
     }
 
-    const pendingAction = banUserMutation.isPending
-      ? "ban"
+    const pending = banUserMutation.isPending
+      ? {
+          action: "ban" as const,
+          userId: banUserMutation.variables?.userId ?? null,
+        }
       : unbanUserMutation.isPending
-        ? "unban"
+        ? {
+            action: "unban" as const,
+            userId: unbanUserMutation.variables?.userId ?? null,
+          }
         : revokeSessionsMutation.isPending
-          ? "revoke"
+          ? {
+              action: "revoke" as const,
+              userId: revokeSessionsMutation.variables?.userId ?? null,
+            }
           : deleteUserMutation.isPending
-            ? "delete"
-            : null
-
-    const pendingUserId =
-      banUserMutation.variables?.userId ??
-      unbanUserMutation.variables?.userId ??
-      revokeSessionsMutation.variables?.userId ??
-      deleteUserMutation.variables?.userId ??
-      null
+            ? {
+                action: "delete" as const,
+                userId: deleteUserMutation.variables?.userId ?? null,
+              }
+            : { action: null, userId: null }
 
     return (
       <div
@@ -124,8 +129,8 @@ export function AdminUsers() {
         <AdminUsersTable
           users={users?.data ?? []}
           viewerId={users?.viewerId ?? ""}
-          pendingAction={pendingAction}
-          pendingUserId={pendingUserId}
+          pendingAction={pending.action}
+          pendingUserId={pending.userId}
           onBan={(userId, onSuccess) =>
             banUserMutation.mutate(
               { userId },
