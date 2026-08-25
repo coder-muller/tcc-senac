@@ -5,6 +5,11 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { setDefaultCategorySchema } from "./category-schema"
@@ -27,13 +32,16 @@ export async function setDefaultCategory(input: {
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     const category = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({
-          id: categories.id,
-          isDefault: categories.isDefault,
-        })
+        .select()
         .from(categories)
         .where(
           and(
@@ -49,13 +57,18 @@ export async function setDefaultCategory(input: {
       }
 
       if (existing.isDefault) {
-        const [current] = await tx
-          .select()
-          .from(categories)
-          .where(eq(categories.id, existing.id))
-          .limit(1)
+        await recordAuditLog(tx, {
+          organizationId: context.data.organizationId,
+          actor,
+          action: "category.set_default",
+          entityType: "category",
+          entityId: existing.id,
+          entityLabel: existing.name,
+          previous: existing,
+          next: existing,
+        })
 
-        return current ?? null
+        return existing
       }
 
       const now = new Date()
@@ -81,7 +94,22 @@ export async function setDefaultCategory(input: {
         )
         .returning()
 
-      return updated ?? null
+      if (!updated) {
+        return null
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "category.set_default",
+        entityType: "category",
+        entityId: updated.id,
+        entityLabel: updated.name,
+        previous: existing,
+        next: updated,
+      })
+
+      return updated
     })
 
     if (!category) {
@@ -90,6 +118,12 @@ export async function setDefaultCategory(input: {
 
     return { data: category }
   } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria padrão" }
     }
