@@ -16,6 +16,10 @@ export function hasOwnerRole(role: string): boolean {
   return roleParts(role).includes("owner")
 }
 
+export function isPlatformAdmin(user: { role?: string | null }): boolean {
+  return user.role === "admin"
+}
+
 export function roleCan(role: string, permissions: PermissionRequest): boolean {
   return roleParts(role).some((value) => {
     const roleDefinition =
