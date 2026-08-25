@@ -4,6 +4,9 @@ import { headers } from "next/headers"
 import { isAPIError } from "better-auth/api"
 
 import { auth } from "@/lib/auth/server"
+import { db } from "@/lib/db"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -55,6 +58,12 @@ export async function inviteMember(
     return { error: "Você não tem permissão para convidar membros" }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     const invitation = await auth.api.createInvitation({
       body: {
@@ -64,6 +73,25 @@ export async function inviteMember(
       },
       headers: requestHeaders,
     })
+
+    try {
+      await recordAuditLog(db, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "invitation.create",
+        entityType: "invitation",
+        entityId: invitation.id,
+        entityLabel: result.data.email,
+        previous: null,
+        next: {
+          id: invitation.id,
+          email: result.data.email,
+          role: result.data.role,
+        },
+      })
+    } catch {
+      // Invitation already created; do not fail the request.
+    }
 
     return { data: { invitationId: invitation.id } }
   } catch (error) {

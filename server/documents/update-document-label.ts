@@ -5,6 +5,11 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import {
   updateDocumentLabelSchema,
@@ -30,34 +35,82 @@ export async function updateDocumentLabel(
     return { error: context.error }
   }
 
-  const [document] = await db
-    .update(customerDocuments)
-    .set({
-      label: result.data.label,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(customerDocuments.id, result.data.id),
-        eq(customerDocuments.customerId, result.data.customerId),
-        eq(customerDocuments.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({
-      id: customerDocuments.id,
-      customerId: customerDocuments.customerId,
-      historyId: customerDocuments.historyId,
-      label: customerDocuments.label,
-      originalName: customerDocuments.originalName,
-      contentType: customerDocuments.contentType,
-      sizeBytes: customerDocuments.sizeBytes,
-      createdAt: customerDocuments.createdAt,
-      updatedAt: customerDocuments.updatedAt,
-    })
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (!document) {
-    return { error: "Documento não encontrado" }
+  if ("error" in actor) {
+    return actor
   }
 
-  return { data: document }
+  try {
+    const document = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(customerDocuments)
+        .where(
+          and(
+            eq(customerDocuments.id, result.data.id),
+            eq(customerDocuments.customerId, result.data.customerId),
+            eq(customerDocuments.organizationId, context.data.organizationId)
+          )
+        )
+        .for("update")
+        .limit(1)
+
+      if (!existing) {
+        return null
+      }
+
+      const [updated] = await tx
+        .update(customerDocuments)
+        .set({
+          label: result.data.label,
+          updatedAt: new Date(),
+        })
+        .where(eq(customerDocuments.id, existing.id))
+        .returning()
+
+      if (!updated) {
+        return null
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "customer.document.update",
+        entityType: "customer_document",
+        entityId: updated.id,
+        entityLabel: updated.label,
+        previous: existing,
+        next: updated,
+      })
+
+      return updated
+    })
+
+    if (!document) {
+      return { error: "Documento não encontrado" }
+    }
+
+    return {
+      data: {
+        id: document.id,
+        customerId: document.customerId,
+        historyId: document.historyId,
+        label: document.label,
+        originalName: document.originalName,
+        contentType: document.contentType,
+        sizeBytes: document.sizeBytes,
+        createdAt: document.createdAt,
+        updatedAt: document.updatedAt,
+      },
+    }
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
+  }
 }

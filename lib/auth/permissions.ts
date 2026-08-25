@@ -8,6 +8,7 @@ export const statement = {
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  audit: ["read"],
 } as const
 
 export const ac = createAccessControl(statement)
@@ -20,6 +21,7 @@ export const owner = ac.newRole({
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  audit: ["read"],
 })
 
 export const admin = ac.newRole({
@@ -30,6 +32,7 @@ export const admin = ac.newRole({
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  audit: ["read"],
 })
 
 export const member = ac.newRole({

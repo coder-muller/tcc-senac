@@ -6,9 +6,9 @@ import { customers } from "@/lib/db/schema"
 export async function requireCustomerInOrganization(
   customerId: string,
   organizationId: string
-): Promise<{ data: { id: string } } | { error: string }> {
+): Promise<{ data: { id: string; name: string } } | { error: string }> {
   const [customer] = await db
-    .select({ id: customers.id })
+    .select({ id: customers.id, name: customers.name })
     .from(customers)
     .where(
       and(

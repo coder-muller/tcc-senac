@@ -4,6 +4,11 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments, customers } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import { customerIdSchema } from "./customer-schema"
@@ -26,10 +31,16 @@ export async function deleteCustomer(input: {
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     const outcome = await db.transaction(async (tx) => {
       const [customer] = await tx
-        .select({ id: customers.id })
+        .select()
         .from(customers)
         .where(
           and(
@@ -73,6 +84,17 @@ export async function deleteCustomer(input: {
         return { found: false as const }
       }
 
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "customer.delete",
+        entityType: "customer",
+        entityId: customer.id,
+        entityLabel: customer.name,
+        previous: customer,
+        next: null,
+      })
+
       return {
         found: true as const,
         hasDocuments: false as const,
@@ -89,7 +111,13 @@ export async function deleteCustomer(input: {
           "Este cliente tem documentos vinculados. Exclua os documentos antes de excluir o cliente.",
       }
     }
-  } catch {
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
     return { error: "Não foi possível excluir o cliente" }
   }
 

@@ -3,6 +3,11 @@
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { createEventSchema, type CreateEventInput } from "./event-schema"
@@ -36,34 +41,69 @@ export async function createEvent(
     return { error: customer.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
   const title = customer.data?.name ?? result.data.title
 
-  const [row] = await db
-    .insert(events)
-    .values({
-      id: crypto.randomUUID(),
-      organizationId: context.data.organizationId,
-      customerId: customer.data?.id ?? null,
-      title,
-      description: result.data.description,
-      start: result.data.start,
-      end: result.data.end,
-      allDay: result.data.allDay,
-      tone: result.data.tone,
-      createdAt: now,
-      updatedAt: now,
+  try {
+    const row = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(events)
+        .values({
+          id: crypto.randomUUID(),
+          organizationId: context.data.organizationId,
+          customerId: customer.data?.id ?? null,
+          title,
+          description: result.data.description,
+          start: result.data.start,
+          end: result.data.end,
+          allDay: result.data.allDay,
+          tone: result.data.tone,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning()
+
+      if (!created) {
+        return null
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "event.create",
+        entityType: "event",
+        entityId: created.id,
+        entityLabel: created.title,
+        previous: null,
+        next: created,
+      })
+
+      return created
     })
-    .returning()
 
-  if (!row) {
-    return { error: "Não foi possível criar o evento" }
-  }
+    if (!row) {
+      return { error: "Não foi possível criar o evento" }
+    }
 
-  return {
-    data: mapCalendarEvent({
-      ...row,
-      customerName: customer.data?.name ?? null,
-    }),
+    return {
+      data: mapCalendarEvent({
+        ...row,
+        customerName: customer.data?.name ?? null,
+      }),
+    }
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
   }
 }
