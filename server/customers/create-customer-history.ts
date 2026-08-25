@@ -5,10 +5,7 @@ import { eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { customerHistory, users } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -98,15 +95,8 @@ export async function createCustomerHistory(
       previous: null,
       next: entry,
     })
-  } catch (error) {
-    await db.delete(customerHistory).where(eq(customerHistory.id, entry.id))
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
+  } catch {
+    // History already created; do not roll back attachments.
   }
 
   const [author] = await db

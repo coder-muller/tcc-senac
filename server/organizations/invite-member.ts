@@ -6,10 +6,7 @@ import { isAPIError } from "better-auth/api"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -92,24 +89,12 @@ export async function inviteMember(
           role: result.data.role,
         },
       })
-    } catch (error) {
-      const auditError = getAuditErrorMessage(error)
-
-      if (auditError) {
-        return { error: auditError }
-      }
-
-      throw error
+    } catch {
+      // Invitation already created; do not fail the request.
     }
 
     return { data: { invitationId: invitation.id } }
   } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
     return { error: inviteErrorMessage(error) }
   }
 }

@@ -6,10 +6,7 @@ import { hasOwnerRole } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { recordAuditLog } from "@/server/audit/record-audit-log"
 
 import { ensureActiveOrganization } from "./ensure-active-organization"
 import { getActiveMemberContext } from "./get-active-member"
@@ -69,14 +66,8 @@ export async function leaveOrganization(): Promise<
       },
       next: null,
     })
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
+  } catch {
+    // Membership already left; do not fail the request.
   }
 
   const nextOrganizationId = await ensureActiveOrganization(
