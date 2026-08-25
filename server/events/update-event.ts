@@ -5,6 +5,11 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
@@ -38,76 +43,103 @@ export async function updateEvent(
     return { error: customer.error }
   }
 
-  const title = customer.data?.name ?? result.data.title
+  const actor = await getAuditActor(context.data.member.role)
 
-  const outcome = await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ id: events.id })
-      .from(events)
-      .where(
-        and(
-          eq(events.id, result.data.id),
-          eq(events.organizationId, context.data.organizationId)
-        )
-      )
-      .for("update")
-      .limit(1)
-
-    if (!existing) {
-      return { ok: false as const, error: "Evento não encontrado" }
-    }
-
-    const [linkedPayment] = await tx
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.eventId, existing.id),
-          eq(transactions.organizationId, context.data.organizationId)
-        )
-      )
-      .limit(1)
-
-    if (linkedPayment) {
-      return {
-        ok: false as const,
-        error: "Não é possível editar um evento que possui pagamento",
-      }
-    }
-
-    const [row] = await tx
-      .update(events)
-      .set({
-        customerId: customer.data?.id ?? null,
-        title,
-        description: result.data.description,
-        start: result.data.start,
-        end: result.data.end,
-        allDay: result.data.allDay,
-        tone: result.data.tone,
-        updatedAt: new Date(),
-      })
-      .where(eq(events.id, existing.id))
-      .returning()
-
-    if (!row) {
-      return {
-        ok: false as const,
-        error: "Não foi possível atualizar o evento",
-      }
-    }
-
-    return { ok: true as const, data: row }
-  })
-
-  if (!outcome.ok) {
-    return { error: outcome.error }
+  if ("error" in actor) {
+    return actor
   }
 
-  return {
-    data: mapCalendarEvent({
-      ...outcome.data,
-      customerName: customer.data?.name ?? null,
-    }),
+  const title = customer.data?.name ?? result.data.title
+
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(events)
+        .where(
+          and(
+            eq(events.id, result.data.id),
+            eq(events.organizationId, context.data.organizationId)
+          )
+        )
+        .for("update")
+        .limit(1)
+
+      if (!existing) {
+        return { ok: false as const, error: "Evento não encontrado" }
+      }
+
+      const [linkedPayment] = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.eventId, existing.id),
+            eq(transactions.organizationId, context.data.organizationId)
+          )
+        )
+        .limit(1)
+
+      if (linkedPayment) {
+        return {
+          ok: false as const,
+          error: "Não é possível editar um evento que possui pagamento",
+        }
+      }
+
+      const [row] = await tx
+        .update(events)
+        .set({
+          customerId: customer.data?.id ?? null,
+          title,
+          description: result.data.description,
+          start: result.data.start,
+          end: result.data.end,
+          allDay: result.data.allDay,
+          tone: result.data.tone,
+          updatedAt: new Date(),
+        })
+        .where(eq(events.id, existing.id))
+        .returning()
+
+      if (!row) {
+        return {
+          ok: false as const,
+          error: "Não foi possível atualizar o evento",
+        }
+      }
+
+      await recordAuditLog(tx, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "event.update",
+        entityType: "event",
+        entityId: row.id,
+        entityLabel: row.title,
+        previous: existing,
+        next: row,
+      })
+
+      return { ok: true as const, data: row }
+    })
+
+    if (!outcome.ok) {
+      return { error: outcome.error }
+    }
+
+    return {
+      data: mapCalendarEvent({
+        ...outcome.data,
+        customerName: customer.data?.name ?? null,
+      }),
+    }
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
+    throw error
   }
 }
