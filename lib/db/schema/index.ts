@@ -1,4 +1,5 @@
 export * from "./auth"
+export * from "./audit-logs"
 export * from "./categories"
 export * from "./customers"
 export * from "./customer-history"
