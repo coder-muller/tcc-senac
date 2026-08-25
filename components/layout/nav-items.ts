@@ -32,6 +32,7 @@ export const settingsNav: SettingsNavItem[] = [
   { title: "Categorias", href: "/settings/categories" },
   { title: "Armazenamento", href: "/settings/storage" },
   { title: "Membros", href: "/settings/members" },
+  { title: "Auditoria", href: "/settings/audit" },
 ]
 
 export type BreadcrumbSegment = {
