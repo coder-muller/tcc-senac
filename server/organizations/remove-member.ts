@@ -6,7 +6,12 @@ import { headers } from "next/headers"
 import { hasOwnerRole } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
-import { members } from "@/lib/db/schema"
+import { members, users } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import {
+  getAuditErrorMessage,
+  recordAuditLog,
+} from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 
@@ -42,8 +47,14 @@ export async function removeMember(input: {
   }
 
   const [target] = await db
-    .select({ id: members.id, role: members.role })
+    .select({
+      id: members.id,
+      role: members.role,
+      name: users.name,
+      email: users.email,
+    })
     .from(members)
+    .innerJoin(users, eq(members.userId, users.id))
     .where(
       and(
         eq(members.id, input.memberId),
@@ -60,6 +71,12 @@ export async function removeMember(input: {
     return { error: "O proprietário não pode ser removido" }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     await auth.api.removeMember({
       body: {
@@ -69,8 +86,40 @@ export async function removeMember(input: {
       headers: requestHeaders,
     })
 
+    try {
+      await recordAuditLog(db, {
+        organizationId: context.data.organizationId,
+        actor,
+        action: "member.remove",
+        entityType: "member",
+        entityId: target.id,
+        entityLabel: target.name || target.email,
+        previous: {
+          memberId: target.id,
+          role: target.role,
+          name: target.name,
+          email: target.email,
+        },
+        next: null,
+      })
+    } catch (error) {
+      const auditError = getAuditErrorMessage(error)
+
+      if (auditError) {
+        return { error: auditError }
+      }
+
+      throw error
+    }
+
     return { data: { memberId: target.id } }
-  } catch {
+  } catch (error) {
+    const auditError = getAuditErrorMessage(error)
+
+    if (auditError) {
+      return { error: auditError }
+    }
+
     return { error: "Não foi possível remover o membro" }
   }
 }
