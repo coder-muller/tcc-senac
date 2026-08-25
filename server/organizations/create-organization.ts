@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth/session"
 
 import { insertDefaultCategories } from "@/server/categories/insert-default-categories"
 
-import { createDefaultOrganizationLogo } from "./default-organization-logo"
+import { createDefaultOrganizationLogo } from "@/lib/organizations/default-organization-logo"
 import { generateUniqueSlug } from "./generate-slug"
 import { insertDefaultOrganizationSettings } from "./insert-default-organization-settings"
 import {
