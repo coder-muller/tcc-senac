@@ -1,6 +1,6 @@
 "use server"
 
-import { and, count, desc, or, sql } from "drizzle-orm"
+import { and, count, desc, eq, or, sql } from "drizzle-orm"
 
 import { requirePlatformAdmin } from "@/lib/auth/session"
 import { db } from "@/lib/db"
@@ -46,11 +46,14 @@ export async function getAdminOrganizations(
   }
 
   const where = filters.length > 0 ? and(...filters) : undefined
-  const memberCount = sql<number>`(
-    select cast(count(*) as int)
-    from ${members}
-    where ${members.organizationId} = ${organizations.id}
-  )`.mapWith(Number)
+  const memberCounts = db
+    .select({
+      organizationId: members.organizationId,
+      memberCount: count().as("member_count"),
+    })
+    .from(members)
+    .groupBy(members.organizationId)
+    .as("member_counts")
 
   const [rows, totalRows] = await Promise.all([
     db
@@ -60,9 +63,11 @@ export async function getAdminOrganizations(
         slug: organizations.slug,
         logo: organizations.logo,
         createdAt: organizations.createdAt,
-        memberCount,
+        memberCount:
+          sql<number>`coalesce(${memberCounts.memberCount}, 0)`.mapWith(Number),
       })
       .from(organizations)
+      .leftJoin(memberCounts, eq(memberCounts.organizationId, organizations.id))
       .where(where)
       .orderBy(desc(organizations.createdAt), desc(organizations.id))
       .limit(limit)
