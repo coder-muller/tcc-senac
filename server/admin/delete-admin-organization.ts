@@ -68,7 +68,9 @@ export async function deleteAdminOrganization(
     // organization row is already gone; leftover objects are preferable to listed missing files
   }
 
-  await ensureActiveOrganization(session.user.id, await headers())
+  if (session.session.activeOrganizationId === parsed.data.organizationId) {
+    await ensureActiveOrganization(session.user.id, await headers())
+  }
 
   return { data: { success: true } }
 }
