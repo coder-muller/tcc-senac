@@ -1,5 +1,6 @@
 "use client"
 
+import type { CSSProperties } from "react"
 import { useCallback, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, SearchIcon } from "lucide-react"
@@ -29,6 +30,10 @@ import { CustomersLoadingState } from "./loading-state"
 import { CustomersNoResultState } from "./no-result-state"
 import { CustomersPagination } from "./customers-pagination"
 import { CustomersTable } from "./customers-table"
+
+function enterStyle(index: number): CSSProperties {
+  return { "--enter-index": index } as CSSProperties
+}
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -231,7 +236,7 @@ export function CustomersPage() {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
             Clientes
           </h1>
@@ -240,7 +245,10 @@ export function CustomersPage() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div
+          className="flex list-enter items-center justify-between gap-2"
+          style={enterStyle(2)}
+        >
           <InputGroup className="w-full max-w-sm">
             <InputGroupAddon>
               <SearchIcon />
@@ -267,7 +275,9 @@ export function CustomersPage() {
           ) : null}
         </div>
 
-        {content}
+        <div className="list-enter" style={enterStyle(3)}>
+          {content}
+        </div>
       </div>
 
       <CustomersDialog
