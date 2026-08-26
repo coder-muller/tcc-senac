@@ -1,6 +1,7 @@
 import { formatPeriodLabel } from "@/lib/finances/period"
-import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+
+import { AnimatedAmount } from "./animated-amount"
 
 function isNegativeAmount(value: string) {
   return value.startsWith("-")
@@ -22,7 +23,7 @@ function StatusCard({ label, amount, tone = "default" }: StatusCardProps) {
           tone === "negative" && "text-destructive"
         )}
       >
-        {formatBRL(amount)}
+        <AnimatedAmount value={amount} />
       </dd>
     </div>
   )
