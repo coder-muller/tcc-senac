@@ -8,6 +8,7 @@ import { PeriodControl } from "@/components/protected/period-control"
 import { ReportsErrorState } from "./error-state"
 import { ReportsStatusCardsSkeleton } from "./loading-state"
 import { ReportsLockedState } from "./locked-state"
+import { RevenueExpensesChart } from "./revenue-expenses-chart"
 import { ReportsStatusCards } from "./status-cards"
 
 function enterStyle(index: number): CSSProperties {
@@ -89,6 +90,12 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
               balance={summary.balance}
             />
           )}
+        </div>
+      ) : null}
+
+      {showSummary ? (
+        <div className="list-enter" style={enterStyle(3)}>
+          <RevenueExpensesChart enabled />
         </div>
       ) : null}
     </div>

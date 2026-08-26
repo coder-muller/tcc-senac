@@ -2,6 +2,7 @@
 
 import { AlertTriangleIcon, RefreshCcwIcon } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -15,16 +16,18 @@ import {
 type ReportsErrorStateProps = {
   title?: string
   description?: string
+  className?: string
   onRetry?: () => void
 }
 
 export function ReportsErrorState({
   title = "Não foi possível carregar os relatórios",
   description = "Tente recarregar a página ou contate o suporte.",
+  className,
   onRetry,
 }: ReportsErrorStateProps) {
   return (
-    <Empty className="border">
+    <Empty className={cn("border", className)}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <AlertTriangleIcon className="text-destructive" />
