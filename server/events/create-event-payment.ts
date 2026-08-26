@@ -7,10 +7,7 @@ import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -143,24 +140,11 @@ export async function createEventPayment(
         }
       }
 
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "event.payment.create",
-        entityType: "event",
-        entityId: event.id,
-        entityLabel: event.title,
-        previous: null,
-        next: transaction,
-      })
-
       return {
         ok: true as const,
-        data: mapCalendarEvent({
-          ...event,
-          customerName,
-          paymentId: transaction.id,
-        }),
+        event,
+        transaction,
+        customerName,
       }
     })
 
@@ -168,14 +152,25 @@ export async function createEventPayment(
       return { error: outcome.error }
     }
 
-    return { data: outcome.data }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "event.payment.create",
+      entityType: "event",
+      entityId: outcome.event.id,
+      entityLabel: outcome.event.title,
+      previous: null,
+      next: outcome.transaction,
+    })
 
-    if (auditError) {
-      return { error: auditError }
+    return {
+      data: mapCalendarEvent({
+        ...outcome.event,
+        customerName: outcome.customerName,
+        paymentId: outcome.transaction.id,
+      }),
     }
-
+  } catch (error) {
     if (isUniqueViolation(error)) {
       return { error: "Este evento já possui um pagamento" }
     }

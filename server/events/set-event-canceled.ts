@@ -6,10 +6,7 @@ import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -43,116 +40,106 @@ export async function setEventCanceled(
     return actor
   }
 
-  try {
-    const outcome = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(events)
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
+
+    if (!existing) {
+      return { ok: false as const, error: "Evento não encontrado" }
+    }
+
+    if (result.data.canceled) {
+      const [linkedPayment] = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
         .where(
           and(
-            eq(events.id, result.data.id),
-            eq(events.organizationId, context.data.organizationId)
+            eq(transactions.eventId, existing.id),
+            eq(transactions.organizationId, context.data.organizationId)
           )
         )
-        .for("update")
         .limit(1)
 
-      if (!existing) {
-        return { ok: false as const, error: "Evento não encontrado" }
-      }
-
-      if (result.data.canceled) {
-        const [linkedPayment] = await tx
-          .select({ id: transactions.id })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.eventId, existing.id),
-              eq(transactions.organizationId, context.data.organizationId)
-            )
-          )
-          .limit(1)
-
-        if (linkedPayment) {
-          return {
-            ok: false as const,
-            error: "Remova o pagamento antes de cancelar o evento",
-          }
+      if (linkedPayment) {
+        return {
+          ok: false as const,
+          error: "Remova o pagamento antes de cancelar o evento",
         }
       }
-
-      const canceledAt = result.data.canceled ? new Date() : null
-
-      const [row] = await tx
-        .update(events)
-        .set(
-          result.data.canceled
-            ? {
-                canceledAt,
-                waitingAt: null,
-                updatedAt: new Date(),
-              }
-            : {
-                canceledAt,
-                updatedAt: new Date(),
-              }
-        )
-        .where(
-          and(
-            eq(events.id, existing.id),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .returning()
-
-      if (!row) {
-        return { ok: false as const, error: "Evento não encontrado" }
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: result.data.canceled ? "event.cancel" : "event.uncancel",
-        entityType: "event",
-        entityId: row.id,
-        entityLabel: row.title,
-        previous: existing,
-        next: row,
-      })
-
-      return { ok: true as const, data: row }
-    })
-
-    if (!outcome.ok) {
-      return { error: outcome.error }
     }
 
-    let customerName: string | null = null
+    const canceledAt = result.data.canceled ? new Date() : null
 
-    if (outcome.data.customerId) {
-      const customer = await resolveEventCustomer(
-        context.data.organizationId,
-        outcome.data.customerId
+    const [row] = await tx
+      .update(events)
+      .set(
+        result.data.canceled
+          ? {
+              canceledAt,
+              waitingAt: null,
+              updatedAt: new Date(),
+            }
+          : {
+              canceledAt,
+              updatedAt: new Date(),
+            }
       )
+      .where(
+        and(
+          eq(events.id, existing.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .returning()
 
-      if (!("error" in customer)) {
-        customerName = customer.data?.name ?? null
-      }
+    if (!row) {
+      return { ok: false as const, error: "Evento não encontrado" }
     }
 
-    return {
-      data: mapCalendarEvent({
-        ...outcome.data,
-        customerName,
-      }),
-    }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    return { ok: true as const, data: row, existing }
+  })
 
-    if (auditError) {
-      return { error: auditError }
-    }
+  if (!outcome.ok) {
+    return { error: outcome.error }
+  }
 
-    throw error
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: result.data.canceled ? "event.cancel" : "event.uncancel",
+    entityType: "event",
+    entityId: outcome.data.id,
+    entityLabel: outcome.data.title,
+    previous: outcome.existing,
+    next: outcome.data,
+  })
+
+  let customerName: string | null = null
+
+  if (outcome.data.customerId) {
+    const customer = await resolveEventCustomer(
+      context.data.organizationId,
+      outcome.data.customerId
+    )
+
+    if (!("error" in customer)) {
+      customerName = customer.data?.name ?? null
+    }
+  }
+
+  return {
+    data: mapCalendarEvent({
+      ...outcome.data,
+      customerName,
+    }),
   }
 }

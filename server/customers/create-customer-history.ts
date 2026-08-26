@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { customerHistory, users } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import { recordAuditLog } from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -84,20 +84,16 @@ export async function createCustomerHistory(
     return { error: synced.error }
   }
 
-  try {
-    await recordAuditLog(db, {
-      organizationId: context.data.organizationId,
-      actor,
-      action: "customer.history.create",
-      entityType: "customer_history",
-      entityId: entry.id,
-      entityLabel: customer.data.name,
-      previous: null,
-      next: entry,
-    })
-  } catch {
-    // History already created; do not roll back attachments.
-  }
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.history.create",
+    entityType: "customer_history",
+    entityId: entry.id,
+    entityLabel: customer.data.name,
+    previous: null,
+    next: entry,
+  })
 
   const [author] = await db
     .select({

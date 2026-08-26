@@ -3,18 +3,11 @@
 import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
-import {
-  customerDocuments,
-  customerHistory,
-  type CustomerDocument,
-} from "@/lib/db/schema"
+import { customerHistory, type CustomerDocument } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import {
   completeUploadSchema,
@@ -106,29 +99,16 @@ export async function completeUpload(
     return actor
   }
 
-  try {
-    await recordAuditLog(db, {
-      organizationId: context.data.organizationId,
-      actor,
-      action: "customer.document.create",
-      entityType: "customer_document",
-      entityId: finalized.data.id,
-      entityLabel: finalized.data.label,
-      previous: null,
-      next: finalized.data,
-    })
-  } catch (error) {
-    await db
-      .delete(customerDocuments)
-      .where(eq(customerDocuments.id, finalized.data.id))
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
-  }
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.document.create",
+    entityType: "customer_document",
+    entityId: finalized.data.id,
+    entityLabel: finalized.data.label,
+    previous: null,
+    next: finalized.data,
+  })
 
   return { data: toListItem(finalized.data) }
 }

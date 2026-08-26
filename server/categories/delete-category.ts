@@ -5,10 +5,7 @@ import { and, asc, count, desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryIdSchema } from "./category-schema"
@@ -116,17 +113,6 @@ export async function deleteCategory(input: {
         return { found: false as const }
       }
 
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "category.delete",
-        entityType: "category",
-        entityId: category.id,
-        entityLabel: category.name,
-        previous: category,
-        next: null,
-      })
-
       if (category.isDefault) {
         const replacement = orgCategories.find(
           (item) => item.id !== category.id
@@ -150,6 +136,7 @@ export async function deleteCategory(input: {
         isLast: false as const,
         hasTransactions: false as const,
         transactionCount: 0,
+        deleted: category,
       }
     })
 
@@ -175,13 +162,18 @@ export async function deleteCategory(input: {
         error: `Esta categoria está vinculada a ${label}. Desvincule-as nas transações antes de excluir.`,
       }
     }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
 
-    if (auditError) {
-      return { error: auditError }
-    }
-
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.delete",
+      entityType: "category",
+      entityId: outcome.deleted.id,
+      entityLabel: outcome.deleted.name,
+      previous: outcome.deleted,
+      next: null,
+    })
+  } catch {
     return { error: "Não foi possível excluir a categoria" }
   }
 

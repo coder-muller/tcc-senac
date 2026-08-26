@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { invitations } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import { recordAuditLog } from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 
@@ -70,20 +70,16 @@ export async function cancelInvitation(input: {
       headers: requestHeaders,
     })
 
-    try {
-      await recordAuditLog(db, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "invitation.cancel",
-        entityType: "invitation",
-        entityId: input.invitationId,
-        entityLabel: invitation.email,
-        previous: invitation,
-        next: null,
-      })
-    } catch {
-      // Invitation already canceled; do not fail the request.
-    }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "invitation.cancel",
+      entityType: "invitation",
+      entityId: input.invitationId,
+      entityLabel: invitation.email,
+      previous: invitation,
+      next: null,
+    })
 
     return { data: { invitationId: input.invitationId } }
   } catch {

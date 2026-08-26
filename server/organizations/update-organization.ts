@@ -8,10 +8,7 @@ import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { organizations } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -59,70 +56,60 @@ export async function updateOrganization(
     return actor
   }
 
-  try {
-    const organization = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({
-          id: organizations.id,
-          name: organizations.name,
-          slug: organizations.slug,
-          logo: organizations.logo,
-          createdAt: organizations.createdAt,
-        })
-        .from(organizations)
-        .where(eq(organizations.id, context.data.organizationId))
-        .for("update")
-        .limit(1)
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        logo: organizations.logo,
+        createdAt: organizations.createdAt,
+      })
+      .from(organizations)
+      .where(eq(organizations.id, context.data.organizationId))
+      .for("update")
+      .limit(1)
 
-      if (!existing) {
-        return null
-      }
+    if (!existing) {
+      return null
+    }
 
-      const [updated] = await tx
-        .update(organizations)
-        .set({
-          name: result.data.name,
-          logo: result.data.logo || null,
-        })
-        .where(eq(organizations.id, context.data.organizationId))
-        .returning({
-          id: organizations.id,
-          name: organizations.name,
-          slug: organizations.slug,
-          logo: organizations.logo,
-          createdAt: organizations.createdAt,
-        })
-
-      if (!updated) {
-        return null
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "organization.update",
-        entityType: "organization",
-        entityId: updated.id,
-        entityLabel: updated.name,
-        previous: existing,
-        next: updated,
+    const [updated] = await tx
+      .update(organizations)
+      .set({
+        name: result.data.name,
+        logo: result.data.logo || null,
+      })
+      .where(eq(organizations.id, context.data.organizationId))
+      .returning({
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        logo: organizations.logo,
+        createdAt: organizations.createdAt,
       })
 
-      return updated
-    })
-
-    if (!organization) {
-      return { error: "Organização não encontrada" }
+    if (!updated) {
+      return null
     }
 
-    return { data: organization }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    return { existing, updated }
+  })
 
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
+  if (!outcome) {
+    return { error: "Organização não encontrada" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "organization.update",
+    entityType: "organization",
+    entityId: outcome.updated.id,
+    entityLabel: outcome.updated.name,
+    previous: outcome.existing,
+    next: outcome.updated,
+  })
+
+  return { data: outcome.updated }
 }

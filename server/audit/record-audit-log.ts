@@ -10,20 +10,6 @@ import { auditLogs } from "@/lib/db/schema"
 
 import type { AuditActor } from "./get-audit-actor"
 
-type AuditWriter =
-  typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
-
-export class AuditLogWriteError extends Error {
-  constructor() {
-    super("Não foi possível registrar o log de auditoria")
-    this.name = "AuditLogWriteError"
-  }
-}
-
-export function getAuditErrorMessage(error: unknown): string | null {
-  return error instanceof AuditLogWriteError ? error.message : null
-}
-
 export type RecordAuditLogInput = {
   organizationId: string
   actor: AuditActor
@@ -36,7 +22,6 @@ export type RecordAuditLogInput = {
 }
 
 export async function recordAuditLog(
-  writer: AuditWriter,
   input: RecordAuditLogInput
 ): Promise<void> {
   if (!auditActionSet.has(input.action)) {
@@ -54,7 +39,7 @@ export async function recordAuditLog(
     return
   }
 
-  const [row] = await writer
+  const [row] = await db
     .insert(auditLogs)
     .values({
       id: crypto.randomUUID(),
@@ -79,6 +64,16 @@ export async function recordAuditLog(
     .returning({ id: auditLogs.id })
 
   if (!row) {
-    throw new AuditLogWriteError()
+    throw new Error("Não foi possível registrar o log de auditoria")
+  }
+}
+
+export async function tryRecordAuditLog(
+  input: RecordAuditLogInput
+): Promise<void> {
+  try {
+    await recordAuditLog(input)
+  } catch {
+    // Domain mutation already succeeded; audit is best-effort.
   }
 }

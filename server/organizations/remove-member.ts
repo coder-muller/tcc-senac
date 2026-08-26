@@ -8,7 +8,7 @@ import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import { recordAuditLog } from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 
@@ -83,25 +83,21 @@ export async function removeMember(input: {
       headers: requestHeaders,
     })
 
-    try {
-      await recordAuditLog(db, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "member.remove",
-        entityType: "member",
-        entityId: target.id,
-        entityLabel: target.name || target.email,
-        previous: {
-          memberId: target.id,
-          role: target.role,
-          name: target.name,
-          email: target.email,
-        },
-        next: null,
-      })
-    } catch {
-      // Member already removed; do not fail the request.
-    }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "member.remove",
+      entityType: "member",
+      entityId: target.id,
+      entityLabel: target.name || target.email,
+      previous: {
+        memberId: target.id,
+        role: target.role,
+        name: target.name,
+        email: target.email,
+      },
+      next: null,
+    })
 
     return { data: { memberId: target.id } }
   } catch {

@@ -3,10 +3,7 @@
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
 
@@ -55,55 +52,37 @@ export async function createTransaction(
 
   const now = new Date()
 
-  try {
-    const transaction = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(transactions)
-        .values({
-          id: crypto.randomUUID(),
-          organizationId: context.data.organizationId,
-          type: result.data.type,
-          paymentMethod: result.data.paymentMethod,
-          description: result.data.description,
-          occurredOn: result.data.occurredOn,
-          amount: result.data.amount,
-          categoryId,
-          createdByUserId: context.data.userId,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning()
-
-      if (!created) {
-        return null
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "transaction.create",
-        entityType: "transaction",
-        entityId: created.id,
-        entityLabel: created.description,
-        previous: null,
-        next: created,
-      })
-
-      return created
+  const [created] = await db
+    .insert(transactions)
+    .values({
+      id: crypto.randomUUID(),
+      organizationId: context.data.organizationId,
+      type: result.data.type,
+      paymentMethod: result.data.paymentMethod,
+      description: result.data.description,
+      occurredOn: result.data.occurredOn,
+      amount: result.data.amount,
+      categoryId,
+      createdByUserId: context.data.userId,
+      createdAt: now,
+      updatedAt: now,
     })
+    .returning()
 
-    if (!transaction) {
-      return { error: "Não foi possível criar a transação" }
-    }
-
-    return { data: transaction }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
+  if (!created) {
+    return { error: "Não foi possível criar a transação" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "transaction.create",
+    entityType: "transaction",
+    entityId: created.id,
+    entityLabel: created.description,
+    previous: null,
+    next: created,
+  })
+
+  return { data: created }
 }

@@ -4,9 +4,8 @@ import { headers } from "next/headers"
 
 import { hasOwnerRole } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
-import { db } from "@/lib/db"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import { recordAuditLog } from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { ensureActiveOrganization } from "./ensure-active-organization"
 import { getActiveMemberContext } from "./get-active-member"
@@ -51,24 +50,20 @@ export async function leaveOrganization(): Promise<
     return { error: "Não foi possível sair da organização" }
   }
 
-  try {
-    await recordAuditLog(db, {
-      organizationId,
-      actor,
-      action: "member.leave",
-      entityType: "member",
-      entityId: context.data.member.id,
-      entityLabel: actor.name,
-      previous: {
-        memberId: context.data.member.id,
-        userId,
-        role: context.data.member.role,
-      },
-      next: null,
-    })
-  } catch {
-    // Membership already left; do not fail the request.
-  }
+  await tryRecordAuditLog({
+    organizationId,
+    actor,
+    action: "member.leave",
+    entityType: "member",
+    entityId: context.data.member.id,
+    entityLabel: actor.name,
+    previous: {
+      memberId: context.data.member.id,
+      userId,
+      role: context.data.member.role,
+    },
+    next: null,
+  })
 
   const nextOrganizationId = await ensureActiveOrganization(
     userId,

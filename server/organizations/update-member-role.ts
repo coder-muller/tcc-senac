@@ -8,7 +8,7 @@ import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import { recordAuditLog } from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -90,20 +90,16 @@ export async function updateMemberRole(
       headers: requestHeaders,
     })
 
-    try {
-      await recordAuditLog(db, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "member.role.update",
-        entityType: "member",
-        entityId: target.id,
-        entityLabel: target.name || target.email,
-        previous: { memberId: target.id, role: target.role },
-        next: { memberId: target.id, role: result.data.role },
-      })
-    } catch {
-      // Role already updated; do not fail the request.
-    }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "member.role.update",
+      entityType: "member",
+      entityId: target.id,
+      entityLabel: target.name || target.email,
+      previous: { memberId: target.id, role: target.role },
+      next: { memberId: target.id, role: result.data.role },
+    })
 
     return { data: { memberId: target.id } }
   } catch {

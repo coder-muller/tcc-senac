@@ -4,10 +4,7 @@ import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryNameTaken } from "./category-name"
@@ -52,49 +49,35 @@ export async function createCategory(
   const now = new Date()
 
   try {
-    const category = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(categories)
-        .values({
-          id: crypto.randomUUID(),
-          organizationId: context.data.organizationId,
-          name: result.data.name,
-          isDefault: false,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning()
-
-      if (!created) {
-        return null
-      }
-
-      await recordAuditLog(tx, {
+    const [created] = await db
+      .insert(categories)
+      .values({
+        id: crypto.randomUUID(),
         organizationId: context.data.organizationId,
-        actor,
-        action: "category.create",
-        entityType: "category",
-        entityId: created.id,
-        entityLabel: created.name,
-        previous: null,
-        next: created,
+        name: result.data.name,
+        isDefault: false,
+        createdAt: now,
+        updatedAt: now,
       })
+      .returning()
 
-      return created
-    })
-
-    if (!category) {
+    if (!created) {
       return { error: "Não foi possível criar a categoria" }
     }
 
-    return { data: category }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.create",
+      entityType: "category",
+      entityId: created.id,
+      entityLabel: created.name,
+      previous: null,
+      next: created,
+    })
+
+    return { data: created }
   } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria com esse nome" }
     }

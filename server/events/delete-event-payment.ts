@@ -5,10 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -40,75 +37,65 @@ export async function deleteEventPayment(
     return actor
   }
 
-  try {
-    const outcome = await db.transaction(async (tx) => {
-      const [payment] = await tx
-        .select()
-        .from(transactions)
-        .where(
-          and(
-            eq(transactions.eventId, result.data.id),
-            eq(transactions.organizationId, context.data.organizationId)
-          )
+  const auditData = await db.transaction(async (tx) => {
+    const [payment] = await tx
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.eventId, result.data.id),
+          eq(transactions.organizationId, context.data.organizationId)
         )
-        .for("update")
-        .limit(1)
+      )
+      .for("update")
+      .limit(1)
 
-      if (!payment) {
-        return { ok: false as const }
-      }
-
-      const [event] = await tx
-        .select({ title: events.title })
-        .from(events)
-        .where(
-          and(
-            eq(events.id, result.data.id),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
-
-      const [deleted] = await tx
-        .delete(transactions)
-        .where(
-          and(
-            eq(transactions.id, payment.id),
-            eq(transactions.organizationId, context.data.organizationId)
-          )
-        )
-        .returning()
-
-      if (!deleted) {
-        return { ok: false as const }
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "event.payment.delete",
-        entityType: "event",
-        entityId: result.data.id,
-        entityLabel: event?.title ?? payment.description,
-        previous: payment,
-        next: null,
-      })
-
-      return { ok: true as const }
-    })
-
-    if (!outcome.ok) {
-      return { error: "Pagamento não encontrado" }
+    if (!payment) {
+      return null
     }
 
-    return { data: { success: true } }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    const [event] = await tx
+      .select({ title: events.title })
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .limit(1)
 
-    if (auditError) {
-      return { error: auditError }
+    const [deleted] = await tx
+      .delete(transactions)
+      .where(
+        and(
+          eq(transactions.id, payment.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .returning()
+
+    if (!deleted) {
+      return null
     }
 
-    throw error
+    return { deletedPayment: deleted, eventTitle: event?.title }
+  })
+
+  if (!auditData) {
+    return { error: "Pagamento não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.payment.delete",
+    entityType: "event",
+    entityId: result.data.id,
+    entityLabel: auditData.eventTitle ?? auditData.deletedPayment.description,
+    previous: auditData.deletedPayment,
+    next: null,
+  })
+
+  return { data: { success: true } }
 }

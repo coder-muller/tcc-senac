@@ -5,10 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { customers, type Customer } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -40,70 +37,60 @@ export async function updateCustomer(
     return actor
   }
 
-  try {
-    const customer = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(customers)
-        .where(
-          and(
-            eq(customers.id, result.data.id),
-            eq(customers.organizationId, context.data.organizationId)
-          )
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(customers)
+      .where(
+        and(
+          eq(customers.id, result.data.id),
+          eq(customers.organizationId, context.data.organizationId)
         )
-        .for("update")
-        .limit(1)
+      )
+      .for("update")
+      .limit(1)
 
-      if (!existing) {
-        return { ok: false as const, error: "Cliente não encontrado" }
-      }
+    if (!existing) {
+      return { ok: false as const, error: "Cliente não encontrado" }
+    }
 
-      const [updated] = await tx
-        .update(customers)
-        .set({
-          name: result.data.name,
-          email: result.data.email,
-          phone: result.data.phone,
-          document: result.data.document,
-          notes: result.data.notes,
-          updatedAt: new Date(),
-        })
-        .where(eq(customers.id, result.data.id))
-        .returning()
-
-      if (!updated) {
-        return {
-          ok: false as const,
-          error: "Não foi possível atualizar o cliente",
-        }
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "customer.update",
-        entityType: "customer",
-        entityId: updated.id,
-        entityLabel: updated.name,
-        previous: existing,
-        next: updated,
+    const [updated] = await tx
+      .update(customers)
+      .set({
+        name: result.data.name,
+        email: result.data.email,
+        phone: result.data.phone,
+        document: result.data.document,
+        notes: result.data.notes,
+        updatedAt: new Date(),
       })
+      .where(eq(customers.id, result.data.id))
+      .returning()
 
-      return { ok: true as const, data: updated }
-    })
-
-    if (!customer.ok) {
-      return { error: customer.error }
+    if (!updated) {
+      return {
+        ok: false as const,
+        error: "Não foi possível atualizar o cliente",
+      }
     }
 
-    return { data: customer.data }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    return { ok: true as const, data: updated, existing }
+  })
 
-    if (auditError) {
-      return { error: auditError }
-    }
-
-    throw error
+  if (!outcome.ok) {
+    return { error: outcome.error }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.update",
+    entityType: "customer",
+    entityId: outcome.data.id,
+    entityLabel: outcome.data.name,
+    previous: outcome.existing,
+    next: outcome.data,
+  })
+
+  return { data: outcome.data }
 }

@@ -6,10 +6,7 @@ import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { setDefaultCategorySchema } from "./category-schema"
@@ -39,7 +36,7 @@ export async function setDefaultCategory(input: {
   }
 
   try {
-    const category = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
       const [existing] = await tx
         .select()
         .from(categories)
@@ -57,18 +54,7 @@ export async function setDefaultCategory(input: {
       }
 
       if (existing.isDefault) {
-        await recordAuditLog(tx, {
-          organizationId: context.data.organizationId,
-          actor,
-          action: "category.set_default",
-          entityType: "category",
-          entityId: existing.id,
-          entityLabel: existing.name,
-          previous: existing,
-          next: existing,
-        })
-
-        return existing
+        return { existing, category: existing }
       }
 
       const now = new Date()
@@ -98,32 +84,26 @@ export async function setDefaultCategory(input: {
         return null
       }
 
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "category.set_default",
-        entityType: "category",
-        entityId: updated.id,
-        entityLabel: updated.name,
-        previous: existing,
-        next: updated,
-      })
-
-      return updated
+      return { existing, category: updated }
     })
 
-    if (!category) {
+    if (!outcome) {
       return { error: "Categoria não encontrada" }
     }
 
-    return { data: category }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.set_default",
+      entityType: "category",
+      entityId: outcome.category.id,
+      entityLabel: outcome.category.name,
+      previous: outcome.existing,
+      next: outcome.category,
+    })
+
+    return { data: outcome.category }
   } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria padrão" }
     }

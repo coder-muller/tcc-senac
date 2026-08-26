@@ -6,10 +6,7 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import {
   updateDocumentLabelSchema,
@@ -41,76 +38,66 @@ export async function updateDocumentLabel(
     return actor
   }
 
-  try {
-    const document = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(customerDocuments)
-        .where(
-          and(
-            eq(customerDocuments.id, result.data.id),
-            eq(customerDocuments.customerId, result.data.customerId),
-            eq(customerDocuments.organizationId, context.data.organizationId)
-          )
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(customerDocuments)
+      .where(
+        and(
+          eq(customerDocuments.id, result.data.id),
+          eq(customerDocuments.customerId, result.data.customerId),
+          eq(customerDocuments.organizationId, context.data.organizationId)
         )
-        .for("update")
-        .limit(1)
+      )
+      .for("update")
+      .limit(1)
 
-      if (!existing) {
-        return null
-      }
+    if (!existing) {
+      return null
+    }
 
-      const [updated] = await tx
-        .update(customerDocuments)
-        .set({
-          label: result.data.label,
-          updatedAt: new Date(),
-        })
-        .where(eq(customerDocuments.id, existing.id))
-        .returning()
-
-      if (!updated) {
-        return null
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "customer.document.update",
-        entityType: "customer_document",
-        entityId: updated.id,
-        entityLabel: updated.label,
-        previous: existing,
-        next: updated,
+    const [updated] = await tx
+      .update(customerDocuments)
+      .set({
+        label: result.data.label,
+        updatedAt: new Date(),
       })
+      .where(eq(customerDocuments.id, existing.id))
+      .returning()
 
-      return updated
-    })
-
-    if (!document) {
-      return { error: "Documento não encontrado" }
+    if (!updated) {
+      return null
     }
 
-    return {
-      data: {
-        id: document.id,
-        customerId: document.customerId,
-        historyId: document.historyId,
-        label: document.label,
-        originalName: document.originalName,
-        contentType: document.contentType,
-        sizeBytes: document.sizeBytes,
-        createdAt: document.createdAt,
-        updatedAt: document.updatedAt,
-      },
-    }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    return { existing, updated }
+  })
 
-    if (auditError) {
-      return { error: auditError }
-    }
+  if (!outcome) {
+    return { error: "Documento não encontrado" }
+  }
 
-    throw error
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.document.update",
+    entityType: "customer_document",
+    entityId: outcome.updated.id,
+    entityLabel: outcome.updated.label,
+    previous: outcome.existing,
+    next: outcome.updated,
+  })
+
+  return {
+    data: {
+      id: outcome.updated.id,
+      customerId: outcome.updated.customerId,
+      historyId: outcome.updated.historyId,
+      label: outcome.updated.label,
+      originalName: outcome.updated.originalName,
+      contentType: outcome.updated.contentType,
+      sizeBytes: outcome.updated.sizeBytes,
+      createdAt: outcome.updated.createdAt,
+      updatedAt: outcome.updated.updatedAt,
+    },
   }
 }

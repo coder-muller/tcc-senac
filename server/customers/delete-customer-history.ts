@@ -5,10 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { customerHistory } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -40,65 +37,55 @@ export async function deleteCustomerHistory(
     return actor
   }
 
-  try {
-    const deleted = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(customerHistory)
-        .where(
-          and(
-            eq(customerHistory.id, result.data.id),
-            eq(customerHistory.customerId, result.data.customerId),
-            eq(customerHistory.organizationId, context.data.organizationId)
-          )
+  const deleted = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(customerHistory)
+      .where(
+        and(
+          eq(customerHistory.id, result.data.id),
+          eq(customerHistory.customerId, result.data.customerId),
+          eq(customerHistory.organizationId, context.data.organizationId)
         )
-        .for("update")
-        .limit(1)
+      )
+      .for("update")
+      .limit(1)
 
-      if (!existing) {
-        return null
-      }
-
-      const [removed] = await tx
-        .delete(customerHistory)
-        .where(
-          and(
-            eq(customerHistory.id, existing.id),
-            eq(customerHistory.organizationId, context.data.organizationId)
-          )
-        )
-        .returning({ id: customerHistory.id })
-
-      if (!removed) {
-        return null
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "customer.history.delete",
-        entityType: "customer_history",
-        entityId: existing.id,
-        entityLabel: existing.description,
-        previous: existing,
-        next: null,
-      })
-
-      return removed
-    })
-
-    if (!deleted) {
-      return { error: "Registro não encontrado" }
-    }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
+    if (!existing) {
+      return null
     }
 
-    throw error
+    const [removed] = await tx
+      .delete(customerHistory)
+      .where(
+        and(
+          eq(customerHistory.id, existing.id),
+          eq(customerHistory.organizationId, context.data.organizationId)
+        )
+      )
+      .returning({ id: customerHistory.id })
+
+    if (!removed) {
+      return null
+    }
+
+    return existing
+  })
+
+  if (!deleted) {
+    return { error: "Registro não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.history.delete",
+    entityType: "customer_history",
+    entityId: deleted.id,
+    entityLabel: deleted.description,
+    previous: deleted,
+    next: null,
+  })
 
   return { data: { success: true } }
 }

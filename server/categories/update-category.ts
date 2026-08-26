@@ -6,10 +6,7 @@ import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryNameTaken } from "./category-name"
@@ -53,7 +50,7 @@ export async function updateCategory(
   }
 
   try {
-    const category = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
       const [existing] = await tx
         .select()
         .from(categories)
@@ -86,32 +83,26 @@ export async function updateCategory(
         }
       }
 
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "category.update",
-        entityType: "category",
-        entityId: updated.id,
-        entityLabel: updated.name,
-        previous: existing,
-        next: updated,
-      })
-
-      return { ok: true as const, data: updated }
+      return { ok: true as const, data: updated, existing }
     })
 
-    if (!category.ok) {
-      return { error: category.error }
+    if (!outcome.ok) {
+      return { error: outcome.error }
     }
 
-    return { data: category.data }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.update",
+      entityType: "category",
+      entityId: outcome.data.id,
+      entityLabel: outcome.data.name,
+      previous: outcome.existing,
+      next: outcome.data,
+    })
+
+    return { data: outcome.data }
   } catch (error) {
-    const auditError = getAuditErrorMessage(error)
-
-    if (auditError) {
-      return { error: auditError }
-    }
-
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria com esse nome" }
     }

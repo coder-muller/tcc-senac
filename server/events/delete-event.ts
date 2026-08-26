@@ -5,10 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
-import {
-  getAuditErrorMessage,
-  recordAuditLog,
-} from "@/server/audit/record-audit-log"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { eventIdSchema } from "./event-schema"
@@ -37,64 +34,54 @@ export async function deleteEvent(input: {
     return actor
   }
 
-  try {
-    const outcome = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, result.data.id),
-            eq(events.organizationId, context.data.organizationId)
-          )
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
         )
-        .for("update")
-        .limit(1)
+      )
+      .for("update")
+      .limit(1)
 
-      if (!existing) {
-        return { ok: false as const }
-      }
-
-      const [deleted] = await tx
-        .delete(events)
-        .where(
-          and(
-            eq(events.id, existing.id),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .returning({ id: events.id })
-
-      if (!deleted) {
-        return { ok: false as const }
-      }
-
-      await recordAuditLog(tx, {
-        organizationId: context.data.organizationId,
-        actor,
-        action: "event.delete",
-        entityType: "event",
-        entityId: existing.id,
-        entityLabel: existing.title,
-        previous: existing,
-        next: null,
-      })
-
-      return { ok: true as const }
-    })
-
-    if (!outcome.ok) {
-      return { error: "Evento não encontrado" }
+    if (!existing) {
+      return { ok: false as const }
     }
 
-    return { data: { success: true } }
-  } catch (error) {
-    const auditError = getAuditErrorMessage(error)
+    const [deleted] = await tx
+      .delete(events)
+      .where(
+        and(
+          eq(events.id, existing.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .returning({ id: events.id })
 
-    if (auditError) {
-      return { error: auditError }
+    if (!deleted) {
+      return { ok: false as const }
     }
 
-    throw error
+    return { ok: true as const, existing }
+  })
+
+  if (!outcome.ok) {
+    return { error: "Evento não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.delete",
+    entityType: "event",
+    entityId: outcome.existing.id,
+    entityLabel: outcome.existing.title,
+    previous: outcome.existing,
+    next: null,
+  })
+
+  return { data: { success: true } }
 }
