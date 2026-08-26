@@ -61,6 +61,10 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
+function formatCompactMonth(date: Date) {
+  return capitalize(format(date, "MMM", { locale: ptBR }).replaceAll(".", ""))
+}
+
 function rangeDates(range: DateOnlyRange) {
   const from = parseDateValue(range.from)
   const to = parseDateValue(range.to)
@@ -275,16 +279,16 @@ export function formatSeriesAxisTick(
       return String(date.getDate())
     }
 
-    return format(date, "d MMM", { locale: ptBR })
+    return `${date.getDate()}/${formatCompactMonth(date)}`
   }
 
   if (group === "month") {
-    return format(date, "dd 'de' MMM 'de' yy", { locale: ptBR })
+    return `${formatCompactMonth(date)}/${format(date, "yyyy")}`
   }
 
   if (group === "quarter") {
     const quarter = Math.floor(date.getMonth() / 3) + 1
-    return `${quarter}º tri. ${format(date, "yy")}`
+    return `T${quarter}/${format(date, "yyyy")}`
   }
 
   return format(date, "yyyy")
