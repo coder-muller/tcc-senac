@@ -109,7 +109,7 @@ export function ReportGroupToggle({
       role="radiogroup"
       aria-label="Agrupamento do gráfico"
       onKeyDown={onKeyDown}
-      className="relative isolate grid h-8 grid-cols-4 overflow-hidden rounded-md border border-input shadow-xs"
+      className="relative isolate grid h-8 w-full grid-cols-4 overflow-hidden rounded-md border border-input shadow-xs sm:w-auto"
     >
       <div
         aria-hidden

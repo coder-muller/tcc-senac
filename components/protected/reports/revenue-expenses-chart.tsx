@@ -180,12 +180,12 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
 
   return (
     <Card className="shadow-none">
-      <CardHeader className="gap-4 max-sm:grid-cols-1 sm:items-start">
+      <CardHeader className="items-center gap-4 max-sm:flex max-sm:flex-col max-sm:items-stretch">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>Receitas x despesas</CardTitle>
           <CardDescription>{subtitle}</CardDescription>
         </div>
-        <CardAction className="max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start">
+        <CardAction className="self-center max-sm:col-start-1 max-sm:row-start-2 max-sm:w-full max-sm:self-start max-sm:justify-self-stretch">
           <ReportGroupToggle
             value={group}
             range={range}
