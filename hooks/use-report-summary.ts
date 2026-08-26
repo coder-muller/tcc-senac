@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { transactionsKeys } from "@/hooks/use-transactions"
 import {
@@ -38,6 +38,7 @@ export function useReportSummary({ enabled }: { enabled: boolean }) {
       to: period.to,
     }),
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await getTransactionMonthSummary({
         from: period.from,

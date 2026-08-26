@@ -7,7 +7,9 @@ import { useReportSummary } from "@/hooks/use-report-summary"
 import { PeriodControl } from "@/components/protected/period-control"
 
 import { ReportsErrorState } from "./error-state"
+import { ReportsStatusCardsSkeleton } from "./loading-state"
 import { ReportsLockedState } from "./locked-state"
+import { ReportsStatusCards } from "./status-cards"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -21,8 +23,15 @@ type ReportsPageProps = {
 export function ReportsPage({ canRead, error }: ReportsPageProps) {
   const isMobile = useIsMobile()
   const showSummary = canRead && !error
-  const { from, to, handlePeriodChange, errorSummary, refetchSummary } =
-    useReportSummary({ enabled: Boolean(showSummary) })
+  const {
+    from,
+    to,
+    handlePeriodChange,
+    summary,
+    isLoadingSummary,
+    errorSummary,
+    refetchSummary,
+  } = useReportSummary({ enabled: Boolean(showSummary) })
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,6 +76,22 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             title="Não foi possível carregar os indicadores"
             onRetry={() => void refetchSummary()}
           />
+        </div>
+      ) : null}
+
+      {showSummary && !errorSummary ? (
+        <div className="list-enter" style={enterStyle(2)}>
+          {isLoadingSummary && !summary ? (
+            <ReportsStatusCardsSkeleton />
+          ) : (
+            <ReportsStatusCards
+              from={from}
+              to={to}
+              income={summary?.income ?? "0.00"}
+              expense={summary?.expense ?? "0.00"}
+              balance={summary?.balance ?? "0.00"}
+            />
+          )}
         </div>
       ) : null}
     </div>
