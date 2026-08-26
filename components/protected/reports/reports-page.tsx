@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react"
 
-import { useIsMobile } from "@/hooks/use-mobile"
 import { useReportSummary } from "@/hooks/use-report-summary"
 import { PeriodControl } from "@/components/protected/period-control"
 
@@ -21,14 +20,12 @@ type ReportsPageProps = {
 }
 
 export function ReportsPage({ canRead, error }: ReportsPageProps) {
-  const isMobile = useIsMobile()
   const showSummary = canRead && !error
   const {
     from,
     to,
     handlePeriodChange,
     summary,
-    isLoadingSummary,
     errorSummary,
     refetchSummary,
   } = useReportSummary({ enabled: Boolean(showSummary) })
@@ -52,7 +49,7 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             from={from}
             to={to}
             onChange={handlePeriodChange}
-            align={isMobile ? "start" : "end"}
+            align="end"
             className="self-start sm:-mr-2"
           />
         ) : null}
@@ -81,15 +78,15 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
 
       {showSummary && !errorSummary ? (
         <div className="list-enter" style={enterStyle(2)}>
-          {isLoadingSummary && !summary ? (
+          {!summary ? (
             <ReportsStatusCardsSkeleton />
           ) : (
             <ReportsStatusCards
               from={from}
               to={to}
-              income={summary?.income ?? "0.00"}
-              expense={summary?.expense ?? "0.00"}
-              balance={summary?.balance ?? "0.00"}
+              income={summary.income}
+              expense={summary.expense}
+              balance={summary.balance}
             />
           )}
         </div>

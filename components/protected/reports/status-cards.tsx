@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 import { AnimatedAmount } from "./animated-amount"
 
 function isNegativeAmount(value: string) {
-  return value.startsWith("-")
+  return value.startsWith("-") && value !== "-0.00"
 }
 
 type StatusCardProps = {
@@ -48,7 +48,7 @@ export function ReportsStatusCards({
 
   return (
     <section aria-label={`Indicadores de ${periodLabel}`}>
-      <dl className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+      <dl className="grid w-full grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
         <StatusCard label="Receita" amount={income} />
         <StatusCard label="Despesas" amount={expense} />
         <StatusCard
