@@ -33,7 +33,7 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
   return (
     <div className="flex flex-col gap-6">
       <div
-        className="flex list-enter flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+        className="flex list-enter flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         style={enterStyle(1)}
       >
         <div className="flex min-w-0 flex-col gap-1">
@@ -50,7 +50,7 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             to={to}
             onChange={handlePeriodChange}
             align="end"
-            className="self-start sm:-mr-2"
+            className="self-start sm:-mr-2 sm:self-auto"
           />
         ) : null}
       </div>
