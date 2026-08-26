@@ -55,6 +55,15 @@ export const REPORT_GROUP_DISABLED_HINT: Record<ReportSeriesGroup, string> = {
   year: "Intervalo longo demais para o modo anual",
 }
 
+function finerReportSeriesGroup(group: ReportSeriesGroup) {
+  const index = REPORT_SERIES_GROUPS.indexOf(group)
+  if (index <= 0) {
+    return null
+  }
+
+  return REPORT_SERIES_GROUPS[index - 1] ?? null
+}
+
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
@@ -151,7 +160,32 @@ export function isReportGroupEnabled(
   group: ReportSeriesGroup
 ) {
   const count = countSeriesBuckets(range, group)
-  return count > 0 && count <= MAX_SERIES_BUCKETS
+
+  if (count < 1 || count > MAX_SERIES_BUCKETS) {
+    return false
+  }
+
+  const finer = finerReportSeriesGroup(group)
+
+  if (!finer) {
+    return true
+  }
+
+  return count < countSeriesBuckets(range, finer)
+}
+
+export function reportGroupDisabledHint(
+  range: DateOnlyRange,
+  group: ReportSeriesGroup
+) {
+  const label = REPORT_GROUP_LABEL[group].toLowerCase()
+  const count = countSeriesBuckets(range, group)
+
+  if (count > MAX_SERIES_BUCKETS) {
+    return `Intervalo longo demais para o modo ${label}`
+  }
+
+  return `Neste intervalo o modo ${label} não muda o gráfico`
 }
 
 export function resolveReportSeriesGroup(

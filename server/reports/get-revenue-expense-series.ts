@@ -82,7 +82,7 @@ export async function getRevenueExpenseSeries(
   const range = { from, to }
 
   if (!isReportGroupEnabled(range, group)) {
-    return { error: "Intervalo longo demais para este agrupamento" }
+    return { error: "Agrupamento inválido para este intervalo" }
   }
 
   const bucket = bucketDateExpr(group)
