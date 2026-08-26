@@ -32,7 +32,7 @@ import {
 import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
 import { FinancesMonthSummary } from "./finances-month-summary"
-import { FinancesReportsBanner } from "./finances-reports-banner"
+import { FinancesReportsButton } from "./finances-reports-button"
 import { FinancesTable } from "./finances-table"
 import { FinancesLoadingState, FinancesSummarySkeleton } from "./loading-state"
 import { FinancesLockedState } from "./locked-state"
@@ -262,14 +262,20 @@ export function FinancesPage() {
     createTransactionMutation.isPending ||
     updateTransactionMutation.isPending
 
-  const header = (
-    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
+  const title = (
+    <div className="flex min-w-0 flex-col gap-1">
       <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
         Finanças
       </h1>
       <p className="text-sm text-pretty text-muted-foreground">
         Acompanhe receitas e despesas da organização.
       </p>
+    </div>
+  )
+
+  const header = (
+    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
+      {title}
     </div>
   )
 
@@ -384,13 +390,15 @@ export function FinancesPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
-        {header}
-
-        <div className="list-enter" style={enterStyle(2)}>
-          <FinancesReportsBanner />
+        <div
+          className="flex list-enter flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          style={enterStyle(1)}
+        >
+          {title}
+          <FinancesReportsButton />
         </div>
 
-        <div className="list-enter" style={enterStyle(3)}>
+        <div className="list-enter" style={enterStyle(2)}>
           {errorSummary ? (
             <Alert>
               <AlertTitle>
@@ -419,7 +427,7 @@ export function FinancesPage() {
 
         <div
           className="flex list-enter flex-col gap-3 lg:flex-row lg:items-center"
-          style={enterStyle(4)}
+          style={enterStyle(3)}
         >
           <InputGroup className="w-full lg:max-w-sm">
             <InputGroupAddon>
@@ -475,7 +483,7 @@ export function FinancesPage() {
           ) : null}
         </div>
 
-        <div className="list-enter" style={enterStyle(5)}>
+        <div className="list-enter" style={enterStyle(4)}>
           {content}
         </div>
       </div>
