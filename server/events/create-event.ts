@@ -3,6 +3,8 @@
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { createEventSchema, type CreateEventInput } from "./event-schema"
@@ -36,10 +38,16 @@ export async function createEvent(
     return { error: customer.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
   const title = customer.data?.name ?? result.data.title
 
-  const [row] = await db
+  const [created] = await db
     .insert(events)
     .values({
       id: crypto.randomUUID(),
@@ -56,13 +64,24 @@ export async function createEvent(
     })
     .returning()
 
-  if (!row) {
+  if (!created) {
     return { error: "Não foi possível criar o evento" }
   }
 
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.create",
+    entityType: "event",
+    entityId: created.id,
+    entityLabel: created.title,
+    previous: null,
+    next: created,
+  })
+
   return {
     data: mapCalendarEvent({
-      ...row,
+      ...created,
       customerName: customer.data?.name ?? null,
     }),
   }

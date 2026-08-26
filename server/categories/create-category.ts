@@ -3,6 +3,8 @@
 import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryNameTaken } from "./category-name"
@@ -38,10 +40,16 @@ export async function createCategory(
     return { error: "Já existe uma categoria com esse nome" }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
 
   try {
-    const [category] = await db
+    const [created] = await db
       .insert(categories)
       .values({
         id: crypto.randomUUID(),
@@ -53,11 +61,22 @@ export async function createCategory(
       })
       .returning()
 
-    if (!category) {
+    if (!created) {
       return { error: "Não foi possível criar a categoria" }
     }
 
-    return { data: category }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.create",
+      entityType: "category",
+      entityId: created.id,
+      entityLabel: created.name,
+      previous: null,
+      next: created,
+    })
+
+    return { data: created }
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria com esse nome" }

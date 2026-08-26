@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 
 export type SessionData = typeof auth.$Infer.Session
@@ -32,6 +33,22 @@ export async function requireApiSession(): Promise<
   return session ?? { error: "Não autorizado" }
 }
 
+export async function requirePlatformAdmin(): Promise<
+  SessionData | { error: string }
+> {
+  const session = await requireApiSession()
+
+  if ("error" in session) {
+    return session
+  }
+
+  if (!isPlatformAdmin(session.user)) {
+    return { error: "Não autorizado" }
+  }
+
+  return session
+}
+
 export function isFreshSession(session: SessionData): boolean {
   const freshAge = auth.options.session?.freshAge ?? 60 * 60 * 24
   const createdAt = new Date(session.session.createdAt).getTime()
@@ -54,6 +71,22 @@ export async function requireFreshApiSession(
 
   if (!isFreshSession(session)) {
     return { error: staleMessage }
+  }
+
+  return session
+}
+
+export async function requireFreshPlatformAdmin(
+  staleMessage = "Por segurança, entre novamente antes de continuar"
+): Promise<SessionData | { error: string }> {
+  const session = await requireFreshApiSession(staleMessage)
+
+  if ("error" in session) {
+    return session
+  }
+
+  if (!isPlatformAdmin(session.user)) {
+    return { error: "Não autorizado" }
   }
 
   return session

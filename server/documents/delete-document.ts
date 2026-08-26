@@ -6,6 +6,8 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { deleteObject } from "@/lib/storage/objects"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import {
   deleteDocumentSchema,
@@ -30,26 +32,62 @@ export async function deleteDocument(
     return { error: context.error }
   }
 
-  const [deleted] = await db
-    .delete(customerDocuments)
-    .where(
-      and(
-        eq(customerDocuments.id, result.data.id),
-        eq(customerDocuments.customerId, result.data.customerId),
-        eq(customerDocuments.organizationId, context.data.organizationId)
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
+  const deleted = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(customerDocuments)
+      .where(
+        and(
+          eq(customerDocuments.id, result.data.id),
+          eq(customerDocuments.customerId, result.data.customerId),
+          eq(customerDocuments.organizationId, context.data.organizationId)
+        )
       )
-    )
-    .returning({
-      id: customerDocuments.id,
-      storageKey: customerDocuments.storageKey,
-    })
+      .for("update")
+      .limit(1)
+
+    if (!existing) {
+      return null
+    }
+
+    const [removed] = await tx
+      .delete(customerDocuments)
+      .where(eq(customerDocuments.id, existing.id))
+      .returning({
+        id: customerDocuments.id,
+        storageKey: customerDocuments.storageKey,
+      })
+
+    if (!removed) {
+      return null
+    }
+
+    return { existing, removed }
+  })
 
   if (!deleted) {
     return { error: "Documento não encontrado" }
   }
 
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.document.delete",
+    entityType: "customer_document",
+    entityId: deleted.existing.id,
+    entityLabel: deleted.existing.label,
+    previous: deleted.existing,
+    next: null,
+  })
+
   try {
-    await deleteObject(deleted.storageKey)
+    await deleteObject(deleted.removed.storageKey)
   } catch {
     // row is already gone; leftover object is preferable to a listed missing file
   }

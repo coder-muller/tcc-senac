@@ -6,6 +6,8 @@ import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, events, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -31,6 +33,12 @@ export async function createEventPayment(
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
   }
 
   try {
@@ -134,11 +142,9 @@ export async function createEventPayment(
 
       return {
         ok: true as const,
-        data: mapCalendarEvent({
-          ...event,
-          customerName,
-          paymentId: transaction.id,
-        }),
+        event,
+        transaction,
+        customerName,
       }
     })
 
@@ -146,7 +152,24 @@ export async function createEventPayment(
       return { error: outcome.error }
     }
 
-    return { data: outcome.data }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "event.payment.create",
+      entityType: "event",
+      entityId: outcome.event.id,
+      entityLabel: outcome.event.title,
+      previous: null,
+      next: outcome.transaction,
+    })
+
+    return {
+      data: mapCalendarEvent({
+        ...outcome.event,
+        customerName: outcome.customerName,
+        paymentId: outcome.transaction.id,
+      }),
+    }
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { error: "Este evento já possui um pagamento" }

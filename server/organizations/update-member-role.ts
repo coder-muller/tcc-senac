@@ -6,7 +6,9 @@ import { headers } from "next/headers"
 import { hasOwnerRole } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
-import { members } from "@/lib/db/schema"
+import { members, users } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -48,8 +50,14 @@ export async function updateMemberRole(
   }
 
   const [target] = await db
-    .select({ id: members.id, role: members.role })
+    .select({
+      id: members.id,
+      role: members.role,
+      name: users.name,
+      email: users.email,
+    })
     .from(members)
+    .innerJoin(users, eq(members.userId, users.id))
     .where(
       and(
         eq(members.id, result.data.memberId),
@@ -66,6 +74,12 @@ export async function updateMemberRole(
     return { error: "O papel do proprietário não pode ser alterado" }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     await auth.api.updateMemberRole({
       body: {
@@ -74,6 +88,17 @@ export async function updateMemberRole(
         organizationId: context.data.organizationId,
       },
       headers: requestHeaders,
+    })
+
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "member.role.update",
+      entityType: "member",
+      entityId: target.id,
+      entityLabel: target.name || target.email,
+      previous: { memberId: target.id, role: target.role },
+      next: { memberId: target.id, role: result.data.role },
     })
 
     return { data: { memberId: target.id } }

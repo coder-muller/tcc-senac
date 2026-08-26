@@ -6,6 +6,8 @@ import { db } from "@/lib/db"
 import { customerHistory, type CustomerDocument } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import {
   completeUploadSchema,
@@ -90,6 +92,23 @@ export async function completeUpload(
   if ("error" in finalized) {
     return finalized
   }
+
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.document.create",
+    entityType: "customer_document",
+    entityId: finalized.data.id,
+    entityLabel: finalized.data.label,
+    previous: null,
+    next: finalized.data,
+  })
 
   return { data: toListItem(finalized.data) }
 }

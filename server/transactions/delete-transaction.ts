@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireTransactionAccess } from "./transaction-access"
 import { requireTransactionInOrganization } from "./require-transaction-in-organization"
@@ -43,19 +45,55 @@ export async function deleteTransaction(input: {
     }
   }
 
-  const [deleted] = await db
-    .delete(transactions)
-    .where(
-      and(
-        eq(transactions.id, result.data.id),
-        eq(transactions.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({ id: transactions.id })
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (!deleted) {
+  if ("error" in actor) {
+    return actor
+  }
+
+  const previous = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.id, result.data.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
+
+    if (!row) {
+      return null
+    }
+
+    const [deleted] = await tx
+      .delete(transactions)
+      .where(eq(transactions.id, row.id))
+      .returning({ id: transactions.id })
+
+    if (!deleted) {
+      return null
+    }
+
+    return row
+  })
+
+  if (!previous) {
     return { error: "Transação não encontrada" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "transaction.delete",
+    entityType: "transaction",
+    entityId: previous.id,
+    entityLabel: previous.description,
+    previous,
+    next: null,
+  })
 
   return { data: { success: true } }
 }

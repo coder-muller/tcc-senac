@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerHistory, users } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -32,11 +34,14 @@ export async function updateCustomerHistory(
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const [existing] = await db
-    .select({
-      id: customerHistory.id,
-      createdByUserId: customerHistory.createdByUserId,
-    })
+    .select()
     .from(customerHistory)
     .where(
       and(
@@ -77,6 +82,17 @@ export async function updateCustomerHistory(
   if (!entry) {
     return { error: "Não foi possível atualizar o registro" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.history.update",
+    entityType: "customer_history",
+    entityId: entry.id,
+    entityLabel: entry.description,
+    previous: existing,
+    next: entry,
+  })
 
   const [author] = entry.createdByUserId
     ? await db

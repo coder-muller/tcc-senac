@@ -2,6 +2,8 @@
 
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
 
@@ -42,9 +44,15 @@ export async function createTransaction(
     }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
 
-  const [transaction] = await db
+  const [created] = await db
     .insert(transactions)
     .values({
       id: crypto.randomUUID(),
@@ -61,9 +69,20 @@ export async function createTransaction(
     })
     .returning()
 
-  if (!transaction) {
+  if (!created) {
     return { error: "Não foi possível criar a transação" }
   }
 
-  return { data: transaction }
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "transaction.create",
+    entityType: "transaction",
+    entityId: created.id,
+    entityLabel: created.description,
+    previous: null,
+    next: created,
+  })
+
+  return { data: created }
 }

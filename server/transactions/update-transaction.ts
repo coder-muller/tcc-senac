@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { transactions, type Transaction } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
 
@@ -60,28 +62,64 @@ export async function updateTransaction(
     }
   }
 
-  const [transaction] = await db
-    .update(transactions)
-    .set({
-      type: result.data.type,
-      paymentMethod: result.data.paymentMethod,
-      description: result.data.description,
-      occurredOn: result.data.occurredOn,
-      amount: result.data.amount,
-      categoryId,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(transactions.id, result.data.id),
-        eq(transactions.organizationId, context.data.organizationId)
-      )
-    )
-    .returning()
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (!transaction) {
+  if ("error" in actor) {
+    return actor
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const [previous] = await tx
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.id, result.data.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
+
+    if (!previous) {
+      return null
+    }
+
+    const [row] = await tx
+      .update(transactions)
+      .set({
+        type: result.data.type,
+        paymentMethod: result.data.paymentMethod,
+        description: result.data.description,
+        occurredOn: result.data.occurredOn,
+        amount: result.data.amount,
+        categoryId,
+        updatedAt: new Date(),
+      })
+      .where(eq(transactions.id, previous.id))
+      .returning()
+
+    if (!row) {
+      return null
+    }
+
+    return { previous, updated: row }
+  })
+
+  if (!updated) {
     return { error: "Não foi possível atualizar a transação" }
   }
 
-  return { data: transaction }
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "transaction.update",
+    entityType: "transaction",
+    entityId: updated.updated.id,
+    entityLabel: updated.updated.description,
+    previous: updated.previous,
+    next: updated.updated,
+  })
+
+  return { data: updated.updated }
 }

@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { eventIdSchema } from "./event-schema"
@@ -26,19 +28,60 @@ export async function deleteEvent(input: {
     return { error: context.error }
   }
 
-  const [deleted] = await db
-    .delete(events)
-    .where(
-      and(
-        eq(events.id, result.data.id),
-        eq(events.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({ id: events.id })
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (!deleted) {
+  if ("error" in actor) {
+    return actor
+  }
+
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
+
+    if (!existing) {
+      return { ok: false as const }
+    }
+
+    const [deleted] = await tx
+      .delete(events)
+      .where(
+        and(
+          eq(events.id, existing.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .returning({ id: events.id })
+
+    if (!deleted) {
+      return { ok: false as const }
+    }
+
+    return { ok: true as const, existing }
+  })
+
+  if (!outcome.ok) {
     return { error: "Evento não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.delete",
+    entityType: "event",
+    entityId: outcome.existing.id,
+    entityLabel: outcome.existing.title,
+    previous: outcome.existing,
+    next: null,
+  })
 
   return { data: { success: true } }
 }

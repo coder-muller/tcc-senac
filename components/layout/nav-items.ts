@@ -32,6 +32,12 @@ export const settingsNav: SettingsNavItem[] = [
   { title: "Categorias", href: "/settings/categories" },
   { title: "Armazenamento", href: "/settings/storage" },
   { title: "Membros", href: "/settings/members" },
+  { title: "Auditoria", href: "/settings/audit" },
+]
+
+export const adminNav: SettingsNavItem[] = [
+  { title: "Usuários", href: "/admin/users" },
+  { title: "Organizações", href: "/admin/organizations" },
 ]
 
 export type BreadcrumbSegment = {
@@ -57,6 +63,21 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
   if (isPathActive(pathname, "/settings")) {
     return [{ title: "Configurações", href: "/settings" }]
+  }
+
+  const adminSection = adminNav.find((item) =>
+    isPathActive(pathname, item.href)
+  )
+
+  if (adminSection) {
+    return [
+      { title: "Admin", href: "/admin" },
+      { title: adminSection.title, href: adminSection.href },
+    ]
+  }
+
+  if (isPathActive(pathname, "/admin")) {
+    return [{ title: "Admin", href: "/admin" }]
   }
 
   const current =

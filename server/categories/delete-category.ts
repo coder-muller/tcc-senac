@@ -4,6 +4,8 @@ import { and, asc, count, desc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryIdSchema } from "./category-schema"
@@ -26,6 +28,12 @@ export async function deleteCategory(input: {
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   try {
     const outcome = await db.transaction(async (tx) => {
       const orgCategories = await tx
@@ -43,9 +51,11 @@ export async function deleteCategory(input: {
         )
         .for("update")
 
-      const category = orgCategories.find((item) => item.id === result.data.id)
+      const categoryRef = orgCategories.find(
+        (item) => item.id === result.data.id
+      )
 
-      if (!category) {
+      if (!categoryRef) {
         return { found: false as const }
       }
 
@@ -58,7 +68,7 @@ export async function deleteCategory(input: {
         .from(transactions)
         .where(
           and(
-            eq(transactions.categoryId, category.id),
+            eq(transactions.categoryId, categoryRef.id),
             eq(transactions.organizationId, context.data.organizationId)
           )
         )
@@ -72,6 +82,21 @@ export async function deleteCategory(input: {
           hasTransactions: true as const,
           transactionCount,
         }
+      }
+
+      const [category] = await tx
+        .select()
+        .from(categories)
+        .where(
+          and(
+            eq(categories.id, categoryRef.id),
+            eq(categories.organizationId, context.data.organizationId)
+          )
+        )
+        .limit(1)
+
+      if (!category) {
+        return { found: false as const }
       }
 
       const [deleted] = await tx
@@ -111,6 +136,7 @@ export async function deleteCategory(input: {
         isLast: false as const,
         hasTransactions: false as const,
         transactionCount: 0,
+        deleted: category,
       }
     })
 
@@ -136,6 +162,17 @@ export async function deleteCategory(input: {
         error: `Esta categoria está vinculada a ${label}. Desvincule-as nas transações antes de excluir.`,
       }
     }
+
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.delete",
+      entityType: "category",
+      entityId: outcome.deleted.id,
+      entityLabel: outcome.deleted.name,
+      previous: outcome.deleted,
+      next: null,
+    })
   } catch {
     return { error: "Não foi possível excluir a categoria" }
   }

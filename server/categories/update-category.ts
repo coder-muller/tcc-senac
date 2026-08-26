@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
 import { categories, type Category } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryAccess } from "./category-access"
 import { categoryNameTaken } from "./category-name"
@@ -31,21 +33,6 @@ export async function updateCategory(
     return { error: context.error }
   }
 
-  const [existing] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(
-      and(
-        eq(categories.id, result.data.id),
-        eq(categories.organizationId, context.data.organizationId)
-      )
-    )
-    .limit(1)
-
-  if (!existing) {
-    return { error: "Categoria não encontrada" }
-  }
-
   const nameTaken = await categoryNameTaken({
     organizationId: context.data.organizationId,
     name: result.data.name,
@@ -56,21 +43,65 @@ export async function updateCategory(
     return { error: "Já existe uma categoria com esse nome" }
   }
 
-  try {
-    const [category] = await db
-      .update(categories)
-      .set({
-        name: result.data.name,
-        updatedAt: new Date(),
-      })
-      .where(eq(categories.id, result.data.id))
-      .returning()
+  const actor = await getAuditActor(context.data.member.role)
 
-    if (!category) {
-      return { error: "Não foi possível atualizar a categoria" }
+  if ("error" in actor) {
+    return actor
+  }
+
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(categories)
+        .where(
+          and(
+            eq(categories.id, result.data.id),
+            eq(categories.organizationId, context.data.organizationId)
+          )
+        )
+        .for("update")
+        .limit(1)
+
+      if (!existing) {
+        return { ok: false as const, error: "Categoria não encontrada" }
+      }
+
+      const [updated] = await tx
+        .update(categories)
+        .set({
+          name: result.data.name,
+          updatedAt: new Date(),
+        })
+        .where(eq(categories.id, result.data.id))
+        .returning()
+
+      if (!updated) {
+        return {
+          ok: false as const,
+          error: "Não foi possível atualizar a categoria",
+        }
+      }
+
+      return { ok: true as const, data: updated, existing }
+    })
+
+    if (!outcome.ok) {
+      return { error: outcome.error }
     }
 
-    return { data: category }
+    await tryRecordAuditLog({
+      organizationId: context.data.organizationId,
+      actor,
+      action: "category.update",
+      entityType: "category",
+      entityId: outcome.data.id,
+      entityLabel: outcome.data.name,
+      previous: outcome.existing,
+      next: outcome.data,
+    })
+
+    return { data: outcome.data }
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { error: "Já existe uma categoria com esse nome" }

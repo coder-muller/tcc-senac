@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
@@ -38,11 +40,17 @@ export async function updateEvent(
     return { error: customer.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const title = customer.data?.name ?? result.data.title
 
   const outcome = await db.transaction(async (tx) => {
     const [existing] = await tx
-      .select({ id: events.id })
+      .select()
       .from(events)
       .where(
         and(
@@ -97,12 +105,23 @@ export async function updateEvent(
       }
     }
 
-    return { ok: true as const, data: row }
+    return { ok: true as const, data: row, existing }
   })
 
   if (!outcome.ok) {
     return { error: outcome.error }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.update",
+    entityType: "event",
+    entityId: outcome.data.id,
+    entityLabel: outcome.data.title,
+    previous: outcome.existing,
+    next: outcome.data,
+  })
 
   return {
     data: mapCalendarEvent({

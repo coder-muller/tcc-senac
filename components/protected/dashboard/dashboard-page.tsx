@@ -347,7 +347,7 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">
             Olá, {firstName}
@@ -358,13 +358,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
           <Button
             type="button"
             onClick={openCreate}
-            className="shrink-0"
+            className="w-full sm:w-auto sm:shrink-0"
             aria-label="Novo evento"
             aria-keyshortcuts="n"
           >
             <PlusIcon data-icon="inline-start" />
-            <span className="hidden sm:inline">Novo evento</span>
-            <span className="sm:hidden">Novo</span>
+            Novo evento
             <ShortcutKbd keys={["n"]} data-icon="inline-end" />
           </Button>
         ) : null}

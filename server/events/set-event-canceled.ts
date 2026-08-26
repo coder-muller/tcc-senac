@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -32,9 +34,15 @@ export async function setEventCanceled(
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const outcome = await db.transaction(async (tx) => {
-    const [event] = await tx
-      .select({ id: events.id })
+    const [existing] = await tx
+      .select()
       .from(events)
       .where(
         and(
@@ -45,7 +53,7 @@ export async function setEventCanceled(
       .for("update")
       .limit(1)
 
-    if (!event) {
+    if (!existing) {
       return { ok: false as const, error: "Evento não encontrado" }
     }
 
@@ -55,7 +63,7 @@ export async function setEventCanceled(
         .from(transactions)
         .where(
           and(
-            eq(transactions.eventId, event.id),
+            eq(transactions.eventId, existing.id),
             eq(transactions.organizationId, context.data.organizationId)
           )
         )
@@ -87,7 +95,7 @@ export async function setEventCanceled(
       )
       .where(
         and(
-          eq(events.id, event.id),
+          eq(events.id, existing.id),
           eq(events.organizationId, context.data.organizationId)
         )
       )
@@ -97,12 +105,23 @@ export async function setEventCanceled(
       return { ok: false as const, error: "Evento não encontrado" }
     }
 
-    return { ok: true as const, data: row }
+    return { ok: true as const, data: row, existing }
   })
 
   if (!outcome.ok) {
     return { error: outcome.error }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: result.data.canceled ? "event.cancel" : "event.uncancel",
+    entityType: "event",
+    entityId: outcome.data.id,
+    entityLabel: outcome.data.title,
+    previous: outcome.existing,
+    next: outcome.data,
+  })
 
   let customerName: string | null = null
 

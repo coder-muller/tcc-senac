@@ -3,7 +3,9 @@
 import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
-import { transactions } from "@/lib/db/schema"
+import { events, transactions } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -29,19 +31,71 @@ export async function deleteEventPayment(
     return { error: context.error }
   }
 
-  const deleted = await db
-    .delete(transactions)
-    .where(
-      and(
-        eq(transactions.eventId, result.data.id),
-        eq(transactions.organizationId, context.data.organizationId)
-      )
-    )
-    .returning({ id: transactions.id })
+  const actor = await getAuditActor(context.data.member.role)
 
-  if (deleted.length === 0) {
+  if ("error" in actor) {
+    return actor
+  }
+
+  const auditData = await db.transaction(async (tx) => {
+    const [payment] = await tx
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.eventId, result.data.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .for("update")
+      .limit(1)
+
+    if (!payment) {
+      return null
+    }
+
+    const [event] = await tx
+      .select({ title: events.title })
+      .from(events)
+      .where(
+        and(
+          eq(events.id, result.data.id),
+          eq(events.organizationId, context.data.organizationId)
+        )
+      )
+      .limit(1)
+
+    const [deleted] = await tx
+      .delete(transactions)
+      .where(
+        and(
+          eq(transactions.id, payment.id),
+          eq(transactions.organizationId, context.data.organizationId)
+        )
+      )
+      .returning()
+
+    if (!deleted) {
+      return null
+    }
+
+    return { deletedPayment: deleted, eventTitle: event?.title }
+  })
+
+  if (!auditData) {
     return { error: "Pagamento não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.payment.delete",
+    entityType: "event",
+    entityId: result.data.id,
+    entityLabel: auditData.eventTitle ?? auditData.deletedPayment.description,
+    previous: auditData.deletedPayment,
+    next: null,
+  })
 
   return { data: { success: true } }
 }

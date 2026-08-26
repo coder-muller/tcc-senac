@@ -3,12 +3,13 @@
 import { useEffect } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, DicesIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { useUpdateOrganization } from "@/hooks/use-organization-settings"
+import { createDefaultOrganizationLogo } from "@/lib/organizations/default-organization-logo"
 import {
   updateOrganizationSchema,
   type OrganizationDetails,
@@ -30,7 +31,14 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 
 type OrganizationInfoFormProps = {
@@ -157,28 +165,61 @@ export function OrganizationInfoForm({
             <Controller
               control={form.control}
               name="logo"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Logo</FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                      type="url"
-                      placeholder="https://exemplo.com/logo.png"
-                      disabled={isDisabled}
-                      {...field}
-                    />
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      URL da imagem de logo da organização.
-                    </FieldDescription>
-                  )}
-                </Field>
-              )}
+              render={({ field, fieldState }) => {
+                const logoUrl = field.value?.trim() ?? ""
+
+                return (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>Logo</FieldLabel>
+                    <FieldContent>
+                      <InputGroup>
+                        {logoUrl ? (
+                          <InputGroupAddon>
+                            <Avatar className="size-5 rounded-full after:rounded-full">
+                              <AvatarImage
+                                src={logoUrl}
+                                alt=""
+                                className="rounded-full"
+                              />
+                              <AvatarFallback className="rounded-full text-[10px] font-semibold">
+                                {organization.name.charAt(0)}
+                              </AvatarFallback>
+                            </Avatar>
+                          </InputGroupAddon>
+                        ) : null}
+                        <InputGroupInput
+                          id={field.name}
+                          aria-invalid={fieldState.invalid}
+                          type="url"
+                          placeholder="https://exemplo.com/logo.png"
+                          disabled={isDisabled}
+                          {...field}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            type="button"
+                            size="icon-xs"
+                            disabled={isDisabled}
+                            aria-label="Gerar logo aleatório"
+                            onClick={() => {
+                              field.onChange(createDefaultOrganizationLogo())
+                            }}
+                          >
+                            <DicesIcon />
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FieldContent>
+                    {fieldState.error ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : (
+                      <FieldDescription>
+                        Cole uma URL ou gere um logo aleatório.
+                      </FieldDescription>
+                    )}
+                  </Field>
+                )
+              }}
             />
           </FieldGroup>
         </CardContent>

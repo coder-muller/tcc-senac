@@ -68,7 +68,12 @@ export default async function ProtectedLayout({
     <QueryProvider>
       <ActiveOrganizationSync activeOrganizationId={resolvedOrganizationId} />
       <AppShell
-        user={{ name: user.name, email: user.email, image: user.image }}
+        user={{
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          role: user.role,
+        }}
         organizations={membershipRows}
         activeOrganizationId={resolvedOrganizationId}
         defaultSidebarOpen={defaultSidebarOpen}

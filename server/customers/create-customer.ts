@@ -2,6 +2,8 @@
 
 import { db } from "@/lib/db"
 import { customers, type Customer } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -27,6 +29,12 @@ export async function createCustomer(
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const now = new Date()
 
   const [customer] = await db
@@ -47,6 +55,17 @@ export async function createCustomer(
   if (!customer) {
     return { error: "Não foi possível criar o cliente" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.create",
+    entityType: "customer",
+    entityId: customer.id,
+    entityLabel: customer.name,
+    previous: null,
+    next: customer,
+  })
 
   return { data: customer }
 }

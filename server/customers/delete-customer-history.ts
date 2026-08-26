@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerHistory } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -29,20 +31,61 @@ export async function deleteCustomerHistory(
     return { error: context.error }
   }
 
-  const [deleted] = await db
-    .delete(customerHistory)
-    .where(
-      and(
-        eq(customerHistory.id, result.data.id),
-        eq(customerHistory.customerId, result.data.customerId),
-        eq(customerHistory.organizationId, context.data.organizationId)
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
+  const deleted = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(customerHistory)
+      .where(
+        and(
+          eq(customerHistory.id, result.data.id),
+          eq(customerHistory.customerId, result.data.customerId),
+          eq(customerHistory.organizationId, context.data.organizationId)
+        )
       )
-    )
-    .returning({ id: customerHistory.id })
+      .for("update")
+      .limit(1)
+
+    if (!existing) {
+      return null
+    }
+
+    const [removed] = await tx
+      .delete(customerHistory)
+      .where(
+        and(
+          eq(customerHistory.id, existing.id),
+          eq(customerHistory.organizationId, context.data.organizationId)
+        )
+      )
+      .returning({ id: customerHistory.id })
+
+    if (!removed) {
+      return null
+    }
+
+    return existing
+  })
 
   if (!deleted) {
     return { error: "Registro não encontrado" }
   }
+
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "customer.history.delete",
+    entityType: "customer_history",
+    entityId: deleted.id,
+    entityLabel: deleted.description,
+    previous: deleted,
+    next: null,
+  })
 
   return { data: { success: true } }
 }

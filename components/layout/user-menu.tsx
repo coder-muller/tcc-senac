@@ -7,6 +7,7 @@ import {
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
+  ShieldIcon,
   SunIcon,
   UserIcon,
 } from "lucide-react"
@@ -35,12 +36,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { authClient } from "@/lib/auth/client"
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { cn } from "@/lib/utils"
 
 export type UserMenuUser = {
   name: string
   email: string
   image?: string | null
+  role?: string | null
 }
 
 type UserMenuProps = {
@@ -152,6 +155,14 @@ export function UserMenu({ user }: UserMenuProps) {
                 <MonitorIcon /> Sistema
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
+            {isPlatformAdmin(user) ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push("/admin/users")}>
+                  <ShieldIcon /> Admin
+                </DropdownMenuItem>
+              </>
+            ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
