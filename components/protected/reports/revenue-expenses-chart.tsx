@@ -223,12 +223,13 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                     key={value}
                     value={value}
                     disabled={!isEnabled}
+                    aria-label={REPORT_GROUP_LABEL[value]}
                     className="px-2.5 disabled:pointer-events-auto sm:px-3"
                   >
-                    <span className="sm:hidden">
+                    <span className="sm:hidden" aria-hidden="true">
                       {REPORT_GROUP_SHORT_LABEL[value]}
                     </span>
-                    <span className="hidden sm:inline">
+                    <span className="hidden sm:inline" aria-hidden="true">
                       {REPORT_GROUP_LABEL[value]}
                     </span>
                   </ToggleGroupItem>
@@ -243,12 +244,13 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                     <ToggleGroupItem
                       value={value}
                       disabled={!isEnabled}
+                      aria-label={REPORT_GROUP_LABEL[value]}
                       className="px-2.5 disabled:pointer-events-auto sm:px-3"
                     >
-                      <span className="sm:hidden">
+                      <span className="sm:hidden" aria-hidden="true">
                         {REPORT_GROUP_SHORT_LABEL[value]}
                       </span>
-                      <span className="hidden sm:inline">
+                      <span className="hidden sm:inline" aria-hidden="true">
                         {REPORT_GROUP_LABEL[value]}
                       </span>
                     </ToggleGroupItem>
