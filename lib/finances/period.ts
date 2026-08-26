@@ -81,6 +81,21 @@ export function resolvePeriodRange(
   return parseDateOnlyRange(from, to) ?? getCurrentMonthRange(now)
 }
 
+export function applyPeriodToSearchParams(
+  params: URLSearchParams,
+  period: DateOnlyRange,
+  now = new Date()
+) {
+  if (isCurrentMonthRange(period, now)) {
+    params.delete("from")
+    params.delete("to")
+    return
+  }
+
+  params.set("from", period.from)
+  params.set("to", period.to)
+}
+
 export function isCurrentMonthRange(
   range: DateOnlyRange,
   now = new Date()

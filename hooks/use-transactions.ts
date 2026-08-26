@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
-  isCurrentMonthRange,
+  applyPeriodToSearchParams,
   resolvePeriodRange,
   type DateOnlyRange,
 } from "@/lib/finances/period"
@@ -98,13 +98,7 @@ export function useTransactions() {
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
 
-    if (isCurrentMonthRange(nextPeriod)) {
-      params.delete("from")
-      params.delete("to")
-    } else {
-      params.set("from", nextPeriod.from)
-      params.set("to", nextPeriod.to)
-    }
+    applyPeriodToSearchParams(params, nextPeriod)
 
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
