@@ -32,6 +32,7 @@ import {
 import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
 import { FinancesMonthSummary } from "./finances-month-summary"
+import { FinancesReportsBanner } from "./finances-reports-banner"
 import { FinancesTable } from "./finances-table"
 import { FinancesLoadingState, FinancesSummarySkeleton } from "./loading-state"
 import { FinancesLockedState } from "./locked-state"
@@ -386,6 +387,10 @@ export function FinancesPage() {
         {header}
 
         <div className="list-enter" style={enterStyle(2)}>
+          <FinancesReportsBanner />
+        </div>
+
+        <div className="list-enter" style={enterStyle(3)}>
           {errorSummary ? (
             <Alert>
               <AlertTitle>
@@ -414,7 +419,7 @@ export function FinancesPage() {
 
         <div
           className="flex list-enter flex-col gap-3 lg:flex-row lg:items-center"
-          style={enterStyle(3)}
+          style={enterStyle(4)}
         >
           <InputGroup className="w-full lg:max-w-sm">
             <InputGroupAddon>
@@ -470,7 +475,7 @@ export function FinancesPage() {
           ) : null}
         </div>
 
-        <div className="list-enter" style={enterStyle(4)}>
+        <div className="list-enter" style={enterStyle(5)}>
           {content}
         </div>
       </div>
