@@ -15,7 +15,7 @@ type StatusCardProps = {
 
 function StatusCard({ label, amount, tone = "default" }: StatusCardProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border px-5 py-4">
+    <div className="flex min-w-0 flex-col gap-2 px-5 py-4 md:px-6 md:py-5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
@@ -48,7 +48,7 @@ export function ReportsStatusCards({
 
   return (
     <section aria-label={`Indicadores de ${periodLabel}`}>
-      <dl className="grid w-full grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+      <dl className="grid w-full grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border md:grid-cols-3 md:divide-x md:divide-y-0">
         <StatusCard label="Receita" amount={income} />
         <StatusCard label="Despesas" amount={expense} />
         <StatusCard
