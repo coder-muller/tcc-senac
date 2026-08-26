@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronDownIcon } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { type DateRange } from "react-day-picker"
 
 import {
@@ -25,17 +25,22 @@ import {
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 
-type FinancesPeriodControlProps = {
+type PeriodControlProps = {
   from: string
   to: string
   onChange: (range: DateOnlyRange) => void
+  align?: "start" | "center" | "end"
+  className?: string
 }
 
-export function FinancesPeriodControl({
+export function PeriodControl({
   from,
   to,
   onChange,
-}: FinancesPeriodControlProps) {
+  align = "start",
+  className,
+}: PeriodControlProps) {
+  const labelId = useId()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<DateRange | undefined>()
   const [month, setMonth] = useState<Date | undefined>()
@@ -81,7 +86,10 @@ export function FinancesPeriodControl({
             size="sm"
             variant="ghost"
             aria-label="Escolher período"
-            className="-ml-2 h-8 w-auto gap-0.5 self-start px-2 text-sm font-normal text-muted-foreground hover:text-foreground active:scale-[0.97] motion-reduce:active:scale-100"
+            className={cn(
+              "h-8 w-auto gap-0.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground active:scale-[0.97] motion-reduce:active:scale-100",
+              className
+            )}
           />
         }
       >
@@ -96,11 +104,11 @@ export function FinancesPeriodControl({
         />
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align={align}
         className="w-auto gap-3 p-3"
-        aria-labelledby="finances-period-label"
+        aria-labelledby={labelId}
       >
-        <PopoverTitle id="finances-period-label" className="sr-only">
+        <PopoverTitle id={labelId} className="sr-only">
           {label}
         </PopoverTitle>
         <div className="flex flex-col gap-0.5">
