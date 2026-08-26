@@ -14,12 +14,7 @@ import {
   formatSeriesAxisTick,
   formatSeriesSubtitle,
   formatSeriesTooltipLabel,
-  isReportGroupEnabled,
   isRevenueExpenseSeriesEmpty,
-  REPORT_GROUP_DISABLED_HINT,
-  REPORT_GROUP_LABEL,
-  REPORT_GROUP_SHORT_LABEL,
-  REPORT_SERIES_GROUPS,
   type ReportSeriesGroup,
 } from "@/lib/reports/series"
 import {
@@ -43,14 +38,9 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
 import { ReportsErrorState } from "./error-state"
+import { ReportGroupToggle } from "./report-group-toggle"
 
 const chartConfig = {
   income: {
@@ -196,72 +186,11 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
           <CardDescription>{subtitle}</CardDescription>
         </div>
         <CardAction className="max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start">
-          <ToggleGroup
-            value={[group]}
-            variant="outline"
-            size="sm"
-            spacing={2}
-            aria-label="Agrupamento do gráfico"
-            onValueChange={(next) => {
-              const selected = next[0]
-              if (
-                selected === "day" ||
-                selected === "month" ||
-                selected === "quarter" ||
-                selected === "year"
-              ) {
-                handleGroupChange(selected)
-              }
-            }}
-          >
-            {REPORT_SERIES_GROUPS.map((value) => {
-              const isEnabled = isReportGroupEnabled(range, value)
-
-              if (isEnabled) {
-                return (
-                  <ToggleGroupItem
-                    key={value}
-                    value={value}
-                    disabled={!isEnabled}
-                    aria-label={REPORT_GROUP_LABEL[value]}
-                    className="px-2.5 disabled:pointer-events-auto sm:px-3"
-                  >
-                    <span className="sm:hidden" aria-hidden="true">
-                      {REPORT_GROUP_SHORT_LABEL[value]}
-                    </span>
-                    <span className="hidden sm:inline" aria-hidden="true">
-                      {REPORT_GROUP_LABEL[value]}
-                    </span>
-                  </ToggleGroupItem>
-                )
-              }
-
-              return (
-                <Tooltip key={value}>
-                  <TooltipTrigger
-                    render={<span className="inline-flex cursor-not-allowed" />}
-                  >
-                    <ToggleGroupItem
-                      value={value}
-                      disabled={!isEnabled}
-                      aria-label={REPORT_GROUP_LABEL[value]}
-                      className="px-2.5 disabled:pointer-events-auto sm:px-3"
-                    >
-                      <span className="sm:hidden" aria-hidden="true">
-                        {REPORT_GROUP_SHORT_LABEL[value]}
-                      </span>
-                      <span className="hidden sm:inline" aria-hidden="true">
-                        {REPORT_GROUP_LABEL[value]}
-                      </span>
-                    </ToggleGroupItem>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {REPORT_GROUP_DISABLED_HINT[value]}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            })}
-          </ToggleGroup>
+          <ReportGroupToggle
+            value={group}
+            range={range}
+            onChange={handleGroupChange}
+          />
         </CardAction>
       </CardHeader>
       <CardContent>

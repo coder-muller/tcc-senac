@@ -48,13 +48,6 @@ export const REPORT_GROUP_SHORT_LABEL: Record<ReportSeriesGroup, string> = {
   year: "Ano",
 }
 
-export const REPORT_GROUP_DISABLED_HINT: Record<ReportSeriesGroup, string> = {
-  day: "Intervalo longo demais para o modo diário",
-  month: "Intervalo longo demais para o modo mensal",
-  quarter: "Intervalo longo demais para o modo trimestral",
-  year: "Intervalo longo demais para o modo anual",
-}
-
 function finerReportSeriesGroup(group: ReportSeriesGroup) {
   const index = REPORT_SERIES_GROUPS.indexOf(group)
   if (index <= 0) {
