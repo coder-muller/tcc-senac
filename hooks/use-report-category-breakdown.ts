@@ -1,10 +1,16 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
+import { useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import type { TransactionType } from "@/lib/db/schema"
 import { resolvePeriodRange } from "@/lib/finances/period"
+import {
+  applyReportCategoryTypeToSearchParams,
+  DEFAULT_REPORT_CATEGORY_TYPE,
+  parseReportCategoryType,
+} from "@/lib/reports/categories"
 import { getCategoryBreakdown } from "@/server/reports/get-category-breakdown"
 
 export const categoryBreakdownKeys = {
@@ -12,18 +18,36 @@ export const categoryBreakdownKeys = {
     ["reports", "category-breakdown", params] as const,
 }
 
-export function useReportCategoryBreakdown({
-  enabled,
-  type,
-}: {
-  enabled: boolean
-  type: TransactionType
-}) {
+export function useReportCategoryBreakdown({ enabled }: { enabled: boolean }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const period = resolvePeriodRange(
     searchParams.get("from"),
     searchParams.get("to")
   )
+  const type = parseReportCategoryType(searchParams.get("type"))
+  const expectedTypeParam = type === DEFAULT_REPORT_CATEGORY_TYPE ? null : type
+  const typeParam = searchParams.get("type")
+  const search = searchParams.toString()
+
+  useEffect(() => {
+    if (typeParam === expectedTypeParam) {
+      return
+    }
+
+    const params = new URLSearchParams(search)
+    applyReportCategoryTypeToSearchParams(params, type)
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }, [expectedTypeParam, pathname, router, search, type, typeParam])
+
+  function handleTypeChange(nextType: TransactionType) {
+    const params = new URLSearchParams(search)
+    applyReportCategoryTypeToSearchParams(params, nextType)
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
 
   const {
     data: rows,
@@ -55,6 +79,8 @@ export function useReportCategoryBreakdown({
   return {
     from: period.from,
     to: period.to,
+    type,
+    handleTypeChange,
     rows,
     errorBreakdown,
     refetchBreakdown,

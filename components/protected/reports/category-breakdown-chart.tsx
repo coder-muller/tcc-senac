@@ -246,10 +246,22 @@ export function CategoryBreakdownChart({
   enabled,
   className,
 }: CategoryBreakdownChartProps) {
-  const [type, setType] = useState<TransactionType>("EXPENSE")
   const [activeKey, setActiveKey] = useState<string | null>(null)
-  const { from, to, rows, errorBreakdown, refetchBreakdown } =
-    useReportCategoryBreakdown({ enabled, type })
+  const {
+    from,
+    to,
+    type,
+    handleTypeChange,
+    rows,
+    errorBreakdown,
+    refetchBreakdown,
+  } = useReportCategoryBreakdown({ enabled })
+  const [activeType, setActiveType] = useState(type)
+
+  if (type !== activeType) {
+    setActiveType(type)
+    setActiveKey(null)
+  }
 
   const breakdown = useMemo(
     () => (rows ? buildCategoryBreakdown(rows) : null),
@@ -259,11 +271,6 @@ export function CategoryBreakdownChart({
   const copy = TYPE_COPY[type]
   const activeSlice = breakdown?.slices.find((slice) => slice.key === activeKey)
   const periodLabel = formatPeriodLabel({ from, to })
-
-  function handleTypeChange(nextType: TransactionType) {
-    setType(nextType)
-    setActiveKey(null)
-  }
 
   return (
     <Card className={cn("shadow-none", className)}>

@@ -1,4 +1,27 @@
+import type { TransactionType } from "@/lib/db/schema"
 import { canonicalAmountToCents, toBRLAmountString } from "@/lib/formatters"
+
+export const DEFAULT_REPORT_CATEGORY_TYPE: TransactionType = "EXPENSE"
+
+export function parseReportCategoryType(value: string | null): TransactionType {
+  if (value === "INCOME" || value === "EXPENSE") {
+    return value
+  }
+
+  return DEFAULT_REPORT_CATEGORY_TYPE
+}
+
+export function applyReportCategoryTypeToSearchParams(
+  params: URLSearchParams,
+  type: TransactionType
+) {
+  if (type === DEFAULT_REPORT_CATEGORY_TYPE) {
+    params.delete("type")
+    return
+  }
+
+  params.set("type", type)
+}
 
 export const UNCATEGORIZED_CATEGORY_KEY = "uncategorized"
 export const OTHER_CATEGORY_KEY = "other"
