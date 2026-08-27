@@ -5,6 +5,7 @@ import type { CSSProperties } from "react"
 import { useReportSummary } from "@/hooks/use-report-summary"
 import { PeriodControl } from "@/components/protected/period-control"
 
+import { CategoryBreakdownChart } from "./category-breakdown-chart"
 import { ReportsErrorState } from "./error-state"
 import { ReportsStatusCardsSkeleton } from "./loading-state"
 import { ReportsLockedState } from "./locked-state"
@@ -94,8 +95,12 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
       ) : null}
 
       {showSummary ? (
-        <div className="list-enter" style={enterStyle(3)}>
-          <RevenueExpensesChart enabled />
+        <div
+          className="grid list-enter gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)] lg:items-stretch"
+          style={enterStyle(3)}
+        >
+          <RevenueExpensesChart enabled className="min-h-0" />
+          <CategoryBreakdownChart enabled />
         </div>
       ) : null}
     </div>

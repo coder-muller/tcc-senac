@@ -17,6 +17,7 @@ import {
   isRevenueExpenseSeriesEmpty,
   type ReportSeriesGroup,
 } from "@/lib/reports/series"
+import { cn } from "@/lib/utils"
 import {
   Card,
   CardAction,
@@ -152,9 +153,13 @@ function ChartPlotSkeleton() {
 
 type RevenueExpensesChartProps = {
   enabled: boolean
+  className?: string
 }
 
-export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
+export function RevenueExpensesChart({
+  enabled,
+  className,
+}: RevenueExpensesChartProps) {
   const {
     from,
     to,
@@ -179,7 +184,7 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
       : undefined
 
   return (
-    <Card className="shadow-none">
+    <Card className={cn("h-full shadow-none", className)}>
       <CardHeader className="items-center gap-4 max-sm:flex max-sm:flex-col max-sm:items-stretch">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>Receitas x despesas</CardTitle>
