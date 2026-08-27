@@ -1,5 +1,6 @@
 import { formatPeriodLabel } from "@/lib/finances/period"
 import { cn } from "@/lib/utils"
+import { Card, CardContent } from "@/components/ui/card"
 
 import { AnimatedAmount } from "./animated-amount"
 
@@ -15,17 +16,19 @@ type StatusCardProps = {
 
 function StatusCard({ label, amount, tone = "default" }: StatusCardProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 px-5 py-4 md:px-6 md:py-5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "truncate font-heading text-2xl font-semibold tracking-tight tabular-nums",
-          tone === "negative" && "text-destructive"
-        )}
-      >
-        <AnimatedAmount value={amount} />
-      </dd>
-    </div>
+    <Card className="shadow-none">
+      <CardContent className="gap-1">
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd
+          className={cn(
+            "truncate font-heading text-3xl font-semibold tracking-tight tabular-nums",
+            tone === "negative" && "text-destructive"
+          )}
+        >
+          <AnimatedAmount value={amount} />
+        </dd>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -48,7 +51,7 @@ export function ReportsStatusCards({
 
   return (
     <section aria-label={`Indicadores de ${periodLabel}`}>
-      <dl className="grid w-full grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border md:grid-cols-3 md:divide-x md:divide-y-0">
+      <dl className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
         <StatusCard label="Receita" amount={income} />
         <StatusCard label="Despesas" amount={expense} />
         <StatusCard
