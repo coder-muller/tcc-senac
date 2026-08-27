@@ -175,14 +175,13 @@ export function reportGroupDisabledHint(
   range: DateOnlyRange,
   group: ReportSeriesGroup
 ) {
-  const label = REPORT_GROUP_LABEL[group].toLowerCase()
   const count = countSeriesBuckets(range, group)
 
   if (count > MAX_SERIES_BUCKETS) {
-    return `Intervalo longo demais para o modo ${label}`
+    return "Período muito longo"
   }
 
-  return `Neste intervalo o modo ${label} não muda o gráfico`
+  return "Período muito curto"
 }
 
 export function resolveReportSeriesGroup(
