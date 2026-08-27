@@ -95,12 +95,13 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
       ) : null}
 
       {showSummary ? (
-        <div
-          className="grid list-enter gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)] lg:items-stretch"
-          style={enterStyle(3)}
-        >
-          <RevenueExpensesChart enabled className="min-h-0" />
-          <CategoryBreakdownChart enabled />
+        <div className="flex flex-col gap-4">
+          <div className="list-enter" style={enterStyle(3)}>
+            <RevenueExpensesChart enabled />
+          </div>
+          <div className="list-enter" style={enterStyle(4)}>
+            <CategoryBreakdownChart enabled />
+          </div>
         </div>
       ) : null}
     </div>

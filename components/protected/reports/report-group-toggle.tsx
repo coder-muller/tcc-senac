@@ -109,31 +109,8 @@ export function ReportGroupToggle({
       role="radiogroup"
       aria-label="Agrupamento do gráfico"
       onKeyDown={onKeyDown}
-      className="relative isolate grid h-8 w-full grid-cols-4 overflow-hidden rounded-md border border-input shadow-xs sm:w-auto"
+      className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1"
     >
-      <div
-        aria-hidden
-        data-group={value}
-        className={cn(
-          "pointer-events-none absolute inset-0 z-0 grid grid-cols-4",
-          "transition-[clip-path] duration-200 ease-in-out-strong",
-          "motion-reduce:transition-none",
-          "data-[group=day]:[clip-path:inset(0_75%_0_0)]",
-          "data-[group=month]:[clip-path:inset(0_50%_0_25%)]",
-          "data-[group=quarter]:[clip-path:inset(0_25%_0_50%)]",
-          "data-[group=year]:[clip-path:inset(0_0_0_75%)]"
-        )}
-      >
-        {REPORT_SERIES_GROUPS.map((group) => (
-          <span
-            key={group}
-            className="flex items-center justify-center bg-muted px-2.5 text-sm font-medium text-foreground sm:px-3"
-          >
-            <GroupLabel group={group} />
-          </span>
-        ))}
-      </div>
-
       {REPORT_SERIES_GROUPS.map((group) => {
         const selected = value === group
         const enabled = isReportGroupEnabled(range, group)
@@ -149,42 +126,40 @@ export function ReportGroupToggle({
             tabIndex={selected ? 0 : -1}
             disabled={!enabled}
             className={cn(
-              "relative z-10 flex h-full w-full items-center justify-center px-2.5 text-sm font-medium outline-none sm:px-3",
-              "transition-colors duration-150 ease-out",
-              "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
-              "motion-reduce:transition-none",
-              "disabled:pointer-events-none disabled:opacity-50",
+              "border-b pb-1 text-sm outline-none",
+              "transition-colors duration-150 ease-out motion-reduce:transition-none",
+              "focus-visible:text-foreground",
+              "disabled:pointer-events-none disabled:opacity-40",
               selected
-                ? "text-transparent"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
             onClick={() => activate(group)}
           >
-            <span aria-hidden="true">
-              <GroupLabel group={group} />
-            </span>
+            <GroupLabel group={group} />
           </button>
         )
 
+        if (enabled) {
+          return (
+            <span key={group} className="min-w-0">
+              {button}
+            </span>
+          )
+        }
+
         return (
-          <span
-            key={group}
-            className={cn("min-w-0", !enabled && "cursor-not-allowed")}
-          >
-            {enabled ? (
-              button
-            ) : (
-              <Tooltip>
-                <TooltipTrigger
-                  render={<span className="flex h-full cursor-not-allowed" />}
-                >
-                  {button}
-                </TooltipTrigger>
-                <TooltipContent>
-                  {reportGroupDisabledHint(range, group)}
-                </TooltipContent>
-              </Tooltip>
-            )}
+          <span key={group} className="min-w-0 cursor-not-allowed">
+            <Tooltip>
+              <TooltipTrigger
+                render={<span className="flex cursor-not-allowed" />}
+              >
+                {button}
+              </TooltipTrigger>
+              <TooltipContent>
+                {reportGroupDisabledHint(range, group)}
+              </TooltipContent>
+            </Tooltip>
           </span>
         )
       })}
