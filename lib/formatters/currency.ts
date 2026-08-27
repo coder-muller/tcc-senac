@@ -10,7 +10,7 @@ export function toBRLAmountString(cents: number): string {
   return `${integerPart}.${fractionalPart.toString().padStart(2, "0")}`
 }
 
-function parseCanonicalAmountString(value: string): number {
+export function canonicalAmountToCents(value: string): number {
   const trimmed = value.trim()
   if (!trimmed) return 0
 
@@ -20,7 +20,11 @@ function parseCanonicalAmountString(value: string): number {
   const sign = match[1] === "-" ? -1 : 1
   const integerPart = Number(match[2])
   const fraction = (match[3] ?? "00").padEnd(2, "0").slice(0, 2)
-  return (sign * (integerPart * 100 + Number(fraction))) / 100
+  return sign * (integerPart * 100 + Number(fraction))
+}
+
+function parseCanonicalAmountString(value: string): number {
+  return canonicalAmountToCents(value) / 100
 }
 
 export function formatBRL(amount: string | number): string {

@@ -80,6 +80,13 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
     return [{ title: "Admin", href: "/admin" }]
   }
 
+  if (isPathActive(pathname, "/reports")) {
+    return [
+      { title: "Finanças", href: "/finances" },
+      { title: "Relatórios", href: "/reports" },
+    ]
+  }
+
   const current =
     platformNav.find((item) => isPathActive(pathname, item.href)) ??
     platformNav[0]

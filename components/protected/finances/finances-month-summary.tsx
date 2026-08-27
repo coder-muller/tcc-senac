@@ -2,10 +2,10 @@ import { type DateOnlyRange, formatPeriodLabel } from "@/lib/finances/period"
 import type { TransactionType } from "@/lib/db/schema"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+import { PeriodControl } from "@/components/protected/period-control"
 import { Separator } from "@/components/ui/separator"
 import type { TransactionMonthSummary } from "@/server/transactions/transaction-schema"
 
-import { FinancesPeriodControl } from "./finances-period-control"
 import {
   FinancesSummaryBalanceSkeleton,
   FinancesSummaryStatsSkeleton,
@@ -66,7 +66,12 @@ export function FinancesMonthSummary({
   return (
     <section aria-label={`Resumo de ${periodLabel}`}>
       <div className="flex flex-col gap-1">
-        <FinancesPeriodControl from={from} to={to} onChange={onPeriodChange} />
+        <PeriodControl
+          from={from}
+          to={to}
+          onChange={onPeriodChange}
+          className="-ml-2 self-start"
+        />
         {isLoading && !summary ? (
           <FinancesSummaryBalanceSkeleton />
         ) : (

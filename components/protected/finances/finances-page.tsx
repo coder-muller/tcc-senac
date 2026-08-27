@@ -32,6 +32,7 @@ import {
 import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
 import { FinancesMonthSummary } from "./finances-month-summary"
+import { FinancesReportsButton } from "./finances-reports-button"
 import { FinancesTable } from "./finances-table"
 import { FinancesLoadingState, FinancesSummarySkeleton } from "./loading-state"
 import { FinancesLockedState } from "./locked-state"
@@ -261,14 +262,20 @@ export function FinancesPage() {
     createTransactionMutation.isPending ||
     updateTransactionMutation.isPending
 
-  const header = (
-    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
+  const title = (
+    <div className="flex min-w-0 flex-col gap-1">
       <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
         Finanças
       </h1>
       <p className="text-sm text-pretty text-muted-foreground">
         Acompanhe receitas e despesas da organização.
       </p>
+    </div>
+  )
+
+  const header = (
+    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
+      {title}
     </div>
   )
 
@@ -383,7 +390,13 @@ export function FinancesPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
-        {header}
+        <div
+          className="flex list-enter flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          style={enterStyle(1)}
+        >
+          {title}
+          <FinancesReportsButton />
+        </div>
 
         <div className="list-enter" style={enterStyle(2)}>
           {errorSummary ? (
