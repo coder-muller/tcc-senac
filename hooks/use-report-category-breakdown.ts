@@ -1,7 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import type { TransactionType } from "@/lib/db/schema"
 import { resolvePeriodRange } from "@/lib/finances/period"
@@ -36,6 +36,7 @@ export function useReportCategoryBreakdown({
       type,
     }),
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await getCategoryBreakdown({
         from: period.from,

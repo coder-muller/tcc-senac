@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { Cell, Pie, PieChart } from "recharts"
 
 import { useReportCategoryBreakdown } from "@/hooks/use-report-category-breakdown"
@@ -46,6 +46,15 @@ function categoryCountLabel(count: number) {
   return count === 1 ? "1 categoria" : `${count} categorias`
 }
 
+const DONUT_SIZE_MIN_REM = 11
+const DONUT_SIZE_MAX_REM = 16
+
+function donutSizeRem(count: number) {
+  const t = Math.min(1, Math.max(0, (count - 2) / 3))
+
+  return DONUT_SIZE_MIN_REM + (DONUT_SIZE_MAX_REM - DONUT_SIZE_MIN_REM) * t
+}
+
 function ChartPlotSkeleton() {
   return (
     <div className="flex flex-col gap-8">
@@ -57,8 +66,16 @@ function ChartPlotSkeleton() {
         </div>
         <Skeleton className="h-5 w-36" />
       </div>
-      <div className="grid gap-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-center">
-        <Skeleton className="mx-auto size-[148px] rounded-full" />
+      <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
+        <div className="flex items-center justify-center">
+          <Skeleton
+            className="aspect-square rounded-full"
+            style={{
+              width: `${DONUT_SIZE_MAX_REM}rem`,
+              height: `${DONUT_SIZE_MAX_REM}rem`,
+            }}
+          />
+        </div>
         <div className="flex flex-col gap-5">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="flex flex-col gap-2">
@@ -99,52 +116,60 @@ function CategoryDonut({
     ])
   )
 
+  const sizeRem = donutSizeRem(slices.length)
+
   return (
-    <div className="mx-auto size-[148px] shrink-0">
-      <ChartContainer
-        config={chartConfig}
-        className="aspect-auto h-full w-full"
-        initialDimension={{ width: 148, height: 148 }}
+    <div className="flex items-center justify-center">
+      <div
+        className="aspect-square transition-[width,height] duration-200 ease-out-strong motion-reduce:transition-none"
+        style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem` }}
       >
-        <PieChart>
-          <Pie
-            data={chartData}
-            dataKey="value"
-            nameKey="label"
-            cx="50%"
-            cy="50%"
-            startAngle={90}
-            endAngle={-270}
-            innerRadius={54}
-            outerRadius={(dataPoint: { key?: string }) =>
-              dataPoint.key === activeKey ? 72 : 66
-            }
-            paddingAngle={slices.length > 1 ? 3 : 0}
-            cornerRadius={3}
-            stroke="none"
-            isAnimationActive="auto"
-            animationDuration={180}
-            animationEasing="ease-out"
-            onMouseEnter={(data) => {
-              const key = (data.payload as { key?: string } | undefined)?.key
-              if (key) {
-                onActiveKeyChange(key)
+        <ChartContainer
+          config={chartConfig}
+          className="aspect-auto h-full w-full"
+          initialDimension={{ width: 256, height: 256 }}
+        >
+          <PieChart>
+            <Pie
+              data={chartData}
+              dataKey="value"
+              nameKey="label"
+              cx="50%"
+              cy="50%"
+              startAngle={90}
+              endAngle={-270}
+              innerRadius="66%"
+              outerRadius={(dataPoint: { key?: string }) =>
+                dataPoint.key === activeKey ? "90%" : "82%"
               }
-            }}
-          >
-            {chartData.map((item, index) => (
-              <Cell
-                key={item.key}
-                fill={item.color}
-                fillOpacity={activeKey && item.key !== activeKey ? 0.28 : 1}
-                className="cursor-pointer transition-[fill-opacity] duration-150 ease-out outline-none motion-reduce:transition-none"
-                onMouseEnter={() => onActiveKeyChange(item.key)}
-                aria-label={`${item.label}, ${formatBRL(item.value)}, ${formatSlicePercent(slices[index]?.percent ?? 0)}`}
-              />
-            ))}
-          </Pie>
-        </PieChart>
-      </ChartContainer>
+              paddingAngle={slices.length > 1 ? 3 : 0}
+              cornerRadius={3}
+              stroke="none"
+              isAnimationActive="auto"
+              animationBegin={0}
+              animationDuration={200}
+              animationEasing="ease-out"
+              onMouseEnter={(data) => {
+                const key = (data.payload as { key?: string } | undefined)?.key
+                if (key) {
+                  onActiveKeyChange(key)
+                }
+              }}
+            >
+              {chartData.map((item, index) => (
+                <Cell
+                  key={item.key}
+                  fill={item.color}
+                  fillOpacity={activeKey && item.key !== activeKey ? 0.28 : 1}
+                  className="cursor-pointer transition-[fill-opacity] duration-150 ease-out outline-none motion-reduce:transition-none"
+                  onMouseEnter={() => onActiveKeyChange(item.key)}
+                  aria-label={`${item.label}, ${formatBRL(item.value)}, ${formatSlicePercent(slices[index]?.percent ?? 0)}`}
+                />
+              ))}
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+      </div>
     </div>
   )
 }
@@ -190,11 +215,14 @@ function CategorySliceList({
               <div className="flex items-center gap-3">
                 <div className="h-0.5 min-w-0 flex-1 overflow-hidden bg-border">
                   <div
-                    className="h-full"
-                    style={{
-                      width: `${Math.max(slice.percent, 1.2)}%`,
-                      backgroundColor: slice.color,
-                    }}
+                    className="h-full w-full origin-left transition-transform duration-200 ease-out-strong motion-reduce:transition-none starting:scale-x-0 motion-reduce:starting:scale-x-(--bar-scale)"
+                    style={
+                      {
+                        "--bar-scale": Math.max(slice.percent, 1.2) / 100,
+                        transform: "scaleX(var(--bar-scale))",
+                        backgroundColor: slice.color,
+                      } as CSSProperties
+                    }
                   />
                 </div>
                 <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
@@ -287,7 +315,7 @@ export function CategoryBreakdownChart({
               <ReportTypeToggle value={type} onChange={handleTypeChange} />
             </div>
             <div
-              className="grid gap-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-center"
+              className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center"
               onMouseLeave={() => setActiveKey(null)}
             >
               <CategoryDonut
