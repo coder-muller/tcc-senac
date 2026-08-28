@@ -120,20 +120,6 @@
       "when": 1787662405869,
       "tag": "0016_huge_mimic",
       "breakpoints": true
-    },
-    {
-      "idx": 17,
-      "version": "7",
-      "when": 1787932297317,
-      "tag": "0017_giant_patch",
-      "breakpoints": true
-    },
-    {
-      "idx": 18,
-      "version": "7",
-      "when": 1787932357404,
-      "tag": "0018_short_black_queen",
-      "breakpoints": true
     }
   ]
 }

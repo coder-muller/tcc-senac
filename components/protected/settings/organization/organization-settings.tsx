@@ -13,7 +13,6 @@ import { SettingsPageHeader } from "../settings-page-header"
 import { DeleteOrganizationCard } from "./delete-organization-card"
 import { OrganizationInfoForm } from "./organization-info-form"
 import { OrganizationProfileCard } from "./organization-profile-card"
-import { OdontogramSettingsCard } from "./odontogram-settings-card"
 import { WaitingQueueSettingsCard } from "./waiting-queue-settings-card"
 
 function enterStyle(index: number): CSSProperties {
@@ -100,16 +99,8 @@ export function OrganizationSettings() {
         </div>
       ) : null}
 
-      {canUpdateOrg && settings ? (
-        <div className="list-enter" style={enterStyle(5)}>
-          <OdontogramSettingsCard
-            odontogramEnabled={settings.odontogramEnabled}
-          />
-        </div>
-      ) : null}
-
       {permissions?.canDeleteOrg ? (
-        <div className="list-enter" style={enterStyle(canUpdateOrg ? 6 : 4)}>
+        <div className="list-enter" style={enterStyle(canUpdateOrg ? 5 : 4)}>
           <DeleteOrganizationCard
             organizationId={organization.id}
             organizationName={organization.name}

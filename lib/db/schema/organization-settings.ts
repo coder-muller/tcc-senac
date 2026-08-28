@@ -8,7 +8,6 @@ export const organizationSettings = pgTable("organization_settings", {
     .primaryKey()
     .references(() => organizations.id, { onDelete: "cascade" }),
   waitingEnabled: boolean("waiting_enabled").default(false).notNull(),
-  odontogramEnabled: boolean("odontogram_enabled").default(false).notNull(),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at")
     .$onUpdate(() => new Date())

@@ -20,7 +20,6 @@ export async function getOrganizationSettings(): Promise<
   const [settings] = await db
     .select({
       waitingEnabled: organizationSettings.waitingEnabled,
-      odontogramEnabled: organizationSettings.odontogramEnabled,
     })
     .from(organizationSettings)
     .where(eq(organizationSettings.organizationId, context.data.organizationId))
@@ -29,7 +28,6 @@ export async function getOrganizationSettings(): Promise<
   return {
     data: {
       waitingEnabled: settings?.waitingEnabled ?? false,
-      odontogramEnabled: settings?.odontogramEnabled ?? false,
     },
   }
 }

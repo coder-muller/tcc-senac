@@ -6,7 +6,6 @@ import { toast } from "sonner"
 import { useHistoryComposerAttachments } from "@/hooks/use-history-composer-attachments"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { HistoryDateBounds } from "@/lib/customers/history"
-import { formatOdontogramTarget, type ToothSurface } from "@/lib/odontogram"
 import { toDateValue } from "@/lib/formatters"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
@@ -26,13 +25,8 @@ type CustomerHistoryComposerProps = {
     occurredOn: string
     uploads: Array<{ key: string; originalName: string }>
     documentIds: string[]
-    toothFdi?: string
-    toothSurfaces?: ToothSurface[]
   }) => Promise<unknown>
   isSubmitting: boolean
-  toothFdi?: string
-  toothSurfaces?: ToothSurface[]
-  placeholder?: string
 }
 
 export function CustomerHistoryComposer({
@@ -40,9 +34,6 @@ export function CustomerHistoryComposer({
   bounds,
   onCreate,
   isSubmitting,
-  toothFdi,
-  toothSurfaces = [],
-  placeholder = "O que aconteceu com este cliente?",
 }: CustomerHistoryComposerProps) {
   const { today, startMonth, endMonth } = bounds
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -69,7 +60,6 @@ export function CustomerHistoryComposer({
         occurredOn,
         uploads: attachments.payload.uploads,
         documentIds: attachments.payload.documentIds,
-        ...(toothFdi ? { toothFdi, toothSurfaces } : {}),
       })
       setDescription("")
       setOccurredOn(toDateValue(today))
@@ -104,11 +94,6 @@ export function CustomerHistoryComposer({
   return (
     <Card className="gap-0 py-0">
       <CardContent className="flex flex-col gap-2 px-4 pt-3 pb-2">
-        {toothFdi ? (
-          <p className="text-xs text-muted-foreground">
-            {formatOdontogramTarget(toothFdi, toothSurfaces)}
-          </p>
-        ) : null}
         <HistoryComposerAttachments
           items={attachments.items}
           disabled={isSubmitting}
@@ -121,8 +106,8 @@ export function CustomerHistoryComposer({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          placeholder="O que aconteceu com este cliente?"
+          aria-label="O que aconteceu com este cliente?"
           maxLength={2000}
           disabled={isSubmitting}
           className="min-h-[72px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"

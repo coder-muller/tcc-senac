@@ -31,8 +31,6 @@ type HistoryPage = {
 function reviveEntry(entry: CustomerHistoryEntry): CustomerHistoryEntry {
   return {
     ...entry,
-    toothFdi: entry.toothFdi ?? null,
-    toothSurfaces: entry.toothSurfaces ?? [],
     createdAt: new Date(entry.createdAt),
     updatedAt: new Date(entry.updatedAt),
     attachments: entry.attachments ?? [],
@@ -50,24 +48,15 @@ function reviveCursor(
   }
 }
 
-export function useCustomerHistory(
-  customerId: string,
-  options?: { toothFdi?: string; enabled?: boolean }
-) {
+export function useCustomerHistory(customerId: string) {
   const queryClient = useQueryClient()
-  const toothFdi = options?.toothFdi
-  const historyKey = toothFdi
-    ? ([...customersKeys.history(customerId), toothFdi] as const)
-    : customersKeys.history(customerId)
+  const historyKey = customersKeys.history(customerId)
 
   const query = useInfiniteQuery({
     queryKey: historyKey,
-    enabled: options?.enabled ?? true,
     queryFn: async ({ pageParam }) => {
       const response = await getCustomerHistory(
-        pageParam
-          ? { customerId, toothFdi, cursor: pageParam }
-          : { customerId, toothFdi }
+        pageParam ? { customerId, cursor: pageParam } : { customerId }
       )
 
       if ("error" in response) {
@@ -96,16 +85,11 @@ export function useCustomerHistory(
       }
     })
 
-    return queryClient.invalidateQueries({
-      queryKey: customersKeys.history(customerId),
-    })
+    return queryClient.invalidateQueries({ queryKey: historyKey })
   }
 
   function refreshHistoryAndDocuments() {
     void refreshHistory()
-    void queryClient.invalidateQueries({
-      queryKey: customersKeys.odontogram(customerId),
-    })
     void queryClient.invalidateQueries({
       queryKey: customersKeys.documents(customerId),
     })

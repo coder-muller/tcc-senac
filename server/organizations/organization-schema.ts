@@ -52,17 +52,9 @@ export type OrganizationDetails = {
   createdAt: Date
 }
 
-export const updateOrganizationSettingsSchema = z
-  .object({
-    waitingEnabled: z.boolean().optional(),
-    odontogramEnabled: z.boolean().optional(),
-  })
-  .refine(
-    (value) =>
-      value.waitingEnabled !== undefined ||
-      value.odontogramEnabled !== undefined,
-    "Informe ao menos uma configuração"
-  )
+export const updateOrganizationSettingsSchema = z.object({
+  waitingEnabled: z.boolean(),
+})
 
 export type UpdateOrganizationSettingsInput = z.infer<
   typeof updateOrganizationSettingsSchema
@@ -70,7 +62,6 @@ export type UpdateOrganizationSettingsInput = z.infer<
 
 export type OrganizationSettingsDetails = {
   waitingEnabled: boolean
-  odontogramEnabled: boolean
 }
 
 export type OrganizationPermissions = {
