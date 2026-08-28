@@ -25,6 +25,7 @@ export const customersKeys = {
     ["customers", "list", params] as const,
   detail: (id: string) => ["customers", "detail", id] as const,
   history: (id: string) => ["customers", "history", id] as const,
+  odontogram: (id: string) => ["customers", "odontogram", id] as const,
   documents: (id: string) => ["customers", "documents", id] as const,
   documentLibrary: (id: string) =>
     ["customers", "documents", id, "library"] as const,

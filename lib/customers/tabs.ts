@@ -1,16 +1,18 @@
-export const customerTabs = ["agenda", "history", "documents"] as const
+export const customerTabs = [
+  "agenda",
+  "history",
+  "odontogram",
+  "documents",
+] as const
 
 export type CustomerTab = (typeof customerTabs)[number]
 
-export const enabledCustomerTabs = customerTabs
-
-export type EnabledCustomerTab = CustomerTab
-
-export const DEFAULT_CUSTOMER_TAB: EnabledCustomerTab = "agenda"
+export const DEFAULT_CUSTOMER_TAB: CustomerTab = "agenda"
 
 export const customerTabLabels: Record<CustomerTab, string> = {
   agenda: "Agenda",
   history: "Histórico",
+  odontogram: "Odontograma",
   documents: "Documentos",
 }
 
@@ -18,14 +20,20 @@ export function isCustomerTab(value: string): value is CustomerTab {
   return customerTabs.includes(value as CustomerTab)
 }
 
-export function isEnabledCustomerTab(
-  value: string
-): value is EnabledCustomerTab {
-  return enabledCustomerTabs.includes(value as EnabledCustomerTab)
+export function visibleCustomerTabs(odontogramEnabled: boolean): CustomerTab[] {
+  if (odontogramEnabled) return [...customerTabs]
+  return customerTabs.filter((tab) => tab !== "odontogram")
 }
 
-export function parseCustomerTab(value: string | null): EnabledCustomerTab {
-  if (value && isEnabledCustomerTab(value)) {
+export function parseCustomerTab(
+  value: string | null,
+  odontogramEnabled = false
+): CustomerTab {
+  if (value && isCustomerTab(value)) {
+    if (value === "odontogram" && !odontogramEnabled) {
+      return DEFAULT_CUSTOMER_TAB
+    }
+
     return value
   }
 

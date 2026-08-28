@@ -50,6 +50,7 @@ export async function updateOrganizationSettings(
 
   const now = new Date()
   const waitingEnabled = result.data.waitingEnabled
+  const odontogramEnabled = result.data.odontogramEnabled
   const organizationId = context.data.organizationId
 
   const settings = await db.transaction(async (tx) => {
@@ -57,26 +58,29 @@ export async function updateOrganizationSettings(
       .insert(organizationSettings)
       .values({
         organizationId,
-        waitingEnabled,
+        waitingEnabled: waitingEnabled ?? false,
+        odontogramEnabled: odontogramEnabled ?? false,
         createdAt: now,
         updatedAt: now,
       })
       .onConflictDoUpdate({
         target: organizationSettings.organizationId,
         set: {
-          waitingEnabled,
+          ...(waitingEnabled !== undefined ? { waitingEnabled } : {}),
+          ...(odontogramEnabled !== undefined ? { odontogramEnabled } : {}),
           updatedAt: now,
         },
       })
       .returning({
         waitingEnabled: organizationSettings.waitingEnabled,
+        odontogramEnabled: organizationSettings.odontogramEnabled,
       })
 
     if (!row) {
       return null
     }
 
-    if (!waitingEnabled) {
+    if (waitingEnabled === false) {
       await tx
         .update(events)
         .set({

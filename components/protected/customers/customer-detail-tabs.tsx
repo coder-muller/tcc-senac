@@ -1,33 +1,34 @@
 "use client"
 
-import { useRef, type KeyboardEvent } from "react"
+import { useRef, type ComponentType, type KeyboardEvent } from "react"
 import {
   CalendarDaysIcon,
   FolderIcon,
   HistoryIcon,
-  type LucideIcon,
+  type LucideProps,
 } from "lucide-react"
 
-import {
-  customerTabLabels,
-  customerTabs,
-  type CustomerTab,
-} from "@/lib/customers/tabs"
+import { customerTabLabels, type CustomerTab } from "@/lib/customers/tabs"
 import { cn } from "@/lib/utils"
 
-const customerTabIcons: Record<CustomerTab, LucideIcon> = {
+import { ToothIcon } from "./tooth-icon"
+
+const customerTabIcons: Record<CustomerTab, ComponentType<LucideProps>> = {
   agenda: CalendarDaysIcon,
   history: HistoryIcon,
+  odontogram: ToothIcon,
   documents: FolderIcon,
 }
 
 type CustomerDetailTabsProps = {
   value: CustomerTab
+  tabs: CustomerTab[]
   onValueChange: (value: CustomerTab) => void
 }
 
 export function CustomerDetailTabs({
   value,
+  tabs,
   onValueChange,
 }: CustomerDetailTabsProps) {
   const tablistRef = useRef<HTMLDivElement>(null)
@@ -40,11 +41,11 @@ export function CustomerDetailTabs({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = customerTabs.findIndex((tab) => tab === value)
+    const currentIndex = tabs.findIndex((tab) => tab === value)
 
     if (currentIndex < 0) return
 
-    const lastIndex = customerTabs.length - 1
+    const lastIndex = tabs.length - 1
     let nextIndex = currentIndex
 
     if (event.key === "ArrowRight") {
@@ -59,7 +60,7 @@ export function CustomerDetailTabs({
       return
     }
 
-    const nextTab = customerTabs[nextIndex]
+    const nextTab = tabs[nextIndex]
 
     if (!nextTab) return
 
@@ -75,7 +76,7 @@ export function CustomerDetailTabs({
       className="-mx-1 flex [scrollbar-width:none] gap-8 overflow-x-auto border-b px-1 [&::-webkit-scrollbar]:hidden"
       onKeyDown={onKeyDown}
     >
-      {customerTabs.map((tab, index) => {
+      {tabs.map((tab, index) => {
         const isActive = tab === value
         const Icon = customerTabIcons[tab]
 

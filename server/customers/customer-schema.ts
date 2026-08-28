@@ -123,6 +123,7 @@ export type CustomerPermissions = {
   canCreate: boolean
   canUpdate: boolean
   canDelete: boolean
+  odontogramEnabled: boolean
 }
 
 export type PaginatedResult<T> = {

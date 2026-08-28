@@ -12,6 +12,8 @@ const fieldLabels: Record<string, string> = {
   allDay: "Dia inteiro",
   tone: "Cor",
   waitingAt: "Fila de espera",
+  toothFdi: "Dente",
+  toothSurfaces: "Faces",
   canceledAt: "Cancelado em",
   customerId: "Cliente",
   categoryId: "Categoria",

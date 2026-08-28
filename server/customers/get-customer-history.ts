@@ -8,48 +8,17 @@ import { customerHistory, users } from "@/lib/db/schema"
 import { requireCustomerAccess } from "./customer-access"
 import {
   getCustomerHistorySchema,
-  REMOVED_HISTORY_AUTHOR_NAME,
   type CustomerHistoryCursor,
   type CustomerHistoryEntry,
   type GetCustomerHistoryInput,
-  type HistoryAttachment,
 } from "./customer-history-schema"
 import { listHistoryAttachments } from "./history-attachments"
+import { mapHistoryEntry } from "./map-history-entry"
 import { requireCustomerInOrganization } from "./require-customer-in-organization"
 
 type HistoryPage = {
   data: CustomerHistoryEntry[]
   nextCursor: CustomerHistoryCursor | null
-}
-
-function mapHistoryEntry(
-  row: {
-    id: string
-    customerId: string
-    description: string
-    occurredOn: string
-    createdAt: Date
-    updatedAt: Date
-    authorId: string | null
-    authorName: string | null
-    authorImage: string | null
-  },
-  attachments: HistoryAttachment[]
-): CustomerHistoryEntry {
-  return {
-    id: row.id,
-    customerId: row.customerId,
-    description: row.description,
-    occurredOn: row.occurredOn,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    author: {
-      id: row.authorId,
-      name: row.authorName ?? REMOVED_HISTORY_AUTHOR_NAME,
-      image: row.authorImage,
-    },
-    attachments,
-  }
 }
 
 export async function getCustomerHistory(
@@ -79,11 +48,15 @@ export async function getCustomerHistory(
     return { error: customer.error }
   }
 
-  const { customerId, cursor, limit } = result.data
+  const { customerId, cursor, limit, toothFdi } = result.data
   const filters: SQL[] = [
     eq(customerHistory.organizationId, context.data.organizationId),
     eq(customerHistory.customerId, customerId),
   ]
+
+  if (toothFdi) {
+    filters.push(eq(customerHistory.toothFdi, toothFdi))
+  }
 
   if (cursor) {
     const cursorFilter = or(
@@ -111,6 +84,8 @@ export async function getCustomerHistory(
         customerId: customerHistory.customerId,
         description: customerHistory.description,
         occurredOn: customerHistory.occurredOn,
+        toothFdi: customerHistory.toothFdi,
+        toothSurfaces: customerHistory.toothSurfaces,
         createdAt: customerHistory.createdAt,
         updatedAt: customerHistory.updatedAt,
         authorId: users.id,

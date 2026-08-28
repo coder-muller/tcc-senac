@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { customersKeys } from "@/hooks/use-customers"
 import { eventsKeys } from "@/hooks/use-events"
 import { deleteOrganization } from "@/server/organizations/delete-organization"
 import { getMyOrganization } from "@/server/organizations/get-my-organization"
@@ -95,8 +96,12 @@ export function useUpdateOrganizationSettings() {
 
       queryClient.setQueryData<OrganizationSettingsDetails>(
         organizationSettingsKeys.features,
-        (current) =>
-          current ? { ...current, waitingEnabled: input.waitingEnabled } : input
+        (current) => ({
+          waitingEnabled: false,
+          odontogramEnabled: false,
+          ...current,
+          ...input,
+        })
       )
 
       return { previous }
@@ -115,6 +120,9 @@ export function useUpdateOrganizationSettings() {
       })
       void queryClient.invalidateQueries({
         queryKey: eventsKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: customersKeys.permissions,
       })
     },
   })

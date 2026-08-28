@@ -4,17 +4,19 @@ import { eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerHistory, users } from "@/lib/db/schema"
+import { uniqueSurfaces } from "@/lib/odontogram"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { isOdontogramEnabled } from "@/server/organizations/is-odontogram-enabled"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
   createCustomerHistorySchema,
-  REMOVED_HISTORY_AUTHOR_NAME,
   type CreateCustomerHistoryInput,
   type CustomerHistoryEntry,
 } from "./customer-history-schema"
 import { syncHistoryAttachments } from "./history-attachments"
+import { mapHistoryEntry } from "./map-history-entry"
 import { requireCustomerInOrganization } from "./require-customer-in-organization"
 
 export async function createCustomerHistory(
@@ -44,6 +46,21 @@ export async function createCustomerHistory(
     return { error: customer.error }
   }
 
+  const toothFdi = result.data.toothFdi ?? null
+  const toothSurfaces = toothFdi
+    ? uniqueSurfaces(result.data.toothSurfaces ?? [])
+    : []
+
+  if (toothFdi) {
+    const odontogramEnabled = await isOdontogramEnabled(
+      context.data.organizationId
+    )
+
+    if (!odontogramEnabled) {
+      return { error: "Odontograma não está ativo nesta organização" }
+    }
+  }
+
   const actor = await getAuditActor(context.data.member.role)
 
   if ("error" in actor) {
@@ -60,6 +77,8 @@ export async function createCustomerHistory(
       customerId: result.data.customerId,
       description: result.data.description,
       occurredOn: result.data.occurredOn,
+      toothFdi,
+      toothSurfaces: toothFdi ? toothSurfaces : null,
       createdByUserId: context.data.userId,
       createdAt: now,
       updatedAt: now,
@@ -106,19 +125,21 @@ export async function createCustomerHistory(
     .limit(1)
 
   return {
-    data: {
-      id: entry.id,
-      customerId: entry.customerId,
-      description: entry.description,
-      occurredOn: entry.occurredOn,
-      createdAt: entry.createdAt,
-      updatedAt: entry.updatedAt,
-      author: {
-        id: author?.id ?? context.data.userId,
-        name: author?.name ?? REMOVED_HISTORY_AUTHOR_NAME,
-        image: author?.image ?? null,
+    data: mapHistoryEntry(
+      {
+        id: entry.id,
+        customerId: entry.customerId,
+        description: entry.description,
+        occurredOn: entry.occurredOn,
+        toothFdi: entry.toothFdi,
+        toothSurfaces: entry.toothSurfaces,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt,
+        authorId: author?.id ?? context.data.userId,
+        authorName: author?.name ?? null,
+        authorImage: author?.image ?? null,
       },
-      attachments: synced.attachments,
-    },
+      synced.attachments
+    ),
   }
 }

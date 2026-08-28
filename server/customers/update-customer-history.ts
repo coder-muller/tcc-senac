@@ -9,12 +9,12 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
-  REMOVED_HISTORY_AUTHOR_NAME,
   updateCustomerHistorySchema,
   type CustomerHistoryEntry,
   type UpdateCustomerHistoryInput,
 } from "./customer-history-schema"
 import { syncHistoryAttachments } from "./history-attachments"
+import { mapHistoryEntry } from "./map-history-entry"
 
 export async function updateCustomerHistory(
   input: UpdateCustomerHistoryInput
@@ -107,19 +107,21 @@ export async function updateCustomerHistory(
     : [undefined]
 
   return {
-    data: {
-      id: entry.id,
-      customerId: entry.customerId,
-      description: entry.description,
-      occurredOn: entry.occurredOn,
-      createdAt: entry.createdAt,
-      updatedAt: entry.updatedAt,
-      author: {
-        id: author?.id ?? entry.createdByUserId,
-        name: author?.name ?? REMOVED_HISTORY_AUTHOR_NAME,
-        image: author?.image ?? null,
+    data: mapHistoryEntry(
+      {
+        id: entry.id,
+        customerId: entry.customerId,
+        description: entry.description,
+        occurredOn: entry.occurredOn,
+        toothFdi: entry.toothFdi,
+        toothSurfaces: entry.toothSurfaces,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt,
+        authorId: author?.id ?? entry.createdByUserId,
+        authorName: author?.name ?? null,
+        authorImage: author?.image ?? null,
       },
-      attachments: synced.attachments,
-    },
+      synced.attachments
+    ),
   }
 }

@@ -1,6 +1,13 @@
 import { z } from "zod"
 
 import { parseDateValue, toDateValue } from "@/lib/formatters"
+import {
+  isFdiNumber,
+  parseToothSurfaces,
+  TOOTH_SURFACES,
+  type FdiNumber,
+  type ToothSurface,
+} from "@/lib/odontogram"
 import { MAX_FILES_PER_DROP } from "@/lib/storage/upload-policy"
 import { originalNameSchema } from "@/server/documents/document-schema"
 
@@ -34,6 +41,12 @@ export const historyEntryIdSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
 })
 
+export const toothFdiSchema = z
+  .string()
+  .refine((value): value is FdiNumber => isFdiNumber(value), "Dente inválido")
+
+export const toothSurfaceSchema = z.enum(TOOTH_SURFACES, "Face inválida")
+
 export const historyWriteSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
   description: historyDescriptionSchema,
@@ -62,9 +75,22 @@ export const historyAttachmentsInputSchema = z.object({
     .default([]),
 })
 
-export const createCustomerHistorySchema = historyWriteSchema.merge(
-  historyAttachmentsInputSchema
-)
+export const createCustomerHistorySchema = historyWriteSchema
+  .merge(historyAttachmentsInputSchema)
+  .extend({
+    toothFdi: toothFdiSchema.optional(),
+    toothSurfaces: z.array(toothSurfaceSchema).max(5).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if ((value.toothSurfaces?.length ?? 0) > 0 && !value.toothFdi) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Informe o dente das faces",
+        path: ["toothFdi"],
+      })
+    }
+  })
+
 export const updateCustomerHistorySchema = historyEntryIdSchema
   .merge(
     z.object({
@@ -86,6 +112,7 @@ export const customerHistoryCursorSchema = z.object({
 
 export const getCustomerHistorySchema = z.object({
   customerId: z.uuid("Cliente inválido"),
+  toothFdi: toothFdiSchema.optional(),
   cursor: customerHistoryCursorSchema.optional(),
   limit: z.coerce
     .number()
@@ -93,6 +120,10 @@ export const getCustomerHistorySchema = z.object({
     .min(1, "O limite deve ser maior que 0")
     .max(CUSTOMER_HISTORY_PAGE_SIZE, "O limite deve ser no máximo 20")
     .default(CUSTOMER_HISTORY_PAGE_SIZE),
+})
+
+export const getCustomerOdontogramMarksSchema = z.object({
+  customerId: z.uuid("Cliente inválido"),
 })
 
 export type CustomerHistoryAuthor = {
@@ -113,16 +144,39 @@ export type CustomerHistoryEntry = {
   customerId: string
   description: string
   occurredOn: string
+  toothFdi: FdiNumber | null
+  toothSurfaces: ToothSurface[]
   createdAt: Date
   updatedAt: Date
   author: CustomerHistoryAuthor
   attachments: HistoryAttachment[]
 }
 
+export type OdontogramMark = {
+  toothFdi: FdiNumber
+  surfaces: ToothSurface[]
+  hasWholeTooth: boolean
+  noteCount: number
+}
+
 export type CustomerHistoryCursor = {
   occurredOn: string
   createdAt: Date
   id: string
+}
+
+export function normalizeHistoryTooth(
+  toothFdi: string | null | undefined,
+  toothSurfaces: unknown
+): { toothFdi: FdiNumber | null; toothSurfaces: ToothSurface[] } {
+  if (!toothFdi || !isFdiNumber(toothFdi)) {
+    return { toothFdi: null, toothSurfaces: [] }
+  }
+
+  return {
+    toothFdi,
+    toothSurfaces: parseToothSurfaces(toothSurfaces),
+  }
 }
 
 export type CreateCustomerHistoryInput = z.input<
@@ -148,3 +202,7 @@ export type DeleteCustomerHistoryData = z.output<
 
 export type GetCustomerHistoryInput = z.input<typeof getCustomerHistorySchema>
 export type GetCustomerHistoryData = z.output<typeof getCustomerHistorySchema>
+
+export type GetCustomerOdontogramMarksInput = z.input<
+  typeof getCustomerOdontogramMarksSchema
+>

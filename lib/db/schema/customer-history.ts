@@ -16,6 +16,8 @@ export const customerHistory = pgTable(
       .references(() => customers.id, { onDelete: "cascade" }),
     description: text("description").notNull(),
     occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    toothFdi: text("tooth_fdi"),
+    toothSurfaces: text("tooth_surfaces").array(),
     createdByUserId: text("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -29,6 +31,11 @@ export const customerHistory = pgTable(
       table.organizationId,
       table.customerId,
       table.occurredOn
+    ),
+    index("customer_history_organizationId_customerId_toothFdi_idx").on(
+      table.organizationId,
+      table.customerId,
+      table.toothFdi
     ),
   ]
 )

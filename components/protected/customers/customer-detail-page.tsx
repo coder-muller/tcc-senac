@@ -19,6 +19,7 @@ import { useHotkey } from "@/hooks/use-hotkey"
 import {
   DEFAULT_CUSTOMER_TAB,
   parseCustomerTab,
+  visibleCustomerTabs,
   type CustomerTab,
 } from "@/lib/customers/tabs"
 import {
@@ -41,6 +42,7 @@ import { CustomerAgendaPanel } from "./customer-agenda-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
 import { CustomerDocumentsPanel } from "./customer-documents-panel"
 import { CustomerHistoryPanel } from "./customer-history-panel"
+import { CustomerOdontogramPanel } from "./customer-odontogram-panel"
 import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
 import { CustomersDialog } from "./customers-dialog"
@@ -68,7 +70,6 @@ export function CustomerDetailPage() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
-  const tab = parseCustomerTab(tabParam)
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
@@ -81,6 +82,13 @@ export function CustomerDetailPage() {
     permissions,
     updateCustomerMutation,
   } = useCustomer(customerId)
+
+  const odontogramEnabled = permissions?.odontogramEnabled ?? false
+  const tab = parseCustomerTab(
+    tabParam,
+    permissions ? odontogramEnabled : tabParam === "odontogram"
+  )
+  const tabs = visibleCustomerTabs(odontogramEnabled)
 
   const form = useForm<CustomerFormInput>({
     resolver: zodResolver(customerFormSchema),
@@ -105,6 +113,11 @@ export function CustomerDetailPage() {
       nextParams.set("tab", tab)
     }
 
+    if (tab !== "odontogram") {
+      nextParams.delete("tooth")
+      nextParams.delete("face")
+    }
+
     const query = nextParams.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }, [pathname, router, searchParams, tab, tabParam])
@@ -116,6 +129,11 @@ export function CustomerDetailPage() {
       nextParams.delete("tab")
     } else {
       nextParams.set("tab", next)
+    }
+
+    if (next !== "odontogram") {
+      nextParams.delete("tooth")
+      nextParams.delete("face")
     }
 
     const query = nextParams.toString()
@@ -133,7 +151,7 @@ export function CustomerDetailPage() {
       notes: customer.notes ?? "",
     })
     setIsDialogOpen(true)
-  }, [customer, form])
+  }, [customer, form, setIsDialogOpen])
 
   useHotkey({
     key: "e",
@@ -143,20 +161,26 @@ export function CustomerDetailPage() {
 
   useHotkey({
     key: "1",
-    handler: () => setTab("agenda"),
-    enabled: Boolean(customer) && !isDialogOpen,
+    handler: () => tabs[0] && setTab(tabs[0]),
+    enabled: Boolean(customer) && !isDialogOpen && Boolean(tabs[0]),
   })
 
   useHotkey({
     key: "2",
-    handler: () => setTab("history"),
-    enabled: Boolean(customer) && !isDialogOpen,
+    handler: () => tabs[1] && setTab(tabs[1]),
+    enabled: Boolean(customer) && !isDialogOpen && Boolean(tabs[1]),
   })
 
   useHotkey({
     key: "3",
-    handler: () => setTab("documents"),
-    enabled: Boolean(customer) && !isDialogOpen,
+    handler: () => tabs[2] && setTab(tabs[2]),
+    enabled: Boolean(customer) && !isDialogOpen && Boolean(tabs[2]),
+  })
+
+  useHotkey({
+    key: "4",
+    handler: () => tabs[3] && setTab(tabs[3]),
+    enabled: Boolean(customer) && !isDialogOpen && Boolean(tabs[3]),
   })
 
   function resetDialog() {
@@ -270,7 +294,11 @@ export function CustomerDetailPage() {
 
           <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:pe-12">
             <div className="list-enter" style={enterStyle(3)}>
-              <CustomerDetailTabs value={tab} onValueChange={setTab} />
+              <CustomerDetailTabs
+                value={tab}
+                tabs={tabs}
+                onValueChange={setTab}
+              />
             </div>
 
             <div className="list-enter" style={enterStyle(4)}>
@@ -279,6 +307,14 @@ export function CustomerDetailPage() {
               ) : null}
               {tab === "history" ? (
                 <CustomerHistoryPanel
+                  customerId={customer.id}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                />
+              ) : null}
+              {tab === "odontogram" ? (
+                <CustomerOdontogramPanel
                   customerId={customer.id}
                   canCreate={canCreate}
                   canUpdate={canUpdate}

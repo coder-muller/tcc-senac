@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { HistoryAttachmentChips } from "./history-attachment-chips"
 import { HistoryAttachmentMenu } from "./history-attachment-menu"
 import { HistoryComposerAttachments } from "./history-composer-attachments"
+import { HistoryOdontogramBadge } from "./history-odontogram-badge"
 
 function getInitials(name: string) {
   return name
@@ -321,6 +322,7 @@ export function CustomerHistoryEntryItem({
             <p className="text-sm whitespace-pre-wrap text-foreground/90">
               {entry.description}
             </p>
+            <HistoryOdontogramBadge customerId={customerId} entry={entry} />
             <HistoryAttachmentChips
               customerId={customerId}
               attachments={entry.attachments}
