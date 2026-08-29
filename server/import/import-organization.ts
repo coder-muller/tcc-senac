@@ -1,10 +1,11 @@
 "use server"
 
-import { count, eq } from "drizzle-orm"
+import { and, count, eq } from "drizzle-orm"
 
 import { parseOrganizationImport } from "@/lib/import"
 import { db } from "@/lib/db"
 import {
+  categories,
   customers,
   events,
   organizationSettings,
@@ -24,6 +25,10 @@ export type ImportOrganizationResult = {
 
 function emptyOrganizationMessage() {
   return "A organização já possui clientes, eventos ou transações. A importação só é permitida em uma organização vazia."
+}
+
+function missingDefaultCategoryMessage() {
+  return "Não há uma categoria padrão"
 }
 
 export async function importOrganization(
@@ -125,6 +130,31 @@ export async function importOrganization(
       }
 
       if (parsed.data.transactions.length > 0) {
+        const hasEventPayments = parsed.data.transactions.some(
+          (transaction) => transaction.eventId !== null
+        )
+
+        let defaultCategoryId: string | null = null
+
+        if (hasEventPayments) {
+          const [defaultCategory] = await tx
+            .select({ id: categories.id })
+            .from(categories)
+            .where(
+              and(
+                eq(categories.organizationId, organizationId),
+                eq(categories.isDefault, true)
+              )
+            )
+            .limit(1)
+
+          if (!defaultCategory) {
+            throw new Error(missingDefaultCategoryMessage())
+          }
+
+          defaultCategoryId = defaultCategory.id
+        }
+
         await tx.insert(transactions).values(
           parsed.data.transactions.map((transaction) => ({
             id: transaction.id,
@@ -134,7 +164,7 @@ export async function importOrganization(
             description: transaction.description,
             occurredOn: transaction.occurredOn,
             amount: transaction.amount,
-            categoryId: null,
+            categoryId: transaction.eventId !== null ? defaultCategoryId : null,
             eventId: transaction.eventId,
             createdByUserId: context.data.userId,
             createdAt: now,
@@ -146,7 +176,10 @@ export async function importOrganization(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
 
-    if (message === emptyOrganizationMessage()) {
+    if (
+      message === emptyOrganizationMessage() ||
+      message === missingDefaultCategoryMessage()
+    ) {
       return { error: message }
     }
 
