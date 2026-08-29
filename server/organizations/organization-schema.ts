@@ -52,9 +52,17 @@ export type OrganizationDetails = {
   createdAt: Date
 }
 
-export const updateOrganizationSettingsSchema = z.object({
-  waitingEnabled: z.boolean(),
-})
+export const updateOrganizationSettingsSchema = z
+  .object({
+    waitingEnabled: z.boolean().optional(),
+    eventOverlapAllowed: z.boolean().optional(),
+  })
+  .refine(
+    (value) =>
+      value.waitingEnabled !== undefined ||
+      value.eventOverlapAllowed !== undefined,
+    { message: "Nenhuma configuração informada" }
+  )
 
 export type UpdateOrganizationSettingsInput = z.infer<
   typeof updateOrganizationSettingsSchema
@@ -62,6 +70,7 @@ export type UpdateOrganizationSettingsInput = z.infer<
 
 export type OrganizationSettingsDetails = {
   waitingEnabled: boolean
+  eventOverlapAllowed: boolean
 }
 
 export type OrganizationPermissions = {

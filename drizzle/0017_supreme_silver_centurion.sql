@@ -1,0 +1,1 @@
+ALTER TABLE "organization_settings" ADD COLUMN "event_overlap_allowed" boolean DEFAULT false NOT NULL;

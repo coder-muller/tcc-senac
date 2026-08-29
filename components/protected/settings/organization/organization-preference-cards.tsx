@@ -1,0 +1,94 @@
+"use client"
+
+import { toast } from "sonner"
+
+import { useUpdateOrganizationSettings } from "@/hooks/use-organization-settings"
+import type { OrganizationSettingsDetails } from "@/server/organizations/organization-schema"
+
+import { OrganizationSwitchListCard } from "./organization-switch-list-card"
+import { SettingsSwitchRow } from "./settings-switch-row"
+
+type OrganizationPreferenceCardsProps = {
+  settings: OrganizationSettingsDetails
+}
+
+export function OrganizationPreferenceCards({
+  settings,
+}: OrganizationPreferenceCardsProps) {
+  const updateSettings = useUpdateOrganizationSettings()
+  const isPending = updateSettings.isPending
+
+  function updateWaiting(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { waitingEnabled: checked },
+      {
+        onSuccess: () => {
+          toast.success(
+            checked ? "Fila de espera ativada" : "Fila de espera desativada"
+          )
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar a fila de espera", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
+  function updateOverlap(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { eventOverlapAllowed: checked },
+      {
+        onSuccess: () => {
+          toast.success(
+            checked
+              ? "Sobreposição de eventos permitida"
+              : "Sobreposição de eventos desativada"
+          )
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar a sobreposição", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
+  return (
+    <>
+      <OrganizationSwitchListCard
+        title="Configurações"
+        description="Regras da agenda desta organização."
+      >
+        <SettingsSwitchRow
+          title="Permitir sobreposição"
+          description="Dois eventos podem ocupar o mesmo horário."
+          checked={settings.eventOverlapAllowed}
+          disabled={isPending}
+          ariaLabel="Permitir sobreposição de eventos"
+          onCheckedChange={updateOverlap}
+        />
+      </OrganizationSwitchListCard>
+
+      <OrganizationSwitchListCard
+        title="Funcionalidades"
+        description="Recursos opcionais do calendário."
+      >
+        <SettingsSwitchRow
+          title="Fila de espera"
+          description="Marque quem já chegou como aguardando e acompanhe a fila no calendário."
+          checked={settings.waitingEnabled}
+          disabled={isPending}
+          ariaLabel="Ativar fila de espera"
+          onCheckedChange={updateWaiting}
+        />
+      </OrganizationSwitchListCard>
+    </>
+  )
+}
