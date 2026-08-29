@@ -11,6 +11,7 @@ export async function insertDefaultOrganizationSettings(
     .values({
       organizationId,
       waitingEnabled: false,
+      eventOverlapAllowed: false,
       createdAt: now,
       updatedAt: now,
     })

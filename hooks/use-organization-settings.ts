@@ -96,7 +96,12 @@ export function useUpdateOrganizationSettings() {
       queryClient.setQueryData<OrganizationSettingsDetails>(
         organizationSettingsKeys.features,
         (current) =>
-          current ? { ...current, waitingEnabled: input.waitingEnabled } : input
+          current
+            ? { ...current, ...input }
+            : {
+                waitingEnabled: input.waitingEnabled ?? false,
+                eventOverlapAllowed: input.eventOverlapAllowed ?? false,
+              }
       )
 
       return { previous }
