@@ -35,6 +35,9 @@ const fieldLabels: Record<string, string> = {
   updatedAt: "Atualizado em",
   createdByUserId: "Criado por",
   organizationId: "Organização",
+  customers: "Clientes",
+  events: "Eventos",
+  transactions: "Transações",
   payment: "Pagamento",
   previousDefaultId: "Categoria padrão anterior",
 }
