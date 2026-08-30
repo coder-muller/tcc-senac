@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 import { SettingsPageHeader } from "../settings-page-header"
 import { DeleteOrganizationCard } from "./delete-organization-card"
+import { ImportOrganizationCard } from "./import-organization-card"
 import { OrganizationInfoForm } from "./organization-info-form"
 import { OrganizationPreferenceCards } from "./organization-preference-cards"
 import { OrganizationProfileCard } from "./organization-profile-card"
@@ -50,6 +51,7 @@ export function OrganizationSettings() {
         {header}
         <Skeleton className="h-48 w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-40 w-full rounded-xl" />
@@ -101,8 +103,14 @@ export function OrganizationSettings() {
         </div>
       ) : null}
 
+      {canUpdateOrg ? (
+        <div className="list-enter" style={enterStyle(5)}>
+          <ImportOrganizationCard enabled={canUpdateOrg} />
+        </div>
+      ) : null}
+
       {permissions?.canDeleteOrg ? (
-        <div className="list-enter" style={enterStyle(canUpdateOrg ? 5 : 4)}>
+        <div className="list-enter" style={enterStyle(canUpdateOrg ? 6 : 4)}>
           <DeleteOrganizationCard
             organizationId={organization.id}
             organizationName={organization.name}
