@@ -4,7 +4,6 @@ import { useMemo, useState, type CSSProperties } from "react"
 import { Cell, Pie, PieChart } from "recharts"
 
 import { useReportCategoryBreakdown } from "@/hooks/use-report-category-breakdown"
-import type { TransactionType } from "@/lib/db/schema"
 import { formatPeriodLabel } from "@/lib/finances/period"
 import { formatBRL } from "@/lib/formatters"
 import {
@@ -17,22 +16,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { ReportsCategoryBreakdownEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
 import { ReportTypeToggle } from "./report-type-toggle"
-
-const TYPE_COPY: Record<
-  TransactionType,
-  { emptyTitle: string; emptyDescription: string }
-> = {
-  EXPENSE: {
-    emptyTitle: "Nenhuma despesa neste período",
-    emptyDescription: "Categorias de despesa aparecem aqui.",
-  },
-  INCOME: {
-    emptyTitle: "Nenhuma receita neste período",
-    emptyDescription: "Categorias de receita aparecem aqui.",
-  },
-}
 
 function formatSlicePercent(value: number) {
   return new Intl.NumberFormat("pt-BR", {
@@ -268,7 +254,6 @@ export function CategoryBreakdownChart({
     [rows]
   )
   const isEmpty = rows ? isCategoryBreakdownEmpty(rows) : false
-  const copy = TYPE_COPY[type]
   const activeSlice = breakdown?.slices.find((slice) => slice.key === activeKey)
   const periodLabel = formatPeriodLabel({ from, to })
 
@@ -286,7 +271,7 @@ export function CategoryBreakdownChart({
         ) : null}
 
         {rows && isEmpty ? (
-          <div className="flex min-h-[180px] flex-col justify-between gap-8">
+          <div className="flex flex-col gap-8">
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Categorias</p>
@@ -297,9 +282,10 @@ export function CategoryBreakdownChart({
               </div>
               <ReportTypeToggle value={type} onChange={handleTypeChange} />
             </div>
-            <p className="text-sm text-muted-foreground">
-              {copy.emptyTitle}. {copy.emptyDescription}
-            </p>
+            <ReportsCategoryBreakdownEmptyState
+              type={type}
+              className="border-0 py-8"
+            />
           </div>
         ) : null}
 

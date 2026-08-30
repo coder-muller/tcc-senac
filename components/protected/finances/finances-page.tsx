@@ -4,6 +4,7 @@ import type { CSSProperties } from "react"
 import { useCallback, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, SearchIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -89,6 +90,7 @@ function emptyFormValues(from?: string, to?: string): TransactionFormValues {
 }
 
 export function FinancesPage() {
+  const router = useRouter()
   const [deletingTransactionId, setDeletingTransactionId] = useState<
     string | null
   >(null)
@@ -158,6 +160,10 @@ export function FinancesPage() {
     input.select()
   }, [])
 
+  const handleOpenReports = useCallback(() => {
+    router.push("/reports")
+  }, [router])
+
   useHotkey({
     key: "/",
     handler: handleFocusSearch,
@@ -168,6 +174,12 @@ export function FinancesPage() {
     key: "n",
     handler: handleOpenCreateDialog,
     enabled: canCreate && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "r",
+    handler: handleOpenReports,
+    enabled: canRead && !isDialogOpen,
   })
 
   function handleOpenEditDialog(transaction: TransactionListItem) {
