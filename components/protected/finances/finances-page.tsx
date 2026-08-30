@@ -11,6 +11,7 @@ import { z } from "zod"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useTransactions } from "@/hooks/use-transactions"
+import { hrefWithPeriod } from "@/lib/finances/period"
 import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
 import { cn } from "@/lib/utils"
@@ -161,8 +162,8 @@ export function FinancesPage() {
   }, [])
 
   const handleOpenReports = useCallback(() => {
-    router.push("/reports")
-  }, [router])
+    router.push(hrefWithPeriod("/reports", { from, to }))
+  }, [from, router, to])
 
   useHotkey({
     key: "/",
@@ -407,7 +408,7 @@ export function FinancesPage() {
           style={enterStyle(1)}
         >
           {title}
-          <FinancesReportsButton />
+          <FinancesReportsButton from={from} to={to} />
         </div>
 
         <div className="list-enter" style={enterStyle(2)}>
