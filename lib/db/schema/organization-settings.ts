@@ -8,6 +8,9 @@ export const organizationSettings = pgTable("organization_settings", {
     .primaryKey()
     .references(() => organizations.id, { onDelete: "cascade" }),
   waitingEnabled: boolean("waiting_enabled").default(false).notNull(),
+  eventOverlapAllowed: boolean("event_overlap_allowed")
+    .default(false)
+    .notNull(),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at")
     .$onUpdate(() => new Date())

@@ -48,35 +48,38 @@ export async function updateOrganizationSettings(
     return { error: "Você não tem permissão para atualizar a organização" }
   }
 
-  const now = new Date()
-  const waitingEnabled = result.data.waitingEnabled
+  const { waitingEnabled, eventOverlapAllowed } = result.data
   const organizationId = context.data.organizationId
+  const now = new Date()
 
   const settings = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(organizationSettings)
       .values({
         organizationId,
-        waitingEnabled,
+        waitingEnabled: waitingEnabled ?? false,
+        eventOverlapAllowed: eventOverlapAllowed ?? false,
         createdAt: now,
         updatedAt: now,
       })
       .onConflictDoUpdate({
         target: organizationSettings.organizationId,
         set: {
-          waitingEnabled,
+          ...(waitingEnabled !== undefined ? { waitingEnabled } : {}),
+          ...(eventOverlapAllowed !== undefined ? { eventOverlapAllowed } : {}),
           updatedAt: now,
         },
       })
       .returning({
         waitingEnabled: organizationSettings.waitingEnabled,
+        eventOverlapAllowed: organizationSettings.eventOverlapAllowed,
       })
 
     if (!row) {
       return null
     }
 
-    if (!waitingEnabled) {
+    if (waitingEnabled === false) {
       await tx
         .update(events)
         .set({

@@ -11,9 +11,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 import { SettingsPageHeader } from "../settings-page-header"
 import { DeleteOrganizationCard } from "./delete-organization-card"
+import { ImportOrganizationCard } from "./import-organization-card"
 import { OrganizationInfoForm } from "./organization-info-form"
+import { OrganizationPreferenceCards } from "./organization-preference-cards"
 import { OrganizationProfileCard } from "./organization-profile-card"
-import { WaitingQueueSettingsCard } from "./waiting-queue-settings-card"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -50,6 +51,9 @@ export function OrganizationSettings() {
         {header}
         <Skeleton className="h-48 w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-40 w-full rounded-xl" />
       </div>
     )
@@ -94,13 +98,19 @@ export function OrganizationSettings() {
       </div>
 
       {canUpdateOrg && settings ? (
-        <div className="list-enter" style={enterStyle(4)}>
-          <WaitingQueueSettingsCard waitingEnabled={settings.waitingEnabled} />
+        <div className="flex list-enter flex-col gap-4" style={enterStyle(4)}>
+          <OrganizationPreferenceCards settings={settings} />
+        </div>
+      ) : null}
+
+      {canUpdateOrg ? (
+        <div className="list-enter" style={enterStyle(5)}>
+          <ImportOrganizationCard enabled={canUpdateOrg} />
         </div>
       ) : null}
 
       {permissions?.canDeleteOrg ? (
-        <div className="list-enter" style={enterStyle(canUpdateOrg ? 5 : 4)}>
+        <div className="list-enter" style={enterStyle(canUpdateOrg ? 6 : 4)}>
           <DeleteOrganizationCard
             organizationId={organization.id}
             organizationName={organization.name}

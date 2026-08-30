@@ -96,6 +96,17 @@ export function applyPeriodToSearchParams(
   params.set("to", period.to)
 }
 
+export function hrefWithPeriod(
+  pathname: string,
+  period: DateOnlyRange,
+  now = new Date()
+) {
+  const params = new URLSearchParams()
+  applyPeriodToSearchParams(params, period, now)
+  const query = params.toString()
+  return query ? `${pathname}?${query}` : pathname
+}
+
 export function isCurrentMonthRange(
   range: DateOnlyRange,
   now = new Date()

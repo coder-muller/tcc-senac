@@ -6,6 +6,7 @@ import { events } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
+import { assertEventDoesNotOverlap } from "./assert-event-overlap"
 import { requireEventAccess } from "./event-access"
 import { createEventSchema, type CreateEventInput } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
@@ -47,25 +48,47 @@ export async function createEvent(
   const now = new Date()
   const title = customer.data?.name ?? result.data.title
 
-  const [created] = await db
-    .insert(events)
-    .values({
-      id: crypto.randomUUID(),
+  const outcome = await db.transaction(async (tx) => {
+    const overlap = await assertEventDoesNotOverlap(tx, {
       organizationId: context.data.organizationId,
-      customerId: customer.data?.id ?? null,
-      title,
-      description: result.data.description,
       start: result.data.start,
       end: result.data.end,
       allDay: result.data.allDay,
-      tone: result.data.tone,
-      createdAt: now,
-      updatedAt: now,
     })
-    .returning()
 
-  if (!created) {
-    return { error: "Não foi possível criar o evento" }
+    if (overlap) {
+      return { ok: false as const, error: overlap.error }
+    }
+
+    const [created] = await tx
+      .insert(events)
+      .values({
+        id: crypto.randomUUID(),
+        organizationId: context.data.organizationId,
+        customerId: customer.data?.id ?? null,
+        title,
+        description: result.data.description,
+        start: result.data.start,
+        end: result.data.end,
+        allDay: result.data.allDay,
+        tone: result.data.tone,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning()
+
+    if (!created) {
+      return {
+        ok: false as const,
+        error: "Não foi possível criar o evento",
+      }
+    }
+
+    return { ok: true as const, data: created }
+  })
+
+  if (!outcome.ok) {
+    return { error: outcome.error }
   }
 
   await tryRecordAuditLog({
@@ -73,15 +96,15 @@ export async function createEvent(
     actor,
     action: "event.create",
     entityType: "event",
-    entityId: created.id,
-    entityLabel: created.title,
+    entityId: outcome.data.id,
+    entityLabel: outcome.data.title,
     previous: null,
-    next: created,
+    next: outcome.data,
   })
 
   return {
     data: mapCalendarEvent({
-      ...created,
+      ...outcome.data,
       customerName: customer.data?.name ?? null,
     }),
   }

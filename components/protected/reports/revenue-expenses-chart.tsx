@@ -21,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { ReportsSeriesEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
 import { ReportGroupToggle } from "./report-group-toggle"
 
@@ -169,7 +170,7 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
         ) : null}
 
         {series && isEmpty ? (
-          <div className="flex min-h-[180px] flex-col justify-between gap-8">
+          <div className="flex flex-col gap-8">
             <SeriesHeader
               label="Receitas x despesas"
               amount={0}
@@ -178,10 +179,7 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
               range={range}
               onGroupChange={handleGroupChange}
             />
-            <p className="text-sm text-muted-foreground">
-              Nenhuma movimentação neste período. Quando houver receitas ou
-              despesas, elas aparecem aqui.
-            </p>
+            <ReportsSeriesEmptyState className="border-0 py-8" />
           </div>
         ) : null}
 

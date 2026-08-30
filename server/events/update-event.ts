@@ -8,6 +8,7 @@ import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
+import { assertEventDoesNotOverlap } from "./assert-event-overlap"
 import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
@@ -81,6 +82,18 @@ export async function updateEvent(
         ok: false as const,
         error: "Não é possível editar um evento que possui pagamento",
       }
+    }
+
+    const overlap = await assertEventDoesNotOverlap(tx, {
+      organizationId: context.data.organizationId,
+      start: result.data.start,
+      end: result.data.end,
+      allDay: result.data.allDay,
+      excludeEventId: existing.id,
+    })
+
+    if (overlap) {
+      return { ok: false as const, error: overlap.error }
     }
 
     const [row] = await tx
