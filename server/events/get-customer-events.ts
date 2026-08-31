@@ -1,10 +1,27 @@
 "use server"
 
-import { and, asc, desc, eq, gt, lt, lte, or, type SQL } from "drizzle-orm"
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { customers, events } from "@/lib/db/schema"
+import {
+  customers,
+  eventInstallments,
+  events,
+  transactions,
+} from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -15,20 +32,6 @@ import {
   type GetCustomerUpcomingEventsInput,
 } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
-
-const eventColumns = {
-  id: events.id,
-  title: events.title,
-  start: events.start,
-  end: events.end,
-  allDay: events.allDay,
-  tone: events.tone,
-  description: events.description,
-  customerId: events.customerId,
-  customerName: customers.name,
-  waitingAt: events.waitingAt,
-  canceledAt: events.canceledAt,
-}
 
 type AgendaPage = {
   data: CalendarEvent[]
@@ -84,8 +87,52 @@ async function listCustomerAgendaEvents({
     }
   }
 
+  const installmentStats = db
+    .select({
+      eventId: eventInstallments.eventId,
+      installmentTotal: sql<number>`count(*)`
+        .mapWith(Number)
+        .as("installment_total"),
+      installmentPaid: sql<number>`count(${transactions.id})`
+        .mapWith(Number)
+        .as("installment_paid"),
+      installmentTotalAmount:
+        sql<string>`coalesce(sum(${eventInstallments.amount}), 0)`.as(
+          "installment_total_amount"
+        ),
+      installmentPaidAmount:
+        sql<string>`coalesce(sum(${transactions.amount}), 0)`.as(
+          "installment_paid_amount"
+        ),
+    })
+    .from(eventInstallments)
+    .leftJoin(
+      transactions,
+      eq(transactions.installmentId, eventInstallments.id)
+    )
+    .where(eq(eventInstallments.organizationId, organizationId))
+    .groupBy(eventInstallments.eventId)
+    .as("installment_stats")
+
   const rows = await db
-    .select(eventColumns)
+    .select({
+      id: events.id,
+      title: events.title,
+      start: events.start,
+      end: events.end,
+      allDay: events.allDay,
+      tone: events.tone,
+      description: events.description,
+      customerId: events.customerId,
+      customerName: customers.name,
+      waitingAt: events.waitingAt,
+      canceledAt: events.canceledAt,
+      paymentId: transactions.id,
+      installmentTotal: installmentStats.installmentTotal,
+      installmentPaid: installmentStats.installmentPaid,
+      installmentTotalAmount: installmentStats.installmentTotalAmount,
+      installmentPaidAmount: installmentStats.installmentPaidAmount,
+    })
     .from(events)
     .leftJoin(
       customers,
@@ -94,6 +141,15 @@ async function listCustomerAgendaEvents({
         eq(customers.organizationId, events.organizationId)
       )
     )
+    .leftJoin(
+      transactions,
+      and(
+        eq(events.id, transactions.eventId),
+        eq(transactions.organizationId, events.organizationId),
+        isNull(transactions.installmentId)
+      )
+    )
+    .leftJoin(installmentStats, eq(installmentStats.eventId, events.id))
     .where(and(...filters))
     .orderBy(
       ended ? desc(events.start) : asc(events.start),

@@ -1,11 +1,16 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { isUniqueViolation } from "@/lib/db/errors"
-import { categories, events, transactions } from "@/lib/db/schema"
+import {
+  categories,
+  eventInstallments,
+  events,
+  transactions,
+} from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
@@ -66,13 +71,32 @@ export async function createEventPayment(
         }
       }
 
+      const [existingInstallment] = await tx
+        .select({ id: eventInstallments.id })
+        .from(eventInstallments)
+        .where(
+          and(
+            eq(eventInstallments.eventId, event.id),
+            eq(eventInstallments.organizationId, context.data.organizationId)
+          )
+        )
+        .limit(1)
+
+      if (existingInstallment) {
+        return {
+          ok: false as const,
+          error: "Este evento já possui um parcelamento",
+        }
+      }
+
       const [existingPayment] = await tx
         .select({ id: transactions.id })
         .from(transactions)
         .where(
           and(
             eq(transactions.eventId, event.id),
-            eq(transactions.organizationId, context.data.organizationId)
+            eq(transactions.organizationId, context.data.organizationId),
+            isNull(transactions.installmentId)
           )
         )
         .limit(1)
