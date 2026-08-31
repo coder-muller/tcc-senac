@@ -38,6 +38,24 @@ export function OrganizationPreferenceCards({
     )
   }
 
+  function updateAnamnesis(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { anamnesisEnabled: checked },
+      {
+        onSuccess: () => {
+          toast.success(checked ? "Anamnese ativada" : "Anamnese desativada")
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar a anamnese", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
   function updateOverlap(checked: boolean) {
     if (isPending) return
 
@@ -78,7 +96,7 @@ export function OrganizationPreferenceCards({
 
       <OrganizationSwitchListCard
         title="Funcionalidades"
-        description="Recursos opcionais do calendário."
+        description="Recursos opcionais desta organização."
       >
         <SettingsSwitchRow
           title="Fila de espera"
@@ -87,6 +105,15 @@ export function OrganizationPreferenceCards({
           disabled={isPending}
           ariaLabel="Ativar fila de espera"
           onCheckedChange={updateWaiting}
+        />
+
+        <SettingsSwitchRow
+          title="Anamnese"
+          description="Ficha clínica por cliente, com perguntas padrão e versão para imprimir e assinar."
+          checked={settings.anamnesisEnabled}
+          disabled={isPending}
+          ariaLabel="Ativar anamnese"
+          onCheckedChange={updateAnamnesis}
         />
       </OrganizationSwitchListCard>
     </>

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { settingsNav } from "@/components/layout/nav-items"
+import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import { cn } from "@/lib/utils"
 
 function isSettingsPathActive(pathname: string, href: string) {
@@ -12,6 +13,12 @@ function isSettingsPathActive(pathname: string, href: string) {
 
 export function SettingsSectionNav() {
   const pathname = usePathname()
+  const { data: features } = useOrganizationFeatureSettings()
+
+  const items = settingsNav.filter(
+    (item) =>
+      item.feature !== "anamnesis" || (features?.anamnesisEnabled ?? false)
+  )
 
   return (
     <nav
@@ -27,7 +34,7 @@ export function SettingsSectionNav() {
           "md:flex-col md:gap-0.5 md:overflow-visible"
         )}
       >
-        {settingsNav.map((item) => {
+        {items.map((item) => {
           const isActive = isSettingsPathActive(pathname, item.href)
 
           return (

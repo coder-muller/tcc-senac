@@ -1,0 +1,501 @@
+"use client"
+
+import { useState, type CSSProperties } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import Link from "next/link"
+import { ClipboardPlusIcon, PlusIcon, SparklesIcon } from "lucide-react"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import {
+  useAnamnesisPermissions,
+  useAnamnesisTemplate,
+  useAnamnesisTemplateMutations,
+} from "@/hooks/use-anamnesis-template"
+import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
+import { cn } from "@/lib/utils"
+import {
+  anamnesisQuestionFormSchema,
+  anamnesisSectionFormSchema,
+  type AnamnesisQuestion,
+  type AnamnesisQuestionFormInput,
+  type AnamnesisSection,
+  type AnamnesisSectionFormInput,
+  type AnamnesisTerm,
+} from "@/server/anamnesis/anamnesis-schema"
+import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+
+import {
+  AnamnesisArchivedCard,
+  type ArchivedItem,
+} from "./anamnesis-archived-card"
+import { AnamnesisQuestionDialog } from "./anamnesis-question-dialog"
+import { AnamnesisSectionCard } from "./anamnesis-section-card"
+import { AnamnesisSectionDialog } from "./anamnesis-section-dialog"
+import { AnamnesisTermCard } from "./anamnesis-term-card"
+
+function enterStyle(index: number): CSSProperties {
+  return { "--enter-index": index } as CSSProperties
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function moved(ids: string[], id: string, direction: -1 | 1) {
+  const index = ids.indexOf(id)
+  const target = index + direction
+
+  if (index < 0 || target < 0 || target >= ids.length) {
+    return null
+  }
+
+  const next = [...ids]
+  const [item] = next.splice(index, 1)
+  next.splice(target, 0, item!)
+
+  return next
+}
+
+export function AnamnesisSettings() {
+  const { data: features, isLoading: isLoadingFeatures } =
+    useOrganizationFeatureSettings()
+  const isEnabled = features?.anamnesisEnabled ?? false
+  const {
+    data: template,
+    isLoading,
+    error,
+    refetch,
+  } = useAnamnesisTemplate({ enabled: isEnabled })
+  const { data: permissions } = useAnamnesisPermissions()
+  const mutations = useAnamnesisTemplateMutations()
+
+  const [sectionDialog, setSectionDialog] = useState<{
+    section: AnamnesisSection | null
+  } | null>(null)
+  const [questionDialog, setQuestionDialog] = useState<{
+    section: AnamnesisSection
+    question: AnamnesisQuestion | null
+  } | null>(null)
+  const [pendingId, setPendingId] = useState<string | null>(null)
+
+  const sectionForm = useForm<AnamnesisSectionFormInput>({
+    resolver: zodResolver(anamnesisSectionFormSchema),
+    defaultValues: { title: "" },
+  })
+
+  const questionForm = useForm<AnamnesisQuestionFormInput>({
+    resolver: zodResolver(anamnesisQuestionFormSchema),
+    defaultValues: { label: "", type: "short_text" },
+  })
+
+  const canManage = permissions?.canManageTemplate ?? false
+  const sections = template?.sections ?? []
+  const activeSections = sections.filter(
+    (section) => section.archivedAt === null
+  )
+
+  const archivedItems: ArchivedItem[] = [
+    ...sections
+      .filter((section) => section.archivedAt !== null)
+      .map((section) => ({ kind: "section" as const, section })),
+    ...activeSections.flatMap((section) =>
+      section.questions
+        .filter((question) => question.archivedAt !== null)
+        .map((question) => ({
+          kind: "question" as const,
+          question,
+          sectionTitle: section.title,
+        }))
+    ),
+  ]
+
+  function openCreateSection() {
+    sectionForm.reset({ title: "" })
+    setSectionDialog({ section: null })
+  }
+
+  function openRenameSection(section: AnamnesisSection) {
+    sectionForm.reset({ title: section.title })
+    setSectionDialog({ section })
+  }
+
+  function openCreateQuestion(section: AnamnesisSection) {
+    questionForm.reset({ label: "", type: "short_text" })
+    setQuestionDialog({ section, question: null })
+  }
+
+  function openEditQuestion(question: AnamnesisQuestion) {
+    const section = activeSections.find(
+      (item) => item.id === question.sectionId
+    )
+
+    if (!section) return
+
+    questionForm.reset({ label: question.label, type: question.type })
+    setQuestionDialog({ section, question })
+  }
+
+  async function handleSubmitSection(data: AnamnesisSectionFormInput) {
+    const editing = sectionDialog?.section ?? null
+
+    try {
+      if (editing) {
+        await mutations.updateSection.mutateAsync({
+          id: editing.id,
+          title: data.title,
+        })
+        toast.success("Seção atualizada")
+      } else {
+        await mutations.createSection.mutateAsync({ title: data.title })
+        toast.success("Seção criada")
+      }
+
+      setSectionDialog(null)
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível salvar a seção"))
+    }
+  }
+
+  async function handleSubmitQuestion(data: AnamnesisQuestionFormInput) {
+    if (!questionDialog) return
+
+    const { section, question } = questionDialog
+
+    try {
+      if (question) {
+        await mutations.updateQuestion.mutateAsync({
+          id: question.id,
+          label: data.label,
+          type: data.type,
+        })
+        toast.success("Pergunta atualizada")
+      } else {
+        await mutations.createQuestion.mutateAsync({
+          sectionId: section.id,
+          label: data.label,
+          type: data.type,
+        })
+        toast.success("Pergunta criada")
+      }
+
+      setQuestionDialog(null)
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível salvar a pergunta"))
+    }
+  }
+
+  async function handleMoveSection(
+    section: AnamnesisSection,
+    direction: -1 | 1
+  ) {
+    const orderedIds = moved(
+      activeSections.map((item) => item.id),
+      section.id,
+      direction
+    )
+
+    if (!orderedIds) return
+
+    try {
+      await mutations.reorderSections.mutateAsync({ orderedIds })
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível reordenar as seções")
+      )
+    }
+  }
+
+  async function handleMoveQuestion(
+    question: AnamnesisQuestion,
+    direction: -1 | 1
+  ) {
+    const section = activeSections.find(
+      (item) => item.id === question.sectionId
+    )
+
+    if (!section) return
+
+    const orderedIds = moved(
+      section.questions
+        .filter((item) => item.archivedAt === null)
+        .map((item) => item.id),
+      question.id,
+      direction
+    )
+
+    if (!orderedIds) return
+
+    try {
+      await mutations.reorderQuestions.mutateAsync({
+        sectionId: section.id,
+        orderedIds,
+      })
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível reordenar as perguntas")
+      )
+    }
+  }
+
+  async function handleArchive(
+    kind: "section" | "question",
+    id: string,
+    archived: boolean
+  ) {
+    setPendingId(id)
+
+    try {
+      if (kind === "section") {
+        await mutations.archiveSection.mutateAsync({ id, archived })
+      } else {
+        await mutations.archiveQuestion.mutateAsync({ id, archived })
+      }
+
+      toast.success(archived ? "Item arquivado" : "Item restaurado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível atualizar o item"))
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  async function handleDeleteArchived(item: ArchivedItem) {
+    const id = item.kind === "section" ? item.section.id : item.question.id
+    setPendingId(id)
+
+    try {
+      if (item.kind === "section") {
+        await mutations.deleteSection.mutateAsync({ id })
+      } else {
+        await mutations.deleteQuestion.mutateAsync({ id })
+      }
+
+      toast.success("Item excluído")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o item"))
+      throw error
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  async function handleSeedTemplate() {
+    try {
+      await mutations.seedTemplate.mutateAsync()
+      toast.success("Modelo aplicado")
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível aplicar o modelo"))
+    }
+  }
+
+  async function handleSaveTerm(term: AnamnesisTerm) {
+    await mutations.updateTerm.mutateAsync(term)
+  }
+
+  const isSubmittingSection =
+    mutations.createSection.isPending || mutations.updateSection.isPending
+  const isSubmittingQuestion =
+    mutations.createQuestion.isPending || mutations.updateQuestion.isPending
+
+  const content = (() => {
+    if (isLoadingFeatures) {
+      return <Skeleton className="h-40 w-full rounded-xl" />
+    }
+
+    if (!isEnabled) {
+      return (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ClipboardPlusIcon />
+            </EmptyMedia>
+            <EmptyTitle>Anamnese desativada</EmptyTitle>
+            <EmptyDescription>
+              Ative a anamnese nas configurações da organização para montar o
+              modelo de perguntas.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link href="/settings/organization">Ir para organização</Link>
+              }
+            />
+          </EmptyContent>
+        </Empty>
+      )
+    }
+
+    if (isLoading) {
+      return (
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-56 w-full rounded-xl" />
+        </div>
+      )
+    }
+
+    if (error || !template) {
+      return (
+        <ListErrorState
+          title="Não foi possível carregar o modelo"
+          onRetry={() => void refetch()}
+        />
+      )
+    }
+
+    if (activeSections.length === 0 && archivedItems.length === 0) {
+      return (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ClipboardPlusIcon />
+            </EmptyMedia>
+            <EmptyTitle>Nenhuma pergunta ainda</EmptyTitle>
+            <EmptyDescription>
+              Comece pelo modelo sugerido — uma ficha clínica completa que você
+              pode editar depois — ou monte o seu do zero.
+            </EmptyDescription>
+          </EmptyHeader>
+          {canManage ? (
+            <EmptyContent className="flex-row justify-center gap-2">
+              <Button
+                disabled={mutations.seedTemplate.isPending}
+                onClick={() => void handleSeedTemplate()}
+              >
+                {mutations.seedTemplate.isPending ? (
+                  <Spinner />
+                ) : (
+                  <SparklesIcon data-icon="inline-start" />
+                )}
+                Usar modelo sugerido
+              </Button>
+              <Button variant="outline" onClick={openCreateSection}>
+                <PlusIcon data-icon="inline-start" />
+                Criar seção
+              </Button>
+            </EmptyContent>
+          ) : null}
+        </Empty>
+      )
+    }
+
+    return (
+      <div className="flex flex-col gap-4">
+        {activeSections.map((section, index) => (
+          <AnamnesisSectionCard
+            key={section.id}
+            section={{
+              ...section,
+              questions: section.questions.filter(
+                (question) => question.archivedAt === null
+              ),
+            }}
+            canManage={canManage}
+            isFirst={index === 0}
+            isLast={index === activeSections.length - 1}
+            onRename={openRenameSection}
+            onMove={(target, direction) => {
+              void handleMoveSection(target, direction)
+            }}
+            onArchive={(target) => {
+              void handleArchive("section", target.id, true)
+            }}
+            onAddQuestion={openCreateQuestion}
+            onEditQuestion={openEditQuestion}
+            onMoveQuestion={(question, direction) => {
+              void handleMoveQuestion(question, direction)
+            }}
+            onArchiveQuestion={(question) => {
+              void handleArchive("question", question.id, true)
+            }}
+          />
+        ))}
+
+        {canManage ? (
+          <div>
+            <Button variant="outline" onClick={openCreateSection}>
+              <PlusIcon data-icon="inline-start" />
+              Nova seção
+            </Button>
+          </div>
+        ) : null}
+
+        <AnamnesisArchivedCard
+          items={archivedItems}
+          pendingId={pendingId}
+          onRestore={(item) => {
+            void handleArchive(
+              item.kind,
+              item.kind === "section" ? item.section.id : item.question.id,
+              false
+            )
+          }}
+          onDelete={handleDeleteArchived}
+        />
+
+        <AnamnesisTermCard
+          term={template.term}
+          canManage={canManage}
+          isSaving={mutations.updateTerm.isPending}
+          onSave={handleSaveTerm}
+        />
+      </div>
+    )
+  })()
+
+  return (
+    <>
+      <div className="flex w-full flex-col gap-4">
+        <SettingsPageHeader
+          title="Anamnese"
+          description="Perguntas padrão da ficha clínica dos clientes."
+        />
+
+        {!canManage && !isLoading ? (
+          <p className={cn("text-sm text-muted-foreground")}>
+            Somente proprietários e administradores podem editar o modelo.
+          </p>
+        ) : null}
+
+        <div className="list-enter" style={enterStyle(2)}>
+          {content}
+        </div>
+      </div>
+
+      <AnamnesisSectionDialog
+        isOpen={sectionDialog !== null}
+        isEditing={Boolean(sectionDialog?.section)}
+        isSubmitting={isSubmittingSection}
+        form={sectionForm}
+        onClose={() => setSectionDialog(null)}
+        onSubmit={handleSubmitSection}
+      />
+
+      <AnamnesisQuestionDialog
+        isOpen={questionDialog !== null}
+        isEditing={Boolean(questionDialog?.question)}
+        sectionTitle={questionDialog?.section.title ?? ""}
+        isSubmitting={isSubmittingQuestion}
+        form={questionForm}
+        onClose={() => setQuestionDialog(null)}
+        onSubmit={handleSubmitQuestion}
+      />
+    </>
+  )
+}
