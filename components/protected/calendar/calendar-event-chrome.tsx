@@ -210,7 +210,7 @@ export function CalendarEventChrome({
                 <ContextMenuGroup>
                   <ContextMenuItem
                     variant="destructive"
-                    disabled={isCanceling}
+                    disabled={isCanceling || hasInstallments}
                     onClick={() => setCancelOpen(true)}
                   >
                     <BanIcon />

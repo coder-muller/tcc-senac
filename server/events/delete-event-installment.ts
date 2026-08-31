@@ -1,6 +1,6 @@
 "use server"
 
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { eventInstallments, events, transactions } from "@/lib/db/schema"
@@ -12,6 +12,27 @@ import {
   deleteEventInstallmentSchema,
   type DeleteEventInstallmentInput,
 } from "./installment-schema"
+
+function installmentPaymentPrefix(number: number, totalCount: number) {
+  return `Pagamento ${number}/${totalCount}`
+}
+
+/** Keeps the rest of the label when a plan is renumbered, e.g. 2/3 → 1/2. */
+function renumberInstallmentPaymentDescription(
+  description: string,
+  previousNumber: number,
+  previousTotalCount: number,
+  number: number,
+  totalCount: number
+) {
+  const previous = installmentPaymentPrefix(previousNumber, previousTotalCount)
+
+  if (!description.startsWith(previous)) {
+    return description
+  }
+
+  return `${installmentPaymentPrefix(number, totalCount)}${description.slice(previous.length)}`
+}
 
 export async function deleteEventInstallment(
   input: DeleteEventInstallmentInput
@@ -130,12 +151,38 @@ export async function deleteEventInstallment(
 
       const now = new Date()
       const totalCount = remaining.length
+      const linkedPayments =
+        remaining.length === 0
+          ? []
+          : await tx
+              .select({
+                id: transactions.id,
+                installmentId: transactions.installmentId,
+                description: transactions.description,
+              })
+              .from(transactions)
+              .where(
+                and(
+                  inArray(
+                    transactions.installmentId,
+                    remaining.map((row) => row.id)
+                  ),
+                  eq(transactions.organizationId, context.data.organizationId)
+                )
+              )
+      const paymentByInstallmentId = new Map(
+        linkedPayments.flatMap((payment) =>
+          payment.installmentId ? [[payment.installmentId, payment]] : []
+        )
+      )
 
       for (const [index, row] of remaining.entries()) {
+        const number = index + 1
+
         await tx
           .update(eventInstallments)
           .set({
-            number: index + 1,
+            number,
             totalCount,
             updatedAt: now,
           })
@@ -145,6 +192,28 @@ export async function deleteEventInstallment(
               eq(eventInstallments.organizationId, context.data.organizationId)
             )
           )
+
+        const payment = paymentByInstallmentId.get(row.id)
+
+        if (!payment) continue
+
+        const description = renumberInstallmentPaymentDescription(
+          payment.description,
+          row.number,
+          row.totalCount,
+          number,
+          totalCount
+        )
+
+        if (description === payment.description) continue
+
+        await tx
+          .update(transactions)
+          .set({
+            description,
+            updatedAt: now,
+          })
+          .where(eq(transactions.id, payment.id))
       }
 
       return { ok: true as const, event, deleted }
