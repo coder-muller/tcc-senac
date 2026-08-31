@@ -1,9 +1,13 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import { db } from "@/lib/db"
-import { anamnesisSections } from "@/lib/db/schema"
+import {
+  anamnesisQuestions,
+  anamnesisSections,
+  customerAnamnesis,
+} from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
@@ -60,6 +64,34 @@ export async function deleteAnamnesisSection(input: {
           ok: false as const,
           error: "Arquive a seção antes de excluir",
         }
+      }
+
+      const sectionQuestions = await tx
+        .select({ id: anamnesisQuestions.id })
+        .from(anamnesisQuestions)
+        .where(
+          and(
+            eq(anamnesisQuestions.sectionId, result.data.id),
+            eq(anamnesisQuestions.organizationId, organizationId)
+          )
+        )
+
+      // The foreign key drops the questions, so their answer keys have to go
+      // with them or the sheets keep clinical data the dialog says is gone.
+      if (sectionQuestions.length > 0) {
+        const questionIds = sectionQuestions.map((question) => question.id)
+
+        await tx
+          .update(customerAnamnesis)
+          .set({
+            answers: sql`${customerAnamnesis.answers} - ${questionIds}::text[]`,
+          })
+          .where(
+            and(
+              eq(customerAnamnesis.organizationId, organizationId),
+              sql`jsonb_exists_any(${customerAnamnesis.answers}, ${questionIds}::text[])`
+            )
+          )
       }
 
       const [deleted] = await tx

@@ -36,7 +36,6 @@ export async function deleteAnamnesisQuestion(input: {
   }
 
   const organizationId = context.data.organizationId
-  const now = new Date()
 
   try {
     const outcome = await db.transaction(async (tx) => {
@@ -63,13 +62,19 @@ export async function deleteAnamnesisQuestion(input: {
         }
       }
 
+      // Template cleanup is not a clinical edit, so it must not touch
+      // updatedAt on sheets, nor rewrite the ones that never held the key.
       await tx
         .update(customerAnamnesis)
         .set({
           answers: sql`${customerAnamnesis.answers} - ${result.data.id}`,
-          updatedAt: now,
         })
-        .where(eq(customerAnamnesis.organizationId, organizationId))
+        .where(
+          and(
+            eq(customerAnamnesis.organizationId, organizationId),
+            sql`jsonb_exists(${customerAnamnesis.answers}, ${result.data.id})`
+          )
+        )
 
       const [deleted] = await tx
         .delete(anamnesisQuestions)
