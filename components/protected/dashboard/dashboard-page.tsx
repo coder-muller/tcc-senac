@@ -107,6 +107,7 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     createEventPaymentMutation,
     deleteEventPaymentMutation,
     createEventInstallmentsMutation,
+    createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
   } = useEvents(weekRange)
 
@@ -245,6 +246,27 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       paymentForm.setError("amount", {
         message: "O valor deve ser maior que zero",
       })
+      return
+    }
+
+    if (data.mode === "pending") {
+      try {
+        await createEventPendingPaymentMutation.mutateAsync({
+          eventId: paymentEvent.id,
+          dueDate: data.occurredOn,
+          amount,
+        })
+        toast.success("Pagamento marcado como em aberto")
+        resetPaymentDialog()
+      } catch (error) {
+        toast.error(
+          getErrorMessage(
+            error,
+            "Não foi possível deixar o pagamento em aberto"
+          )
+        )
+      }
+
       return
     }
 
@@ -487,7 +509,8 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
         isSubmitting={
           paymentForm.formState.isSubmitting ||
           createEventPaymentMutation.isPending ||
-          createEventInstallmentsMutation.isPending
+          createEventInstallmentsMutation.isPending ||
+          createEventPendingPaymentMutation.isPending
         }
         canUseInstallments={Boolean(paymentEvent?.customerId)}
         form={paymentForm}
