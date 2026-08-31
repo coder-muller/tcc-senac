@@ -77,6 +77,7 @@ export function CalendarPage() {
     createEventPaymentMutation,
     deleteEventPaymentMutation,
     createEventInstallmentsMutation,
+    deleteEventInstallmentsMutation,
   } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
@@ -115,6 +116,9 @@ export function CalendarPage() {
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const removingInstallmentsEventId = deleteEventInstallmentsMutation.isPending
+    ? (deleteEventInstallmentsMutation.variables?.eventId ?? null)
     : null
   const removingPaymentEventId = deleteEventPaymentMutation.isPending
     ? (deleteEventPaymentMutation.variables?.id ?? null)
@@ -250,6 +254,18 @@ export function CalendarPage() {
       toast.error(
         getErrorMessage(error, "Não foi possível adicionar o pagamento")
       )
+    }
+  }
+
+  async function handleRemoveInstallments(event: CalendarEvent) {
+    try {
+      await deleteEventInstallmentsMutation.mutateAsync({ eventId: event.id })
+      toast.success("Parcelamento removido")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível remover o parcelamento")
+      )
+      throw error
     }
   }
 
@@ -411,6 +427,7 @@ export function CalendarPage() {
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
+              removingInstallmentsEventId={removingInstallmentsEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -418,6 +435,7 @@ export function CalendarPage() {
               onToggleWaiting={handleToggleWaiting}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
+              onRemoveInstallments={handleRemoveInstallments}
             />
           ) : (
             <CalendarTimeGrid
@@ -431,6 +449,7 @@ export function CalendarPage() {
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
+              removingInstallmentsEventId={removingInstallmentsEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -438,6 +457,7 @@ export function CalendarPage() {
               onToggleWaiting={handleToggleWaiting}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
+              onRemoveInstallments={handleRemoveInstallments}
             />
           )}
           {waitingEnabled ? (

@@ -40,12 +40,14 @@ type EventRowHandlers = {
   cancelingEventId: string | null
   waitingEventId: string | null
   removingPaymentEventId: string | null
+  removingInstallmentsEventId: string | null
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
+  onRemoveInstallments: (event: CalendarEvent) => Promise<void>
 }
 
 type DashboardDayAgendaProps = {
@@ -95,12 +97,16 @@ function EventList({
             isCanceling={handlers.cancelingEventId === event.id}
             isTogglingWaiting={handlers.waitingEventId === event.id}
             isRemovingPayment={handlers.removingPaymentEventId === event.id}
+            isRemovingInstallments={
+              handlers.removingInstallmentsEventId === event.id
+            }
             onEdit={handlers.onEdit}
             onDelete={handlers.onDelete}
             onCancel={handlers.onCancel}
             onToggleWaiting={handlers.onToggleWaiting}
             onAddPayment={handlers.onAddPayment}
             onRemovePayment={handlers.onRemovePayment}
+            onRemoveInstallments={handlers.onRemoveInstallments}
           />
         </li>
       ))}

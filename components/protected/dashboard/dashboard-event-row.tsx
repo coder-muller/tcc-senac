@@ -22,12 +22,14 @@ type DashboardEventRowProps = {
   isCanceling?: boolean
   isTogglingWaiting?: boolean
   isRemovingPayment?: boolean
+  isRemovingInstallments?: boolean
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
+  onRemoveInstallments: (event: CalendarEvent) => Promise<void>
 }
 
 export function DashboardEventRow({
