@@ -14,11 +14,14 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useBreadcrumbOverride } from "@/components/layout/breadcrumb-override"
+import { useAnamnesisPermissions } from "@/hooks/use-anamnesis-template"
 import { useCustomer } from "@/hooks/use-customer"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import {
   DEFAULT_CUSTOMER_TAB,
   parseCustomerTab,
+  resolveCustomerTabs,
   type CustomerTab,
 } from "@/lib/customers/tabs"
 import {
@@ -38,6 +41,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
+import { CustomerAnamnesisPanel } from "./customer-anamnesis-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
 import { CustomerDocumentsPanel } from "./customer-documents-panel"
 import { CustomerInstallmentsPanel } from "./customer-installments-panel"
@@ -69,7 +73,13 @@ export function CustomerDetailPage() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
-  const tab = parseCustomerTab(tabParam)
+
+  const { data: features } = useOrganizationFeatureSettings()
+  const anamnesisEnabled = features?.anamnesisEnabled ?? false
+  const tabs = resolveCustomerTabs({ anamnesisEnabled })
+  const tab = parseCustomerTab(tabParam, tabs)
+
+  const { data: anamnesisPermissions } = useAnamnesisPermissions()
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
@@ -164,6 +174,12 @@ export function CustomerDetailPage() {
     key: "4",
     handler: () => setTab("documents"),
     enabled: Boolean(customer) && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "5",
+    handler: () => setTab("anamnesis"),
+    enabled: Boolean(customer) && anamnesisEnabled && !isDialogOpen,
   })
 
   function resetDialog() {
@@ -277,7 +293,11 @@ export function CustomerDetailPage() {
 
           <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:pe-12">
             <div className="list-enter" style={enterStyle(3)}>
-              <CustomerDetailTabs value={tab} onValueChange={setTab} />
+              <CustomerDetailTabs
+                tabs={tabs}
+                value={tab}
+                onValueChange={setTab}
+              />
             </div>
 
             <div className="list-enter" style={enterStyle(4)}>
@@ -301,6 +321,12 @@ export function CustomerDetailPage() {
                   canCreate={canCreate}
                   canUpdate={canUpdate}
                   canDelete={canDelete}
+                />
+              ) : null}
+              {tab === "anamnesis" ? (
+                <CustomerAnamnesisPanel
+                  customerId={customer.id}
+                  canFill={anamnesisPermissions?.canFill ?? false}
                 />
               ) : null}
             </div>
