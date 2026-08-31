@@ -185,6 +185,11 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     replaceListParams({ status: value, page: 1 })
   }
 
+  function clearListFilters() {
+    if (isSearchControlled && isStatusControlled) return
+    replaceListParams({ q: "", status: "all", page: 1 })
+  }
+
   function handlePageChange(nextPage: number) {
     if (isPageControlled) return
     replaceListParams({ page: nextPage })
@@ -259,6 +264,7 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     handlePageChange,
     handleSearchChange,
     handleStatusChange,
+    clearListFilters,
 
     page,
     limit,

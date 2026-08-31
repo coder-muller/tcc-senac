@@ -71,6 +71,7 @@ export function CustomersPage() {
     handlePageChange,
     handleSearchChange,
     handleStatusChange,
+    clearListFilters,
     hasCustomers,
     hasNextPage,
     hasPreviousPage,
@@ -190,11 +191,12 @@ export function CustomersPage() {
       return <CustomersErrorState onRetry={() => refetchCustomers()} />
     }
 
-    if (!hasCustomers && search) {
+    if (!hasCustomers && (search || status !== "all")) {
       return (
         <CustomersNoResultState
           search={search}
-          onClearSearch={() => handleSearchChange("")}
+          status={status}
+          onClear={clearListFilters}
         />
       )
     }
