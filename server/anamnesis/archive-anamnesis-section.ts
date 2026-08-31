@@ -113,6 +113,22 @@ export async function archiveAnamnesisSection(input: {
               isNull(anamnesisQuestions.archivedAt)
             )
           )
+      } else if (existing.archivedAt !== null) {
+        // The cascade above stamps the section's own archivedAt, so restoring
+        // by that timestamp leaves questions archived on their own untouched.
+        await tx
+          .update(anamnesisQuestions)
+          .set({
+            archivedAt: null,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(anamnesisQuestions.sectionId, result.data.id),
+              eq(anamnesisQuestions.organizationId, organizationId),
+              eq(anamnesisQuestions.archivedAt, existing.archivedAt)
+            )
+          )
       }
 
       return { ok: true as const, data: updated, existing }

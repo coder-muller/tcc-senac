@@ -51,6 +51,26 @@ function sanitizeAnamnesisAnswers(
   return sanitized
 }
 
+// Archiving hides a question but keeps what was already answered, so the
+// payload carries over every stored key that no active question owns.
+function mergeInactiveAnswers(
+  sanitized: AnamnesisAnswers,
+  previousAnswers: AnamnesisAnswers,
+  activeQuestionIds: Set<string>
+): AnamnesisAnswers {
+  const merged: AnamnesisAnswers = { ...sanitized }
+
+  for (const [questionId, answer] of Object.entries(previousAnswers)) {
+    if (activeQuestionIds.has(questionId)) {
+      continue
+    }
+
+    merged[questionId] = answer
+  }
+
+  return merged
+}
+
 export async function updateCustomerAnamnesis(
   input: UpdateCustomerAnamnesisInput
 ): Promise<{ data: AnamnesisRecord } | { error: string }> {
@@ -124,13 +144,18 @@ export async function updateCustomerAnamnesis(
       .limit(1)
 
     const previousAnswers = existingRow?.answers ?? {}
+    const nextAnswers = mergeInactiveAnswers(
+      sanitizedAnswers,
+      previousAnswers,
+      activeQuestionIds
+    )
 
     const [upserted] = await db
       .insert(customerAnamnesis)
       .values({
         customerId,
         organizationId,
-        answers: sanitizedAnswers,
+        answers: nextAnswers,
         updatedByUserId: context.data.userId,
         createdAt: now,
         updatedAt: now,
@@ -138,7 +163,7 @@ export async function updateCustomerAnamnesis(
       .onConflictDoUpdate({
         target: customerAnamnesis.customerId,
         set: {
-          answers: sanitizedAnswers,
+          answers: nextAnswers,
           updatedByUserId: context.data.userId,
           updatedAt: now,
         },
@@ -165,7 +190,7 @@ export async function updateCustomerAnamnesis(
       entityId: customerId,
       entityLabel: customer.name,
       previous: { answers: previousAnswers },
-      next: { answers: sanitizedAnswers },
+      next: { answers: nextAnswers },
     })
 
     return {
