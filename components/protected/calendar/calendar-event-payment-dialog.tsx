@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
-import { CheckIcon } from "lucide-react"
+import { addDays } from "date-fns"
+import { BanknoteIcon, CheckIcon, ClockIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -19,6 +20,12 @@ import { cn } from "@/lib/utils"
 import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu"
 import {
   Dialog,
   DialogContent,
@@ -41,6 +48,11 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import {
+  SplitButton,
+  SplitButtonAction,
+  SplitButtonTrigger,
+} from "@/components/ui/split-button"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -51,8 +63,12 @@ import {
 
 import { CalendarInstallmentsEditor } from "./calendar-installments-editor"
 
+/** "paid" settles the event now; "pending" records a promise for a later date. */
+export type EventPaymentMode = "paid" | "pending"
+
 export type EventPaymentSubmit = EventPaymentFormValues & {
   installments: InstallmentDraft[]
+  mode: EventPaymentMode
 }
 
 type CalendarEventPaymentDialogProps = {
@@ -77,6 +93,20 @@ export function CalendarEventPaymentDialog({
   // Only the rows the user touched are stored; the plan itself is derived, so
   // changing the total or the count never needs an effect to resync.
   const [overrides, setOverrides] = useState<InstallmentOverrides>({})
+  const [mode, setMode] = useState<EventPaymentMode>("paid")
+  const [wasOpen, setWasOpen] = useState(isOpen)
+
+  // The parent also closes the dialog after a successful save, which never
+  // reaches `onOpenChange` — resetting on the prop change covers both paths.
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen)
+
+    if (!isOpen) {
+      setCount(MIN_INSTALLMENT_COUNT)
+      setOverrides({})
+      setMode("paid")
+    }
+  }
 
   const installmentsEnabled = form.watch("installmentsEnabled")
   const hasDownPayment = form.watch("hasDownPayment")
@@ -104,6 +134,19 @@ export function CalendarEventPaymentDialog({
   function resetPlan() {
     setCount(MIN_INSTALLMENT_COUNT)
     setOverrides({})
+    setMode("paid")
+  }
+
+  /**
+   * A promise is almost always for a later day, so entering the pending mode
+   * nudges the untouched default forward instead of leaving it on today.
+   */
+  function handleModeChange(next: EventPaymentMode) {
+    setMode(next)
+
+    if (next === "pending" && occurredOn === toDateValue(new Date())) {
+      form.setValue("occurredOn", toDateValue(addDays(new Date(), 1)))
+    }
   }
 
   const handleSave = useCallback(() => {
@@ -112,9 +155,9 @@ export function CalendarEventPaymentDialog({
     }
 
     void form.handleSubmit((data) =>
-      onSubmit({ ...data, installments: drafts })
+      onSubmit({ ...data, installments: drafts, mode })
     )()
-  }, [drafts, form, isSubmitting, onSubmit])
+  }, [drafts, form, isSubmitting, mode, onSubmit])
 
   useHotkey({
     key: "Enter",
@@ -128,7 +171,12 @@ export function CalendarEventPaymentDialog({
   const hasDifference =
     installmentsEnabled && draftsTotalCents(drafts) !== totalCents
   const canSubmit = !isSubmitting && !hasDifference
-  const showPaymentMethod = !installmentsEnabled || hasDownPayment
+  const isPending = mode === "pending"
+  const showPaymentMethod =
+    !isPending && (!installmentsEnabled || hasDownPayment)
+  /** A plan without a down payment is already fully open, so the choice
+   * only makes sense for a single, one-shot payment. */
+  const showModeMenu = !installmentsEnabled
 
   const switchRow = (
     <div className="flex items-center justify-between gap-6 rounded-xl border px-3 py-2.5">
@@ -159,6 +207,90 @@ export function CalendarEventPaymentDialog({
     </div>
   )
 
+  const submitLabel = isPending
+    ? isSubmitting
+      ? "Marcando..."
+      : "Marcar como em aberto"
+    : isSubmitting
+      ? "Adicionando..."
+      : "Adicionar"
+
+  const submitIcon = isSubmitting ? (
+    <Spinner />
+  ) : isPending ? (
+    <ClockIcon data-icon="inline-start" />
+  ) : (
+    <CheckIcon data-icon="inline-start" />
+  )
+
+  const submitButton = (
+    <>
+      {submitIcon}
+      {submitLabel}
+      {isSubmitting ? null : (
+        <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+      )}
+    </>
+  )
+
+  const footer = showModeMenu ? (
+    <DropdownMenu>
+      <SplitButton>
+        <SplitButtonAction
+          type="submit"
+          disabled={!canSubmit}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
+          {submitButton}
+        </SplitButtonAction>
+        <SplitButtonTrigger
+          type="button"
+          disabled={isSubmitting}
+          aria-label="Escolher como registrar"
+        />
+      </SplitButton>
+      <DropdownMenuContent align="end" side="top" sideOffset={6}>
+        <DropdownMenuRadioGroup
+          value={mode}
+          onValueChange={(value) => handleModeChange(value as EventPaymentMode)}
+        >
+          <DropdownMenuRadioItem value="paid" className="items-start">
+            <BanknoteIcon className="mt-0.5" />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">Adicionar pagamento</span>
+              <span className="text-xs text-muted-foreground">
+                O cliente já acertou.
+              </span>
+            </span>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem
+            value="pending"
+            className="items-start"
+            disabled={!canUseInstallments}
+          >
+            <ClockIcon className="mt-0.5" />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">Marcar como em aberto</span>
+              <span className="text-xs text-muted-foreground">
+                {canUseInstallments
+                  ? "O cliente combinou de acertar depois."
+                  : "Vincule um cliente ao evento."}
+              </span>
+            </span>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Button
+      type="submit"
+      disabled={!canSubmit}
+      aria-keyshortcuts="Meta+Enter Control+Enter"
+    >
+      {submitButton}
+    </Button>
+  )
+
   return (
     <Dialog
       open={isOpen}
@@ -181,16 +313,20 @@ export function CalendarEventPaymentDialog({
         )}
       >
         <DialogHeader>
-          <DialogTitle>Adicionar pagamento</DialogTitle>
+          <DialogTitle>
+            {isPending ? "Marcar como em aberto" : "Adicionar pagamento"}
+          </DialogTitle>
           <DialogDescription>
-            {installmentsEnabled
-              ? "Informe o valor total e ajuste as parcelas como preferir."
-              : "Informe a data, o valor e, se quiser, o método de pagamento."}
+            {isPending
+              ? "Registre a data combinada e o valor. Fica em aberto até o acerto."
+              : installmentsEnabled
+                ? "Informe o valor total e ajuste as parcelas como preferir."
+                : "Informe a data, o valor e, se quiser, o método de pagamento."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={form.handleSubmit((data) =>
-            onSubmit({ ...data, installments: drafts })
+            onSubmit({ ...data, installments: drafts, mode })
           )}
         >
           <FieldGroup>
@@ -201,7 +337,11 @@ export function CalendarEventPaymentDialog({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={field.name}>
-                      {installmentsEnabled ? "Primeiro vencimento" : "Data"}
+                      {isPending
+                        ? "Vencimento"
+                        : installmentsEnabled
+                          ? "Primeiro vencimento"
+                          : "Data"}
                     </FieldLabel>
                     <FieldContent>
                       <DatePickerInput
@@ -213,9 +353,11 @@ export function CalendarEventPaymentDialog({
                         disabled={isSubmitting}
                         aria-invalid={fieldState.invalid}
                         aria-label={
-                          installmentsEnabled
-                            ? "Primeiro vencimento"
-                            : "Data do pagamento"
+                          isPending
+                            ? "Vencimento"
+                            : installmentsEnabled
+                              ? "Primeiro vencimento"
+                              : "Data do pagamento"
                         }
                       />
                     </FieldContent>
@@ -266,7 +408,7 @@ export function CalendarEventPaymentDialog({
               />
             </div>
 
-            {canUseInstallments ? (
+            {isPending ? null : canUseInstallments ? (
               switchRow
             ) : (
               <Tooltip>
@@ -339,23 +481,7 @@ export function CalendarEventPaymentDialog({
               />
             ) : null}
 
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={!canSubmit}
-                aria-keyshortcuts="Meta+Enter Control+Enter"
-              >
-                {isSubmitting ? (
-                  <Spinner />
-                ) : (
-                  <CheckIcon data-icon="inline-start" />
-                )}
-                {isSubmitting ? "Adicionando..." : "Adicionar"}
-                {isSubmitting ? null : (
-                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
-                )}
-              </Button>
-            </DialogFooter>
+            <DialogFooter>{footer}</DialogFooter>
           </FieldGroup>
         </form>
       </DialogContent>
