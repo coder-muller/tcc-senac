@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { CalendarEvent } from "@/lib/calendar"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { createEvent } from "@/server/events/create-event"
+import { createEventInstallments } from "@/server/events/create-event-installments"
 import { createEventPayment } from "@/server/events/create-event-payment"
 import { deleteEvent } from "@/server/events/delete-event"
 import { deleteEventPayment } from "@/server/events/delete-event-payment"
@@ -18,6 +19,7 @@ import type {
   CreateEventPaymentInput,
   DeleteEventPaymentInput,
 } from "@/server/events/event-payment-schema"
+import type { CreateEventInstallmentsInput } from "@/server/events/installment-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
@@ -228,6 +230,19 @@ export function useEvents(range: { from: Date; to: Date }) {
     onSuccess: invalidateEventsAndTransactions,
   })
 
+  const createEventInstallmentsMutation = useMutation({
+    mutationFn: async (input: CreateEventInstallmentsInput) => {
+      const response = await createEventInstallments(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
   return {
     events: events ?? [],
     isLoadingEvents,
@@ -246,5 +261,6 @@ export function useEvents(range: { from: Date; to: Date }) {
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
+    createEventInstallmentsMutation,
   }
 }

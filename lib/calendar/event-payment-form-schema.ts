@@ -13,12 +13,16 @@ export const eventPaymentFormSchema = z.object({
     .refine((value) => parseDateValue(value) !== null, "Data inválida"),
   amount: z.string().trim().min(1, "Informe o valor"),
   paymentMethod: paymentMethodSchema.nullable(),
+  installmentsEnabled: z.boolean(),
+  hasDownPayment: z.boolean(),
 })
 
 export type EventPaymentFormValues = {
   occurredOn: string
   amount: string
   paymentMethod: PaymentMethod | null
+  installmentsEnabled: boolean
+  hasDownPayment: boolean
 }
 
 export type EventPaymentFormInput = z.input<typeof eventPaymentFormSchema>

@@ -26,7 +26,10 @@ import {
 import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
-import { CalendarEventPaymentDialog } from "@/components/protected/calendar/calendar-event-payment-dialog"
+import {
+  CalendarEventPaymentDialog,
+  type EventPaymentSubmit,
+} from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
@@ -103,6 +106,7 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
+    createEventInstallmentsMutation,
   } = useEvents(weekRange)
 
   const emptyFormValues = useMemo(
@@ -125,6 +129,8 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     },
   })
 
@@ -207,6 +213,8 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     })
   }
 
@@ -218,11 +226,13 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     })
     setIsPaymentDialogOpen(true)
   }
 
-  async function handleSubmitPayment(data: EventPaymentFormValues) {
+  async function handleSubmitPayment(data: EventPaymentSubmit) {
     if (!paymentEvent) return
 
     const amount = parseBRLAmount(data.amount)
@@ -231,6 +241,30 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       paymentForm.setError("amount", {
         message: "O valor deve ser maior que zero",
       })
+      return
+    }
+
+    if (data.installmentsEnabled) {
+      try {
+        await createEventInstallmentsMutation.mutateAsync({
+          eventId: paymentEvent.id,
+          installments: data.installments.map((installment) => ({
+            number: installment.number,
+            dueDate: installment.dueDate,
+            amount: installment.amount,
+          })),
+          downPayment: data.hasDownPayment
+            ? { paymentMethod: data.paymentMethod }
+            : null,
+        })
+        toast.success("Parcelamento criado")
+        resetPaymentDialog()
+      } catch (error) {
+        toast.error(
+          getErrorMessage(error, "Não foi possível criar o parcelamento")
+        )
+      }
+
       return
     }
 
@@ -434,8 +468,10 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
         onSubmit={handleSubmitPayment}
         isSubmitting={
           paymentForm.formState.isSubmitting ||
-          createEventPaymentMutation.isPending
+          createEventPaymentMutation.isPending ||
+          createEventInstallmentsMutation.isPending
         }
+        canUseInstallments={Boolean(paymentEvent?.customerId)}
         form={paymentForm}
       />
     </div>

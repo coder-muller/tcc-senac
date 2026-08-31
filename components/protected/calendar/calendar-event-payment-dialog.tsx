@@ -1,12 +1,21 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { EventPaymentFormValues } from "@/lib/calendar"
-import { maskBRL } from "@/lib/masks"
+import { canonicalAmountToCents, toDateValue } from "@/lib/formatters"
+import {
+  MIN_INSTALLMENT_COUNT,
+  applyInstallmentOverrides,
+  draftsTotalCents,
+  type InstallmentDraft,
+  type InstallmentOverrides,
+} from "@/lib/installments"
+import { maskBRL, unmaskBRL } from "@/lib/masks"
+import { cn } from "@/lib/utils"
 import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
@@ -33,13 +42,27 @@ import {
 } from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+import { CalendarInstallmentsEditor } from "./calendar-installments-editor"
+
+export type EventPaymentSubmit = EventPaymentFormValues & {
+  installments: InstallmentDraft[]
+}
 
 type CalendarEventPaymentDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: EventPaymentFormValues) => void | Promise<void>
+  onSubmit: (data: EventPaymentSubmit) => void | Promise<void>
   isSubmitting: boolean
   form: UseFormReturn<EventPaymentFormValues>
+  /** Installments hang off a customer, so an unlinked event cannot use them. */
+  canUseInstallments: boolean
 }
 
 export function CalendarEventPaymentDialog({
@@ -48,14 +71,50 @@ export function CalendarEventPaymentDialog({
   onSubmit,
   isSubmitting,
   form,
+  canUseInstallments,
 }: CalendarEventPaymentDialogProps) {
+  const [count, setCount] = useState(MIN_INSTALLMENT_COUNT)
+  // Only the rows the user touched are stored; the plan itself is derived, so
+  // changing the total or the count never needs an effect to resync.
+  const [overrides, setOverrides] = useState<InstallmentOverrides>({})
+
+  const installmentsEnabled = form.watch("installmentsEnabled")
+  const hasDownPayment = form.watch("hasDownPayment")
+  const amount = form.watch("amount")
+  const occurredOn = form.watch("occurredOn")
+
+  const totalCents = useMemo(
+    () => canonicalAmountToCents(unmaskBRL(amount) || "0.00"),
+    [amount]
+  )
+
+  const drafts = useMemo<InstallmentDraft[]>(
+    () =>
+      installmentsEnabled
+        ? applyInstallmentOverrides({
+            totalCents,
+            count,
+            firstDueDate: occurredOn || toDateValue(new Date()),
+            overrides,
+          })
+        : [],
+    [count, installmentsEnabled, occurredOn, overrides, totalCents]
+  )
+
+  function resetPlan() {
+    setCount(MIN_INSTALLMENT_COUNT)
+    setOverrides({})
+  }
+
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
     }
 
-    void form.handleSubmit(onSubmit)()
-  }, [form, isSubmitting, onSubmit])
+    void form.handleSubmit((data) =>
+      onSubmit({ ...data, installments: drafts })
+    )()
+  }, [drafts, form, isSubmitting, onSubmit])
 
   useHotkey({
     key: "Enter",
@@ -66,6 +125,40 @@ export function CalendarEventPaymentDialog({
     ignoreWhenOverlay: false,
   })
 
+  const hasDifference =
+    installmentsEnabled && draftsTotalCents(drafts) !== totalCents
+  const canSubmit = !isSubmitting && !hasDifference
+  const showPaymentMethod = !installmentsEnabled || hasDownPayment
+
+  const switchRow = (
+    <div className="flex items-center justify-between gap-6 rounded-xl border px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-foreground">
+          Pagamento parcelado
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {canUseInstallments
+            ? "Divide o valor em parcelas com vencimento próprio."
+            : "Vincule um cliente ao evento para parcelar."}
+        </p>
+      </div>
+      <Switch
+        checked={installmentsEnabled}
+        disabled={isSubmitting || !canUseInstallments}
+        aria-label="Pagamento parcelado"
+        className="shrink-0"
+        onCheckedChange={(checked) => {
+          form.setValue("installmentsEnabled", checked)
+
+          if (!checked) {
+            form.setValue("hasDownPayment", false)
+            resetPlan()
+          }
+        }}
+      />
+    </div>
+  )
+
   return (
     <Dialog
       open={isOpen}
@@ -75,17 +168,31 @@ export function CalendarEventPaymentDialog({
           return
         }
 
-        if (!open) onClose()
+        if (!open) {
+          resetPlan()
+          onClose()
+        }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className={cn(
+          "transition-[max-width] duration-200 ease-out-strong motion-reduce:transition-none",
+          installmentsEnabled ? "sm:max-w-lg" : "sm:max-w-md"
+        )}
+      >
         <DialogHeader>
           <DialogTitle>Adicionar pagamento</DialogTitle>
           <DialogDescription>
-            Informe a data, o valor e, se quiser, o método de pagamento.
+            {installmentsEnabled
+              ? "Informe o valor total e ajuste as parcelas como preferir."
+              : "Informe a data, o valor e, se quiser, o método de pagamento."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          onSubmit={form.handleSubmit((data) =>
+            onSubmit({ ...data, installments: drafts })
+          )}
+        >
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
@@ -93,7 +200,9 @@ export function CalendarEventPaymentDialog({
                 name="occurredOn"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Data</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      {installmentsEnabled ? "Primeiro vencimento" : "Data"}
+                    </FieldLabel>
                     <FieldContent>
                       <DatePickerInput
                         id={field.name}
@@ -103,7 +212,11 @@ export function CalendarEventPaymentDialog({
                         onBlur={field.onBlur}
                         disabled={isSubmitting}
                         aria-invalid={fieldState.invalid}
-                        aria-label="Data do pagamento"
+                        aria-label={
+                          installmentsEnabled
+                            ? "Primeiro vencimento"
+                            : "Data do pagamento"
+                        }
                       />
                     </FieldContent>
                     {fieldState.error ? (
@@ -118,7 +231,9 @@ export function CalendarEventPaymentDialog({
                 name="amount"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Valor</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      {installmentsEnabled ? "Valor total" : "Valor"}
+                    </FieldLabel>
                     <FieldContent>
                       <InputGroup>
                         <InputGroupAddon>
@@ -151,34 +266,83 @@ export function CalendarEventPaymentDialog({
               />
             </div>
 
-            <Controller
-              control={form.control}
-              name="paymentMethod"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="paymentMethod">
-                    Método de pagamento
-                  </FieldLabel>
-                  <FieldContent>
-                    <PaymentMethodCombobox
-                      id="paymentMethod"
-                      value={field.value}
-                      disabled={isSubmitting}
-                      aria-invalid={fieldState.invalid}
-                      onChange={field.onChange}
-                    />
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
+            {canUseInstallments ? (
+              switchRow
+            ) : (
+              <Tooltip>
+                <TooltipTrigger render={<div>{switchRow}</div>} />
+                <TooltipContent>
+                  Vincule um cliente ao evento para parcelar
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            {installmentsEnabled ? (
+              <>
+                <div className="flex items-center justify-between gap-6 rounded-xl border px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      Entrada
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      A primeira parcela já entra como paga.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={hasDownPayment}
+                    disabled={isSubmitting}
+                    aria-label="Entrada"
+                    className="shrink-0"
+                    onCheckedChange={(checked) =>
+                      form.setValue("hasDownPayment", checked)
+                    }
+                  />
+                </div>
+
+                <CalendarInstallmentsEditor
+                  drafts={drafts}
+                  totalCents={totalCents}
+                  count={count}
+                  hasDownPayment={hasDownPayment}
+                  disabled={isSubmitting}
+                  onCountChange={setCount}
+                  onOverridesChange={setOverrides}
+                />
+              </>
+            ) : null}
+
+            {showPaymentMethod ? (
+              <Controller
+                control={form.control}
+                name="paymentMethod"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="paymentMethod">
+                      {installmentsEnabled
+                        ? "Método de pagamento da entrada"
+                        : "Método de pagamento"}
+                    </FieldLabel>
+                    <FieldContent>
+                      <PaymentMethodCombobox
+                        id="paymentMethod"
+                        value={field.value}
+                        disabled={isSubmitting}
+                        aria-invalid={fieldState.invalid}
+                        onChange={field.onChange}
+                      />
+                    </FieldContent>
+                    {fieldState.error ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : null}
+                  </Field>
+                )}
+              />
+            ) : null}
 
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={!canSubmit}
                 aria-keyshortcuts="Meta+Enter Control+Enter"
               >
                 {isSubmitting ? (
