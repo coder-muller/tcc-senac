@@ -8,10 +8,6 @@ export type DefaultAnamnesisSection = {
 /** Modelo sugerido, aplicado sob demanda quando o template está vazio. */
 export const defaultAnamnesisSections: DefaultAnamnesisSection[] = [
   {
-    title: "Identificação",
-    questions: [{ label: "Profissão", type: "short_text" }],
-  },
-  {
     title: "Queixa principal",
     questions: [
       { label: "Queixa principal / motivo da consulta", type: "long_text" },
