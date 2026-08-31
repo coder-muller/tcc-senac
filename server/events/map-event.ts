@@ -1,4 +1,5 @@
 import { eventTones, type CalendarEvent, type EventTone } from "@/lib/calendar"
+import { canonicalAmountToCents, toBRLAmountString } from "@/lib/formatters"
 
 type EventRow = {
   id: string
@@ -13,6 +14,10 @@ type EventRow = {
   waitingAt: Date | null
   canceledAt: Date | null
   paymentId?: string | null
+  installmentTotal?: number | null
+  installmentPaid?: number | null
+  installmentTotalAmount?: string | number | null
+  installmentPaidAmount?: string | number | null
 }
 
 function toEventTone(value: string): EventTone {
@@ -23,8 +28,15 @@ function toEventTone(value: string): EventTone {
   return "session"
 }
 
+function toCanonicalAmount(value: string | number | null | undefined): string {
+  if (value == null) return toBRLAmountString(0)
+
+  return toBRLAmountString(canonicalAmountToCents(String(value)))
+}
+
 export function mapCalendarEvent(row: EventRow): CalendarEvent {
   const customerName = row.customerName ?? undefined
+  const total = row.installmentTotal == null ? 0 : Number(row.installmentTotal)
 
   return {
     id: row.id,
@@ -39,5 +51,14 @@ export function mapCalendarEvent(row: EventRow): CalendarEvent {
     waitingAt: row.waitingAt ?? undefined,
     canceledAt: row.canceledAt ?? undefined,
     paymentId: row.paymentId ?? undefined,
+    installments:
+      !Number.isFinite(total) || total === 0
+        ? undefined
+        : {
+            total,
+            paid: Number(row.installmentPaid ?? 0),
+            totalAmount: toCanonicalAmount(row.installmentTotalAmount),
+            paidAmount: toCanonicalAmount(row.installmentPaidAmount),
+          },
   }
 }

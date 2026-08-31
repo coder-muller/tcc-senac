@@ -127,6 +127,13 @@
       "when": 1788013228868,
       "tag": "0017_supreme_silver_centurion",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1788179839720,
+      "tag": "0018_majestic_demogoblin",
+      "breakpoints": true
     }
   ]
 }

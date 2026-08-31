@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import type { Customer } from "@/lib/db/schema"
 import { formatDocument, formatPhone } from "@/lib/formatters"
+import { cn } from "@/lib/utils"
 import type { CustomerListItem } from "@/server/customers/customer-schema"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -96,7 +97,13 @@ export function CustomersTable({
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <Link
                     href={`/customers/${customer.id}`}
-                    className="truncate text-sm font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
+                    className={cn(
+                      "truncate text-sm font-medium outline-none focus-visible:underline focus-visible:underline-offset-2",
+                      customer.hasOverdueInstallments
+                        ? "text-destructive"
+                        : customer.hasOpenInstallments &&
+                            "text-calendar-waiting"
+                    )}
                   >
                     {customer.name}
                   </Link>

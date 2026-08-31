@@ -26,6 +26,31 @@ export type CalendarEvent = {
   waitingAt?: Date
   canceledAt?: Date
   paymentId?: string
+  installments?: EventInstallmentSummary
+}
+
+/** Aggregated installment plan state, present only on events that have one. */
+export type EventInstallmentSummary = {
+  total: number
+  paid: number
+  /** Canonical amounts, e.g. "1200.00". */
+  totalAmount: string
+  paidAmount: string
+}
+
+export type EventPaymentState = "unpaid" | "partial" | "paid"
+
+export function getEventPaymentState(event: CalendarEvent): EventPaymentState {
+  if (event.installments) {
+    if (event.installments.total === 0) return "unpaid"
+    if (event.installments.paid === 0) return "partial"
+
+    return event.installments.paid === event.installments.total
+      ? "paid"
+      : "partial"
+  }
+
+  return event.paymentId ? "paid" : "unpaid"
 }
 
 export const TONE_COLOR_LABELS: Record<EventTone, string> = {

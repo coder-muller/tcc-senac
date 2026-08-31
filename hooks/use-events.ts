@@ -5,8 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { CalendarEvent } from "@/lib/calendar"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { createEvent } from "@/server/events/create-event"
+import { createEventInstallments } from "@/server/events/create-event-installments"
 import { createEventPayment } from "@/server/events/create-event-payment"
+import { createEventPendingPayment } from "@/server/events/create-event-pending-payment"
 import { deleteEvent } from "@/server/events/delete-event"
+import { deleteEventInstallments } from "@/server/events/delete-event-installments"
 import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import type {
   CreateEventInput,
@@ -18,6 +21,11 @@ import type {
   CreateEventPaymentInput,
   DeleteEventPaymentInput,
 } from "@/server/events/event-payment-schema"
+import type {
+  CreateEventInstallmentsInput,
+  CreateEventPendingPaymentInput,
+  DeleteEventInstallmentsInput,
+} from "@/server/events/installment-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
@@ -228,6 +236,45 @@ export function useEvents(range: { from: Date; to: Date }) {
     onSuccess: invalidateEventsAndTransactions,
   })
 
+  const createEventInstallmentsMutation = useMutation({
+    mutationFn: async (input: CreateEventInstallmentsInput) => {
+      const response = await createEventInstallments(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
+  const createEventPendingPaymentMutation = useMutation({
+    mutationFn: async (input: CreateEventPendingPaymentInput) => {
+      const response = await createEventPendingPayment(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
+  const deleteEventInstallmentsMutation = useMutation({
+    mutationFn: async (input: DeleteEventInstallmentsInput) => {
+      const response = await deleteEventInstallments(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
   return {
     events: events ?? [],
     isLoadingEvents,
@@ -246,5 +293,8 @@ export function useEvents(range: { from: Date; to: Date }) {
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
+    createEventInstallmentsMutation,
+    createEventPendingPaymentMutation,
+    deleteEventInstallmentsMutation,
   }
 }

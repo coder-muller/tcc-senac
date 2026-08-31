@@ -39,6 +39,7 @@ type CalendarTimeGridProps = {
   cancelingEventId: string | null
   waitingEventId: string | null
   removingPaymentEventId: string | null
+  removingInstallmentsEventId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
@@ -46,6 +47,7 @@ type CalendarTimeGridProps = {
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
+  onRemoveInstallments: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarTimeGrid({
@@ -59,6 +61,7 @@ export function CalendarTimeGrid({
   cancelingEventId,
   waitingEventId,
   removingPaymentEventId,
+  removingInstallmentsEventId,
   onDayClick,
   onEdit,
   onDelete,
@@ -66,6 +69,7 @@ export function CalendarTimeGrid({
   onToggleWaiting,
   onAddPayment,
   onRemovePayment,
+  onRemoveInstallments,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const datesKey = dates.map(toISODate).join()
@@ -232,12 +236,16 @@ export function CalendarTimeGrid({
                       isRemovingPayment={
                         removingPaymentEventId === item.event.id
                       }
+                      isRemovingInstallments={
+                        removingInstallmentsEventId === item.event.id
+                      }
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
+                      onRemoveInstallments={onRemoveInstallments}
                     />
                   </div>
                 ))}
@@ -321,12 +329,16 @@ export function CalendarTimeGrid({
                       isRemovingPayment={
                         removingPaymentEventId === laid.event.id
                       }
+                      isRemovingInstallments={
+                        removingInstallmentsEventId === laid.event.id
+                      }
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
+                      onRemoveInstallments={onRemoveInstallments}
                     />
                   ))}
                 </div>

@@ -8,13 +8,22 @@ import {
   exists,
   eq,
   getTableColumns,
+  isNull,
+  lt,
+  notExists,
   or,
   sql,
 } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
-import { customerDocuments, customers } from "@/lib/db/schema"
+import {
+  customerDocuments,
+  customers,
+  eventInstallments,
+  events,
+  transactions,
+} from "@/lib/db/schema"
 import { normalizeDocument } from "@/lib/validators/user-data"
 
 import { requireCustomerAccess } from "./customer-access"
@@ -28,6 +37,51 @@ import {
 function ilikeContains(column: PgColumn, value: string) {
   const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
   return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
+}
+
+// Session timezone is UTC; due dates are calendar dates in America/Sao_Paulo.
+const saoPauloToday = sql`(now() at time zone 'America/Sao_Paulo')::date`
+
+function unpaidInstallmentExists(args: {
+  organizationId: string
+  overdueOnly?: boolean
+}) {
+  return exists(
+    db
+      .select({ id: eventInstallments.id })
+      .from(eventInstallments)
+      .innerJoin(
+        events,
+        and(
+          eq(events.id, eventInstallments.eventId),
+          eq(events.organizationId, eventInstallments.organizationId)
+        )
+      )
+      .where(
+        and(
+          eq(eventInstallments.organizationId, args.organizationId),
+          eq(eventInstallments.customerId, customers.id),
+          isNull(events.canceledAt),
+          notExists(
+            db
+              .select({ id: transactions.id })
+              .from(transactions)
+              .where(
+                and(
+                  eq(transactions.installmentId, eventInstallments.id),
+                  eq(
+                    transactions.organizationId,
+                    eventInstallments.organizationId
+                  )
+                )
+              )
+          ),
+          args.overdueOnly
+            ? lt(eventInstallments.dueDate, saoPauloToday)
+            : undefined
+        )
+      )
+  )
 }
 
 export async function getCustomers(
@@ -48,7 +102,7 @@ export async function getCustomers(
     return { error: context.error }
   }
 
-  const { search, page, limit } = result.data
+  const { search, page, limit, status } = result.data
 
   const filters = [eq(customers.organizationId, context.data.organizationId)]
 
@@ -75,6 +129,22 @@ export async function getCustomers(
     }
   }
 
+  const hasOpenInstallmentsExists = unpaidInstallmentExists({
+    organizationId: context.data.organizationId,
+  })
+  const hasOverdueInstallmentsExists = unpaidInstallmentExists({
+    organizationId: context.data.organizationId,
+    overdueOnly: true,
+  })
+
+  if (status === "open") {
+    filters.push(hasOpenInstallmentsExists)
+  }
+
+  if (status === "overdue") {
+    filters.push(hasOverdueInstallmentsExists)
+  }
+
   const where = and(...filters)
   const hasDocuments = sql<boolean>`${exists(
     db
@@ -87,12 +157,16 @@ export async function getCustomers(
         )
       )
   )}`
+  const hasOpenInstallments = sql<boolean>`${hasOpenInstallmentsExists}`
+  const hasOverdueInstallments = sql<boolean>`${hasOverdueInstallmentsExists}`
 
   const [rows, totalRows] = await Promise.all([
     db
       .select({
         ...getTableColumns(customers),
         hasDocuments,
+        hasOpenInstallments,
+        hasOverdueInstallments,
       })
       .from(customers)
       .where(where)

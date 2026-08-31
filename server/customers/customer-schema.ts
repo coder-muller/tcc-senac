@@ -83,6 +83,10 @@ export const customerIdSchema = z.object({
 export const createCustomerSchema = customerFormSchema
 export const updateCustomerSchema = customerIdSchema.merge(customerFormSchema)
 
+export const customerInstallmentFilters = ["all", "open", "overdue"] as const
+export type CustomerInstallmentFilter =
+  (typeof customerInstallmentFilters)[number]
+
 export const getCustomersSchema = z.object({
   search: z
     .string()
@@ -90,6 +94,7 @@ export const getCustomersSchema = z.object({
     .max(128, "A busca deve ter no máximo 128 caracteres")
     .optional()
     .transform((value) => value || undefined),
+  status: z.enum(customerInstallmentFilters).default("all"),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")
@@ -117,6 +122,8 @@ export type GetCustomersData = z.output<typeof getCustomersSchema>
 
 export type CustomerListItem = Customer & {
   hasDocuments: boolean
+  hasOpenInstallments: boolean
+  hasOverdueInstallments: boolean
 }
 
 export type CustomerPermissions = {

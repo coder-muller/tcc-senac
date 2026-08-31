@@ -5,6 +5,7 @@ import {
   CalendarDaysIcon,
   FolderIcon,
   HistoryIcon,
+  ReceiptTextIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils"
 
 const customerTabIcons: Record<CustomerTab, LucideIcon> = {
   agenda: CalendarDaysIcon,
+  installments: ReceiptTextIcon,
   history: HistoryIcon,
   documents: FolderIcon,
 }

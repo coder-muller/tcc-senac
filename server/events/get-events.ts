@@ -1,10 +1,15 @@
 "use server"
 
-import { and, asc, eq, gt, isNull, lt } from "drizzle-orm"
+import { and, asc, eq, gt, isNull, lt, sql } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { customers, events, transactions } from "@/lib/db/schema"
+import {
+  customers,
+  eventInstallments,
+  events,
+  transactions,
+} from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import { getEventsSchema, type GetEventsInput } from "./event-schema"
@@ -29,6 +34,34 @@ export async function getEvents(
   }
 
   const { from, to } = result.data
+  const { organizationId } = context.data
+
+  const installmentStats = db
+    .select({
+      eventId: eventInstallments.eventId,
+      installmentTotal: sql<number>`count(*)`
+        .mapWith(Number)
+        .as("installment_total"),
+      installmentPaid: sql<number>`count(${transactions.id})`
+        .mapWith(Number)
+        .as("installment_paid"),
+      installmentTotalAmount:
+        sql<string>`coalesce(sum(${eventInstallments.amount}), 0)`.as(
+          "installment_total_amount"
+        ),
+      installmentPaidAmount:
+        sql<string>`coalesce(sum(${transactions.amount}), 0)`.as(
+          "installment_paid_amount"
+        ),
+    })
+    .from(eventInstallments)
+    .leftJoin(
+      transactions,
+      eq(transactions.installmentId, eventInstallments.id)
+    )
+    .where(eq(eventInstallments.organizationId, organizationId))
+    .groupBy(eventInstallments.eventId)
+    .as("installment_stats")
 
   const rows = await db
     .select({
@@ -44,6 +77,10 @@ export async function getEvents(
       waitingAt: events.waitingAt,
       canceledAt: events.canceledAt,
       paymentId: transactions.id,
+      installmentTotal: installmentStats.installmentTotal,
+      installmentPaid: installmentStats.installmentPaid,
+      installmentTotalAmount: installmentStats.installmentTotalAmount,
+      installmentPaidAmount: installmentStats.installmentPaidAmount,
     })
     .from(events)
     .leftJoin(
@@ -57,12 +94,14 @@ export async function getEvents(
       transactions,
       and(
         eq(events.id, transactions.eventId),
-        eq(transactions.organizationId, events.organizationId)
+        eq(transactions.organizationId, events.organizationId),
+        isNull(transactions.installmentId)
       )
     )
+    .leftJoin(installmentStats, eq(installmentStats.eventId, events.id))
     .where(
       and(
-        eq(events.organizationId, context.data.organizationId),
+        eq(events.organizationId, organizationId),
         isNull(events.canceledAt),
         lt(events.start, to),
         gt(events.end, from)

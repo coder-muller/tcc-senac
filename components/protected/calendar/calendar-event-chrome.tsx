@@ -13,6 +13,7 @@ import {
 
 import {
   formatTimeRange,
+  getEventPaymentState,
   isEventWaiting,
   type CalendarEvent,
 } from "@/lib/calendar"
@@ -44,6 +45,7 @@ export type CalendarEventChromeProps = {
   isCanceling?: boolean
   isTogglingWaiting?: boolean
   isRemovingPayment?: boolean
+  isRemovingInstallments?: boolean
   triggerClassName?: string
   triggerStyle?: CSSProperties
   popoverSide?: "top" | "right" | "bottom" | "left"
@@ -54,6 +56,7 @@ export type CalendarEventChromeProps = {
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
+  onRemoveInstallments: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarEventChrome({
@@ -65,6 +68,7 @@ export function CalendarEventChrome({
   isCanceling = false,
   isTogglingWaiting = false,
   isRemovingPayment = false,
+  isRemovingInstallments = false,
   triggerClassName,
   triggerStyle,
   popoverSide = "right",
@@ -75,15 +79,26 @@ export function CalendarEventChrome({
   onToggleWaiting,
   onAddPayment,
   onRemovePayment,
+  onRemoveInstallments,
 }: CalendarEventChromeProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [removePaymentOpen, setRemovePaymentOpen] = useState(false)
-  const isPaid = Boolean(event.paymentId)
+  const [removeInstallmentsOpen, setRemoveInstallmentsOpen] = useState(false)
+  const paymentState = getEventPaymentState(event)
+  const installments = event.installments
+  const isPaid = paymentState === "paid"
+  const isPartial = paymentState === "partial"
+  const hasInstallments = installments !== undefined
+  /** A plan with money already in cannot be dropped from the calendar. */
+  const canRemoveInstallments = hasInstallments && installments.paid === 0
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
   const showMenu = canUpdate || canDelete
   const waiting = waitingEnabled && isEventWaiting(event)
-  const ariaLabel = `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}`
+  const installmentsLabel = installments
+    ? `${installments.paid}/${installments.total} pagas`
+    : null
+  const ariaLabel = `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
 
   const popoverContent = (
     <PopoverContent
@@ -117,10 +132,14 @@ export function CalendarEventChrome({
             </div>
           )
         ) : null}
-        {isPaid ? (
+        {isPaid || isPartial ? (
           <div className="flex items-center gap-2">
             <BanknoteIcon className="size-3.5 shrink-0" />
-            <span>Pago</span>
+            {installments ? (
+              <span className="tabular-nums">{installmentsLabel}</span>
+            ) : (
+              <span>Pago</span>
+            )}
           </div>
         ) : null}
         {event.description ? (
@@ -170,13 +189,17 @@ export function CalendarEventChrome({
           <ContextMenuContent>
             {canUpdate && !isPaid ? (
               <>
-                <ContextMenuGroup>
-                  <ContextMenuItem onClick={() => onAddPayment(event)}>
-                    <BanknoteIcon />
-                    Adicionar pagamento
-                  </ContextMenuItem>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
+                {hasInstallments ? null : (
+                  <>
+                    <ContextMenuGroup>
+                      <ContextMenuItem onClick={() => onAddPayment(event)}>
+                        <BanknoteIcon />
+                        Adicionar pagamento
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                  </>
+                )}
                 <ContextMenuGroup>
                   <ContextMenuItem onClick={() => onEdit(event)}>
                     <PencilIcon />
@@ -187,7 +210,7 @@ export function CalendarEventChrome({
                 <ContextMenuGroup>
                   <ContextMenuItem
                     variant="destructive"
-                    disabled={isCanceling}
+                    disabled={isCanceling || hasInstallments}
                     onClick={() => setCancelOpen(true)}
                   >
                     <BanIcon />
@@ -196,7 +219,19 @@ export function CalendarEventChrome({
                 </ContextMenuGroup>
               </>
             ) : null}
-            {canUpdate && isPaid ? (
+            {canUpdate && hasInstallments ? (
+              <ContextMenuGroup>
+                <ContextMenuItem
+                  variant="destructive"
+                  disabled={isRemovingInstallments || !canRemoveInstallments}
+                  onClick={() => setRemoveInstallmentsOpen(true)}
+                >
+                  {isRemovingInstallments ? <Spinner /> : <BanknoteIcon />}
+                  Remover parcelamento
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            ) : null}
+            {canUpdate && isPaid && !hasInstallments ? (
               <ContextMenuGroup>
                 <ContextMenuItem
                   variant="destructive"
@@ -292,7 +327,35 @@ export function CalendarEventChrome({
           }}
         />
       ) : null}
-      {canUpdate && isPaid ? (
+      {canUpdate && hasInstallments ? (
+        <CustomAlertDialog
+          open={removeInstallmentsOpen}
+          onOpenChange={setRemoveInstallmentsOpen}
+          title="Remover parcelamento?"
+          description={
+            <>
+              Essa ação remove as {installments.total} parcelas de{" "}
+              <span className="font-medium text-foreground">{event.title}</span>
+              .
+            </>
+          }
+          confirmLabel="Remover parcelamento"
+          cancelLabel="Voltar"
+          isPending={isRemovingInstallments}
+          pendingLabel="Removendo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onRemoveInstallments(event)
+                setRemoveInstallmentsOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+      {canUpdate && isPaid && !hasInstallments ? (
         <CustomAlertDialog
           open={removePaymentOpen}
           onOpenChange={setRemovePaymentOpen}

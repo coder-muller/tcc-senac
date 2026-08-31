@@ -24,7 +24,10 @@ import {
 } from "@/lib/calendar"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
-import { CalendarEventPaymentDialog } from "@/components/protected/calendar/calendar-event-payment-dialog"
+import {
+  CalendarEventPaymentDialog,
+  type EventPaymentSubmit,
+} from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { CalendarMonthView } from "@/components/protected/calendar/calendar-month-view"
 import { CalendarStatusOverlay } from "@/components/protected/calendar/calendar-status-overlay"
 import { CalendarTimeGrid } from "@/components/protected/calendar/calendar-time-grid"
@@ -73,6 +76,9 @@ export function CalendarPage() {
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
+    createEventInstallmentsMutation,
+    createEventPendingPaymentMutation,
+    deleteEventInstallmentsMutation,
   } = useEvents(range)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
@@ -94,6 +100,8 @@ export function CalendarPage() {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     },
   })
 
@@ -109,6 +117,9 @@ export function CalendarPage() {
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const removingInstallmentsEventId = deleteEventInstallmentsMutation.isPending
+    ? (deleteEventInstallmentsMutation.variables?.eventId ?? null)
     : null
   const removingPaymentEventId = deleteEventPaymentMutation.isPending
     ? (deleteEventPaymentMutation.variables?.id ?? null)
@@ -176,6 +187,8 @@ export function CalendarPage() {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     })
   }
 
@@ -187,11 +200,13 @@ export function CalendarPage() {
       occurredOn: toDateValue(new Date()),
       amount: "",
       paymentMethod: null,
+      installmentsEnabled: false,
+      hasDownPayment: false,
     })
     setIsPaymentDialogOpen(true)
   }
 
-  async function handleSubmitPayment(data: EventPaymentFormValues) {
+  async function handleSubmitPayment(data: EventPaymentSubmit) {
     if (!paymentEvent) return
 
     const amount = parseBRLAmount(data.amount)
@@ -200,6 +215,51 @@ export function CalendarPage() {
       paymentForm.setError("amount", {
         message: "O valor deve ser maior que zero",
       })
+      return
+    }
+
+    if (data.mode === "pending") {
+      try {
+        await createEventPendingPaymentMutation.mutateAsync({
+          eventId: paymentEvent.id,
+          dueDate: data.occurredOn,
+          amount,
+        })
+        toast.success("Pagamento marcado como em aberto")
+        resetPaymentDialog()
+      } catch (error) {
+        toast.error(
+          getErrorMessage(
+            error,
+            "Não foi possível deixar o pagamento em aberto"
+          )
+        )
+      }
+
+      return
+    }
+
+    if (data.installmentsEnabled) {
+      try {
+        await createEventInstallmentsMutation.mutateAsync({
+          eventId: paymentEvent.id,
+          installments: data.installments.map((installment) => ({
+            number: installment.number,
+            dueDate: installment.dueDate,
+            amount: installment.amount,
+          })),
+          downPayment: data.hasDownPayment
+            ? { paymentMethod: data.paymentMethod }
+            : null,
+        })
+        toast.success("Parcelamento criado")
+        resetPaymentDialog()
+      } catch (error) {
+        toast.error(
+          getErrorMessage(error, "Não foi possível criar o parcelamento")
+        )
+      }
+
       return
     }
 
@@ -216,6 +276,18 @@ export function CalendarPage() {
       toast.error(
         getErrorMessage(error, "Não foi possível adicionar o pagamento")
       )
+    }
+  }
+
+  async function handleRemoveInstallments(event: CalendarEvent) {
+    try {
+      await deleteEventInstallmentsMutation.mutateAsync({ eventId: event.id })
+      toast.success("Parcelamento removido")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Não foi possível remover o parcelamento")
+      )
+      throw error
     }
   }
 
@@ -377,6 +449,7 @@ export function CalendarPage() {
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
+              removingInstallmentsEventId={removingInstallmentsEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -384,6 +457,7 @@ export function CalendarPage() {
               onToggleWaiting={handleToggleWaiting}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
+              onRemoveInstallments={handleRemoveInstallments}
             />
           ) : (
             <CalendarTimeGrid
@@ -397,6 +471,7 @@ export function CalendarPage() {
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
+              removingInstallmentsEventId={removingInstallmentsEventId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -404,6 +479,7 @@ export function CalendarPage() {
               onToggleWaiting={handleToggleWaiting}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
+              onRemoveInstallments={handleRemoveInstallments}
             />
           )}
           {waitingEnabled ? (
@@ -440,8 +516,11 @@ export function CalendarPage() {
         onSubmit={handleSubmitPayment}
         isSubmitting={
           paymentForm.formState.isSubmitting ||
-          createEventPaymentMutation.isPending
+          createEventPaymentMutation.isPending ||
+          createEventInstallmentsMutation.isPending ||
+          createEventPendingPaymentMutation.isPending
         }
+        canUseInstallments={Boolean(paymentEvent?.customerId)}
         form={paymentForm}
       />
     </section>

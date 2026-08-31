@@ -29,6 +29,7 @@ import { CustomersErrorState } from "./error-state"
 import { CustomersLoadingState } from "./loading-state"
 import { CustomersNoResultState } from "./no-result-state"
 import { CustomersPagination } from "./customers-pagination"
+import { CustomersStatusFilter } from "./customers-status-filter"
 import { CustomersTable } from "./customers-table"
 
 function enterStyle(index: number): CSSProperties {
@@ -69,6 +70,8 @@ export function CustomersPage() {
     deleteCustomerMutation,
     handlePageChange,
     handleSearchChange,
+    handleStatusChange,
+    clearListFilters,
     hasCustomers,
     hasNextPage,
     hasPreviousPage,
@@ -76,6 +79,7 @@ export function CustomersPage() {
     limit,
     search,
     searchInput,
+    status,
   } = useCustomers()
 
   const form = useForm<CustomerFormInput>({
@@ -187,11 +191,12 @@ export function CustomersPage() {
       return <CustomersErrorState onRetry={() => refetchCustomers()} />
     }
 
-    if (!hasCustomers && search) {
+    if (!hasCustomers && (search || status !== "all")) {
       return (
         <CustomersNoResultState
           search={search}
-          onClearSearch={() => handleSearchChange("")}
+          status={status}
+          onClear={clearListFilters}
         />
       )
     }
@@ -246,10 +251,10 @@ export function CustomersPage() {
         </div>
 
         <div
-          className="flex list-enter items-center justify-between gap-2"
+          className="flex list-enter flex-col gap-2 md:flex-row md:items-center md:justify-between"
           style={enterStyle(2)}
         >
-          <InputGroup className="w-full max-w-sm">
+          <InputGroup className="w-full md:max-w-sm">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
@@ -265,14 +270,22 @@ export function CustomersPage() {
               <ShortcutKbd keys={["/"]} grouped={false} />
             </InputGroupAddon>
           </InputGroup>
-          {canCreate ? (
-            <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
-              <PlusIcon data-icon="inline-start" />
-              <span className="hidden md:inline">Novo cliente</span>
-              <span className="md:hidden">Cliente</span>
-              <ShortcutKbd keys={["n"]} data-icon="inline-end" />
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-2">
+            <div className="flex-1 md:flex-none">
+              <CustomersStatusFilter
+                value={status}
+                onChange={handleStatusChange}
+              />
+            </div>
+            {canCreate ? (
+              <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
+                <PlusIcon data-icon="inline-start" />
+                <span className="hidden md:inline">Novo cliente</span>
+                <span className="md:hidden">Cliente</span>
+                <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         <div className="list-enter" style={enterStyle(3)}>
