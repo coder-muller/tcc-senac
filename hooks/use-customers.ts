@@ -12,8 +12,10 @@ import { getCustomers } from "@/server/customers/get-customers"
 import { updateCustomer } from "@/server/customers/update-customer"
 import type {
   CreateCustomerInput,
+  CustomerInstallmentFilter,
   UpdateCustomerInput,
 } from "@/server/customers/customer-schema"
+import { customerInstallmentFilters } from "@/server/customers/customer-schema"
 
 const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
@@ -21,8 +23,12 @@ const SEARCH_DEBOUNCE_MS = 300
 export const customersKeys = {
   all: ["customers"] as const,
   lists: () => ["customers", "list"] as const,
-  list: (params: { search: string; page: number; limit: number }) =>
-    ["customers", "list", params] as const,
+  list: (params: {
+    search: string
+    status: CustomerInstallmentFilter
+    page: number
+    limit: number
+  }) => ["customers", "list", params] as const,
   detail: (id: string) => ["customers", "detail", id] as const,
   history: (id: string) => ["customers", "history", id] as const,
   documents: (id: string) => ["customers", "documents", id] as const,
@@ -33,6 +39,7 @@ export const customersKeys = {
 
 export type UseCustomersOptions = {
   search?: string
+  status?: CustomerInstallmentFilter
   page?: number
   limit?: number
 }
@@ -47,6 +54,11 @@ function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
 }
 
+function parseStatus(value: string | null): CustomerInstallmentFilter {
+  const status = customerInstallmentFilters.find((filter) => filter === value)
+  return status ?? "all"
+}
+
 export function useCustomers(options: UseCustomersOptions = {}) {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -54,6 +66,7 @@ export function useCustomers(options: UseCustomersOptions = {}) {
   const searchParams = useSearchParams()
 
   const isSearchControlled = options.search !== undefined
+  const isStatusControlled = options.status !== undefined
   const isPageControlled = options.page !== undefined
 
   const limit = options.limit ?? DEFAULT_LIMIT
@@ -61,6 +74,10 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     options.search !== undefined
       ? options.search
       : parseSearch(searchParams.get("q"))
+  const status =
+    options.status !== undefined
+      ? options.status
+      : parseStatus(searchParams.get("status"))
   const page =
     options.page !== undefined
       ? options.page
@@ -74,14 +91,22 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: { q?: string; page?: number }) {
+  function replaceListParams(next: {
+    q?: string
+    status?: CustomerInstallmentFilter
+    page?: number
+  }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
+    const nextStatus = next.status !== undefined ? next.status : status
     const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
+
+    if (nextStatus !== "all") params.set("status", nextStatus)
+    else params.delete("status")
 
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
@@ -116,9 +141,9 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     error: errorCustomers,
     refetch: refetchCustomers,
   } = useQuery({
-    queryKey: customersKeys.list({ search, page, limit }),
+    queryKey: customersKeys.list({ search, status, page, limit }),
     queryFn: async () => {
-      const response = await getCustomers({ search, page, limit })
+      const response = await getCustomers({ search, status, page, limit })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -153,6 +178,11 @@ export function useCustomers(options: UseCustomersOptions = {}) {
   function handleSearchChange(value: string) {
     if (isSearchControlled) return
     setSearchInput(value)
+  }
+
+  function handleStatusChange(value: CustomerInstallmentFilter) {
+    if (isStatusControlled) return
+    replaceListParams({ status: value, page: 1 })
   }
 
   function handlePageChange(nextPage: number) {
@@ -228,10 +258,12 @@ export function useCustomers(options: UseCustomersOptions = {}) {
 
     handlePageChange,
     handleSearchChange,
+    handleStatusChange,
 
     page,
     limit,
     search,
+    status,
     searchInput,
     hasCustomers,
     totalPages,
