@@ -83,6 +83,12 @@ export const createEventInstallmentsSchema = z
     }
   })
 
+export const createEventPendingPaymentSchema = z.object({
+  eventId: z.uuid("Evento inválido"),
+  dueDate: dueDateSchema,
+  amount: amountSchema,
+})
+
 export const getCustomerInstallmentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
 })
@@ -111,6 +117,13 @@ export type CreateEventInstallmentsInput = z.input<
 >
 export type CreateEventInstallmentsData = z.output<
   typeof createEventInstallmentsSchema
+>
+
+export type CreateEventPendingPaymentInput = z.input<
+  typeof createEventPendingPaymentSchema
+>
+export type CreateEventPendingPaymentData = z.output<
+  typeof createEventPendingPaymentSchema
 >
 
 export type GetCustomerInstallmentsInput = z.input<
