@@ -100,6 +100,7 @@ export function useUpdateOrganizationSettings() {
             ? { ...current, ...input }
             : {
                 waitingEnabled: input.waitingEnabled ?? false,
+                anamnesisEnabled: input.anamnesisEnabled ?? false,
                 eventOverlapAllowed: input.eventOverlapAllowed ?? false,
               }
       )

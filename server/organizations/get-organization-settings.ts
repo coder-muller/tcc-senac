@@ -20,6 +20,7 @@ export async function getOrganizationSettings(): Promise<
   const [settings] = await db
     .select({
       waitingEnabled: organizationSettings.waitingEnabled,
+      anamnesisEnabled: organizationSettings.anamnesisEnabled,
       eventOverlapAllowed: organizationSettings.eventOverlapAllowed,
     })
     .from(organizationSettings)
@@ -29,6 +30,7 @@ export async function getOrganizationSettings(): Promise<
   return {
     data: {
       waitingEnabled: settings?.waitingEnabled ?? false,
+      anamnesisEnabled: settings?.anamnesisEnabled ?? false,
       eventOverlapAllowed: settings?.eventOverlapAllowed ?? false,
     },
   }
