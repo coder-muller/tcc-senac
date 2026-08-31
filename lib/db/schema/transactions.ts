@@ -12,6 +12,7 @@ import {
 
 import { organizations, users } from "./auth"
 import { categories } from "./categories"
+import { eventInstallments } from "./event-installments"
 import { events } from "./events"
 
 export const transactionType = pgEnum("transaction_type", ["INCOME", "EXPENSE"])
@@ -43,6 +44,12 @@ export const transactions = pgTable(
     eventId: text("event_id").references(() => events.id, {
       onDelete: "cascade",
     }),
+    installmentId: text("installment_id").references(
+      () => eventInstallments.id,
+      {
+        onDelete: "set null",
+      }
+    ),
     createdByUserId: text("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -64,7 +71,11 @@ export const transactions = pgTable(
       table.organizationId,
       table.categoryId
     ),
-    uniqueIndex("transactions_event_id_uidx").on(table.eventId),
+    index("transactions_organizationId_eventId_idx").on(
+      table.organizationId,
+      table.eventId
+    ),
+    uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
   ]
 )
 
@@ -84,6 +95,10 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   event: one(events, {
     fields: [transactions.eventId],
     references: [events.id],
+  }),
+  installment: one(eventInstallments, {
+    fields: [transactions.installmentId],
+    references: [eventInstallments.id],
   }),
   createdBy: one(users, {
     fields: [transactions.createdByUserId],
