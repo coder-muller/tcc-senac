@@ -9,15 +9,7 @@ export type DefaultAnamnesisSection = {
 export const defaultAnamnesisSections: DefaultAnamnesisSection[] = [
   {
     title: "Identificação",
-    questions: [
-      { label: "Nome", type: "short_text" },
-      { label: "Data de nascimento", type: "short_text" },
-      { label: "Endereço", type: "short_text" },
-      { label: "CPF", type: "short_text" },
-      { label: "Profissão", type: "short_text" },
-      { label: "Telefone", type: "short_text" },
-      { label: "Celular", type: "short_text" },
-    ],
+    questions: [{ label: "Profissão", type: "short_text" }],
   },
   {
     title: "Queixa principal",
@@ -52,13 +44,6 @@ export const defaultAnamnesisSections: DefaultAnamnesisSection[] = [
       { label: "Problema hepático", type: "boolean" },
       { label: "Problema cardíaco", type: "boolean" },
       { label: "Tensão arterial", type: "boolean" },
-    ],
-  },
-  {
-    title: "Observações",
-    questions: [
-      { label: "Hábitos", type: "long_text" },
-      { label: "Observações", type: "long_text" },
     ],
   },
 ]
