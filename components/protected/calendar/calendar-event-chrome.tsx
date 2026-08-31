@@ -17,7 +17,6 @@ import {
   isEventWaiting,
   type CalendarEvent,
 } from "@/lib/calendar"
-import { formatBRL } from "@/lib/formatters"
 import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
@@ -137,10 +136,7 @@ export function CalendarEventChrome({
           <div className="flex items-center gap-2">
             <BanknoteIcon className="size-3.5 shrink-0" />
             {installments ? (
-              <span className="tabular-nums">
-                {installmentsLabel} · {formatBRL(installments.paidAmount)} de{" "}
-                {formatBRL(installments.totalAmount)}
-              </span>
+              <span className="tabular-nums">{installmentsLabel}</span>
             ) : (
               <span>Pago</span>
             )}
