@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { addDays } from "date-fns"
 import { BanknoteIcon, CheckIcon, ClockIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
@@ -63,6 +63,9 @@ import {
 
 import { CalendarInstallmentsEditor } from "./calendar-installments-editor"
 
+/** Matches the id the date field renders with, so the menu can focus it. */
+const OCCURRED_ON_FIELD_ID = "occurredOn"
+
 /** "paid" settles the event now; "pending" records a promise for a later date. */
 export type EventPaymentMode = "paid" | "pending"
 
@@ -95,6 +98,9 @@ export function CalendarEventPaymentDialog({
   const [overrides, setOverrides] = useState<InstallmentOverrides>({})
   const [mode, setMode] = useState<EventPaymentMode>("paid")
   const [wasOpen, setWasOpen] = useState(isOpen)
+  // Set when a menu choice lands; consumed once the menu is fully closed and
+  // Base UI has finished restoring focus to the trigger.
+  const focusDateOnMenuClose = useRef(false)
 
   // The parent also closes the dialog after a successful save, which never
   // reaches `onOpenChange` — resetting on the prop change covers both paths.
@@ -143,9 +149,25 @@ export function CalendarEventPaymentDialog({
    */
   function handleModeChange(next: EventPaymentMode) {
     setMode(next)
+    focusDateOnMenuClose.current = true
 
     if (next === "pending" && occurredOn === toDateValue(new Date())) {
       form.setValue("occurredOn", toDateValue(addDays(new Date(), 1)))
+    }
+  }
+
+  function handleMenuClosed(open: boolean) {
+    if (open || !focusDateOnMenuClose.current) {
+      return
+    }
+
+    focusDateOnMenuClose.current = false
+
+    const input = document.getElementById(OCCURRED_ON_FIELD_ID)
+
+    if (input instanceof HTMLInputElement) {
+      input.focus()
+      input.select()
     }
   }
 
@@ -223,25 +245,22 @@ export function CalendarEventPaymentDialog({
     <CheckIcon data-icon="inline-start" />
   )
 
-  const submitButton = (
+  const submitContent = (
     <>
       {submitIcon}
       {submitLabel}
-      {isSubmitting ? null : (
-        <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
-      )}
     </>
   )
 
   const footer = showModeMenu ? (
-    <DropdownMenu>
+    <DropdownMenu onOpenChangeComplete={handleMenuClosed}>
       <SplitButton>
         <SplitButtonAction
           type="submit"
           disabled={!canSubmit}
           aria-keyshortcuts="Meta+Enter Control+Enter"
         >
-          {submitButton}
+          {submitContent}
         </SplitButtonAction>
         <SplitButtonTrigger
           type="button"
@@ -254,7 +273,11 @@ export function CalendarEventPaymentDialog({
           value={mode}
           onValueChange={(value) => handleModeChange(value as EventPaymentMode)}
         >
-          <DropdownMenuRadioItem value="paid" className="items-start">
+          <DropdownMenuRadioItem
+            value="paid"
+            closeOnClick
+            className="items-start"
+          >
             <BanknoteIcon className="mt-0.5" />
             <span className="flex flex-col gap-0.5">
               <span className="font-medium">Adicionar pagamento</span>
@@ -265,6 +288,7 @@ export function CalendarEventPaymentDialog({
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem
             value="pending"
+            closeOnClick
             className="items-start"
             disabled={!canUseInstallments}
           >
@@ -287,7 +311,10 @@ export function CalendarEventPaymentDialog({
       disabled={!canSubmit}
       aria-keyshortcuts="Meta+Enter Control+Enter"
     >
-      {submitButton}
+      {submitContent}
+      {isSubmitting ? null : (
+        <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+      )}
     </Button>
   )
 
