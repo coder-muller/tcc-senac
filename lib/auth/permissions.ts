@@ -8,6 +8,8 @@ export const statement = {
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  anamnesis: ["read", "update"],
+  anamnesisTemplate: ["read", "update"],
   audit: ["read"],
   report: ["read"],
 } as const
@@ -22,6 +24,8 @@ export const owner = ac.newRole({
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  anamnesis: ["read", "update"],
+  anamnesisTemplate: ["read", "update"],
   audit: ["read"],
   report: ["read"],
 })
@@ -34,6 +38,8 @@ export const admin = ac.newRole({
   event: ["create", "read", "update", "delete"],
   transaction: ["create", "read", "update", "delete"],
   category: ["create", "read", "update", "delete"],
+  anamnesis: ["read", "update"],
+  anamnesisTemplate: ["read", "update"],
   audit: ["read"],
   report: ["read"],
 })
@@ -45,6 +51,8 @@ export const member = ac.newRole({
   customer: ["create", "read", "update"],
   event: ["create", "read", "update"],
   category: ["read"],
+  anamnesis: ["read", "update"],
+  anamnesisTemplate: ["read"],
 })
 
 export const organizationRoles = { owner, admin, member }

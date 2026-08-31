@@ -1,3 +1,4 @@
+export * from "./anamnesis"
 export * from "./auth"
 export * from "./audit-logs"
 export * from "./categories"
