@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CustomerAgendaPanel } from "./customer-agenda-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
 import { CustomerDocumentsPanel } from "./customer-documents-panel"
+import { CustomerInstallmentsPanel } from "./customer-installments-panel"
 import { CustomerHistoryPanel } from "./customer-history-panel"
 import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
@@ -149,12 +150,18 @@ export function CustomerDetailPage() {
 
   useHotkey({
     key: "2",
-    handler: () => setTab("history"),
+    handler: () => setTab("installments"),
     enabled: Boolean(customer) && !isDialogOpen,
   })
 
   useHotkey({
     key: "3",
+    handler: () => setTab("history"),
+    enabled: Boolean(customer) && !isDialogOpen,
+  })
+
+  useHotkey({
+    key: "4",
     handler: () => setTab("documents"),
     enabled: Boolean(customer) && !isDialogOpen,
   })
@@ -276,6 +283,9 @@ export function CustomerDetailPage() {
             <div className="list-enter" style={enterStyle(4)}>
               {tab === "agenda" ? (
                 <CustomerAgendaPanel customerId={customer.id} />
+              ) : null}
+              {tab === "installments" ? (
+                <CustomerInstallmentsPanel customerId={customer.id} />
               ) : null}
               {tab === "history" ? (
                 <CustomerHistoryPanel
