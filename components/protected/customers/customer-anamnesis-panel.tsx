@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 
 import { CustomerAnamnesisForm } from "./customer-anamnesis-form"
+import { CustomerAnamnesisSection } from "./customer-anamnesis-section"
 
 type CustomerAnamnesisPanelProps = {
   customerId: string
@@ -53,14 +54,17 @@ function ReadView({
   answers: AnamnesisAnswers
 }) {
   return (
-    <div className="flex flex-col gap-8">
-      {sections.map((section) => (
-        <section key={section.id} className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            {section.title}
-          </h3>
+    <div className="flex flex-col gap-4">
+      {sections.map((section) => {
+        const { total, answered } = countAnsweredQuestions([section], answers)
 
-          <dl className="flex flex-col">
+        return (
+          <CustomerAnamnesisSection
+            key={section.id}
+            title={section.title}
+            answered={answered}
+            total={total}
+          >
             {section.questions.map((question) => {
               const value = formatAnswer(answers, question)
 
@@ -68,16 +72,18 @@ function ReadView({
                 return (
                   <div
                     key={question.id}
-                    className="flex flex-col gap-1 border-t py-3 first:border-t-0"
+                    className="flex flex-col gap-1 px-(--card-spacing) py-3"
                   >
-                    <dt className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {question.label}
-                    </dt>
-                    <dd className="text-sm whitespace-pre-wrap text-foreground">
+                    </p>
+                    <p className="text-sm whitespace-pre-wrap text-foreground">
                       {value || (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">
+                          Não informado
+                        </span>
                       )}
-                    </dd>
+                    </p>
                   </div>
                 )
               }
@@ -85,20 +91,20 @@ function ReadView({
               return (
                 <div
                   key={question.id}
-                  className="flex min-h-9 items-baseline justify-between gap-6 border-t py-2 first:border-t-0"
+                  className="flex min-h-11 items-center justify-between gap-6 px-(--card-spacing) py-2"
                 >
-                  <dt className="shrink-0 text-xs text-muted-foreground">
+                  <p className="min-w-0 text-sm text-muted-foreground">
                     {question.label}
-                  </dt>
-                  <dd className="min-w-0 text-right text-sm text-foreground">
+                  </p>
+                  <p className="min-w-0 shrink-0 text-right text-sm text-foreground">
                     {value || <span className="text-muted-foreground">—</span>}
-                  </dd>
+                  </p>
                 </div>
               )
             })}
-          </dl>
-        </section>
-      ))}
+          </CustomerAnamnesisSection>
+        )
+      })}
     </div>
   )
 }

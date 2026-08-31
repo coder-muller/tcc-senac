@@ -20,6 +20,7 @@ import { useHotkey } from "@/hooks/use-hotkey"
 import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import {
   DEFAULT_CUSTOMER_TAB,
+  isCustomerTab,
   parseCustomerTab,
   resolveCustomerTabs,
   type CustomerTab,
@@ -74,10 +75,16 @@ export function CustomerDetailPage() {
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
 
-  const { data: features } = useOrganizationFeatureSettings()
+  const { data: features, isLoading: isLoadingFeatures } =
+    useOrganizationFeatureSettings()
   const anamnesisEnabled = features?.anamnesisEnabled ?? false
   const tabs = resolveCustomerTabs({ anamnesisEnabled })
-  const tab = parseCustomerTab(tabParam, tabs)
+  // Keep a deep link intact until the feature flags resolve, otherwise the
+  // normalizing effect would strip `?tab=anamnesis` on first render.
+  const tab =
+    isLoadingFeatures && tabParam && isCustomerTab(tabParam)
+      ? tabParam
+      : parseCustomerTab(tabParam, tabs)
 
   const { data: anamnesisPermissions } = useAnamnesisPermissions()
 

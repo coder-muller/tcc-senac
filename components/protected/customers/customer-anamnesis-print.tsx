@@ -22,7 +22,7 @@ function CheckBox({ marked }: { marked: boolean }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-[11px] shrink-0 items-center justify-center border border-black align-middle text-[9px] leading-none"
+      className="inline-flex size-[11px] shrink-0 translate-y-px items-center justify-center border border-black text-[9px] leading-none"
     >
       {marked ? "×" : ""}
     </span>
@@ -64,7 +64,7 @@ function PrintQuestion({
 
   if (question.type === "boolean") {
     return (
-      <div className="flex items-baseline justify-between gap-3 py-[3px]">
+      <div className="flex items-center justify-between gap-3 py-[3px]">
         <span>{question.label}</span>
         <BooleanChoices value={checked} />
       </div>
@@ -73,7 +73,7 @@ function PrintQuestion({
 
   if (question.type === "boolean_detail") {
     return (
-      <div className="flex flex-wrap items-baseline gap-2 py-[3px]">
+      <div className="flex flex-wrap items-center gap-2 py-[3px]">
         <span className="shrink-0">{question.label}</span>
         <BooleanChoices value={checked} />
         <FilledLine value={text} />
