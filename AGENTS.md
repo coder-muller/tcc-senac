@@ -41,6 +41,7 @@ Auth shell and multi-tenant org foundation are in place:
 - `lib/db` — Postgres client and Drizzle schema
 - `server/organizations` — org server actions (create, invite accept, active org, slug)
 - `server/customers` — customer CRUD (list, create, update, delete)
+- `server/anamnesis` — anamnesis template (sections, questions, term) and per-customer sheet
 - `drizzle/` — SQL migrations
 
 ## Padrões
