@@ -39,6 +39,7 @@ export function AdminUsers() {
     banUserMutation,
     unbanUserMutation,
     revokeSessionsMutation,
+    impersonateUserMutation,
     deleteUserMutation,
     handlePageChange,
     handleSearchChange,
@@ -112,12 +113,17 @@ export function AdminUsers() {
               action: "revoke" as const,
               userId: revokeSessionsMutation.variables?.userId ?? null,
             }
-          : deleteUserMutation.isPending
+          : impersonateUserMutation.isPending
             ? {
-                action: "delete" as const,
-                userId: deleteUserMutation.variables?.userId ?? null,
+                action: "impersonate" as const,
+                userId: impersonateUserMutation.variables?.userId ?? null,
               }
-            : { action: null, userId: null }
+            : deleteUserMutation.isPending
+              ? {
+                  action: "delete" as const,
+                  userId: deleteUserMutation.variables?.userId ?? null,
+                }
+              : { action: null, userId: null }
 
     return (
       <div
@@ -145,6 +151,12 @@ export function AdminUsers() {
           }
           onRevokeSessions={(userId, onSuccess) =>
             revokeSessionsMutation.mutate(
+              { userId },
+              { onSuccess, onError: handleMutationError }
+            )
+          }
+          onImpersonate={(userId, onSuccess) =>
+            impersonateUserMutation.mutate(
               { userId },
               { onSuccess, onError: handleMutationError }
             )

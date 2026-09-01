@@ -26,7 +26,7 @@ Auth shell and multi-tenant org foundation are in place:
 - **Data fetching (client)** — TanStack Query
 - **Styling** — Tailwind CSS v4, shadcn/ui (Base Vega + Base UI), tw-animate-css
 - **UI** — Lucide icons, next-themes, Sonner, class-variance-authority, clsx + tailwind-merge
-- **Fonts** — Inter (sans), Schibsted Grotesk (heading), Geist Mono (`next/font/google`)
+- **Fonts** — Geist Sans (sans + heading), Geist Mono (`next/font/google`)
 - **Code quality** — ESLint, Prettier
 
 ## Layout / folders
@@ -41,6 +41,7 @@ Auth shell and multi-tenant org foundation are in place:
 - `lib/db` — Postgres client and Drizzle schema
 - `server/organizations` — org server actions (create, invite accept, active org, slug)
 - `server/customers` — customer CRUD (list, create, update, delete)
+- `server/anamnesis` — anamnesis template (sections, questions, term) and per-customer sheet
 - `drizzle/` — SQL migrations
 
 ## Padrões

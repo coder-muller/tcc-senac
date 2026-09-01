@@ -3,32 +3,32 @@
 import { useRef, type KeyboardEvent } from "react"
 import {
   CalendarDaysIcon,
+  ClipboardPlusIcon,
   FolderIcon,
   HistoryIcon,
   ReceiptTextIcon,
   type LucideIcon,
 } from "lucide-react"
 
-import {
-  customerTabLabels,
-  customerTabs,
-  type CustomerTab,
-} from "@/lib/customers/tabs"
+import { customerTabLabels, type CustomerTab } from "@/lib/customers/tabs"
 import { cn } from "@/lib/utils"
 
 const customerTabIcons: Record<CustomerTab, LucideIcon> = {
   agenda: CalendarDaysIcon,
-  installments: ReceiptTextIcon,
+  payments: ReceiptTextIcon,
   history: HistoryIcon,
   documents: FolderIcon,
+  anamnesis: ClipboardPlusIcon,
 }
 
 type CustomerDetailTabsProps = {
+  tabs: CustomerTab[]
   value: CustomerTab
   onValueChange: (value: CustomerTab) => void
 }
 
 export function CustomerDetailTabs({
+  tabs,
   value,
   onValueChange,
 }: CustomerDetailTabsProps) {
@@ -42,11 +42,11 @@ export function CustomerDetailTabs({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = customerTabs.findIndex((tab) => tab === value)
+    const currentIndex = tabs.findIndex((tab) => tab === value)
 
     if (currentIndex < 0) return
 
-    const lastIndex = customerTabs.length - 1
+    const lastIndex = tabs.length - 1
     let nextIndex = currentIndex
 
     if (event.key === "ArrowRight") {
@@ -61,7 +61,7 @@ export function CustomerDetailTabs({
       return
     }
 
-    const nextTab = customerTabs[nextIndex]
+    const nextTab = tabs[nextIndex]
 
     if (!nextTab) return
 
@@ -77,7 +77,7 @@ export function CustomerDetailTabs({
       className="-mx-1 flex [scrollbar-width:none] gap-8 overflow-x-auto border-b px-1 [&::-webkit-scrollbar]:hidden"
       onKeyDown={onKeyDown}
     >
-      {customerTabs.map((tab, index) => {
+      {tabs.map((tab, index) => {
         const isActive = tab === value
         const Icon = customerTabIcons[tab]
 

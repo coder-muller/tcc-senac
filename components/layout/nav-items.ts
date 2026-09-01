@@ -24,12 +24,15 @@ export const platformNav: NavItem[] = [
 export type SettingsNavItem = {
   title: string
   href: string
+  /** Optional org feature gate; the section is hidden while it is disabled. */
+  feature?: "anamnesis"
 }
 
 export const settingsNav: SettingsNavItem[] = [
   { title: "Conta", href: "/settings/account" },
   { title: "Organização", href: "/settings/organization" },
   { title: "Categorias", href: "/settings/categories" },
+  { title: "Anamnese", href: "/settings/anamnesis", feature: "anamnesis" },
   { title: "Armazenamento", href: "/settings/storage" },
   { title: "Membros", href: "/settings/members" },
   { title: "Auditoria", href: "/settings/audit" },

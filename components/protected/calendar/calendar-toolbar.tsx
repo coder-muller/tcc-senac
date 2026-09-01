@@ -90,7 +90,7 @@ export function CalendarToolbar({
         <h1
           id="calendar-title"
           title={title}
-          className="min-w-0 truncate font-heading text-sm font-semibold tracking-tight capitalize md:text-base"
+          className="min-w-0 truncate font-heading text-sm font-semibold tracking-tight md:text-base"
         >
           <span className="md:hidden">{compactTitle}</span>
           <span className="hidden md:inline">{title}</span>

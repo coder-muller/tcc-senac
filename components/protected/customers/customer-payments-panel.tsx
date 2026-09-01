@@ -1,0 +1,455 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { ReceiptTextIcon, SearchIcon, SearchXIcon } from "lucide-react"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import { useCustomerPayments } from "@/hooks/use-customer-payments"
+import { toDateValue } from "@/lib/formatters"
+import {
+  installmentEditFormSchema,
+  installmentPayFormSchema,
+  type InstallmentEditFormValues,
+  type InstallmentPayFormValues,
+} from "@/lib/installments"
+import { maskBRL, unmaskBRL } from "@/lib/masks"
+import {
+  customerPaymentStatusLabels,
+  type CustomerPayment,
+  type CustomerPaymentGroup,
+  type CustomerPaymentStatus,
+} from "@/lib/payments"
+import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import { Skeleton } from "@/components/ui/skeleton"
+
+import {
+  CustomerPaymentEditDialog,
+  CustomerPaymentPayDialog,
+} from "./customer-payment-dialogs"
+import { CustomerPaymentsEventCard } from "./customer-payments-event-card"
+import { CustomerPaymentsGroupToggle } from "./customer-payments-group-toggle"
+import { CustomerPaymentsSection } from "./customer-payments-section"
+
+const SEARCH_DEBOUNCE_MS = 300
+
+const sectionEmptyMessages: Record<CustomerPaymentStatus, string> = {
+  overdue: "Nenhum pagamento vencido.",
+  upcoming: "Nenhum pagamento a vencer.",
+  paid: "Nenhum pagamento recebido ainda.",
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function PaymentsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-28 w-full rounded-xl" />
+    </div>
+  )
+}
+
+export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
+  const [group, setGroup] = useState<CustomerPaymentGroup>("due")
+  const [searchInput, setSearchInput] = useState("")
+  const [search, setSearch] = useState("")
+
+  // Frozen at mount: "overdue" must mean overdue on the viewer's calendar day.
+  const today = useMemo(() => toDateValue(new Date()), [])
+
+  useEffect(() => {
+    if (searchInput.trim() === search) return
+
+    const timeout = setTimeout(() => {
+      setSearch(searchInput.trim())
+    }, SEARCH_DEBOUNCE_MS)
+
+    return () => clearTimeout(timeout)
+  }, [searchInput, search])
+
+  const {
+    sections,
+    totals,
+    isLoadingTotals,
+    eventGroups,
+    isLoadingEvents,
+    errorEvents,
+    refetchEvents,
+    hasMoreEvents,
+    isFetchingMoreEvents,
+    fetchMoreEvents,
+    permissions,
+    errorPermissions,
+    payMutation,
+    unpayMutation,
+    updateMutation,
+    deleteMutation,
+    deleteDirectMutation,
+  } = useCustomerPayments(customerId, {
+    enabled: true,
+    group,
+    search,
+    today,
+  })
+
+  const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
+  const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
+
+  const payForm = useForm<InstallmentPayFormValues>({
+    resolver: zodResolver(installmentPayFormSchema),
+    defaultValues: { occurredOn: "", amount: "", paymentMethod: null },
+  })
+
+  const editForm = useForm<InstallmentEditFormValues>({
+    resolver: zodResolver(installmentEditFormSchema),
+    defaultValues: { dueDate: "", amount: "" },
+  })
+
+  useEffect(() => {
+    if (!errorPermissions) return
+
+    toast.error(
+      getErrorMessage(
+        errorPermissions,
+        "Não foi possível carregar as permissões"
+      )
+    )
+  }, [errorPermissions])
+
+  const pendingId =
+    (payMutation.isPending ? (payMutation.variables?.id ?? null) : null) ??
+    (unpayMutation.isPending ? (unpayMutation.variables ?? null) : null) ??
+    (updateMutation.isPending
+      ? (updateMutation.variables?.id ?? null)
+      : null) ??
+    (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null) ??
+    (deleteDirectMutation.isPending
+      ? (deleteDirectMutation.variables?.id ?? null)
+      : null)
+
+  function handleOpenPay(payment: CustomerPayment) {
+    payForm.reset({
+      occurredOn: today,
+      amount: maskBRL(payment.amount),
+      paymentMethod: null,
+    })
+    setPayTarget(payment)
+  }
+
+  function handleOpenEdit(payment: CustomerPayment) {
+    editForm.reset({
+      dueDate: payment.dueDate ?? payment.sortDate,
+      amount: maskBRL(payment.amount),
+    })
+    setEditTarget(payment)
+  }
+
+  async function handleSubmitPay(data: InstallmentPayFormValues) {
+    if (!payTarget) return
+
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      payForm.setError("amount", { message: "O valor deve ser maior que zero" })
+      return
+    }
+
+    try {
+      await payMutation.mutateAsync({
+        id: payTarget.id,
+        occurredOn: data.occurredOn,
+        amount,
+        paymentMethod: data.paymentMethod,
+      })
+      toast.success("Pagamento registrado")
+      setPayTarget(null)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível registrar o pagamento")
+      )
+    }
+  }
+
+  async function handleSubmitEdit(data: InstallmentEditFormValues) {
+    if (!editTarget) return
+
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      editForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    try {
+      await updateMutation.mutateAsync({
+        id: editTarget.id,
+        dueDate: data.dueDate,
+        amount,
+      })
+      toast.success("Pagamento atualizado")
+      setEditTarget(null)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível atualizar o pagamento")
+      )
+    }
+  }
+
+  async function handleUnpay(payment: CustomerPayment) {
+    try {
+      await unpayMutation.mutateAsync(payment.id)
+      toast.success("Pagamento desfeito")
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível desfazer o pagamento")
+      )
+    }
+  }
+
+  async function handleDelete(payment: CustomerPayment) {
+    const isDirect = payment.source === "direct"
+
+    try {
+      if (isDirect) {
+        await deleteDirectMutation.mutateAsync({
+          id: payment.id,
+          eventId: payment.eventId,
+        })
+      } else {
+        await deleteMutation.mutateAsync(payment.id)
+      }
+
+      toast.success(isDirect ? "Pagamento excluído" : "Parcela excluída")
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(
+          mutationError,
+          isDirect
+            ? "Não foi possível excluir o pagamento"
+            : "Não foi possível excluir a parcela"
+        )
+      )
+      throw mutationError
+    }
+  }
+
+  const rowHandlers = {
+    canUpdate: permissions.canUpdate,
+    canDelete: permissions.canDelete,
+    pendingId,
+    onPay: handleOpenPay,
+    onEdit: handleOpenEdit,
+    onUnpay: handleUnpay,
+    onDelete: handleDelete,
+  }
+
+  const panelProps = {
+    role: "tabpanel" as const,
+    id: "customer-panel-payments",
+    "aria-labelledby": "customer-tab-payments",
+  }
+
+  const isLoadingDue =
+    sections.overdue.isLoading ||
+    sections.upcoming.isLoading ||
+    sections.paid.isLoading
+  const isLoading =
+    (group === "due" ? isLoadingDue : isLoadingEvents) || isLoadingTotals
+
+  const error =
+    group === "due"
+      ? (sections.overdue.error ??
+        sections.upcoming.error ??
+        sections.paid.error)
+      : errorEvents
+
+  const totalCount =
+    totals.overdue.count + totals.upcoming.count + totals.paid.count
+  const isEmpty = !isLoading && !error && totalCount === 0
+
+  if (isLoading && search === "") {
+    return (
+      <section {...panelProps}>
+        <PaymentsSkeleton />
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section {...panelProps}>
+        <ListErrorState
+          title="Não foi possível carregar os pagamentos"
+          onRetry={() => {
+            if (group === "due") {
+              sections.overdue.refetch()
+              sections.upcoming.refetch()
+              sections.paid.refetch()
+              return
+            }
+
+            refetchEvents()
+          }}
+        />
+      </section>
+    )
+  }
+
+  if (isEmpty && search === "") {
+    return (
+      <section {...panelProps}>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ReceiptTextIcon />
+            </EmptyMedia>
+            <EmptyTitle>Nenhum pagamento</EmptyTitle>
+            <EmptyDescription>
+              Ao registrar um pagamento em um evento deste cliente, à vista ou
+              parcelado, ele aparece aqui.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </section>
+    )
+  }
+
+  return (
+    <>
+      <section {...panelProps} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <InputGroup className="w-full sm:max-w-xs">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              placeholder="Buscar por evento"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              aria-label="Buscar pagamentos por evento"
+            />
+          </InputGroup>
+
+          <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
+        </div>
+
+        {isEmpty ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchIcon />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum pagamento encontrado</EmptyTitle>
+              <EmptyDescription>
+                Nada corresponde à busca{" "}
+                <span className="font-medium text-foreground">
+                  &quot;{search}&quot;
+                </span>
+                .
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => setSearchInput("")}>
+                <SearchXIcon data-icon="inline-start" />
+                Limpar busca
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : group === "due" ? (
+          <div className="flex flex-col gap-4">
+            {totals.overdue.count > 0 ||
+            sections.overdue.payments.length > 0 ? (
+              <CustomerPaymentsSection
+                title={customerPaymentStatusLabels.overdue}
+                total={totals.overdue}
+                section={sections.overdue}
+                emptyMessage={sectionEmptyMessages.overdue}
+                defaultOpen
+                {...rowHandlers}
+              />
+            ) : null}
+
+            <CustomerPaymentsSection
+              title={customerPaymentStatusLabels.upcoming}
+              total={totals.upcoming}
+              section={sections.upcoming}
+              emptyMessage={sectionEmptyMessages.upcoming}
+              defaultOpen
+              {...rowHandlers}
+            />
+
+            <CustomerPaymentsSection
+              title={customerPaymentStatusLabels.paid}
+              total={totals.paid}
+              section={sections.paid}
+              emptyMessage={sectionEmptyMessages.paid}
+              defaultOpen={false}
+              {...rowHandlers}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {eventGroups.map((eventGroup) => (
+              <CustomerPaymentsEventCard
+                key={eventGroup.eventId}
+                group={eventGroup}
+                {...rowHandlers}
+              />
+            ))}
+
+            {hasMoreEvents ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start text-muted-foreground"
+                disabled={isFetchingMoreEvents}
+                onClick={fetchMoreEvents}
+              >
+                {isFetchingMoreEvents ? "Carregando..." : "Carregar mais"}
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </section>
+
+      <CustomerPaymentPayDialog
+        payment={payTarget}
+        isOpen={payTarget !== null}
+        onClose={() => setPayTarget(null)}
+        onSubmit={handleSubmitPay}
+        isSubmitting={payMutation.isPending}
+        form={payForm}
+      />
+
+      <CustomerPaymentEditDialog
+        payment={editTarget}
+        isOpen={editTarget !== null}
+        onClose={() => setEditTarget(null)}
+        onSubmit={handleSubmitEdit}
+        isSubmitting={updateMutation.isPending}
+        form={editForm}
+      />
+    </>
+  )
+}

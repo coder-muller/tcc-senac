@@ -1,37 +1,48 @@
 export const customerTabs = [
   "agenda",
-  "installments",
+  "payments",
   "history",
   "documents",
+  "anamnesis",
 ] as const
 
 export type CustomerTab = (typeof customerTabs)[number]
 
-export const enabledCustomerTabs = customerTabs
+/** Tabs that every organization always sees, in display order. */
+export const baseCustomerTabs: CustomerTab[] = [
+  "agenda",
+  "payments",
+  "history",
+  "documents",
+]
 
-export type EnabledCustomerTab = CustomerTab
-
-export const DEFAULT_CUSTOMER_TAB: EnabledCustomerTab = "agenda"
+export const DEFAULT_CUSTOMER_TAB: CustomerTab = "agenda"
 
 export const customerTabLabels: Record<CustomerTab, string> = {
   agenda: "Agenda",
-  installments: "Parcelas",
+  payments: "Pagamentos",
   history: "Histórico",
   documents: "Documentos",
+  anamnesis: "Anamnese",
 }
 
 export function isCustomerTab(value: string): value is CustomerTab {
   return customerTabs.includes(value as CustomerTab)
 }
 
-export function isEnabledCustomerTab(
-  value: string
-): value is EnabledCustomerTab {
-  return enabledCustomerTabs.includes(value as EnabledCustomerTab)
+export function resolveCustomerTabs(options: {
+  anamnesisEnabled: boolean
+}): CustomerTab[] {
+  return options.anamnesisEnabled
+    ? [...baseCustomerTabs, "anamnesis"]
+    : baseCustomerTabs
 }
 
-export function parseCustomerTab(value: string | null): EnabledCustomerTab {
-  if (value && isEnabledCustomerTab(value)) {
+export function parseCustomerTab(
+  value: string | null,
+  availableTabs: CustomerTab[] = baseCustomerTabs
+): CustomerTab {
+  if (value && isCustomerTab(value) && availableTabs.includes(value)) {
     return value
   }
 

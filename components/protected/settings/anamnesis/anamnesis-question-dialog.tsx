@@ -1,0 +1,194 @@
+"use client"
+
+import { useCallback } from "react"
+import { CheckIcon } from "lucide-react"
+import { Controller, type UseFormReturn } from "react-hook-form"
+
+import { useHotkey } from "@/hooks/use-hotkey"
+import {
+  anamnesisQuestionTypeHints,
+  anamnesisQuestionTypeLabels,
+  anamnesisQuestionTypes,
+  type AnamnesisQuestionFormInput,
+  type AnamnesisQuestionType,
+} from "@/server/anamnesis/anamnesis-schema"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { Spinner } from "@/components/ui/spinner"
+
+const typeItems = anamnesisQuestionTypes.map((type) => ({
+  value: type,
+  label: anamnesisQuestionTypeLabels[type],
+}))
+
+type AnamnesisQuestionDialogProps = {
+  isOpen: boolean
+  isEditing: boolean
+  sectionTitle: string
+  isSubmitting: boolean
+  form: UseFormReturn<AnamnesisQuestionFormInput>
+  onClose: () => void
+  onSubmit: (data: AnamnesisQuestionFormInput) => void
+}
+
+export function AnamnesisQuestionDialog({
+  isOpen,
+  isEditing,
+  sectionTitle,
+  isSubmitting,
+  form,
+  onClose,
+  onSubmit,
+}: AnamnesisQuestionDialogProps) {
+  const handleSave = useCallback(() => {
+    if (isSubmitting) return
+
+    void form.handleSubmit(onSubmit)()
+  }, [form, isSubmitting, onSubmit])
+
+  useHotkey({
+    key: "Enter",
+    mod: true,
+    handler: handleSave,
+    enabled: isOpen && !isSubmitting,
+    ignoreWhenTyping: false,
+    ignoreWhenOverlay: false,
+  })
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open, eventDetails) => {
+        if (!open && isSubmitting) {
+          eventDetails.cancel()
+          return
+        }
+
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? "Editar pergunta" : "Nova pergunta"}
+          </DialogTitle>
+          <DialogDescription>
+            {isEditing
+              ? "Alterar o texto não afeta as respostas já preenchidas."
+              : `A pergunta entra no fim da seção ${sectionTitle}.`}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="label"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Pergunta</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Está em tratamento médico?"
+                      disabled={isSubmitting}
+                      autoFocus
+                      maxLength={200}
+                    />
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="type"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Tipo de resposta</FieldLabel>
+                  <FieldContent>
+                    <Select
+                      items={typeItems}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger id={field.name} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false}>
+                        <SelectGroup>
+                          {typeItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground">
+                      {
+                        anamnesisQuestionTypeHints[
+                          field.value as AnamnesisQuestionType
+                        ]
+                      }
+                    </p>
+                  </FieldContent>
+                  {fieldState.error ? (
+                    <FieldError>{fieldState.error.message}</FieldError>
+                  ) : null}
+                </Field>
+              )}
+            />
+
+            <DialogFooter>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+              >
+                {isSubmitting ? (
+                  <Spinner />
+                ) : (
+                  <CheckIcon data-icon="inline-start" />
+                )}
+                {isSubmitting ? "Salvando..." : "Salvar"}
+                {isSubmitting ? null : (
+                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+                )}
+              </Button>
+            </DialogFooter>
+          </FieldGroup>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

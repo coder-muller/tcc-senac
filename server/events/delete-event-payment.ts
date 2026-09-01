@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, desc, eq, isNull, type SQL } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
@@ -37,16 +37,27 @@ export async function deleteEventPayment(
     return actor
   }
 
+  const paymentFilters: SQL[] = [
+    eq(transactions.eventId, result.data.id),
+    eq(transactions.organizationId, context.data.organizationId),
+    // An imported expense can also hang off an event: only income is a payment.
+    eq(transactions.type, "INCOME"),
+    // Never reachable for an installment payment: those are undone by unpaying.
+    isNull(transactions.installmentId),
+  ]
+
+  if (result.data.transactionId) {
+    paymentFilters.push(eq(transactions.id, result.data.transactionId))
+  }
+
   const auditData = await db.transaction(async (tx) => {
     const [payment] = await tx
       .select()
       .from(transactions)
-      .where(
-        and(
-          eq(transactions.eventId, result.data.id),
-          eq(transactions.organizationId, context.data.organizationId)
-        )
-      )
+      .where(and(...paymentFilters))
+      // Callers that omit the transaction id mean the latest payment: an
+      // imported event can hold several, and the database order is arbitrary.
+      .orderBy(desc(transactions.occurredOn), desc(transactions.createdAt))
       .for("update")
       .limit(1)
 
