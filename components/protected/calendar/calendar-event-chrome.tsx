@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type CSSProperties, type ReactNode } from "react"
+import React, { useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import {
   BanIcon,
@@ -49,6 +49,14 @@ export type CalendarEventChromeProps = {
   triggerClassName?: string
   triggerStyle?: CSSProperties
   popoverSide?: "top" | "right" | "bottom" | "left"
+  /**
+   * "popover" floats the detail in its own card. "inline" leaves the detail to
+   * the caller - the timeline expands the block itself, so the information
+   * grows out of the thing that was clicked instead of beside it.
+   */
+  disclosure?: "popover" | "inline"
+  expanded?: boolean
+  onToggle?: () => void
   children: ReactNode
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
@@ -72,6 +80,9 @@ export function CalendarEventChrome({
   triggerClassName,
   triggerStyle,
   popoverSide = "right",
+  disclosure = "popover",
+  expanded = false,
+  onToggle,
   children,
   onEdit,
   onDelete,
@@ -167,25 +178,62 @@ export function CalendarEventChrome({
     </PopoverContent>
   )
 
+  const inline = disclosure === "inline"
+
+  const triggerBase = {
+    "data-event-tone": event.tone,
+    "aria-label": ariaLabel,
+    className: triggerClassName,
+    style: triggerStyle,
+  }
+
+  /**
+   * Closed, the block is a button: its whole job is to open. Open, it holds a
+   * link and a toggle, and a button cannot contain either - so it steps back
+   * to a group and lets the real controls inside take the focus.
+   */
+  const inlineTriggerProps = expanded
+    ? { ...triggerBase, role: "group", onClick: onToggle }
+    : {
+        ...triggerBase,
+        role: "button",
+        tabIndex: 0,
+        "aria-expanded": false,
+        onClick: onToggle,
+        onKeyDown: (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
+          if (keyEvent.key !== "Enter" && keyEvent.key !== " ") return
+
+          keyEvent.preventDefault()
+          onToggle?.()
+        },
+      }
+
+  const surface = inline ? (
+    showMenu ? (
+      <ContextMenuTrigger render={<div {...inlineTriggerProps} />}>
+        {children}
+      </ContextMenuTrigger>
+    ) : (
+      <div {...inlineTriggerProps}>{children}</div>
+    )
+  ) : (
+    <Popover>
+      {showMenu ? (
+        <ContextMenuTrigger render={<PopoverTrigger {...triggerBase} />}>
+          {children}
+        </ContextMenuTrigger>
+      ) : (
+        <PopoverTrigger {...triggerBase}>{children}</PopoverTrigger>
+      )}
+      {popoverContent}
+    </Popover>
+  )
+
   return (
     <>
       {showMenu ? (
         <ContextMenu>
-          <Popover>
-            <ContextMenuTrigger
-              render={
-                <PopoverTrigger
-                  data-event-tone={event.tone}
-                  aria-label={ariaLabel}
-                  className={triggerClassName}
-                  style={triggerStyle}
-                />
-              }
-            >
-              {children}
-            </ContextMenuTrigger>
-            {popoverContent}
-          </Popover>
+          {surface}
           <ContextMenuContent>
             {canUpdate && !isPaid ? (
               <>
@@ -259,17 +307,7 @@ export function CalendarEventChrome({
           </ContextMenuContent>
         </ContextMenu>
       ) : (
-        <Popover>
-          <PopoverTrigger
-            data-event-tone={event.tone}
-            aria-label={ariaLabel}
-            className={triggerClassName}
-            style={triggerStyle}
-          >
-            {children}
-          </PopoverTrigger>
-          {popoverContent}
-        </Popover>
+        surface
       )}
       {canUpdate && !isPaid ? (
         <CustomAlertDialog
