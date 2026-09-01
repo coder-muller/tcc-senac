@@ -142,6 +142,8 @@ export function DashboardTimeline({
    * a journey back, or simply picking the clock up again from where you are.
    */
   const [nowOutOfView, setNowOutOfView] = useState(false)
+  /** Only one block is ever open, so opening a second closes the first. */
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   // Picking a day is a destination of its own, so it takes over from follow.
   // Adjusted during render rather than in an effect, which would cascade.
@@ -385,6 +387,7 @@ export function DashboardTimeline({
 
       pan.moved = true
       releaseFollow()
+      setExpandedId(null)
       setIsPanning(true)
       scroller.setPointerCapture(pointerEvent.pointerId)
     }
@@ -428,6 +431,12 @@ export function DashboardTimeline({
 
     if (!scroller) return
 
+    if (keyEvent.key === "Escape" && expandedId) {
+      keyEvent.preventDefault()
+      setExpandedId(null)
+      return
+    }
+
     if (keyEvent.key === "ArrowRight") {
       keyEvent.preventDefault()
       releaseFollow()
@@ -443,6 +452,13 @@ export function DashboardTimeline({
   }
 
   function handleLaneClick(mouseEvent: React.MouseEvent<HTMLDivElement>) {
+    // Dismissing the open card is what this click means; creating an event
+    // here would punish a reader who just wanted to put the card away.
+    if (expandedId) {
+      setExpandedId(null)
+      return
+    }
+
     if (!canCreate) return
 
     const bounds = mouseEvent.currentTarget.getBoundingClientRect()
@@ -613,6 +629,12 @@ export function DashboardTimeline({
                   key={item.event.id}
                   layout={item}
                   now={now}
+                  expanded={expandedId === item.event.id}
+                  onToggle={() =>
+                    setExpandedId((current) =>
+                      current === item.event.id ? null : item.event.id
+                    )
+                  }
                   event={item.event}
                   canUpdate={handlers.canUpdate}
                   canDelete={handlers.canDelete}
