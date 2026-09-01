@@ -88,6 +88,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   const {
     sections,
     totals,
+    isLoadingTotals,
     eventGroups,
     isLoadingEvents,
     errorEvents,
@@ -272,7 +273,8 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     sections.overdue.isLoading ||
     sections.upcoming.isLoading ||
     sections.paid.isLoading
-  const isLoading = group === "due" ? isLoadingDue : isLoadingEvents
+  const isLoading =
+    (group === "due" ? isLoadingDue : isLoadingEvents) || isLoadingTotals
 
   const error =
     group === "due"
@@ -375,7 +377,8 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
           </Empty>
         ) : group === "due" ? (
           <div className="flex flex-col gap-4">
-            {totals.overdue.count > 0 ? (
+            {totals.overdue.count > 0 ||
+            sections.overdue.payments.length > 0 ? (
               <CustomerPaymentsSection
                 title={customerPaymentStatusLabels.overdue}
                 total={totals.overdue}
