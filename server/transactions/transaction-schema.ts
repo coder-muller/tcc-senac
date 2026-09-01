@@ -84,6 +84,11 @@ export const updateTransactionSchema = transactionIdSchema.merge(
   transactionFormSchema
 )
 
+export const transactionSortSchema = z.enum(
+  ["DATE", "AMOUNT"],
+  "Ordenação inválida"
+)
+
 export const getTransactionsSchema = z
   .object({
     search: z
@@ -93,6 +98,12 @@ export const getTransactionsSchema = z
       .optional()
       .transform((value) => value || undefined),
     type: transactionTypeSchema.optional(),
+    categoryIds: z
+      .array(z.uuid("Categoria inválida").nullable())
+      .min(1, "Informe ao menos uma categoria")
+      .max(200, "Selecione no máximo 200 categorias")
+      .optional(),
+    sort: transactionSortSchema.default("DATE"),
     page: z.coerce
       .number()
       .int("A página deve ser um número inteiro")
