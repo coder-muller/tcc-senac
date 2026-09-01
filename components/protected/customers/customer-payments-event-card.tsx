@@ -1,0 +1,135 @@
+"use client"
+
+import { format } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { ChevronDownIcon } from "lucide-react"
+
+import {
+  canonicalAmountToCents,
+  formatBRL,
+  toBRLAmountString,
+} from "@/lib/formatters"
+import type { CustomerPayment, CustomerPaymentEventGroup } from "@/lib/payments"
+import { cn } from "@/lib/utils"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+
+import { CustomerPaymentRow } from "./customer-payment-row"
+import {
+  collapsiblePanelClassName,
+  collapsibleTriggerClassName,
+} from "./customer-payments-collapsible"
+
+type CustomerPaymentsEventCardProps = {
+  group: CustomerPaymentEventGroup
+  canUpdate: boolean
+  canDelete: boolean
+  pendingId: string | null
+  onPay: (payment: CustomerPayment) => void
+  onEdit: (payment: CustomerPayment) => void
+  onUnpay: (payment: CustomerPayment) => Promise<void>
+  onDelete: (payment: CustomerPayment) => Promise<void>
+}
+
+/** Every payment of an event is loaded at once, so the card can total itself. */
+function summarize(payments: CustomerPayment[]) {
+  let openCents = 0
+  let overdueCount = 0
+
+  for (const payment of payments) {
+    if (payment.status === "paid") continue
+
+    openCents += canonicalAmountToCents(payment.amount)
+
+    if (payment.status === "overdue") {
+      overdueCount += 1
+    }
+  }
+
+  return { openCents, overdueCount }
+}
+
+export function CustomerPaymentsEventCard({
+  group,
+  canUpdate,
+  canDelete,
+  pendingId,
+  onPay,
+  onEdit,
+  onUnpay,
+  onDelete,
+}: CustomerPaymentsEventCardProps) {
+  const { openCents, overdueCount } = summarize(group.payments)
+  const isSettled = openCents === 0
+
+  return (
+    <Collapsible defaultOpen className="group/collapsible">
+      <Card className="gap-0 py-2">
+        <CollapsibleTrigger
+          nativeButton={false}
+          render={<CardHeader />}
+          className={collapsibleTriggerClassName}
+        >
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <CardTitle className="truncate">{group.eventTitle}</CardTitle>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {format(group.eventStart, "d 'de' MMMM 'de' yyyy", {
+                locale: ptBR,
+              })}
+              {group.eventCanceledAt ? " · Evento cancelado" : ""}
+            </span>
+          </div>
+          <CardAction className="row-span-2 flex items-center gap-2 self-center">
+            <span
+              className={cn(
+                "text-xs tabular-nums",
+                overdueCount > 0 ? "text-destructive" : "text-muted-foreground"
+              )}
+            >
+              {isSettled
+                ? "Quitado"
+                : `${formatBRL(toBRLAmountString(openCents))} em aberto`}
+              {overdueCount > 0
+                ? ` · ${overdueCount} ${overdueCount === 1 ? "vencida" : "vencidas"}`
+                : ""}
+            </span>
+            <ChevronDownIcon
+              aria-hidden
+              className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
+            />
+          </CardAction>
+        </CollapsibleTrigger>
+        <CollapsibleContent className={collapsiblePanelClassName}>
+          <CardContent className="gap-1 pt-3 pb-4">
+            <div className="flex flex-col">
+              {group.payments.map((payment) => (
+                <CustomerPaymentRow
+                  key={`${payment.source}-${payment.id}`}
+                  payment={payment}
+                  showEvent={false}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  isPending={pendingId === payment.id}
+                  onPay={onPay}
+                  onEdit={onEdit}
+                  onUnpay={onUnpay}
+                  onDelete={onDelete}
+                />
+              ))}
+            </div>
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
+  )
+}

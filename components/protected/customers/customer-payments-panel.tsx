@@ -18,6 +18,7 @@ import { maskBRL, unmaskBRL } from "@/lib/masks"
 import {
   customerPaymentStatusLabels,
   type CustomerPayment,
+  type CustomerPaymentGroup,
   type CustomerPaymentStatus,
 } from "@/lib/payments"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
@@ -41,6 +42,8 @@ import {
   CustomerPaymentEditDialog,
   CustomerPaymentPayDialog,
 } from "./customer-payment-dialogs"
+import { CustomerPaymentsEventCard } from "./customer-payments-event-card"
+import { CustomerPaymentsGroupToggle } from "./customer-payments-group-toggle"
 import { CustomerPaymentsSection } from "./customer-payments-section"
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -65,6 +68,7 @@ function PaymentsSkeleton() {
 }
 
 export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
+  const [group, setGroup] = useState<CustomerPaymentGroup>("due")
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
 
@@ -84,6 +88,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   const {
     sections,
     totals,
+    eventGroups,
+    isLoadingEvents,
+    errorEvents,
+    refetchEvents,
+    hasMoreEvents,
+    isFetchingMoreEvents,
+    fetchMoreEvents,
     permissions,
     errorPermissions,
     payMutation,
@@ -92,7 +103,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     deleteMutation,
   } = useCustomerPayments(customerId, {
     enabled: true,
-    group: "due",
+    group,
     search,
     today,
   })
@@ -238,13 +249,18 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     "aria-labelledby": "customer-tab-payments",
   }
 
-  const isLoading =
+  const isLoadingDue =
     sections.overdue.isLoading ||
     sections.upcoming.isLoading ||
     sections.paid.isLoading
+  const isLoading = group === "due" ? isLoadingDue : isLoadingEvents
 
   const error =
-    sections.overdue.error ?? sections.upcoming.error ?? sections.paid.error
+    group === "due"
+      ? (sections.overdue.error ??
+        sections.upcoming.error ??
+        sections.paid.error)
+      : errorEvents
 
   const totalCount =
     totals.overdue.count + totals.upcoming.count + totals.paid.count
@@ -264,9 +280,14 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
         <ListErrorState
           title="Não foi possível carregar os pagamentos"
           onRetry={() => {
-            sections.overdue.refetch()
-            sections.upcoming.refetch()
-            sections.paid.refetch()
+            if (group === "due") {
+              sections.overdue.refetch()
+              sections.upcoming.refetch()
+              sections.paid.refetch()
+              return
+            }
+
+            refetchEvents()
           }}
         />
       </section>
@@ -295,7 +316,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   return (
     <>
       <section {...panelProps} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <InputGroup className="w-full sm:max-w-xs">
             <InputGroupAddon>
               <SearchIcon />
@@ -307,6 +328,8 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               aria-label="Buscar pagamentos por evento"
             />
           </InputGroup>
+
+          <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
         </div>
 
         {isEmpty ? (
@@ -331,7 +354,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               </Button>
             </EmptyContent>
           </Empty>
-        ) : (
+        ) : group === "due" ? (
           <div className="flex flex-col gap-4">
             {totals.overdue.count > 0 ? (
               <CustomerPaymentsSection
@@ -361,6 +384,29 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               defaultOpen={false}
               {...rowHandlers}
             />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {eventGroups.map((eventGroup) => (
+              <CustomerPaymentsEventCard
+                key={eventGroup.eventId}
+                group={eventGroup}
+                {...rowHandlers}
+              />
+            ))}
+
+            {hasMoreEvents ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start text-muted-foreground"
+                disabled={isFetchingMoreEvents}
+                onClick={fetchMoreEvents}
+              >
+                {isFetchingMoreEvents ? "Carregando..." : "Carregar mais"}
+              </Button>
+            ) : null}
           </div>
         )}
       </section>
