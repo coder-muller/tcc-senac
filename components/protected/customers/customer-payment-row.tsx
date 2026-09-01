@@ -6,6 +6,7 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import {
   ArrowUpRightIcon,
+  BadgeCheckIcon,
   BanknoteIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -29,6 +30,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 type CustomerPaymentRowProps = {
   payment: CustomerPayment
@@ -66,6 +72,37 @@ export function describePayment(payment: CustomerPayment) {
   return payment.transactionId
     ? `Pagamento de ${amount}`
     : `Pagamento em aberto de ${amount}`
+}
+
+/**
+ * Paid rows only differed by font weight, and the method label was hidden below
+ * `sm`, so the mark carries the state at every width and the detail moves into
+ * its tooltip. Deliberately uncolored: red is reserved for what is overdue.
+ */
+function PaidMark({ payment }: { payment: CustomerPayment }) {
+  const paidOn = parseDateValue(payment.paidOn)
+  const methodLabel = payment.paymentMethod
+    ? PAYMENT_METHOD_LABEL[payment.paymentMethod]
+    : null
+
+  const label = [
+    paidOn
+      ? `Pago em ${format(paidOn, "d 'de' MMMM 'de' yyyy", { locale: ptBR })}`
+      : "Pago",
+    methodLabel,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="flex shrink-0" />}>
+        <BadgeCheckIcon aria-hidden className="size-4 text-muted-foreground" />
+        <span className="sr-only">{label}</span>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 function DateBlock({ value }: { value: string }) {
@@ -111,9 +148,6 @@ export function CustomerPaymentRow({
   const isLocked = isPaid || isEventCanceled
 
   const kindLabel = paymentKindLabel(payment)
-  const methodLabel = payment.paymentMethod
-    ? PAYMENT_METHOD_LABEL[payment.paymentMethod]
-    : null
 
   const eventHref = `/calendar?date=${toISODate(payment.eventStart)}`
   const canRemove = canDelete && (isDirect || !isLocked)
@@ -152,11 +186,7 @@ export function CustomerPaymentRow({
           </span>
         ) : null}
 
-        {isPaid && methodLabel ? (
-          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-            {methodLabel}
-          </span>
-        ) : null}
+        {isPaid ? <PaidMark payment={payment} /> : null}
 
         <span
           className={cn(
