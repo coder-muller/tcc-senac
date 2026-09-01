@@ -465,7 +465,7 @@ export function DashboardPage({
     updateEventMutation.isPending
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-8">
       <div
         className={cn(
           gutter,
@@ -547,7 +547,7 @@ export function DashboardPage({
           </div>
           <section
             aria-labelledby="dashboard-week-title"
-            className="hidden flex-col gap-3 md:flex"
+            className="hidden min-w-0 flex-col gap-3 md:flex"
           >
             <div
               className={cn(

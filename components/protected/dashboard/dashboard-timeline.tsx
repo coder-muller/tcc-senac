@@ -51,6 +51,10 @@ const LANES_PADDING = 16
 /** Keeps the anchored moment off the very edge, where it reads as cut off. */
 const ANCHOR_INSET = 120
 const KEYBOARD_STEP = TIMELINE_HOUR_WIDTH * 3
+const SCROLL_MIN_DURATION = 260
+const SCROLL_MAX_DURATION = 520
+/** Pixels per millisecond, so a longer jump takes a little longer. */
+const SCROLL_SPEED = 12
 const DRAG_THRESHOLD = 5
 
 export type TimelineEventHandlers = {
@@ -111,6 +115,7 @@ export function DashboardTimeline({
 }: DashboardTimelineProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef(0)
+  const scrollAnimationRef = useRef(0)
   const anchoredRef = useRef(false)
   const panRef = useRef({ active: false, moved: false, x: 0, scroll: 0 })
   const suppressClickRef = useRef(false)
@@ -139,16 +144,59 @@ export function DashboardTimeline({
   const contentHeight = lanesHeight(timed.laneCount) + LANES_PADDING * 2
   const isEmpty = timed.items.length === 0 && allDay.items.length === 0
 
-  const scrollToOffset = useCallback((offset: number, smooth: boolean) => {
+  /**
+   * Chrome drops native smooth scrolling on a track this wide, so the easing
+   * runs here - which also keeps the curve in step with the rest of the UI.
+   */
+  const animateScrollLeft = useCallback((target: number, smooth: boolean) => {
     const scroller = scrollerRef.current
 
     if (!scroller) return
 
-    scroller.scrollTo({
-      left: Math.max(offset - ANCHOR_INSET, 0),
-      behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
-    })
+    if (scrollAnimationRef.current) {
+      cancelAnimationFrame(scrollAnimationRef.current)
+      scrollAnimationRef.current = 0
+    }
+
+    const clamped = Math.min(
+      Math.max(target, 0),
+      scroller.scrollWidth - scroller.clientWidth
+    )
+
+    if (!smooth || prefersReducedMotion()) {
+      scroller.scrollLeft = clamped
+      return
+    }
+
+    const from = scroller.scrollLeft
+    const distance = clamped - from
+
+    if (distance === 0) return
+
+    const duration = Math.min(
+      SCROLL_MAX_DURATION,
+      Math.max(SCROLL_MIN_DURATION, Math.abs(distance) / SCROLL_SPEED)
+    )
+    const startedAt = performance.now()
+
+    const step = (time: number) => {
+      const progress = Math.min((time - startedAt) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+
+      scroller.scrollLeft = from + distance * eased
+      scrollAnimationRef.current =
+        progress < 1 ? requestAnimationFrame(step) : 0
+    }
+
+    scrollAnimationRef.current = requestAnimationFrame(step)
   }, [])
+
+  const scrollToOffset = useCallback(
+    (offset: number, smooth: boolean) => {
+      animateScrollLeft(offset - ANCHOR_INSET, smooth)
+    },
+    [animateScrollLeft]
+  )
 
   const syncNowButton = useCallback(() => {
     const scroller = scrollerRef.current
@@ -195,6 +243,9 @@ export function DashboardTimeline({
   useEffect(
     () => () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current)
+      if (scrollAnimationRef.current) {
+        cancelAnimationFrame(scrollAnimationRef.current)
+      }
     },
     []
   )
@@ -227,6 +278,11 @@ export function DashboardTimeline({
     const scroller = scrollerRef.current
 
     if (!scroller || pointerEvent.button !== 0) return
+
+    if (scrollAnimationRef.current) {
+      cancelAnimationFrame(scrollAnimationRef.current)
+      scrollAnimationRef.current = 0
+    }
 
     panRef.current = {
       active: true,
@@ -284,17 +340,15 @@ export function DashboardTimeline({
 
     if (!scroller) return
 
-    const smooth = prefersReducedMotion() ? "auto" : "smooth"
-
     if (keyEvent.key === "ArrowRight") {
       keyEvent.preventDefault()
-      scroller.scrollBy({ left: KEYBOARD_STEP, behavior: smooth })
+      animateScrollLeft(scroller.scrollLeft + KEYBOARD_STEP, true)
       return
     }
 
     if (keyEvent.key === "ArrowLeft") {
       keyEvent.preventDefault()
-      scroller.scrollBy({ left: -KEYBOARD_STEP, behavior: smooth })
+      animateScrollLeft(scroller.scrollLeft - KEYBOARD_STEP, true)
     }
   }
 
@@ -334,7 +388,7 @@ export function DashboardTimeline({
   }
 
   return (
-    <div className="relative">
+    <div className="relative w-full min-w-0">
       <div
         ref={scrollerRef}
         tabIndex={0}
