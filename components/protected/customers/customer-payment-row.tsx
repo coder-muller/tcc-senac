@@ -116,7 +116,7 @@ export function CustomerPaymentRow({
     : null
 
   const eventHref = `/calendar?date=${toISODate(payment.eventStart)}`
-  const canRemove = canDelete && !isLocked
+  const canRemove = canDelete && (isDirect || !isLocked)
   const showMenu = canUpdate || canDelete
 
   return (
@@ -245,18 +245,28 @@ export function CustomerPaymentRow({
         <CustomAlertDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Excluir parcela?"
+          title={isDirect ? "Excluir pagamento?" : "Excluir parcela?"}
           description={
-            <>
-              A parcela{" "}
-              <span className="font-medium text-foreground">
-                {payment.number}/{payment.totalCount}
-              </span>{" "}
-              de {formatBRL(payment.amount)} será removida e as demais serão
-              renumeradas.
-            </>
+            isDirect ? (
+              <>
+                O pagamento à vista de{" "}
+                <span className="font-medium text-foreground">
+                  {formatBRL(payment.paidAmount ?? payment.amount)}
+                </span>{" "}
+                em {payment.eventTitle} será removido do financeiro.
+              </>
+            ) : (
+              <>
+                A parcela{" "}
+                <span className="font-medium text-foreground">
+                  {payment.number}/{payment.totalCount}
+                </span>{" "}
+                de {formatBRL(payment.amount)} será removida e as demais serão
+                renumeradas.
+              </>
+            )
           }
-          confirmLabel="Excluir parcela"
+          confirmLabel={isDirect ? "Excluir pagamento" : "Excluir parcela"}
           isPending={isPending}
           pendingLabel="Excluindo..."
           onConfirm={() => {

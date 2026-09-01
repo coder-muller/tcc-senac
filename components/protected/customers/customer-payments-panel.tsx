@@ -101,6 +101,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     unpayMutation,
     updateMutation,
     deleteMutation,
+    deleteDirectMutation,
   } = useCustomerPayments(customerId, {
     enabled: true,
     group,
@@ -138,7 +139,10 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     (updateMutation.isPending
       ? (updateMutation.variables?.id ?? null)
       : null) ??
-    (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null)
+    (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null) ??
+    (deleteDirectMutation.isPending
+      ? (deleteDirectMutation.variables?.id ?? null)
+      : null)
 
   function handleOpenPay(payment: CustomerPayment) {
     payForm.reset({
@@ -222,12 +226,27 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   }
 
   async function handleDelete(payment: CustomerPayment) {
+    const isDirect = payment.source === "direct"
+
     try {
-      await deleteMutation.mutateAsync(payment.id)
-      toast.success("Parcela excluída")
+      if (isDirect) {
+        await deleteDirectMutation.mutateAsync({
+          id: payment.id,
+          eventId: payment.eventId,
+        })
+      } else {
+        await deleteMutation.mutateAsync(payment.id)
+      }
+
+      toast.success(isDirect ? "Pagamento excluído" : "Parcela excluída")
     } catch (mutationError) {
       toast.error(
-        getErrorMessage(mutationError, "Não foi possível excluir a parcela")
+        getErrorMessage(
+          mutationError,
+          isDirect
+            ? "Não foi possível excluir o pagamento"
+            : "Não foi possível excluir a parcela"
+        )
       )
       throw mutationError
     }
