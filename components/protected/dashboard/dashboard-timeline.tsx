@@ -10,7 +10,7 @@ import {
 } from "react"
 import { format, isSameDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { CornerUpLeftIcon, PlusIcon } from "lucide-react"
+import { CornerUpLeftIcon, LocateFixedIcon, PlusIcon } from "lucide-react"
 
 import {
   ALL_DAY_ROW_HEIGHT,
@@ -139,6 +139,11 @@ export function DashboardTimeline({
    */
   const [following, setFollowing] = useState(nowInWeek)
   const [handledFocusRequest, setHandledFocusRequest] = useState(focusRequest)
+  /**
+   * Whether now has left the viewport, which decides what the button offers:
+   * a journey back, or simply picking the clock up again from where you are.
+   */
+  const [nowOutOfView, setNowOutOfView] = useState(false)
 
   // Picking a day is a destination of its own, so it takes over from follow.
   // Adjusted during render rather than in an effect, which would cascade.
@@ -220,6 +225,20 @@ export function DashboardTimeline({
     [animateScrollLeft]
   )
 
+  const syncNowVisibility = useCallback(() => {
+    const scroller = scrollerRef.current
+
+    if (!scroller || !nowInWeek) {
+      setNowOutOfView(false)
+      return
+    }
+
+    setNowOutOfView(
+      nowLeft < scroller.scrollLeft ||
+        nowLeft > scroller.scrollLeft + scroller.clientWidth
+    )
+  }, [nowInWeek, nowLeft])
+
   /** Any move the reader makes themselves drops the track out of follow. */
   const releaseFollow = useCallback(() => {
     setFollowing(false)
@@ -299,6 +318,10 @@ export function DashboardTimeline({
     return () => window.removeEventListener("resize", reanchor)
   }, [following, nowInWeek, nowLeft, scrollToOffset])
 
+  useEffect(() => {
+    syncNowVisibility()
+  }, [syncNowVisibility])
+
   useEffect(
     () => () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current)
@@ -328,6 +351,8 @@ export function DashboardTimeline({
       if (!isSameDay(days[index], focusedDate)) {
         onFocusDay(days[index])
       }
+
+      syncNowVisibility()
     })
   }
 
@@ -688,10 +713,24 @@ export function DashboardTimeline({
           variant="outline"
           onClick={followNow}
           className="absolute right-6 bottom-5 z-20 shadow-sm"
-          aria-label={`Acompanhar agora, ${capitalizePt(format(now, "EEEE HH:mm", { locale: ptBR }))}`}
+          aria-label={`${
+            nowOutOfView ? "Voltar para agora" : "Acompanhar agora"
+          }, ${capitalizePt(format(now, "EEEE HH:mm", { locale: ptBR }))}`}
         >
-          <CornerUpLeftIcon data-icon="inline-start" />
-          Agora
+          {/* Out of view, the click is a journey; in view, it only picks the
+              clock back up - and a return arrow would promise a trip that
+              never happens. */}
+          {nowOutOfView ? (
+            <>
+              <CornerUpLeftIcon data-icon="inline-start" />
+              Voltar para agora
+            </>
+          ) : (
+            <>
+              <LocateFixedIcon data-icon="inline-start" />
+              Acompanhar
+            </>
+          )}
         </Button>
       ) : null}
     </div>
