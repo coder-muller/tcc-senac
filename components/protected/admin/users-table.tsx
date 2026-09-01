@@ -25,9 +25,10 @@ type AdminUsersTableProps = {
   onBan: (userId: string, onSuccess: () => void) => void
   onUnban: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
+  onImpersonate: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
   pendingUserId: string | null
-  pendingAction: "ban" | "unban" | "revoke" | "delete" | null
+  pendingAction: "ban" | "unban" | "revoke" | "impersonate" | "delete" | null
 }
 
 export function AdminUsersTable({
@@ -36,6 +37,7 @@ export function AdminUsersTable({
   onBan,
   onUnban,
   onRevokeSessions,
+  onImpersonate,
   onDelete,
   pendingUserId,
   pendingAction,
@@ -118,6 +120,7 @@ export function AdminUsersTable({
                     onBan={onBan}
                     onUnban={onUnban}
                     onRevokeSessions={onRevokeSessions}
+                    onImpersonate={onImpersonate}
                     onDelete={onDelete}
                     isBanning={
                       pendingAction === "ban" && pendingUserId === user.id
@@ -127,6 +130,10 @@ export function AdminUsersTable({
                     }
                     isRevokingSessions={
                       pendingAction === "revoke" && pendingUserId === user.id
+                    }
+                    isImpersonating={
+                      pendingAction === "impersonate" &&
+                      pendingUserId === user.id
                     }
                     isDeleting={
                       pendingAction === "delete" && pendingUserId === user.id

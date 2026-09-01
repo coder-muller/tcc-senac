@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { banAdminUser } from "@/server/admin/ban-admin-user"
 import { deleteAdminUser } from "@/server/admin/delete-admin-user"
 import { getAdminUsers } from "@/server/admin/get-admin-users"
+import { impersonateAdminUser } from "@/server/admin/impersonate-user"
 import { revokeAdminUserSessions } from "@/server/admin/revoke-admin-user-sessions"
 import { unbanAdminUser } from "@/server/admin/unban-admin-user"
 import type { AdminUserIdInput } from "@/server/admin/admin-schema"
@@ -143,6 +144,24 @@ export function useAdminUsers() {
     onSuccess: invalidate,
   })
 
+  const impersonateUserMutation = useMutation({
+    mutationFn: async (input: AdminUserIdInput) => {
+      const response = await impersonateAdminUser(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: () => {
+      // The session cookie now belongs to the impersonated user; refresh so the
+      // shell rebuilds around them instead of replaying the admin's tree.
+      router.push("/dashboard")
+      router.refresh()
+    },
+  })
+
   const deleteUserMutation = useMutation({
     mutationFn: async (input: AdminUserIdInput) => {
       const response = await deleteAdminUser(input)
@@ -177,6 +196,7 @@ export function useAdminUsers() {
     banUserMutation,
     unbanUserMutation,
     revokeSessionsMutation,
+    impersonateUserMutation,
     deleteUserMutation,
 
     handlePageChange: (nextPage: number) =>

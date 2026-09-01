@@ -3,6 +3,7 @@
 import { useState } from "react"
 import {
   BanIcon,
+  EyeIcon,
   LogOutIcon,
   MoreHorizontalIcon,
   TrashIcon,
@@ -26,10 +27,12 @@ type AdminUserRowActionsProps = {
   onBan: (userId: string, onSuccess: () => void) => void
   onUnban: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
+  onImpersonate: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
   isBanning: boolean
   isUnbanning: boolean
   isRevokingSessions: boolean
+  isImpersonating: boolean
   isDeleting: boolean
 }
 
@@ -38,15 +41,18 @@ export function AdminUserRowActions({
   onBan,
   onUnban,
   onRevokeSessions,
+  onImpersonate,
   onDelete,
   isBanning,
   isUnbanning,
   isRevokingSessions,
+  isImpersonating,
   isDeleting,
 }: AdminUserRowActionsProps) {
   const [banOpen, setBanOpen] = useState(false)
   const [unbanOpen, setUnbanOpen] = useState(false)
   const [revokeOpen, setRevokeOpen] = useState(false)
+  const [impersonateOpen, setImpersonateOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   return (
@@ -66,6 +72,10 @@ export function AdminUserRowActions({
         />
         <DropdownMenuContent align="end">
           <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setImpersonateOpen(true)}>
+              <EyeIcon />
+              Impersonar
+            </DropdownMenuItem>
             {user.banned ? (
               <DropdownMenuItem onClick={() => setUnbanOpen(true)}>
                 <Undo2Icon />
@@ -91,6 +101,23 @@ export function AdminUserRowActions({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <CustomAlertDialog
+        open={impersonateOpen}
+        onOpenChange={setImpersonateOpen}
+        title="Impersonar usuário?"
+        description={`Você vai navegar como ${user.name}, com o mesmo acesso que ele tem. Tudo o que fizer fica registrado na auditoria da organização. A sessão dura 1 hora.`}
+        confirmLabel="Impersonar"
+        pendingLabel="Entrando..."
+        confirmVariant="default"
+        isPending={isImpersonating}
+        onConfirm={() =>
+          onImpersonate(user.id, () => {
+            toast.success(`Você está vendo o app como ${user.name}`)
+            setImpersonateOpen(false)
+          })
+        }
+      />
 
       <CustomAlertDialog
         open={banOpen}
