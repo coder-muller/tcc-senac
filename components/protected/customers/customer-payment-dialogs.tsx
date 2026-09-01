@@ -8,13 +8,12 @@ import {
   type UseFormReturn,
 } from "react-hook-form"
 
-import { formatBRL } from "@/lib/formatters"
 import type {
-  CustomerInstallment,
   InstallmentEditFormValues,
   InstallmentPayFormValues,
 } from "@/lib/installments"
 import { maskBRL } from "@/lib/masks"
+import type { CustomerPayment } from "@/lib/payments"
 import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
@@ -40,6 +39,8 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
+
+import { describePayment } from "./customer-payment-row"
 
 function AmountField<T extends FieldValues>({
   form,
@@ -109,15 +110,15 @@ function SubmitButton({
   )
 }
 
-export function CustomerInstallmentPayDialog({
-  installment,
+export function CustomerPaymentPayDialog({
+  payment,
   isOpen,
   onClose,
   onSubmit,
   isSubmitting,
   form,
 }: {
-  installment: CustomerInstallment | null
+  payment: CustomerPayment | null
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: InstallmentPayFormValues) => void | Promise<void>
@@ -140,8 +141,8 @@ export function CustomerInstallmentPayDialog({
         <DialogHeader>
           <DialogTitle>Registrar pagamento</DialogTitle>
           <DialogDescription>
-            {installment
-              ? `Parcela ${installment.number}/${installment.totalCount} de ${formatBRL(installment.amount)}. Se o valor recebido for outro, a parcela é atualizada.`
+            {payment
+              ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
               : "Informe a data, o valor e o método de pagamento."}
           </DialogDescription>
         </DialogHeader>
@@ -186,12 +187,12 @@ export function CustomerInstallmentPayDialog({
               name="paymentMethod"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="installmentPaymentMethod">
+                  <FieldLabel htmlFor="paymentMethodField">
                     Método de pagamento
                   </FieldLabel>
                   <FieldContent>
                     <PaymentMethodCombobox
-                      id="installmentPaymentMethod"
+                      id="paymentMethodField"
                       value={field.value}
                       disabled={isSubmitting}
                       aria-invalid={fieldState.invalid}
@@ -219,15 +220,15 @@ export function CustomerInstallmentPayDialog({
   )
 }
 
-export function CustomerInstallmentEditDialog({
-  installment,
+export function CustomerPaymentEditDialog({
+  payment,
   isOpen,
   onClose,
   onSubmit,
   isSubmitting,
   form,
 }: {
-  installment: CustomerInstallment | null
+  payment: CustomerPayment | null
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: InstallmentEditFormValues) => void | Promise<void>
@@ -250,8 +251,8 @@ export function CustomerInstallmentEditDialog({
         <DialogHeader>
           <DialogTitle>Editar parcela</DialogTitle>
           <DialogDescription>
-            {installment
-              ? `Parcela ${installment.number}/${installment.totalCount} de ${installment.eventTitle}.`
+            {payment
+              ? `${describePayment(payment)} em ${payment.eventTitle}.`
               : "Ajuste o vencimento e o valor da parcela."}
           </DialogDescription>
         </DialogHeader>

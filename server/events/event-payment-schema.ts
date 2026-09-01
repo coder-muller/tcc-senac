@@ -27,7 +27,14 @@ export const createEventPaymentSchema = eventIdSchema.extend({
   paymentMethod: optionalPaymentMethodSchema,
 })
 
-export const deleteEventPaymentSchema = eventIdSchema
+/**
+ * `transactionId` narrows the delete to one row. An event can carry more than
+ * one payment (imports do not rebuild installment links), so callers that know
+ * which one they mean must say so instead of relying on the event alone.
+ */
+export const deleteEventPaymentSchema = eventIdSchema.extend({
+  transactionId: z.uuid("Pagamento inválido").nullish(),
+})
 
 export type CreateEventPaymentInput = z.input<typeof createEventPaymentSchema>
 export type CreateEventPaymentData = z.output<typeof createEventPaymentSchema>

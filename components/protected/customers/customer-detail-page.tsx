@@ -45,7 +45,7 @@ import { CustomerAgendaPanel } from "./customer-agenda-panel"
 import { CustomerAnamnesisPanel } from "./customer-anamnesis-panel"
 import { CustomerDetailTabs } from "./customer-detail-tabs"
 import { CustomerDocumentsPanel } from "./customer-documents-panel"
-import { CustomerInstallmentsPanel } from "./customer-installments-panel"
+import { CustomerPaymentsPanel } from "./customer-payments-panel"
 import { CustomerHistoryPanel } from "./customer-history-panel"
 import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
@@ -167,7 +167,7 @@ export function CustomerDetailPage() {
 
   useHotkey({
     key: "2",
-    handler: () => setTab("installments"),
+    handler: () => setTab("payments"),
     enabled: Boolean(customer) && !isDialogOpen,
   })
 
@@ -311,8 +311,8 @@ export function CustomerDetailPage() {
               {tab === "agenda" ? (
                 <CustomerAgendaPanel customerId={customer.id} />
               ) : null}
-              {tab === "installments" ? (
-                <CustomerInstallmentsPanel customerId={customer.id} />
+              {tab === "payments" ? (
+                <CustomerPaymentsPanel customerId={customer.id} />
               ) : null}
               {tab === "history" ? (
                 <CustomerHistoryPanel
