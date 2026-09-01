@@ -11,6 +11,42 @@ export function parseReportCategoryType(value: string | null): TransactionType {
   return DEFAULT_REPORT_CATEGORY_TYPE
 }
 
+export const REPORT_CATEGORY_PARAM = "category"
+export const REPORT_CATEGORY_PAGE_PARAM = "page"
+
+export function parseReportCategoryKey(value: string | null): string | null {
+  const key = value?.trim()
+  return key ? key : null
+}
+
+export function applyReportCategoryKeyToSearchParams(
+  params: URLSearchParams,
+  key: string | null
+) {
+  if (key) {
+    params.set(REPORT_CATEGORY_PARAM, key)
+  } else {
+    params.delete(REPORT_CATEGORY_PARAM)
+  }
+
+  params.delete(REPORT_CATEGORY_PAGE_PARAM)
+}
+
+// A slice key is either a category id, or one of the two synthetic keys. Only
+// "other" needs the breakdown to be resolved, since it stands for whichever
+// categories the chart collapsed in this period.
+export function categoryKeyToIds(key: string): Array<string | null> | null {
+  if (key === UNCATEGORIZED_CATEGORY_KEY) {
+    return [null]
+  }
+
+  if (key === OTHER_CATEGORY_KEY) {
+    return null
+  }
+
+  return [key]
+}
+
 export function applyReportCategoryTypeToSearchParams(
   params: URLSearchParams,
   type: TransactionType
@@ -52,6 +88,7 @@ export type CategoryBreakdownSlice = {
   percent: number
   color: string
   isOther: boolean
+  categoryIds: Array<string | null>
 }
 
 export type CategoryBreakdown = {
@@ -64,6 +101,7 @@ type RankedCategory = {
   key: string
   label: string
   cents: number
+  categoryIds: Array<string | null>
 }
 
 function categoryKey(row: CategoryBreakdownRow) {
@@ -102,6 +140,7 @@ function mergeCategoryRows(rows: CategoryBreakdownRow[]): RankedCategory[] {
       key,
       label: categoryLabel(row),
       cents,
+      categoryIds: [row.categoryId],
     })
   }
 
@@ -180,6 +219,9 @@ export function buildCategoryBreakdown(
       key: OTHER_CATEGORY_KEY,
       label: OTHER_CATEGORY_LABEL,
       cents: otherCents,
+      categoryIds: ranked
+        .slice(TOP_CATEGORY_SLICES)
+        .flatMap((category) => category.categoryIds),
       isOther: true,
     })
   }
@@ -198,6 +240,7 @@ export function buildCategoryBreakdown(
       percent: percents[index] ?? 0,
       color: CATEGORY_CHART_COLORS[index] ?? CATEGORY_CHART_COLORS[4],
       isOther: piece.isOther,
+      categoryIds: piece.categoryIds,
     })),
   }
 }
