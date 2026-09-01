@@ -55,14 +55,18 @@ export function DashboardReportsBanner() {
   }
 
   return (
-    <div className="flex animate-in items-center gap-3 rounded-xl border bg-card px-4 py-3 duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
+    <div className="relative flex animate-in items-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-3 duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
       <span
         aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklch,var(--foreground)_9%,transparent)_0%,color-mix(in_oklch,var(--foreground)_3%,transparent)_35%,transparent_70%)]"
+      />
+      <span
+        aria-hidden
+        className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
       >
         <ChartLineIcon className="size-4" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+      <div className="relative flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
         <p className="text-sm font-medium">Procurando os números?</p>
         <p className="text-sm text-pretty text-muted-foreground">
           Faturamento, despesas e recebimentos ficam em Relatórios.
@@ -72,7 +76,7 @@ export function DashboardReportsBanner() {
         size="sm"
         variant="outline"
         nativeButton={false}
-        className="shrink-0"
+        className="relative shrink-0"
         render={<Link href="/reports" />}
       >
         Ver relatórios
@@ -84,7 +88,7 @@ export function DashboardReportsBanner() {
         variant="ghost"
         onClick={dismiss}
         aria-label="Dispensar aviso sobre relatórios"
-        className="shrink-0 text-muted-foreground"
+        className="relative shrink-0 text-muted-foreground"
       >
         <XIcon />
       </Button>

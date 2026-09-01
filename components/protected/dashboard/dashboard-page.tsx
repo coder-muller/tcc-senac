@@ -493,6 +493,12 @@ export function DashboardPage({
         ) : null}
       </div>
 
+      {canReadReports ? (
+        <div className={gutter}>
+          <DashboardReportsBanner />
+        </div>
+      ) : null}
+
       {isError ? (
         <div className={gutter}>
           <ListErrorState
@@ -575,11 +581,6 @@ export function DashboardPage({
               {...eventHandlers}
             />
           </section>
-          {canReadReports ? (
-            <div className={gutter}>
-              <DashboardReportsBanner />
-            </div>
-          ) : null}
         </>
       )}
 
