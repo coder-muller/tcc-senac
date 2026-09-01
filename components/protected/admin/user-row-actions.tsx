@@ -11,6 +11,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { Button } from "@/components/ui/button"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
@@ -55,6 +56,10 @@ export function AdminUserRowActions({
   const [impersonateOpen, setImpersonateOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
+  // better-auth refuses admin-on-admin impersonation, so the option would only
+  // ever fail. The row already hides its actions from the viewer the same way.
+  const canImpersonate = !isPlatformAdmin(user)
+
   return (
     <>
       <DropdownMenu>
@@ -72,10 +77,12 @@ export function AdminUserRowActions({
         />
         <DropdownMenuContent align="end">
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => setImpersonateOpen(true)}>
-              <EyeIcon />
-              Impersonar
-            </DropdownMenuItem>
+            {canImpersonate ? (
+              <DropdownMenuItem onClick={() => setImpersonateOpen(true)}>
+                <EyeIcon />
+                Impersonar
+              </DropdownMenuItem>
+            ) : null}
             {user.banned ? (
               <DropdownMenuItem onClick={() => setUnbanOpen(true)}>
                 <Undo2Icon />
@@ -103,10 +110,10 @@ export function AdminUserRowActions({
       </DropdownMenu>
 
       <CustomAlertDialog
-        open={impersonateOpen}
+        open={impersonateOpen && canImpersonate}
         onOpenChange={setImpersonateOpen}
         title="Impersonar usuário?"
-        description={`Você vai navegar como ${user.name}, com o mesmo acesso que ele tem. Tudo o que fizer fica registrado na auditoria da organização. A sessão dura 1 hora.`}
+        description={`Você vai navegar como ${user.name}, com o mesmo acesso que ele tem. Tudo o que fizer fica registrado na auditoria da organização. A sessão se encerra sozinha e devolve você ao painel.`}
         confirmLabel="Impersonar"
         pendingLabel="Entrando..."
         confirmVariant="default"
