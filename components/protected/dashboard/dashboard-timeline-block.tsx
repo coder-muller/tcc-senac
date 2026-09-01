@@ -23,6 +23,7 @@ import {
 const SHOW_TIME_WIDTH = 76
 const SHOW_RANGE_WIDTH = 150
 const SHOW_CUSTOMER_WIDTH = 132
+const SHOW_AVATAR_WIDTH = 190
 
 type DashboardTimelineBlockProps = Omit<
   CalendarEventChromeProps,
@@ -49,6 +50,8 @@ export function DashboardTimelineBlock({
     width >= SHOW_RANGE_WIDTH
       ? formatTimeRange(event.start, event.end, event.allDay)
       : format(event.start, "HH:mm")
+  const showAvatar = Boolean(event.customer) && width >= SHOW_AVATAR_WIDTH
+  const initial = event.customer?.trim().charAt(0).toLocaleUpperCase("pt-BR")
 
   return (
     <CalendarEventChrome
@@ -56,11 +59,12 @@ export function DashboardTimelineBlock({
       waitingEnabled={waitingEnabled}
       popoverSide="bottom"
       triggerClassName={cn(
-        "pointer-events-auto absolute isolate cursor-pointer overflow-hidden rounded-xl text-left outline-none",
+        "pointer-events-auto absolute isolate cursor-pointer overflow-hidden rounded-2xl text-left outline-none",
         "bg-(--event-bg) text-(--event-fg)",
-        "shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--event-accent)_22%,transparent)]",
-        "transition-[opacity,filter] duration-150 ease-out",
-        "hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring/50",
+        "shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--event-accent)_22%,transparent),0_1px_2px_-1px_oklch(0_0_0/0.12)]",
+        "transition-[opacity,filter,translate] duration-150 ease-out",
+        "hover:-translate-y-px hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring/50",
+        "motion-reduce:transition-[opacity,filter] motion-reduce:hover:translate-y-0",
         past && "opacity-55 hover:opacity-100 focus-visible:opacity-100",
         waiting &&
           "shadow-[inset_0_0_0_1px_var(--calendar-waiting)] ring-calendar-waiting/20"
@@ -76,41 +80,51 @@ export function DashboardTimelineBlock({
       <span
         aria-hidden
         className={cn(
-          "absolute inset-y-0 left-0 w-[3px] rounded-l-xl",
+          "absolute inset-y-0 left-0 w-1 rounded-l-2xl",
           waiting ? "bg-calendar-waiting" : "bg-(--event-accent)"
         )}
       />
-      <span className="flex h-full min-w-0 flex-col justify-center gap-1 pr-2.5 pl-3.5">
-        {showTime ? (
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-mono text-[10px] leading-none tracking-tight tabular-nums opacity-70">
-              {timeLabel}
+      <span className="flex h-full min-w-0 items-center gap-2.5 pr-3 pl-4">
+        {showAvatar ? (
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--event-accent)/15 font-heading text-xs font-semibold text-(--event-accent)"
+          >
+            {initial}
+          </span>
+        ) : null}
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+          {showTime ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate font-mono text-[11px] leading-none tracking-tight tabular-nums opacity-70">
+                {timeLabel}
+              </span>
+              {live && !waiting ? (
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full bg-calendar-now"
+                />
+              ) : null}
             </span>
-            {live && !waiting ? (
-              <span
-                aria-hidden
-                className="size-1.5 shrink-0 rounded-full bg-calendar-now"
-              />
-            ) : null}
+          ) : null}
+          <span className="truncate text-[15px] leading-tight font-medium tracking-tight">
+            {event.title}
           </span>
-        ) : null}
-        <span className="truncate text-sm leading-tight font-medium">
-          {event.title}
+          {showCustomer ? (
+            <span className="truncate text-xs leading-tight opacity-65">
+              {event.customer}
+            </span>
+          ) : null}
         </span>
-        {showCustomer ? (
-          <span className="truncate text-xs leading-tight opacity-65">
-            {event.customer}
-          </span>
-        ) : null}
       </span>
       {waiting && width >= SHOW_RANGE_WIDTH ? (
-        <span className="absolute top-1.5 right-1.5 rounded-md bg-calendar-waiting/15 px-1.5 py-0.5 text-[10px] leading-none font-medium text-calendar-waiting tabular-nums">
+        <span className="absolute top-2 right-2 rounded-md bg-calendar-waiting/15 px-1.5 py-0.5 text-[10px] leading-none font-medium text-calendar-waiting tabular-nums">
           {event.waitingAt ? formatWaitingWait(event.waitingAt, now) : "Espera"}
         </span>
       ) : waiting ? (
         <span
           aria-hidden
-          className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-calendar-waiting"
+          className="absolute top-2 right-2 size-1.5 rounded-full bg-calendar-waiting"
         />
       ) : null}
     </CalendarEventChrome>

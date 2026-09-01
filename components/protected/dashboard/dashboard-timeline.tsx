@@ -334,7 +334,7 @@ export function DashboardTimeline({
   }
 
   return (
-    <div className="relative -mx-4 md:-mx-6">
+    <div className="relative">
       <div
         ref={scrollerRef}
         tabIndex={0}

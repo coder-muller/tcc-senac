@@ -27,6 +27,7 @@ import {
 } from "@/lib/calendar"
 import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
+import { cn } from "@/lib/utils"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
 import {
   CalendarEventPaymentDialog,
@@ -60,6 +61,9 @@ function toWriteInput(event: CalendarEvent) {
     customerId: event.customerId ?? null,
   }
 }
+
+/** The shell drops its container on this route, so sections carry the gutter. */
+const gutter = "container mx-auto px-4 md:px-6"
 
 function capitalizePt(value: string) {
   if (!value) return value
@@ -457,7 +461,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        className={cn(
+          gutter,
+          "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+        )}
+      >
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">
             Olá, {firstName}
@@ -480,15 +489,17 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       </div>
 
       {isError ? (
-        <ListErrorState
-          title="Não foi possível carregar a agenda"
-          onRetry={() => {
-            void refetchEvents()
-            void refetchPermissions()
-          }}
-        />
+        <div className={gutter}>
+          <ListErrorState
+            title="Não foi possível carregar a agenda"
+            onRetry={() => {
+              void refetchEvents()
+              void refetchPermissions()
+            }}
+          />
+        </div>
       ) : isLoading ? (
-        <div className="flex flex-col gap-8">
+        <div className={cn(gutter, "flex flex-col gap-8")}>
           <DashboardWeekStripSkeleton />
           <div className="flex flex-col gap-3 md:hidden">
             <Skeleton className="h-6 w-24" />
@@ -503,13 +514,15 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
         </div>
       ) : (
         <>
-          <DashboardWeekStrip
-            days={daySummaries}
-            focusedDate={focusedDate}
-            today={today}
-            onSelectDay={selectDay}
-          />
-          <div className="md:hidden">
+          <div className={gutter}>
+            <DashboardWeekStrip
+              days={daySummaries}
+              focusedDate={focusedDate}
+              today={today}
+              onSelectDay={selectDay}
+            />
+          </div>
+          <div className={cn(gutter, "md:hidden")}>
             <DashboardDayAgenda
               title={dayTitle}
               focusedDate={focusedDate}
@@ -525,7 +538,12 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
             aria-labelledby="dashboard-week-title"
             className="hidden flex-col gap-3 md:flex"
           >
-            <div className="flex items-baseline justify-between gap-3 px-2">
+            <div
+              className={cn(
+                gutter,
+                "flex items-baseline justify-between gap-3"
+              )}
+            >
               <h2
                 id="dashboard-week-title"
                 className="font-heading text-lg font-semibold tracking-tight"
