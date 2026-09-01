@@ -7,9 +7,12 @@ import {
   eq,
   getTableColumns,
   gte,
+  inArray,
+  isNull,
   lte,
   sql,
 } from "drizzle-orm"
+import type { SQL } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
@@ -26,6 +29,23 @@ import {
 function ilikeContains(column: PgColumn, value: string) {
   const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
   return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
+}
+
+// A category filter may mix real ids with `null`, which stands for the
+// transactions left uncategorized.
+function categoryFilter(categoryIds: Array<string | null>): SQL {
+  const ids = categoryIds.filter((id): id is string => id !== null)
+  const includesUncategorized = ids.length !== categoryIds.length
+
+  if (!includesUncategorized) {
+    return inArray(transactions.categoryId, ids)
+  }
+
+  if (ids.length === 0) {
+    return isNull(transactions.categoryId)
+  }
+
+  return sql`(${inArray(transactions.categoryId, ids)} or ${isNull(transactions.categoryId)})`
 }
 
 export async function getTransactions(
@@ -46,7 +66,7 @@ export async function getTransactions(
     return { error: context.error }
   }
 
-  const { search, type, page, limit, from, to } = result.data
+  const { search, type, categoryIds, sort, page, limit, from, to } = result.data
 
   const filters = [
     eq(transactions.organizationId, context.data.organizationId),
@@ -62,6 +82,10 @@ export async function getTransactions(
     filters.push(eq(transactions.type, type))
   }
 
+  if (categoryIds) {
+    filters.push(categoryFilter(categoryIds))
+  }
+
   const where = and(...filters)
 
   const [rows, totalRows] = await Promise.all([
@@ -74,6 +98,9 @@ export async function getTransactions(
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(where)
       .orderBy(
+        ...(sort === "AMOUNT"
+          ? [desc(sql`${transactions.amount}::numeric`)]
+          : []),
         desc(transactions.occurredOn),
         desc(transactions.createdAt),
         desc(transactions.id)

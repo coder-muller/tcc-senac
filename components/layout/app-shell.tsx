@@ -31,6 +31,8 @@ export function AppShell({
   const pathname = usePathname()
   const isCalendar =
     pathname === "/calendar" || pathname.startsWith("/calendar/")
+  /** The dashboard timeline runs edge to edge, so it owns its own gutters. */
+  const isDashboard = pathname === "/dashboard"
   const activeOrganization =
     organizations.find((org) => org.id === activeOrganizationId) ??
     organizations[0]!
@@ -48,14 +50,16 @@ export function AppShell({
           activeOrganizationId={activeOrganizationId}
         />
         <SidebarInset
-          className={cn("min-h-0", isCalendar && "overflow-hidden")}
+          className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
         >
           <BreadcrumbOverrideProvider>
             <SiteHeader organization={activeOrganization} />
             <div
               className={cn(
-                "flex min-h-0 flex-1 flex-col",
-                isCalendar ? "overflow-hidden" : "container mx-auto p-4 md:p-6"
+                "flex min-h-0 min-w-0 flex-1 flex-col",
+                isCalendar && "overflow-hidden",
+                isDashboard && "py-4 md:py-6",
+                !isCalendar && !isDashboard && "container mx-auto p-4 md:p-6"
               )}
             >
               {children}

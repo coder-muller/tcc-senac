@@ -7,6 +7,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { TransactionType } from "@/lib/db/schema"
 import { resolvePeriodRange } from "@/lib/finances/period"
 import {
+  applyReportCategoryKeyToSearchParams,
   applyReportCategoryTypeToSearchParams,
   DEFAULT_REPORT_CATEGORY_TYPE,
   parseReportCategoryType,
@@ -45,6 +46,9 @@ export function useReportCategoryBreakdown({ enabled }: { enabled: boolean }) {
   function handleTypeChange(nextType: TransactionType) {
     const params = new URLSearchParams(search)
     applyReportCategoryTypeToSearchParams(params, nextType)
+    // Income and expense never share categories, so a selection made under one
+    // type is meaningless under the other.
+    applyReportCategoryKeyToSearchParams(params, null)
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
