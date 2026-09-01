@@ -7,6 +7,7 @@ import { Cell, Pie, PieChart } from "recharts"
 import { useCategoryTransactions } from "@/hooks/use-category-transactions"
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useReportCategoryBreakdown } from "@/hooks/use-report-category-breakdown"
+import type { TransactionType } from "@/lib/db/schema"
 import { formatPeriodLabel } from "@/lib/finances/period"
 import { formatBRL } from "@/lib/formatters"
 import {
@@ -254,6 +255,7 @@ function CategorySliceList({
 type OpenedPanel = {
   key: string
   signature: string
+  type: TransactionType
   categoryIds: Array<string | null>
   label: string | null
   color: string | null
@@ -321,6 +323,7 @@ export function CategoryBreakdownChart({
     setOpenedPanel({
       key: selectedKeyFromUrl,
       signature: resolvedSignature!,
+      type,
       categoryIds: resolvedIds,
       label:
         selectedSlice?.label ??
@@ -331,7 +334,11 @@ export function CategoryBreakdownChart({
     })
   }
 
-  const categoryIds = openedPanel?.categoryIds ?? null
+  // The panel outlives its own closing, but not a switch to the other type:
+  // income and expense share no categories, so carrying the ids across would
+  // only buy a request whose answer has nowhere to land.
+  const categoryIds =
+    openedPanel?.type === type ? openedPanel.categoryIds : null
 
   const {
     selectedKey,
@@ -339,6 +346,7 @@ export function CategoryBreakdownChart({
     transactions,
     isLoadingTransactions,
     isFetchingTransactions,
+    isStaleSelection,
     errorTransactions,
     refetchTransactions,
     handlePageChange,
@@ -488,6 +496,7 @@ export function CategoryBreakdownChart({
                     total={total}
                     isLoading={isLoadingTransactions}
                     isFetching={isFetchingTransactions}
+                    isStale={isStaleSelection}
                     hasError={Boolean(errorTransactions)}
                     onRetry={() => void refetchTransactions()}
                     page={page}

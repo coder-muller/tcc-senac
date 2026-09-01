@@ -14,9 +14,24 @@ export function parseReportCategoryType(value: string | null): TransactionType {
 export const REPORT_CATEGORY_PARAM = "category"
 export const REPORT_CATEGORY_PAGE_PARAM = "page"
 
+const CATEGORY_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * A key off the URL is whatever someone pasted, and only three shapes mean
+ * anything here. Anything else is dropped rather than carried to a server that
+ * would answer a hand-edited link with an error panel.
+ */
 export function parseReportCategoryKey(value: string | null): string | null {
   const key = value?.trim()
-  return key ? key : null
+
+  if (!key) return null
+
+  if (key === UNCATEGORIZED_CATEGORY_KEY || key === OTHER_CATEGORY_KEY) {
+    return key
+  }
+
+  return CATEGORY_ID_PATTERN.test(key) ? key : null
 }
 
 export function applyReportCategoryKeyToSearchParams(

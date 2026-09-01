@@ -44,6 +44,8 @@ type CategoryTransactionsPanelProps = {
   total: number
   isLoading: boolean
   isFetching: boolean
+  /** The rows on screen still belong to the previous category or period. */
+  isStale: boolean
   hasError: boolean
   onRetry: () => void
   page: number
@@ -63,6 +65,7 @@ export function CategoryTransactionsPanel({
   total,
   isLoading,
   isFetching,
+  isStale,
   hasError,
   onRetry,
   page,
@@ -77,6 +80,7 @@ export function CategoryTransactionsPanel({
   return (
     <section
       aria-label={`Transações de ${label}`}
+      aria-busy={isLoading || isStale}
       className="flex flex-col gap-4 border-t pt-6"
     >
       <div className="flex items-start justify-between gap-4">
@@ -90,7 +94,9 @@ export function CategoryTransactionsPanel({
             <p className="min-w-0 truncate text-sm font-medium">{label}</p>
           </div>
           <p className="text-sm text-muted-foreground tabular-nums">
-            {isLoading ? "Carregando…" : transactionCountLabel(total)}
+            {isLoading || isStale
+              ? "Carregando…"
+              : transactionCountLabel(total)}
           </p>
         </div>
         <Button

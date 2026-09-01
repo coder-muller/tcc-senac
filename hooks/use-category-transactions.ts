@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
@@ -84,6 +84,7 @@ export function useCategoryTransactions({
     data: transactions,
     isLoading: isLoadingTransactions,
     isFetching: isFetchingTransactions,
+    isPlaceholderData,
     error: errorTransactions,
     refetch: refetchTransactions,
   } = useQuery({
@@ -116,6 +117,26 @@ export function useCategoryTransactions({
     },
   })
 
+  /**
+   * Which selection the rows on screen belong to. Turning the page keeps the
+   * previous ones on purpose - that continuity is what the panel animates over
+   * - but a new category or period makes them somebody else's, and the panel
+   * should stop counting them as the current slice until the answer lands.
+   */
+  const selection = JSON.stringify({
+    from: period.from,
+    to: period.to,
+    type,
+    categoryIds,
+  })
+  const [renderedSelection, setRenderedSelection] = useState(selection)
+
+  if (!isPlaceholderData && renderedSelection !== selection) {
+    setRenderedSelection(selection)
+  }
+
+  const isStaleSelection = isPlaceholderData && renderedSelection !== selection
+
   const total = transactions?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const isPageOutOfRange = transactions != null && page > totalPages
@@ -143,6 +164,7 @@ export function useCategoryTransactions({
     transactions,
     isLoadingTransactions: isLoadingTransactions || isPageOutOfRange,
     isFetchingTransactions: isFetchingTransactions || isPageOutOfRange,
+    isStaleSelection,
     errorTransactions,
     refetchTransactions,
 
