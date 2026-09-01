@@ -37,7 +37,12 @@ export default async function ProtectedLayout({
 
     return (
       <QueryProvider>
-        {isImpersonating ? <ImpersonationBar userName={user.name} /> : null}
+        {isImpersonating ? (
+          <ImpersonationBar
+            userName={user.name}
+            expiresAt={session.expiresAt.toISOString()}
+          />
+        ) : null}
         <div data-impersonating={isImpersonating ? "page" : undefined}>
           <Onboarding
             user={{ name: user.name, email: user.email, image: user.image }}
@@ -71,7 +76,12 @@ export default async function ProtectedLayout({
 
   return (
     <QueryProvider>
-      {isImpersonating ? <ImpersonationBar userName={user.name} /> : null}
+      {isImpersonating ? (
+        <ImpersonationBar
+          userName={user.name}
+          expiresAt={session.expiresAt.toISOString()}
+        />
+      ) : null}
       <ActiveOrganizationSync activeOrganizationId={resolvedOrganizationId} />
       <AppShell
         user={{
