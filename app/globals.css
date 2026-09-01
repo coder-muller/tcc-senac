@@ -271,6 +271,10 @@
   }
 
   /* The printable sheet owns the page; the app shell never reaches paper. */
+  [data-impersonating] {
+    padding-top: 0;
+  }
+
   [data-slot="sidebar-wrapper"] > [data-slot="sidebar"],
   [data-slot="sidebar-inset"] > header,
   [data-print-hidden] {
