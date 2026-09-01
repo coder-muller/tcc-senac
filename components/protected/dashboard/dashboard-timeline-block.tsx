@@ -171,6 +171,7 @@ export function DashboardTimelineBlock({
       {/* Collapsed face: leaves quickly so it is gone before the card is wide
           enough for the full name to land where the clipped one was. */}
       <span
+        aria-hidden={expanded}
         className={cn(
           "absolute inset-0 flex items-center gap-2.5 pr-3 pl-4",
           "transition-opacity duration-100 ease-out-strong",

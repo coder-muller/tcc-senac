@@ -193,7 +193,12 @@ export function CalendarEventChrome({
    * to a group and lets the real controls inside take the focus.
    */
   const inlineTriggerProps = expanded
-    ? { ...triggerBase, role: "group", onClick: onToggle }
+    ? {
+        ...triggerBase,
+        role: "group",
+        "aria-expanded": true,
+        onClick: onToggle,
+      }
     : {
         ...triggerBase,
         role: "button",

@@ -122,6 +122,12 @@ export function DashboardTimeline({
   const anchoredRef = useRef(false)
   const followedNowRef = useRef<number | null>(null)
   const panRef = useRef({ active: false, moved: false, x: 0, scroll: 0 })
+  /**
+   * Set right before the track is moved from here, and consumed by the scroll
+   * event that move produces. What is left over is the reader's own scrolling -
+   * the native scrollbar included, which reaches us through no other event.
+   */
+  const programmaticScrollRef = useRef(false)
   const suppressClickRef = useRef(false)
 
   const weekStart = days[0]
@@ -168,52 +174,65 @@ export function DashboardTimeline({
   const contentHeight = lanesHeight(timed.laneCount) + LANES_PADDING * 2
   const isEmpty = timed.items.length === 0 && allDay.items.length === 0
 
+  const setScrollLeft = useCallback(
+    (scroller: HTMLDivElement, value: number) => {
+      if (scroller.scrollLeft === value) return
+
+      programmaticScrollRef.current = true
+      scroller.scrollLeft = value
+    },
+    []
+  )
+
   /**
    * Chrome drops native smooth scrolling on a track this wide, so the easing
    * runs here - which also keeps the curve in step with the rest of the UI.
    */
-  const animateScrollLeft = useCallback((target: number, smooth: boolean) => {
-    const scroller = scrollerRef.current
+  const animateScrollLeft = useCallback(
+    (target: number, smooth: boolean) => {
+      const scroller = scrollerRef.current
 
-    if (!scroller) return
+      if (!scroller) return
 
-    if (scrollAnimationRef.current) {
-      cancelAnimationFrame(scrollAnimationRef.current)
-      scrollAnimationRef.current = 0
-    }
+      if (scrollAnimationRef.current) {
+        cancelAnimationFrame(scrollAnimationRef.current)
+        scrollAnimationRef.current = 0
+      }
 
-    const clamped = Math.min(
-      Math.max(target, 0),
-      scroller.scrollWidth - scroller.clientWidth
-    )
+      const clamped = Math.min(
+        Math.max(target, 0),
+        scroller.scrollWidth - scroller.clientWidth
+      )
 
-    if (!smooth || prefersReducedMotion()) {
-      scroller.scrollLeft = clamped
-      return
-    }
+      if (!smooth || prefersReducedMotion()) {
+        setScrollLeft(scroller, clamped)
+        return
+      }
 
-    const from = scroller.scrollLeft
-    const distance = clamped - from
+      const from = scroller.scrollLeft
+      const distance = clamped - from
 
-    if (distance === 0) return
+      if (distance === 0) return
 
-    const duration = Math.min(
-      SCROLL_MAX_DURATION,
-      Math.max(SCROLL_MIN_DURATION, Math.abs(distance) / SCROLL_SPEED)
-    )
-    const startedAt = performance.now()
+      const duration = Math.min(
+        SCROLL_MAX_DURATION,
+        Math.max(SCROLL_MIN_DURATION, Math.abs(distance) / SCROLL_SPEED)
+      )
+      const startedAt = performance.now()
 
-    const step = (time: number) => {
-      const progress = Math.min((time - startedAt) / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
+      const step = (time: number) => {
+        const progress = Math.min((time - startedAt) / duration, 1)
+        const eased = 1 - Math.pow(1 - progress, 3)
 
-      scroller.scrollLeft = from + distance * eased
-      scrollAnimationRef.current =
-        progress < 1 ? requestAnimationFrame(step) : 0
-    }
+        setScrollLeft(scroller, from + distance * eased)
+        scrollAnimationRef.current =
+          progress < 1 ? requestAnimationFrame(step) : 0
+      }
 
-    scrollAnimationRef.current = requestAnimationFrame(step)
-  }, [])
+      scrollAnimationRef.current = requestAnimationFrame(step)
+    },
+    [setScrollLeft]
+  )
 
   const scrollToOffset = useCallback(
     (offset: number, smooth: boolean) => {
@@ -333,6 +352,14 @@ export function DashboardTimeline({
   )
 
   function handleScroll() {
+    // Panning already handed control back on the first moved pixel; anything
+    // else that got here without passing through a handler is the scrollbar.
+    if (programmaticScrollRef.current) {
+      programmaticScrollRef.current = false
+    } else if (following) {
+      releaseFollow()
+    }
+
     if (frameRef.current) return
 
     frameRef.current = requestAnimationFrame(() => {
@@ -464,7 +491,7 @@ export function DashboardTimeline({
     const bounds = mouseEvent.currentTarget.getBoundingClientRect()
     const offset = snapTimelineOffset(mouseEvent.clientX - bounds.left)
 
-    onCreateAt(timelineDateAt(offset, weekStart))
+    onCreateAt(timelineDateAt(offset, weekStart, days.length))
   }
 
   const slotWidth = (TIMELINE_SLOT_MINUTES / 60) * TIMELINE_HOUR_WIDTH

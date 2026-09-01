@@ -2,6 +2,8 @@ import {
   addDays,
   addMinutes,
   differenceInCalendarDays,
+  setHours,
+  setMinutes,
   startOfDay,
 } from "date-fns"
 
@@ -44,12 +46,28 @@ export function timelineOffset(date: Date, weekStart: Date): number {
   return dayIndex * TIMELINE_DAY_WIDTH + (minutes / 60) * TIMELINE_HOUR_WIDTH
 }
 
-export function timelineDateAt(offset: number, weekStart: Date): Date {
-  const dayIndex = Math.floor(offset / TIMELINE_DAY_WIDTH)
-  const withinDay = offset - dayIndex * TIMELINE_DAY_WIDTH
+/**
+ * The inverse of `timelineOffset`: the offset is clamped to the rendered week
+ * so the far right edge still lands on its last day, and the time is set on the
+ * clock rather than added to midnight - on a DST day, elapsed minutes would
+ * answer with an hour the reader never clicked on.
+ */
+export function timelineDateAt(
+  offset: number,
+  weekStart: Date,
+  dayCount: number
+): Date {
+  const clamped = Math.min(
+    Math.max(offset, 0),
+    dayCount * TIMELINE_DAY_WIDTH - 1
+  )
+  const dayIndex = Math.floor(clamped / TIMELINE_DAY_WIDTH)
+  const withinDay = clamped - dayIndex * TIMELINE_DAY_WIDTH
   const minutes = (withinDay / TIMELINE_HOUR_WIDTH) * 60
+  const hours = Math.floor(minutes / 60)
+  const day = startOfDay(addDays(weekStart, dayIndex))
 
-  return addMinutes(startOfDay(addDays(weekStart, dayIndex)), minutes)
+  return setMinutes(setHours(day, hours), Math.round(minutes - hours * 60))
 }
 
 export function snapTimelineOffset(offset: number): number {
