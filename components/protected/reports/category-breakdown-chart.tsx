@@ -355,7 +355,13 @@ export function CategoryBreakdownChart({
     total,
     hasNextPage,
     hasPreviousPage,
-  } = useCategoryTransactions({ type, categoryIds })
+  } = useCategoryTransactions({
+    type,
+    categoryIds,
+    // The ids stay put through the closing animation so the rows do not blank
+    // out, but a panel the URL no longer selects has nothing left to ask for.
+    enabled: Boolean(selectedKeyFromUrl),
+  })
 
   const isPanelOpen = Boolean(selectedKey) && openedPanel?.key === selectedKey
 

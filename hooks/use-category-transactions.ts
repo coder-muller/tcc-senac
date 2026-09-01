@@ -36,11 +36,19 @@ type UseCategoryTransactionsParams = {
   type: TransactionType
   /** Categories behind the selected slice, or null while nothing is selected. */
   categoryIds: Array<string | null> | null
+  /**
+   * Whether the selection is still on screen. The ids outlive the panel's
+   * closing animation on purpose, so the caller says when they stop standing
+   * for something the reader is looking at - a closed panel should not go
+   * fetching again when the period moves under it.
+   */
+  enabled?: boolean
 }
 
 export function useCategoryTransactions({
   type,
   categoryIds,
+  enabled: isSelectionOpen = true,
 }: UseCategoryTransactionsParams) {
   const router = useRouter()
   const pathname = usePathname()
@@ -78,7 +86,8 @@ export function useCategoryTransactions({
     replaceParams(params)
   }
 
-  const enabled = categoryIds !== null && categoryIds.length > 0
+  const enabled =
+    isSelectionOpen && categoryIds !== null && categoryIds.length > 0
 
   const {
     data: transactions,

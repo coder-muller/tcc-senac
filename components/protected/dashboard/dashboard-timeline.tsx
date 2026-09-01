@@ -119,7 +119,7 @@ export function DashboardTimeline({
   const scrollerRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef(0)
   const scrollAnimationRef = useRef(0)
-  const anchoredRef = useRef(false)
+  const anchoredWeekRef = useRef<string | null>(null)
   const followedNowRef = useRef<number | null>(null)
   const panRef = useRef({ active: false, moved: false, x: 0, scroll: 0 })
   /**
@@ -269,10 +269,12 @@ export function DashboardTimeline({
     setFollowing(true)
   }, [nowLeft, scrollToOffset])
 
-  useLayoutEffect(() => {
-    if (anchoredRef.current) return
+  const weekKey = toISODate(weekStart)
 
-    anchoredRef.current = true
+  useLayoutEffect(() => {
+    if (anchoredWeekRef.current === weekKey) return
+
+    anchoredWeekRef.current = weekKey
 
     // Opening on the current week puts you at the clock, following it. Any
     // other week has no now to hold, so it falls back to the day's anchor.
@@ -286,9 +288,10 @@ export function DashboardTimeline({
       timelineOffset(timelineDayAnchor(events, focusedDate, now), weekStart),
       false
     )
-    // Anchors once on mount; later moves are driven by focusRequest.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only anchor
-  }, [])
+    // Anchors on mount and again when the week rolls over under an open page;
+    // every other move is driven by focusRequest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- anchor per week
+  }, [weekKey])
 
   useEffect(() => {
     if (focusRequest === 0) return
