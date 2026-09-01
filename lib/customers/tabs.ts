@@ -1,6 +1,6 @@
 export const customerTabs = [
   "agenda",
-  "installments",
+  "payments",
   "history",
   "documents",
   "anamnesis",
@@ -11,7 +11,7 @@ export type CustomerTab = (typeof customerTabs)[number]
 /** Tabs that every organization always sees, in display order. */
 export const baseCustomerTabs: CustomerTab[] = [
   "agenda",
-  "installments",
+  "payments",
   "history",
   "documents",
 ]
@@ -20,7 +20,7 @@ export const DEFAULT_CUSTOMER_TAB: CustomerTab = "agenda"
 
 export const customerTabLabels: Record<CustomerTab, string> = {
   agenda: "Agenda",
-  installments: "Parcelas",
+  payments: "Pagamentos",
   history: "Histórico",
   documents: "Documentos",
   anamnesis: "Anamnese",

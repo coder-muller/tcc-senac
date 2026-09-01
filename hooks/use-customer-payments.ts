@@ -1,65 +1,203 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
-import type { CustomerInstallment } from "@/lib/installments"
+import type {
+  CustomerPayment,
+  CustomerPaymentCursor,
+  CustomerPaymentEventCursor,
+  CustomerPaymentEventGroup,
+  CustomerPaymentGroup,
+  CustomerPaymentStatus,
+  CustomerPaymentTotals,
+} from "@/lib/payments"
 import { eventsKeys } from "@/hooks/use-events"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { deleteEventInstallment } from "@/server/events/delete-event-installment"
-import { getCustomerInstallments } from "@/server/events/get-customer-installments"
+import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { payEventInstallment } from "@/server/events/pay-event-installment"
 import { unpayEventInstallment } from "@/server/events/unpay-event-installment"
 import { updateEventInstallment } from "@/server/events/update-event-installment"
+import { getCustomerPayments } from "@/server/payments/get-customer-payments"
+import { getCustomerPaymentsByEvent } from "@/server/payments/get-customer-payments-by-event"
+import { getCustomerPaymentTotals } from "@/server/payments/get-customer-payment-totals"
 
-export const installmentsKeys = {
-  all: ["installments"] as const,
+export const paymentsKeys = {
+  all: ["payments"] as const,
   customer: (customerId: string) =>
-    ["installments", "customer", customerId] as const,
+    ["payments", "customer", customerId] as const,
+  status: (customerId: string, status: CustomerPaymentStatus, search: string) =>
+    ["payments", "customer", customerId, "status", status, search] as const,
+  events: (customerId: string, search: string) =>
+    ["payments", "customer", customerId, "events", search] as const,
+  totals: (customerId: string, search: string) =>
+    ["payments", "customer", customerId, "totals", search] as const,
 }
 
-const INSTALLMENTS_STALE_TIME_MS = 30_000
+const PAYMENTS_STALE_TIME_MS = 30_000
 
-function reviveInstallment(
-  installment: CustomerInstallment
-): CustomerInstallment {
+const EMPTY_TOTALS: CustomerPaymentTotals = {
+  overdue: { count: 0, amount: "0.00" },
+  upcoming: { count: 0, amount: "0.00" },
+  paid: { count: 0, amount: "0.00" },
+}
+
+function revivePayment(payment: CustomerPayment): CustomerPayment {
   return {
-    ...installment,
-    eventCanceledAt: installment.eventCanceledAt
-      ? new Date(installment.eventCanceledAt)
+    ...payment,
+    eventStart: new Date(payment.eventStart),
+    eventCanceledAt: payment.eventCanceledAt
+      ? new Date(payment.eventCanceledAt)
       : null,
   }
 }
 
-export type PayInstallmentVariables = {
+function reviveEventGroup(
+  group: CustomerPaymentEventGroup
+): CustomerPaymentEventGroup {
+  return {
+    ...group,
+    eventStart: new Date(group.eventStart),
+    eventCanceledAt: group.eventCanceledAt
+      ? new Date(group.eventCanceledAt)
+      : null,
+    payments: group.payments.map(revivePayment),
+  }
+}
+
+export type PayPaymentVariables = {
   id: string
   occurredOn: string
   amount: string
-  paymentMethod: CustomerInstallment["paymentMethod"]
+  paymentMethod: CustomerPayment["paymentMethod"]
 }
 
-export type UpdateInstallmentVariables = {
+export type UpdatePaymentVariables = {
   id: string
   dueDate: string
   amount: string
 }
 
-export function useCustomerInstallments(customerId: string, enabled: boolean) {
-  const queryClient = useQueryClient()
+export type CustomerPaymentSection = {
+  payments: CustomerPayment[]
+  isLoading: boolean
+  error: unknown
+  refetch: () => void
+  hasMore: boolean
+  isFetchingMore: boolean
+  fetchMore: () => void
+}
 
-  const installmentsQuery = useQuery({
-    queryKey: installmentsKeys.customer(customerId),
-    queryFn: async () => {
-      const response = await getCustomerInstallments({ customerId })
+type UseCustomerPaymentsOptions = {
+  enabled: boolean
+  group: CustomerPaymentGroup
+  search: string
+  /** Date-only "today" from the viewer's clock, so overdue matches their day. */
+  today: string
+}
+
+function useStatusSection(
+  customerId: string,
+  status: CustomerPaymentStatus,
+  { enabled, search, today }: Omit<UseCustomerPaymentsOptions, "group">
+): CustomerPaymentSection {
+  const query = useInfiniteQuery({
+    queryKey: paymentsKeys.status(customerId, status, search),
+    queryFn: async ({ pageParam }) => {
+      const response = await getCustomerPayments({
+        customerId,
+        today,
+        status,
+        search: search || undefined,
+        cursor: pageParam ?? null,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return response.data.map(reviveInstallment)
+      return {
+        data: response.data.map(revivePayment),
+        nextCursor: response.nextCursor,
+      }
+    },
+    initialPageParam: null as CustomerPaymentCursor | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled,
+    staleTime: PAYMENTS_STALE_TIME_MS,
+  })
+
+  return {
+    payments: query.data?.pages.flatMap((page) => page.data) ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: () => void query.refetch(),
+    hasMore: query.hasNextPage ?? false,
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+  }
+}
+
+export function useCustomerPayments(
+  customerId: string,
+  { enabled, group, search, today }: UseCustomerPaymentsOptions
+) {
+  const queryClient = useQueryClient()
+  const byDue = group === "due"
+  const sectionOptions = { enabled: enabled && byDue, search, today }
+
+  const overdue = useStatusSection(customerId, "overdue", sectionOptions)
+  const upcoming = useStatusSection(customerId, "upcoming", sectionOptions)
+  const paid = useStatusSection(customerId, "paid", sectionOptions)
+
+  const eventsQuery = useInfiniteQuery({
+    queryKey: paymentsKeys.events(customerId, search),
+    queryFn: async ({ pageParam }) => {
+      const response = await getCustomerPaymentsByEvent({
+        customerId,
+        today,
+        search: search || undefined,
+        cursor: pageParam ?? null,
+      })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return {
+        data: response.data.map(reviveEventGroup),
+        nextCursor: response.nextCursor,
+      }
+    },
+    initialPageParam: null as CustomerPaymentEventCursor | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: enabled && !byDue,
+    staleTime: PAYMENTS_STALE_TIME_MS,
+  })
+
+  const totalsQuery = useQuery({
+    queryKey: paymentsKeys.totals(customerId, search),
+    queryFn: async () => {
+      const response = await getCustomerPaymentTotals({
+        customerId,
+        today,
+        search: search || undefined,
+      })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
     },
     enabled,
-    staleTime: INSTALLMENTS_STALE_TIME_MS,
+    staleTime: PAYMENTS_STALE_TIME_MS,
   })
 
   const { data: permissions, error: errorPermissions } = useQuery({
@@ -76,22 +214,22 @@ export function useCustomerInstallments(customerId: string, enabled: boolean) {
     enabled,
   })
 
-  /** Installments move money, so events, finances and reports all go stale. */
+  /** Payments move money, so events, finances and reports all go stale. */
   function invalidateAll() {
-    void queryClient.invalidateQueries({ queryKey: installmentsKeys.all })
+    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
     void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
     void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
   }
 
   const payMutation = useMutation({
-    mutationFn: async (variables: PayInstallmentVariables) => {
+    mutationFn: async (variables: PayPaymentVariables) => {
       const response = await payEventInstallment(variables)
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return reviveInstallment(response.data)
+      return response.data
     },
     onSuccess: invalidateAll,
   })
@@ -104,20 +242,20 @@ export function useCustomerInstallments(customerId: string, enabled: boolean) {
         throw new Error(response.error)
       }
 
-      return reviveInstallment(response.data)
+      return response.data
     },
     onSuccess: invalidateAll,
   })
 
   const updateMutation = useMutation({
-    mutationFn: async (variables: UpdateInstallmentVariables) => {
+    mutationFn: async (variables: UpdatePaymentVariables) => {
       const response = await updateEventInstallment(variables)
 
       if ("error" in response) {
         throw new Error(response.error)
       }
 
-      return reviveInstallment(response.data)
+      return response.data
     },
     onSuccess: invalidateAll,
   })
@@ -135,11 +273,33 @@ export function useCustomerInstallments(customerId: string, enabled: boolean) {
     onSuccess: invalidateAll,
   })
 
+  /** One-off payments are transactions, removed through their event. */
+  const deleteDirectMutation = useMutation({
+    mutationFn: async (variables: { id: string; eventId: string }) => {
+      const response = await deleteEventPayment({ id: variables.eventId })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateAll,
+  })
+
+  const totals = totalsQuery.data ?? EMPTY_TOTALS
+
   return {
-    installments: installmentsQuery.data ?? [],
-    isLoading: installmentsQuery.isLoading,
-    error: installmentsQuery.error,
-    refetch: installmentsQuery.refetch,
+    sections: { overdue, upcoming, paid },
+    totals,
+    isLoadingTotals: totalsQuery.isLoading,
+    eventGroups: eventsQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    isLoadingEvents: eventsQuery.isLoading,
+    errorEvents: eventsQuery.error,
+    refetchEvents: () => void eventsQuery.refetch(),
+    hasMoreEvents: eventsQuery.hasNextPage ?? false,
+    isFetchingMoreEvents: eventsQuery.isFetchingNextPage,
+    fetchMoreEvents: () => void eventsQuery.fetchNextPage(),
     permissions: {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
@@ -149,5 +309,6 @@ export function useCustomerInstallments(customerId: string, enabled: boolean) {
     unpayMutation,
     updateMutation,
     deleteMutation,
+    deleteDirectMutation,
   }
 }

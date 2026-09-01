@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 
 const customerTabIcons: Record<CustomerTab, LucideIcon> = {
   agenda: CalendarDaysIcon,
-  installments: ReceiptTextIcon,
+  payments: ReceiptTextIcon,
   history: HistoryIcon,
   documents: FolderIcon,
   anamnesis: ClipboardPlusIcon,

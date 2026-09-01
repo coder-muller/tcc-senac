@@ -2,90 +2,60 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ChevronDownIcon, ReceiptTextIcon } from "lucide-react"
+import { ReceiptTextIcon, SearchIcon, SearchXIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { useCustomerInstallments } from "@/hooks/use-customer-installments"
-import {
-  canonicalAmountToCents,
-  formatBRL,
-  toBRLAmountString,
-  toDateValue,
-} from "@/lib/formatters"
+import { useCustomerPayments } from "@/hooks/use-customer-payments"
+import { toDateValue } from "@/lib/formatters"
 import {
   installmentEditFormSchema,
   installmentPayFormSchema,
-  type CustomerInstallment,
   type InstallmentEditFormValues,
   type InstallmentPayFormValues,
-  type InstallmentStatus,
 } from "@/lib/installments"
 import { maskBRL, unmaskBRL } from "@/lib/masks"
+import {
+  customerPaymentStatusLabels,
+  type CustomerPayment,
+  type CustomerPaymentStatus,
+} from "@/lib/payments"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import {
-  CustomerInstallmentEditDialog,
-  CustomerInstallmentPayDialog,
-} from "./customer-installment-dialogs"
-import { CustomerInstallmentRow } from "./customer-installment-row"
+  CustomerPaymentEditDialog,
+  CustomerPaymentPayDialog,
+} from "./customer-payment-dialogs"
+import { CustomerPaymentsSection } from "./customer-payments-section"
 
-const collapsibleTriggerClassName =
-  "mx-2 cursor-pointer items-center gap-0 rounded-lg px-4 py-2 transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
+const SEARCH_DEBOUNCE_MS = 300
 
-const collapsiblePanelClassName =
-  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out-strong data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity] [&[hidden]:not([hidden='until-found'])]:hidden"
-
-const sectionTitles: Record<InstallmentStatus, string> = {
-  overdue: "Vencidas",
-  upcoming: "A vencer",
-  paid: "Pagas",
-}
-
-const sectionEmptyMessages: Record<InstallmentStatus, string> = {
-  overdue: "Nenhuma parcela vencida.",
-  upcoming: "Nenhuma parcela a vencer.",
-  paid: "Nenhuma parcela paga ainda.",
+const sectionEmptyMessages: Record<CustomerPaymentStatus, string> = {
+  overdue: "Nenhum pagamento vencido.",
+  upcoming: "Nenhum pagamento a vencer.",
+  paid: "Nenhum pagamento recebido ainda.",
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
-function getStatus(
-  installment: CustomerInstallment,
-  today: string
-): InstallmentStatus {
-  if (installment.transactionId) return "paid"
-
-  return installment.dueDate < today ? "overdue" : "upcoming"
-}
-
-function formatCount(count: number) {
-  return count === 1 ? "1 parcela" : `${count} parcelas`
-}
-
-function InstallmentsSkeleton() {
+function PaymentsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <Skeleton className="h-28 w-full rounded-xl" />
@@ -94,109 +64,41 @@ function InstallmentsSkeleton() {
   )
 }
 
-function InstallmentsSection({
-  status,
-  installments,
-  defaultOpen,
-  canUpdate,
-  canDelete,
-  pendingId,
-  onPay,
-  onEdit,
-  onUnpay,
-  onDelete,
-}: {
-  status: InstallmentStatus
-  installments: CustomerInstallment[]
-  defaultOpen: boolean
-  canUpdate: boolean
-  canDelete: boolean
-  pendingId: string | null
-  onPay: (installment: CustomerInstallment) => void
-  onEdit: (installment: CustomerInstallment) => void
-  onUnpay: (installment: CustomerInstallment) => Promise<void>
-  onDelete: (installment: CustomerInstallment) => Promise<void>
-}) {
-  const totalCents = installments.reduce(
-    (total, installment) =>
-      total +
-      canonicalAmountToCents(installment.paidAmount ?? installment.amount),
-    0
-  )
+export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
+  const [searchInput, setSearchInput] = useState("")
+  const [search, setSearch] = useState("")
 
-  return (
-    <Collapsible defaultOpen={defaultOpen} className="group/collapsible">
-      <Card className="gap-0 py-2">
-        <CollapsibleTrigger
-          nativeButton={false}
-          render={<CardHeader />}
-          className={collapsibleTriggerClassName}
-        >
-          <CardTitle>{sectionTitles[status]}</CardTitle>
-          <CardAction className="row-span-1 flex items-center gap-2 self-center">
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {formatCount(installments.length)}
-              {installments.length > 0
-                ? ` · ${formatBRL(toBRLAmountString(totalCents))}`
-                : ""}
-            </span>
-            <ChevronDownIcon
-              aria-hidden
-              className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
-            />
-          </CardAction>
-        </CollapsibleTrigger>
-        <CollapsibleContent className={collapsiblePanelClassName}>
-          <CardContent className="gap-1 pt-3 pb-4">
-            {installments.length > 0 ? (
-              <div className="flex flex-col">
-                {installments.map((installment) => (
-                  <CustomerInstallmentRow
-                    key={installment.id}
-                    installment={installment}
-                    status={status}
-                    canUpdate={canUpdate}
-                    canDelete={canDelete}
-                    isPending={pendingId === installment.id}
-                    onPay={onPay}
-                    onEdit={onEdit}
-                    onUnpay={onUnpay}
-                    onDelete={onDelete}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {sectionEmptyMessages[status]}
-              </p>
-            )}
-          </CardContent>
-        </CollapsibleContent>
-      </Card>
-    </Collapsible>
-  )
-}
+  // Frozen at mount: "overdue" must mean overdue on the viewer's calendar day.
+  const today = useMemo(() => toDateValue(new Date()), [])
 
-export function CustomerInstallmentsPanel({
-  customerId,
-}: {
-  customerId: string
-}) {
+  useEffect(() => {
+    if (searchInput.trim() === search) return
+
+    const timeout = setTimeout(() => {
+      setSearch(searchInput.trim())
+    }, SEARCH_DEBOUNCE_MS)
+
+    return () => clearTimeout(timeout)
+  }, [searchInput, search])
+
   const {
-    installments,
-    isLoading,
-    error,
-    refetch,
+    sections,
+    totals,
     permissions,
     errorPermissions,
     payMutation,
     unpayMutation,
     updateMutation,
     deleteMutation,
-  } = useCustomerInstallments(customerId, true)
+  } = useCustomerPayments(customerId, {
+    enabled: true,
+    group: "due",
+    search,
+    today,
+  })
 
-  const [payTarget, setPayTarget] = useState<CustomerInstallment | null>(null)
-  const [editTarget, setEditTarget] = useState<CustomerInstallment | null>(null)
+  const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
+  const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
 
   const payForm = useForm<InstallmentPayFormValues>({
     resolver: zodResolver(installmentPayFormSchema),
@@ -219,22 +121,6 @@ export function CustomerInstallmentsPanel({
     )
   }, [errorPermissions])
 
-  const sections = useMemo(() => {
-    const today = toDateValue(new Date())
-
-    return {
-      overdue: installments.filter(
-        (installment) => getStatus(installment, today) === "overdue"
-      ),
-      upcoming: installments.filter(
-        (installment) => getStatus(installment, today) === "upcoming"
-      ),
-      paid: installments.filter(
-        (installment) => getStatus(installment, today) === "paid"
-      ),
-    }
-  }, [installments])
-
   const pendingId =
     (payMutation.isPending ? (payMutation.variables?.id ?? null) : null) ??
     (unpayMutation.isPending ? (unpayMutation.variables ?? null) : null) ??
@@ -243,21 +129,21 @@ export function CustomerInstallmentsPanel({
       : null) ??
     (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null)
 
-  function handleOpenPay(installment: CustomerInstallment) {
+  function handleOpenPay(payment: CustomerPayment) {
     payForm.reset({
-      occurredOn: toDateValue(new Date()),
-      amount: maskBRL(installment.amount),
+      occurredOn: today,
+      amount: maskBRL(payment.amount),
       paymentMethod: null,
     })
-    setPayTarget(installment)
+    setPayTarget(payment)
   }
 
-  function handleOpenEdit(installment: CustomerInstallment) {
+  function handleOpenEdit(payment: CustomerPayment) {
     editForm.reset({
-      dueDate: installment.dueDate,
-      amount: maskBRL(installment.amount),
+      dueDate: payment.dueDate ?? payment.sortDate,
+      amount: maskBRL(payment.amount),
     })
-    setEditTarget(installment)
+    setEditTarget(payment)
   }
 
   async function handleSubmitPay(data: InstallmentPayFormValues) {
@@ -304,18 +190,18 @@ export function CustomerInstallmentsPanel({
         dueDate: data.dueDate,
         amount,
       })
-      toast.success("Parcela atualizada")
+      toast.success("Pagamento atualizado")
       setEditTarget(null)
     } catch (mutationError) {
       toast.error(
-        getErrorMessage(mutationError, "Não foi possível atualizar a parcela")
+        getErrorMessage(mutationError, "Não foi possível atualizar o pagamento")
       )
     }
   }
 
-  async function handleUnpay(installment: CustomerInstallment) {
+  async function handleUnpay(payment: CustomerPayment) {
     try {
-      await unpayMutation.mutateAsync(installment.id)
+      await unpayMutation.mutateAsync(payment.id)
       toast.success("Pagamento desfeito")
     } catch (mutationError) {
       toast.error(
@@ -324,9 +210,9 @@ export function CustomerInstallmentsPanel({
     }
   }
 
-  async function handleDelete(installment: CustomerInstallment) {
+  async function handleDelete(payment: CustomerPayment) {
     try {
-      await deleteMutation.mutateAsync(installment.id)
+      await deleteMutation.mutateAsync(payment.id)
       toast.success("Parcela excluída")
     } catch (mutationError) {
       toast.error(
@@ -336,16 +222,38 @@ export function CustomerInstallmentsPanel({
     }
   }
 
-  const panelProps = {
-    role: "tabpanel" as const,
-    id: "customer-panel-installments",
-    "aria-labelledby": "customer-tab-installments",
+  const rowHandlers = {
+    canUpdate: permissions.canUpdate,
+    canDelete: permissions.canDelete,
+    pendingId,
+    onPay: handleOpenPay,
+    onEdit: handleOpenEdit,
+    onUnpay: handleUnpay,
+    onDelete: handleDelete,
   }
 
-  if (isLoading) {
+  const panelProps = {
+    role: "tabpanel" as const,
+    id: "customer-panel-payments",
+    "aria-labelledby": "customer-tab-payments",
+  }
+
+  const isLoading =
+    sections.overdue.isLoading ||
+    sections.upcoming.isLoading ||
+    sections.paid.isLoading
+
+  const error =
+    sections.overdue.error ?? sections.upcoming.error ?? sections.paid.error
+
+  const totalCount =
+    totals.overdue.count + totals.upcoming.count + totals.paid.count
+  const isEmpty = !isLoading && !error && totalCount === 0
+
+  if (isLoading && search === "") {
     return (
       <section {...panelProps}>
-        <InstallmentsSkeleton />
+        <PaymentsSkeleton />
       </section>
     )
   }
@@ -354,14 +262,18 @@ export function CustomerInstallmentsPanel({
     return (
       <section {...panelProps}>
         <ListErrorState
-          title="Não foi possível carregar as parcelas"
-          onRetry={() => void refetch()}
+          title="Não foi possível carregar os pagamentos"
+          onRetry={() => {
+            sections.overdue.refetch()
+            sections.upcoming.refetch()
+            sections.paid.refetch()
+          }}
         />
       </section>
     )
   }
 
-  if (installments.length === 0) {
+  if (isEmpty && search === "") {
     return (
       <section {...panelProps}>
         <Empty className="border">
@@ -369,10 +281,10 @@ export function CustomerInstallmentsPanel({
             <EmptyMedia variant="icon">
               <ReceiptTextIcon />
             </EmptyMedia>
-            <EmptyTitle>Nenhuma parcela</EmptyTitle>
+            <EmptyTitle>Nenhum pagamento</EmptyTitle>
             <EmptyDescription>
-              Ao registrar um pagamento parcelado em um evento deste cliente, as
-              parcelas aparecem aqui.
+              Ao registrar um pagamento em um evento deste cliente, à vista ou
+              parcelado, ele aparece aqui.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -383,50 +295,78 @@ export function CustomerInstallmentsPanel({
   return (
     <>
       <section {...panelProps} className="flex flex-col gap-4">
-        {sections.overdue.length > 0 ? (
-          <InstallmentsSection
-            status="overdue"
-            installments={sections.overdue}
-            defaultOpen
-            canUpdate={permissions.canUpdate}
-            canDelete={permissions.canDelete}
-            pendingId={pendingId}
-            onPay={handleOpenPay}
-            onEdit={handleOpenEdit}
-            onUnpay={handleUnpay}
-            onDelete={handleDelete}
-          />
-        ) : null}
+        <div className="flex flex-col gap-3">
+          <InputGroup className="w-full sm:max-w-xs">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              placeholder="Buscar por evento"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              aria-label="Buscar pagamentos por evento"
+            />
+          </InputGroup>
+        </div>
 
-        <InstallmentsSection
-          status="upcoming"
-          installments={sections.upcoming}
-          defaultOpen
-          canUpdate={permissions.canUpdate}
-          canDelete={permissions.canDelete}
-          pendingId={pendingId}
-          onPay={handleOpenPay}
-          onEdit={handleOpenEdit}
-          onUnpay={handleUnpay}
-          onDelete={handleDelete}
-        />
+        {isEmpty ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchIcon />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum pagamento encontrado</EmptyTitle>
+              <EmptyDescription>
+                Nada corresponde à busca{" "}
+                <span className="font-medium text-foreground">
+                  &quot;{search}&quot;
+                </span>
+                .
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => setSearchInput("")}>
+                <SearchXIcon data-icon="inline-start" />
+                Limpar busca
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {totals.overdue.count > 0 ? (
+              <CustomerPaymentsSection
+                title={customerPaymentStatusLabels.overdue}
+                total={totals.overdue}
+                section={sections.overdue}
+                emptyMessage={sectionEmptyMessages.overdue}
+                defaultOpen
+                {...rowHandlers}
+              />
+            ) : null}
 
-        <InstallmentsSection
-          status="paid"
-          installments={sections.paid}
-          defaultOpen={false}
-          canUpdate={permissions.canUpdate}
-          canDelete={permissions.canDelete}
-          pendingId={pendingId}
-          onPay={handleOpenPay}
-          onEdit={handleOpenEdit}
-          onUnpay={handleUnpay}
-          onDelete={handleDelete}
-        />
+            <CustomerPaymentsSection
+              title={customerPaymentStatusLabels.upcoming}
+              total={totals.upcoming}
+              section={sections.upcoming}
+              emptyMessage={sectionEmptyMessages.upcoming}
+              defaultOpen
+              {...rowHandlers}
+            />
+
+            <CustomerPaymentsSection
+              title={customerPaymentStatusLabels.paid}
+              total={totals.paid}
+              section={sections.paid}
+              emptyMessage={sectionEmptyMessages.paid}
+              defaultOpen={false}
+              {...rowHandlers}
+            />
+          </div>
+        )}
       </section>
 
-      <CustomerInstallmentPayDialog
-        installment={payTarget}
+      <CustomerPaymentPayDialog
+        payment={payTarget}
         isOpen={payTarget !== null}
         onClose={() => setPayTarget(null)}
         onSubmit={handleSubmitPay}
@@ -434,8 +374,8 @@ export function CustomerInstallmentsPanel({
         form={payForm}
       />
 
-      <CustomerInstallmentEditDialog
-        installment={editTarget}
+      <CustomerPaymentEditDialog
+        payment={editTarget}
         isOpen={editTarget !== null}
         onClose={() => setEditTarget(null)}
         onSubmit={handleSubmitEdit}

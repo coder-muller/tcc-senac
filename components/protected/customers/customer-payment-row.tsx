@@ -1,9 +1,11 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import {
+  ArrowUpRightIcon,
   BanknoteIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -11,9 +13,10 @@ import {
   TrashIcon,
 } from "lucide-react"
 
-import { formatBRL, parseDateValue } from "@/lib/formatters"
+import { toISODate } from "@/lib/calendar"
 import { PAYMENT_METHOD_LABEL } from "@/lib/finances/payment-method"
-import type { CustomerInstallment, InstallmentStatus } from "@/lib/installments"
+import { formatBRL, parseDateValue } from "@/lib/formatters"
+import type { CustomerPayment } from "@/lib/payments"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
@@ -27,19 +30,45 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 
-type CustomerInstallmentRowProps = {
-  installment: CustomerInstallment
-  status: InstallmentStatus
+type CustomerPaymentRowProps = {
+  payment: CustomerPayment
+  /** Hidden when the row already sits inside its own event card. */
+  showEvent?: boolean
   canUpdate: boolean
   canDelete: boolean
   isPending: boolean
-  onPay: (installment: CustomerInstallment) => void
-  onEdit: (installment: CustomerInstallment) => void
-  onUnpay: (installment: CustomerInstallment) => Promise<void>
-  onDelete: (installment: CustomerInstallment) => Promise<void>
+  onPay: (payment: CustomerPayment) => void
+  onEdit: (payment: CustomerPayment) => void
+  onUnpay: (payment: CustomerPayment) => Promise<void>
+  onDelete: (payment: CustomerPayment) => Promise<void>
 }
 
-function DueDateBlock({ value }: { value: string }) {
+/**
+ * A plan of one is either a payment left open on purpose or what is left of a
+ * plan after deletions, so the label follows the state instead of the origin.
+ */
+export function paymentKindLabel(payment: CustomerPayment) {
+  if (payment.source === "direct") return "À vista"
+  if (payment.totalCount > 1) return `${payment.number}/${payment.totalCount}`
+
+  return payment.transactionId ? "Única" : "Em aberto"
+}
+
+/** Sentence-case description used in dialog copy, e.g. "Parcela 2/3 de R$ 90,00". */
+export function describePayment(payment: CustomerPayment) {
+  const amount = formatBRL(payment.paidAmount ?? payment.amount)
+
+  if (payment.source === "direct") return `Pagamento à vista de ${amount}`
+  if (payment.totalCount > 1) {
+    return `Parcela ${payment.number}/${payment.totalCount} de ${amount}`
+  }
+
+  return payment.transactionId
+    ? `Pagamento de ${amount}`
+    : `Pagamento em aberto de ${amount}`
+}
+
+function DateBlock({ value }: { value: string }) {
   const date = parseDateValue(value)
 
   if (!date) {
@@ -61,9 +90,9 @@ function DueDateBlock({ value }: { value: string }) {
   )
 }
 
-export function CustomerInstallmentRow({
-  installment,
-  status,
+export function CustomerPaymentRow({
+  payment,
+  showEvent = true,
   canUpdate,
   canDelete,
   isPending,
@@ -71,39 +100,47 @@ export function CustomerInstallmentRow({
   onEdit,
   onUnpay,
   onDelete,
-}: CustomerInstallmentRowProps) {
+}: CustomerPaymentRowProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const isPaid = status === "paid"
-  const isOverdue = status === "overdue"
-  const isEventCanceled = installment.eventCanceledAt !== null
+  const isPaid = payment.status === "paid"
+  const isOverdue = payment.status === "overdue"
+  const isDirect = payment.source === "direct"
+  const isEventCanceled = payment.eventCanceledAt !== null
   const isLocked = isPaid || isEventCanceled
 
-  const methodLabel = installment.paymentMethod
-    ? PAYMENT_METHOD_LABEL[installment.paymentMethod]
+  const kindLabel = paymentKindLabel(payment)
+  const methodLabel = payment.paymentMethod
+    ? PAYMENT_METHOD_LABEL[payment.paymentMethod]
     : null
 
+  const eventHref = `/calendar?date=${toISODate(payment.eventStart)}`
+  const canRemove = canDelete && !isLocked
   const showMenu = canUpdate || canDelete
 
   return (
     <>
       <div className="group/row -mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 transition-colors duration-150 ease-out-strong hover:bg-muted/60">
-        <DueDateBlock value={installment.dueDate} />
+        <DateBlock value={payment.sortDate} />
 
-        <span className="w-9 shrink-0 text-xs text-muted-foreground tabular-nums">
-          {installment.number}/{installment.totalCount}
+        <span className="w-16 shrink-0 truncate text-xs text-muted-foreground tabular-nums">
+          {kindLabel}
         </span>
 
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-sm",
-            isLocked && "text-muted-foreground"
-          )}
-          title={installment.eventTitle}
-        >
-          {installment.eventTitle}
-        </span>
+        {showEvent ? (
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm",
+              isLocked && "text-muted-foreground"
+            )}
+            title={payment.eventTitle}
+          >
+            {payment.eventTitle}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1" aria-hidden />
+        )}
 
         {isEventCanceled ? (
           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -127,7 +164,7 @@ export function CustomerInstallmentRow({
             isPaid ? "text-muted-foreground" : "font-medium"
           )}
         >
-          {formatBRL(installment.paidAmount ?? installment.amount)}
+          {formatBRL(payment.paidAmount ?? payment.amount)}
         </span>
 
         {showMenu ? (
@@ -137,7 +174,7 @@ export function CustomerInstallmentRow({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Ações para a parcela ${installment.number} de ${installment.totalCount}`}
+                  aria-label={`Ações para o pagamento de ${formatBRL(payment.paidAmount ?? payment.amount)} em ${payment.eventTitle}`}
                   className={cn(
                     "shrink-0 text-muted-foreground transition-opacity duration-150",
                     menuOpen
@@ -150,53 +187,61 @@ export function CustomerInstallmentRow({
               }
             />
             <DropdownMenuContent align="end">
-              {canUpdate ? (
-                <DropdownMenuGroup>
-                  {isPaid ? (
+              <DropdownMenuGroup>
+                {canUpdate && !isDirect ? (
+                  <>
+                    {isPaid ? (
+                      <DropdownMenuItem
+                        disabled={isPending}
+                        onClick={() => {
+                          void onUnpay(payment)
+                        }}
+                      >
+                        <RotateCcwIcon />
+                        Desfazer pagamento
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        disabled={isPending || isEventCanceled}
+                        onClick={() => onPay(payment)}
+                      >
+                        <BanknoteIcon />
+                        Registrar pagamento
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
-                      disabled={isPending}
-                      onClick={() => {
-                        void onUnpay(installment)
-                      }}
+                      disabled={isPending || isLocked}
+                      onClick={() => onEdit(payment)}
                     >
-                      <RotateCcwIcon />
-                      Desfazer pagamento
+                      <PencilIcon />
+                      Editar
                     </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem
-                      disabled={isPending || isEventCanceled}
-                      onClick={() => onPay(installment)}
-                    >
-                      <BanknoteIcon />
-                      Registrar pagamento
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem
-                    disabled={isPending || isLocked}
-                    onClick={() => onEdit(installment)}
-                  >
-                    <PencilIcon />
-                    Editar
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              ) : null}
-              {canUpdate && canDelete ? <DropdownMenuSeparator /> : null}
-              {canDelete ? (
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={isPending || isLocked}
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <TrashIcon />
-                  Excluir
+                  </>
+                ) : null}
+                <DropdownMenuItem render={<Link href={eventHref} />}>
+                  <ArrowUpRightIcon />
+                  Ir para o evento
                 </DropdownMenuItem>
+              </DropdownMenuGroup>
+              {canRemove ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isPending}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <TrashIcon />
+                    Excluir
+                  </DropdownMenuItem>
+                </>
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
       </div>
 
-      {canDelete ? (
+      {canRemove ? (
         <CustomAlertDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
@@ -205,9 +250,9 @@ export function CustomerInstallmentRow({
             <>
               A parcela{" "}
               <span className="font-medium text-foreground">
-                {installment.number}/{installment.totalCount}
+                {payment.number}/{payment.totalCount}
               </span>{" "}
-              de {formatBRL(installment.amount)} será removida e as demais serão
+              de {formatBRL(payment.amount)} será removida e as demais serão
               renumeradas.
             </>
           }
@@ -217,7 +262,7 @@ export function CustomerInstallmentRow({
           onConfirm={() => {
             void (async () => {
               try {
-                await onDelete(installment)
+                await onDelete(payment)
                 setDeleteOpen(false)
               } catch {
                 // Keep the dialog open so the user can retry.
