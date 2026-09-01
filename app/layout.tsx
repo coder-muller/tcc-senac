@@ -1,4 +1,4 @@
-import { Geist_Mono, Inter, Schibsted_Grotesk } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -6,12 +6,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { Metadata } from "next"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-
-const fontHeading = Schibsted_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-heading",
-})
+const fontSans = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -35,9 +30,8 @@ export default function RootLayout({
       className={cn(
         "antialiased",
         fontMono.variable,
-        fontHeading.variable,
         "font-sans",
-        inter.variable
+        fontSans.variable
       )}
     >
       <body>
