@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50.5 -50.5 266 266">
+  <style>
+    .chip { fill: #171717 }
+    .mark { fill: #fafafa }
+    @media (prefers-color-scheme: dark) {
+      .chip { fill: #fafafa }
+      .mark { fill: #171717 }
+    }
+  </style>
+  <rect class="chip" x="-50.5" y="-50.5" width="266" height="266" rx="56"/>
+  <g class="mark"><rect x="0" y="0" width="135" height="30" rx="5"/><rect x="90" y="0" width="30" height="75" rx="5"/><rect x="135" y="30" width="30" height="135" rx="5"/><rect x="0" y="45" width="75" height="30" rx="5"/><rect x="0" y="90" width="30" height="75" rx="5"/><rect x="90" y="90" width="30" height="75" rx="5"/><rect x="0" y="135" width="75" height="30" rx="5"/></g>
+</svg>
