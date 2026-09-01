@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { format, isSameDay, startOfDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -18,6 +19,7 @@ import {
   getEventFormValues,
   getVisibleRange,
   getWeekDays,
+  toISODate,
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
@@ -37,6 +39,7 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { DashboardDayAgenda } from "./dashboard-day-agenda"
+import { DashboardTimeline } from "./dashboard-timeline"
 import {
   DashboardWeekStrip,
   DashboardWeekStripSkeleton,
@@ -75,6 +78,8 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
   const weekRange = useMemo(() => getVisibleRange(today, "week"), [today])
   const weekDays = useMemo(() => getWeekDays(today), [today])
   const [focusedDate, setFocusedDate] = useState(today)
+  /** Only an explicit day pick moves the timeline; scroll-spy must not. */
+  const [focusRequest, setFocusRequest] = useState(0)
   const previousTodayRef = useRef(today)
 
   useEffect(() => {
@@ -163,6 +168,22 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
     form.reset(getCreateEventDefaults(focusedDate, now))
     setIsDialogOpen(true)
   }, [canCreate, focusedDate, form, now])
+
+  const openCreateAt = useCallback(
+    (date: Date) => {
+      if (!canCreate) return
+
+      setSelectedEvent(null)
+      form.reset(getCreateEventDefaults(date, now, { date, start: date }))
+      setIsDialogOpen(true)
+    },
+    [canCreate, form, now]
+  )
+
+  function selectDay(date: Date) {
+    setFocusedDate(startOfDay(date))
+    setFocusRequest((current) => current + 1)
+  }
 
   function openEdit(event: CalendarEvent) {
     if (!canUpdate) return
@@ -412,6 +433,23 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
   const dateSubtitle = capitalizePt(
     format(today, "EEEE, d 'de' MMMM yyyy", { locale: ptBR })
   )
+  const eventHandlers = {
+    canUpdate,
+    canDelete,
+    waitingEnabled,
+    deletingEventId,
+    cancelingEventId,
+    waitingEventId,
+    removingPaymentEventId,
+    removingInstallmentsEventId,
+    onEdit: openEdit,
+    onDelete: handleDelete,
+    onCancel: handleCancel,
+    onToggleWaiting: handleToggleWaiting,
+    onAddPayment: handleAddPayment,
+    onRemovePayment: handleRemovePayment,
+    onRemoveInstallments: handleRemoveInstallments,
+  }
   const isSubmitting =
     form.formState.isSubmitting ||
     createEventMutation.isPending ||
@@ -452,11 +490,15 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
       ) : isLoading ? (
         <div className="flex flex-col gap-8">
           <DashboardWeekStripSkeleton />
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 md:hidden">
             <Skeleton className="h-6 w-24" />
             <Skeleton className="h-12 w-full rounded-lg" />
             <Skeleton className="h-12 w-full rounded-lg" />
             <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
+          <div className="hidden flex-col gap-3 md:flex">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-44 w-full rounded-xl" />
           </div>
         </div>
       ) : (
@@ -465,32 +507,51 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
             days={daySummaries}
             focusedDate={focusedDate}
             today={today}
-            onSelectDay={(date) => setFocusedDate(startOfDay(date))}
+            onSelectDay={selectDay}
           />
-          <DashboardDayAgenda
-            title={dayTitle}
-            focusedDate={focusedDate}
-            now={now}
-            sections={sections}
-            canCreate={canCreate}
-            isToday={focusedIsToday}
-            onCreate={openCreate}
-            canUpdate={canUpdate}
-            canDelete={canDelete}
-            waitingEnabled={waitingEnabled}
-            deletingEventId={deletingEventId}
-            cancelingEventId={cancelingEventId}
-            waitingEventId={waitingEventId}
-            removingPaymentEventId={removingPaymentEventId}
-            removingInstallmentsEventId={removingInstallmentsEventId}
-            onEdit={openEdit}
-            onDelete={handleDelete}
-            onCancel={handleCancel}
-            onToggleWaiting={handleToggleWaiting}
-            onAddPayment={handleAddPayment}
-            onRemovePayment={handleRemovePayment}
-            onRemoveInstallments={handleRemoveInstallments}
-          />
+          <div className="md:hidden">
+            <DashboardDayAgenda
+              title={dayTitle}
+              focusedDate={focusedDate}
+              now={now}
+              sections={sections}
+              canCreate={canCreate}
+              isToday={focusedIsToday}
+              onCreate={openCreate}
+              {...eventHandlers}
+            />
+          </div>
+          <section
+            aria-labelledby="dashboard-week-title"
+            className="hidden flex-col gap-3 md:flex"
+          >
+            <div className="flex items-baseline justify-between gap-3 px-2">
+              <h2
+                id="dashboard-week-title"
+                className="font-heading text-lg font-semibold tracking-tight"
+              >
+                Esta semana
+              </h2>
+              <Link
+                href={`/calendar?view=week&date=${toISODate(focusedDate)}`}
+                className="shrink-0 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline"
+              >
+                Abrir no calendário
+              </Link>
+            </div>
+            <DashboardTimeline
+              days={weekDays}
+              events={events}
+              now={now}
+              today={today}
+              focusedDate={focusedDate}
+              focusRequest={focusRequest}
+              canCreate={canCreate}
+              onFocusDay={setFocusedDate}
+              onCreateAt={openCreateAt}
+              {...eventHandlers}
+            />
+          </section>
         </>
       )}
 

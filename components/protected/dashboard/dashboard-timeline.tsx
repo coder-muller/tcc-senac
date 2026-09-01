@@ -1,0 +1,576 @@
+"use client"
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+import { format, isSameDay } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { CornerUpLeftIcon, PlusIcon } from "lucide-react"
+
+import {
+  ALL_DAY_ROW_HEIGHT,
+  allDayTrackHeight,
+  formatHourLabel,
+  formatNowLabel,
+  HOURS_IN_DAY,
+  layoutAllDayEvents,
+  toISODate,
+  weekdayShort,
+  type CalendarEvent,
+} from "@/lib/calendar"
+import {
+  dominantDayIndex,
+  lanesHeight,
+  layoutWeekTimeline,
+  snapTimelineOffset,
+  timelineDateAt,
+  timelineDayAnchor,
+  timelineOffset,
+  TIMELINE_DAY_WIDTH,
+  TIMELINE_HOUR_WIDTH,
+  TIMELINE_LANE_HEIGHT,
+  TIMELINE_MAX_LANES_HEIGHT,
+  TIMELINE_SLOT_MINUTES,
+} from "@/lib/dashboard/timeline"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+
+import {
+  DashboardTimelineAllDayBlock,
+  DashboardTimelineBlock,
+} from "./dashboard-timeline-block"
+
+const DAY_HEADER_HEIGHT = 48
+const RULER_HEIGHT = 30
+const LANES_PADDING = 16
+/** Keeps the anchored moment off the very edge, where it reads as cut off. */
+const ANCHOR_INSET = 120
+const KEYBOARD_STEP = TIMELINE_HOUR_WIDTH * 3
+const DRAG_THRESHOLD = 5
+
+export type TimelineEventHandlers = {
+  canUpdate: boolean
+  canDelete: boolean
+  waitingEnabled: boolean
+  deletingEventId: string | null
+  cancelingEventId: string | null
+  waitingEventId: string | null
+  removingPaymentEventId: string | null
+  removingInstallmentsEventId: string | null
+  onEdit: (event: CalendarEvent) => void
+  onDelete: (event: CalendarEvent) => Promise<void>
+  onCancel: (event: CalendarEvent) => Promise<void>
+  onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onAddPayment: (event: CalendarEvent) => void
+  onRemovePayment: (event: CalendarEvent) => Promise<void>
+  onRemoveInstallments: (event: CalendarEvent) => Promise<void>
+}
+
+type DashboardTimelineProps = {
+  days: Date[]
+  events: CalendarEvent[]
+  now: Date
+  today: Date
+  focusedDate: Date
+  /** Bumped only by an explicit day pick, so scroll-spy never fights back. */
+  focusRequest: number
+  canCreate: boolean
+  onFocusDay: (date: Date) => void
+  onCreateAt: (date: Date) => void
+} & TimelineEventHandlers
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+}
+
+function capitalizePt(value: string) {
+  if (!value) return value
+
+  return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
+}
+
+export function DashboardTimeline({
+  days,
+  events,
+  now,
+  today,
+  focusedDate,
+  focusRequest,
+  canCreate,
+  onFocusDay,
+  onCreateAt,
+  ...handlers
+}: DashboardTimelineProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef(0)
+  const anchoredRef = useRef(false)
+  const panRef = useRef({ active: false, moved: false, x: 0, scroll: 0 })
+  const suppressClickRef = useRef(false)
+  const [ghostLeft, setGhostLeft] = useState<number | null>(null)
+  const [isPanning, setIsPanning] = useState(false)
+  const [nowOutOfView, setNowOutOfView] = useState(false)
+
+  const weekStart = days[0]
+  const totalWidth = days.length * TIMELINE_DAY_WIDTH
+  const nowLeft = timelineOffset(now, weekStart)
+  const nowInWeek = nowLeft >= 0 && nowLeft <= totalWidth
+
+  const timed = useMemo(
+    () => layoutWeekTimeline(events, weekStart, days.length),
+    [days.length, events, weekStart]
+  )
+  const allDay = useMemo(
+    () => layoutAllDayEvents(events, weekStart, days.length),
+    [days.length, events, weekStart]
+  )
+
+  const headerHeight =
+    DAY_HEADER_HEIGHT +
+    RULER_HEIGHT +
+    (allDay.rowCount > 0 ? allDayTrackHeight(allDay.rowCount) : 0)
+  const contentHeight = lanesHeight(timed.laneCount) + LANES_PADDING * 2
+  const isEmpty = timed.items.length === 0 && allDay.items.length === 0
+
+  const scrollToOffset = useCallback((offset: number, smooth: boolean) => {
+    const scroller = scrollerRef.current
+
+    if (!scroller) return
+
+    scroller.scrollTo({
+      left: Math.max(offset - ANCHOR_INSET, 0),
+      behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+    })
+  }, [])
+
+  const syncNowButton = useCallback(() => {
+    const scroller = scrollerRef.current
+
+    if (!scroller || !nowInWeek) {
+      setNowOutOfView(false)
+      return
+    }
+
+    setNowOutOfView(
+      nowLeft < scroller.scrollLeft ||
+        nowLeft > scroller.scrollLeft + scroller.clientWidth
+    )
+  }, [nowInWeek, nowLeft])
+
+  useLayoutEffect(() => {
+    if (anchoredRef.current) return
+
+    anchoredRef.current = true
+    scrollToOffset(
+      timelineOffset(timelineDayAnchor(events, focusedDate, now), weekStart),
+      false
+    )
+    syncNowButton()
+    // Anchors once on mount; later moves are driven by focusRequest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only anchor
+  }, [])
+
+  useEffect(() => {
+    if (focusRequest === 0) return
+
+    scrollToOffset(
+      timelineOffset(timelineDayAnchor(events, focusedDate, now), weekStart),
+      true
+    )
+    // Only an explicit day pick moves the track.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by focusRequest
+  }, [focusRequest])
+
+  useEffect(() => {
+    syncNowButton()
+  }, [syncNowButton])
+
+  useEffect(
+    () => () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current)
+    },
+    []
+  )
+
+  function handleScroll() {
+    if (frameRef.current) return
+
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0
+
+      const scroller = scrollerRef.current
+
+      if (!scroller) return
+
+      const index = dominantDayIndex(
+        scroller.scrollLeft,
+        scroller.clientWidth,
+        days.length
+      )
+
+      if (!isSameDay(days[index], focusedDate)) {
+        onFocusDay(days[index])
+      }
+
+      syncNowButton()
+    })
+  }
+
+  function handlePointerDown(pointerEvent: React.PointerEvent<HTMLDivElement>) {
+    const scroller = scrollerRef.current
+
+    if (!scroller || pointerEvent.button !== 0) return
+
+    panRef.current = {
+      active: true,
+      moved: false,
+      x: pointerEvent.clientX,
+      scroll: scroller.scrollLeft,
+    }
+  }
+
+  function handlePointerMove(pointerEvent: React.PointerEvent<HTMLDivElement>) {
+    const scroller = scrollerRef.current
+    const pan = panRef.current
+
+    if (!scroller || !pan.active) return
+
+    const delta = pointerEvent.clientX - pan.x
+
+    if (!pan.moved) {
+      if (Math.abs(delta) < DRAG_THRESHOLD) return
+
+      pan.moved = true
+      setIsPanning(true)
+      setGhostLeft(null)
+      scroller.setPointerCapture(pointerEvent.pointerId)
+    }
+
+    scroller.scrollLeft = pan.scroll - delta
+  }
+
+  function endPan(pointerEvent: React.PointerEvent<HTMLDivElement>) {
+    const pan = panRef.current
+
+    if (!pan.active) return
+
+    if (pan.moved) {
+      suppressClickRef.current = true
+      setIsPanning(false)
+      scrollerRef.current?.releasePointerCapture(pointerEvent.pointerId)
+    }
+
+    pan.active = false
+    pan.moved = false
+  }
+
+  function handleClickCapture(mouseEvent: React.MouseEvent<HTMLDivElement>) {
+    if (!suppressClickRef.current) return
+
+    suppressClickRef.current = false
+    mouseEvent.preventDefault()
+    mouseEvent.stopPropagation()
+  }
+
+  function handleKeyDown(keyEvent: React.KeyboardEvent<HTMLDivElement>) {
+    const scroller = scrollerRef.current
+
+    if (!scroller) return
+
+    const smooth = prefersReducedMotion() ? "auto" : "smooth"
+
+    if (keyEvent.key === "ArrowRight") {
+      keyEvent.preventDefault()
+      scroller.scrollBy({ left: KEYBOARD_STEP, behavior: smooth })
+      return
+    }
+
+    if (keyEvent.key === "ArrowLeft") {
+      keyEvent.preventDefault()
+      scroller.scrollBy({ left: -KEYBOARD_STEP, behavior: smooth })
+    }
+  }
+
+  function pointerOffset(pointerEvent: React.PointerEvent<HTMLDivElement>) {
+    const bounds = pointerEvent.currentTarget.getBoundingClientRect()
+
+    return pointerEvent.clientX - bounds.left
+  }
+
+  function handleLaneHover(pointerEvent: React.PointerEvent<HTMLDivElement>) {
+    if (!canCreate || panRef.current.moved) return
+
+    if (pointerEvent.pointerType !== "mouse") {
+      setGhostLeft(null)
+      return
+    }
+
+    setGhostLeft(snapTimelineOffset(pointerOffset(pointerEvent)))
+  }
+
+  function handleLaneClick(mouseEvent: React.MouseEvent<HTMLDivElement>) {
+    if (!canCreate) return
+
+    const bounds = mouseEvent.currentTarget.getBoundingClientRect()
+    const offset = snapTimelineOffset(mouseEvent.clientX - bounds.left)
+
+    onCreateAt(timelineDateAt(offset, weekStart))
+  }
+
+  const slotWidth = (TIMELINE_SLOT_MINUTES / 60) * TIMELINE_HOUR_WIDTH
+  const gridStyle = {
+    backgroundImage: [
+      `repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px ${TIMELINE_DAY_WIDTH}px)`,
+      `repeating-linear-gradient(to right, color-mix(in oklch, var(--border) 60%, transparent) 0 1px, transparent 1px ${TIMELINE_HOUR_WIDTH}px)`,
+      `repeating-linear-gradient(to right, color-mix(in oklch, var(--border) 26%, transparent) 0 1px, transparent 1px ${slotWidth}px)`,
+    ].join(","),
+  }
+
+  return (
+    <div className="relative -mx-4 md:-mx-6">
+      <div
+        ref={scrollerRef}
+        tabIndex={0}
+        role="group"
+        aria-label="Linha do tempo da semana"
+        onScroll={handleScroll}
+        onKeyDown={handleKeyDown}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onClickCapture={handleClickCapture}
+        style={{ maxHeight: headerHeight + TIMELINE_MAX_LANES_HEIGHT }}
+        className={cn(
+          "overflow-auto overscroll-x-contain outline-none",
+          "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          isPanning ? "cursor-grabbing" : "cursor-grab"
+        )}
+      >
+        <div className="relative" style={{ width: totalWidth }}>
+          <div className="sticky top-0 z-30 border-b bg-background">
+            <div className="flex" style={{ height: DAY_HEADER_HEIGHT }}>
+              {days.map((day) => {
+                const isToday = isSameDay(day, today)
+
+                return (
+                  <div
+                    key={`head-${toISODate(day)}`}
+                    style={{ width: TIMELINE_DAY_WIDTH }}
+                    className="flex items-center border-l first:border-l-0"
+                  >
+                    <span className="sticky left-0 flex items-baseline gap-2 bg-background py-1 pr-5 pl-4">
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium tracking-[0.14em] uppercase",
+                          isToday
+                            ? "text-foreground"
+                            : "text-muted-foreground/70"
+                        )}
+                      >
+                        {weekdayShort(day)}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-heading text-base font-semibold tabular-nums",
+                          isToday ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        {day.getDate()}
+                      </span>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div
+              className="relative border-t border-border/40"
+              style={{ height: RULER_HEIGHT }}
+            >
+              {days.map((day, dayIndex) =>
+                Array.from({ length: HOURS_IN_DAY }, (_, hour) => (
+                  <span
+                    key={`hour-${toISODate(day)}-${hour}`}
+                    className="absolute top-1/2 -translate-y-1/2 pl-2 font-mono text-[11px] leading-none text-muted-foreground/70 tabular-nums"
+                    style={{
+                      left:
+                        dayIndex * TIMELINE_DAY_WIDTH +
+                        hour * TIMELINE_HOUR_WIDTH,
+                    }}
+                  >
+                    {formatHourLabel(hour)}
+                  </span>
+                ))
+              )}
+              {nowInWeek ? (
+                <span
+                  className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-md bg-calendar-now px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-background tabular-nums"
+                  style={{ left: nowLeft }}
+                >
+                  {formatNowLabel(now)}
+                </span>
+              ) : null}
+            </div>
+
+            {allDay.rowCount > 0 ? (
+              <div
+                className="relative border-t border-border/40"
+                style={{ height: allDayTrackHeight(allDay.rowCount) }}
+              >
+                {allDay.items.map((item) => (
+                  <DashboardTimelineAllDayBlock
+                    key={item.event.id}
+                    left={item.startCol * TIMELINE_DAY_WIDTH + 4}
+                    width={item.span * TIMELINE_DAY_WIDTH - 8}
+                    top={5 + item.row * ALL_DAY_ROW_HEIGHT}
+                    event={item.event}
+                    canUpdate={handlers.canUpdate}
+                    canDelete={handlers.canDelete}
+                    waitingEnabled={handlers.waitingEnabled}
+                    isDeleting={handlers.deletingEventId === item.event.id}
+                    isCanceling={handlers.cancelingEventId === item.event.id}
+                    isTogglingWaiting={
+                      handlers.waitingEventId === item.event.id
+                    }
+                    isRemovingPayment={
+                      handlers.removingPaymentEventId === item.event.id
+                    }
+                    isRemovingInstallments={
+                      handlers.removingInstallmentsEventId === item.event.id
+                    }
+                    onEdit={handlers.onEdit}
+                    onDelete={handlers.onDelete}
+                    onCancel={handlers.onCancel}
+                    onToggleWaiting={handlers.onToggleWaiting}
+                    onAddPayment={handlers.onAddPayment}
+                    onRemovePayment={handlers.onRemovePayment}
+                    onRemoveInstallments={handlers.onRemoveInstallments}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="relative" style={{ height: contentHeight }}>
+            <div
+              onPointerMove={handleLaneHover}
+              onPointerLeave={() => setGhostLeft(null)}
+              onClick={handleLaneClick}
+              style={gridStyle}
+              className="absolute inset-0"
+            />
+
+            {ghostLeft !== null && canCreate ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute rounded-lg border border-dashed border-foreground/25 bg-foreground/[0.04]"
+                style={{
+                  left: ghostLeft + 2,
+                  width: slotWidth - 4,
+                  top: LANES_PADDING,
+                  height: TIMELINE_LANE_HEIGHT,
+                }}
+              >
+                <span className="absolute top-1.5 left-2 font-mono text-[10px] leading-none text-muted-foreground tabular-nums">
+                  {format(timelineDateAt(ghostLeft, weekStart), "HH:mm")}
+                </span>
+              </div>
+            ) : null}
+
+            {nowInWeek ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 z-20 w-px bg-calendar-now"
+                style={{ left: nowLeft }}
+              >
+                <span className="absolute top-0 -left-[3px] size-[7px] rounded-full bg-calendar-now" />
+              </div>
+            ) : null}
+
+            <div
+              className="pointer-events-none absolute inset-x-0"
+              style={{ top: LANES_PADDING, bottom: LANES_PADDING }}
+            >
+              {timed.items.map((item) => (
+                <DashboardTimelineBlock
+                  key={item.event.id}
+                  layout={item}
+                  now={now}
+                  event={item.event}
+                  canUpdate={handlers.canUpdate}
+                  canDelete={handlers.canDelete}
+                  waitingEnabled={handlers.waitingEnabled}
+                  isDeleting={handlers.deletingEventId === item.event.id}
+                  isCanceling={handlers.cancelingEventId === item.event.id}
+                  isTogglingWaiting={handlers.waitingEventId === item.event.id}
+                  isRemovingPayment={
+                    handlers.removingPaymentEventId === item.event.id
+                  }
+                  isRemovingInstallments={
+                    handlers.removingInstallmentsEventId === item.event.id
+                  }
+                  onEdit={handlers.onEdit}
+                  onDelete={handlers.onDelete}
+                  onCancel={handlers.onCancel}
+                  onToggleWaiting={handlers.onToggleWaiting}
+                  onAddPayment={handlers.onAddPayment}
+                  onRemovePayment={handlers.onRemovePayment}
+                  onRemoveInstallments={handlers.onRemoveInstallments}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {isEmpty ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center"
+          style={{ top: headerHeight }}
+        >
+          <div className="pointer-events-auto flex items-center gap-3 rounded-xl border bg-background/85 px-3 py-2 shadow-sm backdrop-blur-sm">
+            <p className="text-sm text-muted-foreground">
+              Semana livre.{" "}
+              {canCreate ? "Clique num horário para marcar." : null}
+            </p>
+            {canCreate ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  onCreateAt(timelineDayAnchor(events, today, now))
+                }
+              >
+                <PlusIcon data-icon="inline-start" />
+                Novo evento
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {nowOutOfView ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => scrollToOffset(nowLeft, true)}
+          className="absolute right-6 bottom-5 z-20 shadow-sm"
+          aria-label={`Voltar para agora, ${capitalizePt(format(now, "EEEE HH:mm", { locale: ptBR }))}`}
+        >
+          <CornerUpLeftIcon data-icon="inline-start" />
+          Agora
+        </Button>
+      ) : null}
+    </div>
+  )
+}

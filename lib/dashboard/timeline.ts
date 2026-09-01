@@ -14,10 +14,10 @@ import {
 export const TIMELINE_HOUR_WIDTH = 160
 export const TIMELINE_DAY_WIDTH = HOURS_IN_DAY * TIMELINE_HOUR_WIDTH
 export const TIMELINE_SLOT_MINUTES = 30
-export const TIMELINE_MIN_EVENT_WIDTH = 56
-export const TIMELINE_LANE_HEIGHT = 56
-export const TIMELINE_LANE_GAP = 6
-export const TIMELINE_MAX_LANES_HEIGHT = 420
+export const TIMELINE_MIN_EVENT_WIDTH = 60
+export const TIMELINE_LANE_HEIGHT = 76
+export const TIMELINE_LANE_GAP = 8
+export const TIMELINE_MAX_LANES_HEIGHT = 520
 export const TIMELINE_DEFAULT_ANCHOR_HOUR = 8
 
 export type LaidOutTimelineEvent = {
@@ -58,12 +58,13 @@ export function snapTimelineOffset(offset: number): number {
   return Math.floor(offset / slotWidth) * slotWidth
 }
 
-export function lanesHeight(laneCount: number): number {
-  if (laneCount === 0) {
-    return TIMELINE_LANE_HEIGHT
-  }
+/** A quiet week still gets the full stage instead of collapsing to one strip. */
+export const TIMELINE_MIN_LANES = 3
 
-  return laneCount * TIMELINE_LANE_HEIGHT + (laneCount - 1) * TIMELINE_LANE_GAP
+export function lanesHeight(laneCount: number): number {
+  const lanes = Math.max(laneCount, TIMELINE_MIN_LANES)
+
+  return lanes * TIMELINE_LANE_HEIGHT + (lanes - 1) * TIMELINE_LANE_GAP
 }
 
 export function laneTop(lane: number): number {
