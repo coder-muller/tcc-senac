@@ -40,6 +40,7 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { DashboardDayAgenda } from "./dashboard-day-agenda"
+import { DashboardReportsBanner } from "./dashboard-reports-banner"
 import { DashboardTimeline } from "./dashboard-timeline"
 import {
   DashboardWeekStrip,
@@ -73,9 +74,13 @@ function capitalizePt(value: string) {
 
 type DashboardPageProps = {
   firstName: string
+  canReadReports: boolean
 }
 
-export function DashboardPage({ firstName }: DashboardPageProps) {
+export function DashboardPage({
+  firstName,
+  canReadReports,
+}: DashboardPageProps) {
   const clock = useCalendarNow()
   const now = useMemo(() => clock ?? new Date(), [clock])
   const today = startOfLocalDay(now)
@@ -570,6 +575,11 @@ export function DashboardPage({ firstName }: DashboardPageProps) {
               {...eventHandlers}
             />
           </section>
+          {canReadReports ? (
+            <div className={gutter}>
+              <DashboardReportsBanner />
+            </div>
+          ) : null}
         </>
       )}
 
