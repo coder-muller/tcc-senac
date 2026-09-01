@@ -28,7 +28,7 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 - **Client data** — TanStack Query
 - **Styling** — Tailwind CSS v4, shadcn/ui (Base Vega + Base UI), tw-animate-css
 - **UI** — Lucide icons, next-themes, Sonner, class-variance-authority, clsx + tailwind-merge
-- **Fonts** — Inter (sans), Schibsted Grotesk (heading), Geist Mono (`next/font/google`)
+- **Fonts** — Geist Sans (sans + heading), Geist Mono (`next/font/google`)
 - **Code quality** — ESLint, Prettier
 
 ## Getting Started

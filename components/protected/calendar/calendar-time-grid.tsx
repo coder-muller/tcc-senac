@@ -110,10 +110,11 @@ export function CalendarTimeGrid({
     const minInnerWidth = TIME_GUTTER_WIDTH + dates.length * WEEK_DAY_MIN_WIDTH
 
     if (minInnerWidth > root.clientWidth) {
-      root.scrollLeft = Math.max(
-        0,
-        TIME_GUTTER_WIDTH + todayIndex * WEEK_DAY_MIN_WIDTH - 24
-      )
+      // The gutter is sticky, so it floats over the scrolled content rather
+      // than taking room beside it. A day only clears it once scrollLeft has
+      // advanced by the gutter's own width, which is why the day's content
+      // offset is not the anchor - that parks today underneath the hours.
+      root.scrollLeft = todayIndex * WEEK_DAY_MIN_WIDTH
     }
     // Only re-anchor when the visible range changes, not every now tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- now is read once per range
