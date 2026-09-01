@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers"
 
 import { ActiveOrganizationSync } from "@/components/layout/active-organization-sync"
 import { AppShell } from "@/components/layout/app-shell"
+import { ImpersonationBar } from "@/components/layout/impersonation-bar"
 import { Onboarding } from "@/components/protected/onboarding/onboarding"
 import { QueryProvider } from "@/components/providers/query-provider"
 import { auth } from "@/lib/auth/server"
@@ -17,6 +18,7 @@ export default async function ProtectedLayout({
   children: React.ReactNode
 }) {
   const { user, session } = await requireSession()
+  const isImpersonating = Boolean(session.impersonatedBy)
 
   const membershipRows = await db
     .select({
@@ -35,10 +37,13 @@ export default async function ProtectedLayout({
 
     return (
       <QueryProvider>
-        <Onboarding
-          user={{ name: user.name, email: user.email, image: user.image }}
-          invitations={"data" in invitations ? invitations.data : []}
-        />
+        {isImpersonating ? <ImpersonationBar userName={user.name} /> : null}
+        <div data-impersonating={isImpersonating ? "page" : undefined}>
+          <Onboarding
+            user={{ name: user.name, email: user.email, image: user.image }}
+            invitations={"data" in invitations ? invitations.data : []}
+          />
+        </div>
       </QueryProvider>
     )
   }
@@ -66,6 +71,7 @@ export default async function ProtectedLayout({
 
   return (
     <QueryProvider>
+      {isImpersonating ? <ImpersonationBar userName={user.name} /> : null}
       <ActiveOrganizationSync activeOrganizationId={resolvedOrganizationId} />
       <AppShell
         user={{
@@ -77,6 +83,7 @@ export default async function ProtectedLayout({
         organizations={membershipRows}
         activeOrganizationId={resolvedOrganizationId}
         defaultSidebarOpen={defaultSidebarOpen}
+        isImpersonating={isImpersonating}
       >
         {children}
       </AppShell>
