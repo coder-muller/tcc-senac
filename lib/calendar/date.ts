@@ -109,7 +109,29 @@ export function weekdayShort(date: Date): string {
   return WEEKDAY_SHORT[(date.getDay() + 6) % 7]
 }
 
+/**
+ * Sentence case, not title case: in Portuguese the month names and the
+ * preposition in "6 de set" stay lowercase, so only the opening letter is
+ * ever raised - and week ranges open on a digit, which leaves them untouched.
+ * Matches how the dashboard, finances and reports labels are built.
+ */
+function capitalizeFirst(value: string): string {
+  if (!value) {
+    return value
+  }
+
+  return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
+}
+
 export function formatToolbarTitle(
+  date: Date,
+  view: CalendarView,
+  options?: { compact?: boolean }
+): string {
+  return capitalizeFirst(toolbarTitle(date, view, options))
+}
+
+function toolbarTitle(
   date: Date,
   view: CalendarView,
   options?: { compact?: boolean }
