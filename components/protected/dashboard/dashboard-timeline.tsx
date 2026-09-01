@@ -33,7 +33,6 @@ import {
   timelineOffset,
   TIMELINE_DAY_WIDTH,
   TIMELINE_HOUR_WIDTH,
-  TIMELINE_LANE_HEIGHT,
   TIMELINE_MAX_LANES_HEIGHT,
   TIMELINE_SLOT_MINUTES,
 } from "@/lib/dashboard/timeline"
@@ -130,7 +129,6 @@ export function DashboardTimeline({
   const nowLeft = timelineOffset(now, weekStart)
   const nowInWeek = nowLeft >= 0 && nowLeft <= totalWidth
 
-  const [ghostLeft, setGhostLeft] = useState<number | null>(null)
   const [isPanning, setIsPanning] = useState(false)
   /**
    * While following, the track re-anchors itself as the clock advances, so the
@@ -388,7 +386,6 @@ export function DashboardTimeline({
       pan.moved = true
       releaseFollow()
       setIsPanning(true)
-      setGhostLeft(null)
       scroller.setPointerCapture(pointerEvent.pointerId)
     }
 
@@ -443,23 +440,6 @@ export function DashboardTimeline({
       releaseFollow()
       animateScrollLeft(scroller.scrollLeft - KEYBOARD_STEP, true)
     }
-  }
-
-  function pointerOffset(pointerEvent: React.PointerEvent<HTMLDivElement>) {
-    const bounds = pointerEvent.currentTarget.getBoundingClientRect()
-
-    return pointerEvent.clientX - bounds.left
-  }
-
-  function handleLaneHover(pointerEvent: React.PointerEvent<HTMLDivElement>) {
-    if (!canCreate || panRef.current.moved) return
-
-    if (pointerEvent.pointerType !== "mouse") {
-      setGhostLeft(null)
-      return
-    }
-
-    setGhostLeft(snapTimelineOffset(pointerOffset(pointerEvent)))
   }
 
   function handleLaneClick(mouseEvent: React.MouseEvent<HTMLDivElement>) {
@@ -609,29 +589,10 @@ export function DashboardTimeline({
 
           <div className="relative" style={{ height: contentHeight }}>
             <div
-              onPointerMove={handleLaneHover}
-              onPointerLeave={() => setGhostLeft(null)}
               onClick={handleLaneClick}
               style={gridStyle}
               className="absolute inset-0"
             />
-
-            {ghostLeft !== null && canCreate ? (
-              <div
-                aria-hidden
-                className="pointer-events-none absolute rounded-lg border border-dashed border-foreground/25 bg-foreground/[0.04]"
-                style={{
-                  left: ghostLeft + 2,
-                  width: slotWidth - 4,
-                  top: LANES_PADDING,
-                  height: TIMELINE_LANE_HEIGHT,
-                }}
-              >
-                <span className="absolute top-1.5 left-2 font-mono text-[10px] leading-none text-muted-foreground tabular-nums">
-                  {format(timelineDateAt(ghostLeft, weekStart), "HH:mm")}
-                </span>
-              </div>
-            ) : null}
 
             {nowInWeek ? (
               <div
