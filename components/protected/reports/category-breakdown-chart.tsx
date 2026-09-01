@@ -25,6 +25,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { CategoryPanelCollapse } from "./category-panel-collapse"
 import { CategoryTransactionsPanel } from "./category-transactions-panel"
 import { ReportsCategoryBreakdownEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
@@ -250,6 +251,14 @@ function CategorySliceList({
   )
 }
 
+type OpenedPanel = {
+  key: string
+  signature: string
+  categoryIds: Array<string | null>
+  label: string | null
+  color: string | null
+}
+
 type CategoryBreakdownChartProps = {
   enabled: boolean
   className?: string
@@ -293,9 +302,36 @@ export function CategoryBreakdownChart({
 
   // "Outras" only means something against the breakdown that produced it, so a
   // key that survived a period change without a slice is resolved by hand.
-  const categoryIds = selectedKeyFromUrl
+  const resolvedIds = selectedKeyFromUrl
     ? (selectedSlice?.categoryIds ?? categoryKeyToIds(selectedKeyFromUrl))
     : null
+  const resolvedSignature = resolvedIds
+    ? `${selectedKeyFromUrl}:${resolvedIds.join(",")}`
+    : null
+
+  // The last opened category outlives the closing animation, so the panel keeps
+  // its rows and labels while the card shrinks instead of blanking out.
+  const [openedPanel, setOpenedPanel] = useState<OpenedPanel | null>(null)
+
+  if (
+    selectedKeyFromUrl &&
+    resolvedIds &&
+    resolvedSignature !== openedPanel?.signature
+  ) {
+    setOpenedPanel({
+      key: selectedKeyFromUrl,
+      signature: resolvedSignature!,
+      categoryIds: resolvedIds,
+      label:
+        selectedSlice?.label ??
+        (selectedKeyFromUrl === UNCATEGORIZED_CATEGORY_KEY
+          ? UNCATEGORIZED_CATEGORY_LABEL
+          : null),
+      color: selectedSlice?.color ?? null,
+    })
+  }
+
+  const categoryIds = openedPanel?.categoryIds ?? null
 
   const {
     selectedKey,
@@ -313,7 +349,7 @@ export function CategoryBreakdownChart({
     hasPreviousPage,
   } = useCategoryTransactions({ type, categoryIds })
 
-  const isPanelOpen = Boolean(selectedKey) && categoryIds !== null
+  const isPanelOpen = Boolean(selectedKey) && openedPanel?.key === selectedKey
 
   // A stale "Outras" cannot be resolved; drop it once the breakdown arrives.
   useEffect(() => {
@@ -332,15 +368,19 @@ export function CategoryBreakdownChart({
     enabled: isPanelOpen,
   })
 
-  // Nudge the page only when the panel opens out of sight.
-  useEffect(() => {
-    if (!isPanelOpen) return
-
+  // Nudge the page only when the panel finished opening out of sight.
+  function handlePanelOpened() {
     const panel = panelRef.current
-    if (!panel) return
+
+    if (!panel) {
+      return
+    }
 
     const { top, bottom } = panel.getBoundingClientRect()
-    if (top >= 0 && bottom <= window.innerHeight) return
+
+    if (top >= 0 && bottom <= window.innerHeight) {
+      return
+    }
 
     panel.scrollIntoView({
       block: "nearest",
@@ -348,21 +388,21 @@ export function CategoryBreakdownChart({
         ? "auto"
         : "smooth",
     })
-  }, [isPanelOpen, selectedKey])
+  }
 
   const highlightKey = activeKey ?? (isPanelOpen ? selectedKey : null)
   const highlightedSlice =
     breakdown?.slices.find((slice) => slice.key === highlightKey) ?? null
   const panelLabel =
     selectedSlice?.label ??
+    openedPanel?.label ??
     transactions?.data[0]?.categoryName ??
-    (selectedKey === UNCATEGORIZED_CATEGORY_KEY
-      ? UNCATEGORIZED_CATEGORY_LABEL
-      : "Categoria")
-  const panelColor = selectedSlice?.color ?? "var(--muted-foreground)"
+    "Categoria"
+  const panelColor =
+    selectedSlice?.color ?? openedPanel?.color ?? "var(--muted-foreground)"
   const showsMixedCategories =
-    selectedKey === OTHER_CATEGORY_KEY ||
-    selectedKey === UNCATEGORIZED_CATEGORY_KEY
+    openedPanel?.key === OTHER_CATEGORY_KEY ||
+    openedPanel?.key === UNCATEGORIZED_CATEGORY_KEY
 
   return (
     <Card className={cn("shadow-none", className)}>
@@ -433,28 +473,33 @@ export function CategoryBreakdownChart({
               />
             </div>
 
-            {isPanelOpen ? (
-              <div ref={panelRef}>
-                <CategoryTransactionsPanel
-                  label={panelLabel}
-                  color={panelColor}
-                  type={type}
-                  showCategory={showsMixedCategories}
-                  transactions={transactions?.data ?? []}
-                  total={total}
-                  isLoading={isLoadingTransactions}
-                  isFetching={isFetchingTransactions}
-                  hasError={Boolean(errorTransactions)}
-                  onRetry={() => void refetchTransactions()}
-                  page={page}
-                  limit={limit}
-                  hasNextPage={hasNextPage}
-                  hasPreviousPage={hasPreviousPage}
-                  onPageChange={handlePageChange}
-                  onClose={() => handleCategorySelect(null)}
-                />
-              </div>
-            ) : null}
+            <div ref={panelRef} className="scroll-mb-24">
+              <CategoryPanelCollapse
+                open={isPanelOpen}
+                onOpened={handlePanelOpened}
+              >
+                {openedPanel ? (
+                  <CategoryTransactionsPanel
+                    label={panelLabel}
+                    color={panelColor}
+                    type={type}
+                    showCategory={showsMixedCategories}
+                    transactions={transactions?.data ?? []}
+                    total={total}
+                    isLoading={isLoadingTransactions}
+                    isFetching={isFetchingTransactions}
+                    hasError={Boolean(errorTransactions)}
+                    onRetry={() => void refetchTransactions()}
+                    page={page}
+                    limit={limit}
+                    hasNextPage={hasNextPage}
+                    hasPreviousPage={hasPreviousPage}
+                    onPageChange={handlePageChange}
+                    onClose={() => handleCategorySelect(null)}
+                  />
+                ) : null}
+              </CategoryPanelCollapse>
+            </div>
           </div>
         ) : null}
       </CardContent>
