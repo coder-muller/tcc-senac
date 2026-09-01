@@ -48,8 +48,12 @@ import {
 const DAY_HEADER_HEIGHT = 48
 const RULER_HEIGHT = 30
 const LANES_PADDING = 16
-/** Keeps the anchored moment off the very edge, where it reads as cut off. */
-const ANCHOR_INSET = 120
+/**
+ * Where the anchored moment sits across the viewport. A quarter in keeps it
+ * clear of the edge while leaving most of the track ahead of it, which is the
+ * direction the day actually runs.
+ */
+const ANCHOR_FRACTION = 0.25
 const KEYBOARD_STEP = TIMELINE_HOUR_WIDTH * 3
 const SCROLL_MIN_DURATION = 260
 const SCROLL_MAX_DURATION = 520
@@ -117,16 +121,31 @@ export function DashboardTimeline({
   const frameRef = useRef(0)
   const scrollAnimationRef = useRef(0)
   const anchoredRef = useRef(false)
+  const followedNowRef = useRef<number | null>(null)
   const panRef = useRef({ active: false, moved: false, x: 0, scroll: 0 })
   const suppressClickRef = useRef(false)
-  const [ghostLeft, setGhostLeft] = useState<number | null>(null)
-  const [isPanning, setIsPanning] = useState(false)
-  const [nowOutOfView, setNowOutOfView] = useState(false)
 
   const weekStart = days[0]
   const totalWidth = days.length * TIMELINE_DAY_WIDTH
   const nowLeft = timelineOffset(now, weekStart)
   const nowInWeek = nowLeft >= 0 && nowLeft <= totalWidth
+
+  const [ghostLeft, setGhostLeft] = useState<number | null>(null)
+  const [isPanning, setIsPanning] = useState(false)
+  /**
+   * While following, the track re-anchors itself as the clock advances, so the
+   * now marker holds its place on screen and the week slides beneath it. Any
+   * deliberate move by the reader hands control back to them.
+   */
+  const [following, setFollowing] = useState(nowInWeek)
+  const [handledFocusRequest, setHandledFocusRequest] = useState(focusRequest)
+
+  // Picking a day is a destination of its own, so it takes over from follow.
+  // Adjusted during render rather than in an effect, which would cascade.
+  if (focusRequest !== handledFocusRequest) {
+    setHandledFocusRequest(focusRequest)
+    setFollowing(false)
+  }
 
   const timed = useMemo(
     () => layoutWeekTimeline(events, weekStart, days.length),
@@ -193,34 +212,42 @@ export function DashboardTimeline({
 
   const scrollToOffset = useCallback(
     (offset: number, smooth: boolean) => {
-      animateScrollLeft(offset - ANCHOR_INSET, smooth)
+      const scroller = scrollerRef.current
+      const inset = scroller ? scroller.clientWidth * ANCHOR_FRACTION : 0
+
+      animateScrollLeft(offset - inset, smooth)
     },
     [animateScrollLeft]
   )
 
-  const syncNowButton = useCallback(() => {
-    const scroller = scrollerRef.current
+  /** Any move the reader makes themselves drops the track out of follow. */
+  const releaseFollow = useCallback(() => {
+    setFollowing(false)
+  }, [])
 
-    if (!scroller || !nowInWeek) {
-      setNowOutOfView(false)
-      return
-    }
-
-    setNowOutOfView(
-      nowLeft < scroller.scrollLeft ||
-        nowLeft > scroller.scrollLeft + scroller.clientWidth
-    )
-  }, [nowInWeek, nowLeft])
+  const followNow = useCallback(() => {
+    followedNowRef.current = nowLeft
+    scrollToOffset(nowLeft, true)
+    setFollowing(true)
+  }, [nowLeft, scrollToOffset])
 
   useLayoutEffect(() => {
     if (anchoredRef.current) return
 
     anchoredRef.current = true
+
+    // Opening on the current week puts you at the clock, following it. Any
+    // other week has no now to hold, so it falls back to the day's anchor.
+    if (nowInWeek) {
+      followedNowRef.current = nowLeft
+      scrollToOffset(nowLeft, false)
+      return
+    }
+
     scrollToOffset(
       timelineOffset(timelineDayAnchor(events, focusedDate, now), weekStart),
       false
     )
-    syncNowButton()
     // Anchors once on mount; later moves are driven by focusRequest.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only anchor
   }, [])
@@ -236,9 +263,41 @@ export function DashboardTimeline({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by focusRequest
   }, [focusRequest])
 
+  /**
+   * The clock ticks every 30s, which is about 1.3px of track - too small to
+   * animate, so it is applied straight. Only an actual change in the marker's
+   * position moves anything, which keeps entering follow mode from fighting
+   * the eased scroll that put us there.
+   */
   useEffect(() => {
-    syncNowButton()
-  }, [syncNowButton])
+    if (!following || !nowInWeek) {
+      followedNowRef.current = null
+      return
+    }
+
+    if (followedNowRef.current === null) {
+      followedNowRef.current = nowLeft
+      return
+    }
+
+    if (followedNowRef.current === nowLeft) return
+
+    followedNowRef.current = nowLeft
+    scrollToOffset(nowLeft, false)
+  }, [following, nowInWeek, nowLeft, scrollToOffset])
+
+  /** The anchor is a fraction of the viewport, so a resize moves it. */
+  useEffect(() => {
+    if (!following || !nowInWeek) return
+
+    function reanchor() {
+      scrollToOffset(nowLeft, false)
+    }
+
+    window.addEventListener("resize", reanchor)
+
+    return () => window.removeEventListener("resize", reanchor)
+  }, [following, nowInWeek, nowLeft, scrollToOffset])
 
   useEffect(
     () => () => {
@@ -269,8 +328,6 @@ export function DashboardTimeline({
       if (!isSameDay(days[index], focusedDate)) {
         onFocusDay(days[index])
       }
-
-      syncNowButton()
     })
   }
 
@@ -304,6 +361,7 @@ export function DashboardTimeline({
       if (Math.abs(delta) < DRAG_THRESHOLD) return
 
       pan.moved = true
+      releaseFollow()
       setIsPanning(true)
       setGhostLeft(null)
       scroller.setPointerCapture(pointerEvent.pointerId)
@@ -327,6 +385,14 @@ export function DashboardTimeline({
     pan.moved = false
   }
 
+  function handleWheel(wheelEvent: React.WheelEvent<HTMLDivElement>) {
+    // A vertical wheel here is the page scrolling past the timeline, not a
+    // move along it - only a sideways gesture hands control back to the reader.
+    if (Math.abs(wheelEvent.deltaX) > Math.abs(wheelEvent.deltaY)) {
+      releaseFollow()
+    }
+  }
+
   function handleClickCapture(mouseEvent: React.MouseEvent<HTMLDivElement>) {
     if (!suppressClickRef.current) return
 
@@ -342,12 +408,14 @@ export function DashboardTimeline({
 
     if (keyEvent.key === "ArrowRight") {
       keyEvent.preventDefault()
+      releaseFollow()
       animateScrollLeft(scroller.scrollLeft + KEYBOARD_STEP, true)
       return
     }
 
     if (keyEvent.key === "ArrowLeft") {
       keyEvent.preventDefault()
+      releaseFollow()
       animateScrollLeft(scroller.scrollLeft - KEYBOARD_STEP, true)
     }
   }
@@ -395,6 +463,7 @@ export function DashboardTimeline({
         role="group"
         aria-label="Linha do tempo da semana"
         onScroll={handleScroll}
+        onWheel={handleWheel}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -612,14 +681,14 @@ export function DashboardTimeline({
         </div>
       ) : null}
 
-      {nowOutOfView ? (
+      {nowInWeek && !following ? (
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => scrollToOffset(nowLeft, true)}
+          onClick={followNow}
           className="absolute right-6 bottom-5 z-20 shadow-sm"
-          aria-label={`Voltar para agora, ${capitalizePt(format(now, "EEEE HH:mm", { locale: ptBR }))}`}
+          aria-label={`Acompanhar agora, ${capitalizePt(format(now, "EEEE HH:mm", { locale: ptBR }))}`}
         >
           <CornerUpLeftIcon data-icon="inline-start" />
           Agora
