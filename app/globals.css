@@ -233,6 +233,29 @@
   }
 }
 
+/* While an impersonation session is open, a fixed bar owns the top strip of the
+   viewport. Whatever carries the attribute starts lower and stops short, so no
+   chrome — the fixed sidebar, the sticky header, the onboarding header — ends up
+   hidden behind it. The shell wraps its own full-height element, so border-box
+   absorbs the padding; a plain wrapper cannot, and its child has to shrink. */
+[data-impersonating] {
+  --impersonation-bar-height: 2.5rem;
+  padding-top: var(--impersonation-bar-height);
+}
+
+[data-impersonating="page"] > * {
+  min-height: calc(100svh - var(--impersonation-bar-height));
+}
+
+[data-impersonating] [data-slot="sidebar-container"] {
+  top: var(--impersonation-bar-height);
+  height: calc(100svh - var(--impersonation-bar-height));
+}
+
+[data-impersonating] [data-slot="sidebar-inset"] > header {
+  top: var(--impersonation-bar-height);
+}
+
 @utility list-enter {
   animation: var(--animate-list-enter);
   animation-delay: calc(var(--enter-index, 0) * 40ms);
@@ -248,6 +271,10 @@
   }
 
   /* The printable sheet owns the page; the app shell never reaches paper. */
+  [data-impersonating] {
+    padding-top: 0;
+  }
+
   [data-slot="sidebar-wrapper"] > [data-slot="sidebar"],
   [data-slot="sidebar-inset"] > header,
   [data-print-hidden] {
