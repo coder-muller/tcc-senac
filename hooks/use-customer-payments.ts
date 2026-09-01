@@ -273,10 +273,17 @@ export function useCustomerPayments(
     onSuccess: invalidateAll,
   })
 
-  /** One-off payments are transactions, removed through their event. */
+  /**
+   * One-off payments are transactions, removed through their event. The row id
+   * is the transaction id, and it has to travel: an imported event can hold
+   * several one-off payments, and the event alone would not say which.
+   */
   const deleteDirectMutation = useMutation({
     mutationFn: async (variables: { id: string; eventId: string }) => {
-      const response = await deleteEventPayment({ id: variables.eventId })
+      const response = await deleteEventPayment({
+        id: variables.eventId,
+        transactionId: variables.id,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)

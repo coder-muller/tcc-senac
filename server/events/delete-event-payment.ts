@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull, type SQL } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
@@ -37,16 +37,22 @@ export async function deleteEventPayment(
     return actor
   }
 
+  const paymentFilters: SQL[] = [
+    eq(transactions.eventId, result.data.id),
+    eq(transactions.organizationId, context.data.organizationId),
+    // Never reachable for an installment payment: those are undone by unpaying.
+    isNull(transactions.installmentId),
+  ]
+
+  if (result.data.transactionId) {
+    paymentFilters.push(eq(transactions.id, result.data.transactionId))
+  }
+
   const auditData = await db.transaction(async (tx) => {
     const [payment] = await tx
       .select()
       .from(transactions)
-      .where(
-        and(
-          eq(transactions.eventId, result.data.id),
-          eq(transactions.organizationId, context.data.organizationId)
-        )
-      )
+      .where(and(...paymentFilters))
       .for("update")
       .limit(1)
 
