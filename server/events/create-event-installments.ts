@@ -13,6 +13,7 @@ import {
 import type { CustomerInstallment } from "@/lib/installments"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import { fetchCustomerInstallmentsByEvent } from "./installment-queries"
@@ -225,6 +226,11 @@ export async function createEventInstallments(
       entityLabel: outcome.event.title,
       previous: null,
       next: outcome.created,
+    })
+
+    publishRealtime({
+      organizationId: context.data.organizationId,
+      topics: ["events", "transactions"],
     })
 
     const data = await fetchCustomerInstallmentsByEvent(

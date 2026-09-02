@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import { eventIdSchema } from "./event-schema"
@@ -81,6 +82,11 @@ export async function deleteEvent(input: {
     entityLabel: outcome.existing.title,
     previous: outcome.existing,
     next: null,
+  })
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["events", "transactions"],
   })
 
   return { data: { success: true } }

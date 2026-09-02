@@ -7,6 +7,7 @@ import { eventInstallments, events, transactions } from "@/lib/db/schema"
 import type { CustomerInstallment } from "@/lib/installments"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import { fetchCustomerInstallmentById } from "./installment-queries"
@@ -121,6 +122,11 @@ export async function unpayEventInstallment(
       entityLabel: outcome.event?.title ?? outcome.deletedPayment.description,
       previous: outcome.deletedPayment,
       next: null,
+    })
+
+    publishRealtime({
+      organizationId: context.data.organizationId,
+      topics: ["events", "transactions"],
     })
 
     const data = await fetchCustomerInstallmentById(

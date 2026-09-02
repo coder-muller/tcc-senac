@@ -14,6 +14,7 @@ import {
 } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireOrganizationImportAccess } from "./require-import-access"
 
@@ -201,6 +202,11 @@ export async function importOrganization(
     entityLabel: organization?.name ?? "Importação",
     previous: null,
     next: counts,
+  })
+
+  publishRealtime({
+    organizationId,
+    topics: ["events", "transactions"],
   })
 
   return { data: counts }
