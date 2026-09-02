@@ -126,11 +126,15 @@ export function randomFullName(): string {
   return `${pick(FIRST_NAMES)}${middle} ${pick(LAST_NAMES)}`
 }
 
-/** Mobile number: DDD + 9 + eight digits, the shape `validatePhone` accepts. */
+/**
+ * Mobile number: DDD, the mandatory 9, then eight digits. The first of those
+ * stays in 6-9 — Brazilian mobiles came from the old 8xxx and 9xxx ranges, so
+ * anything lower reads as invented at a glance.
+ */
 export function randomPhone(): string {
-  const suffix = Array.from({ length: 8 }, () => randomInt(0, 9)).join("")
+  const suffix = Array.from({ length: 7 }, () => randomInt(0, 9)).join("")
 
-  return `${pick(LOCAL_DDDS)}9${suffix}`
+  return `${pick(LOCAL_DDDS)}9${randomInt(6, 9)}${suffix}`
 }
 
 function cpfCheckDigit(digits: readonly number[]): number {
