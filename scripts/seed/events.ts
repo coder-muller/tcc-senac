@@ -143,13 +143,13 @@ function monthlyVolume(offset: number, span: number, month: number): number {
 /** Bookings thin out the further ahead you look. */
 function futureBookings(daysAhead: number): number {
   if (daysAhead <= 14) {
-    if (chance(0.3)) return 2
-    return chance(0.62) ? 1 : 0
+    if (chance(0.45)) return 2
+    return chance(0.6) ? 1 : 0
   }
 
-  if (daysAhead <= 30) return chance(0.45) ? 1 : 0
+  if (daysAhead <= 30) return chance(0.5) ? 1 : 0
 
-  return chance(0.2) ? 1 : 0
+  return chance(0.25) ? 1 : 0
 }
 
 /** Long jobs are the ones people book weeks in advance. */
