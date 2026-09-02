@@ -264,7 +264,9 @@ export function buildTimeline(now: Date): Timeline {
 
     if (!isBusinessDay(day)) continue
 
-    for (let booking = 0; booking < futureBookings(ahead); booking += 1) {
+    const count = futureBookings(ahead)
+
+    for (let booking = 0; booking < count; booking += 1) {
       book([day], ahead, false)
     }
   }
