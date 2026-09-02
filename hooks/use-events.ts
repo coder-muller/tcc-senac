@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { transactionsKeys } from "@/hooks/use-transactions"
+import { useRealtimeConnected } from "@/components/providers/realtime-provider"
 import { createEvent } from "@/server/events/create-event"
 import { createEventInstallments } from "@/server/events/create-event-installments"
 import { createEventPayment } from "@/server/events/create-event-payment"
@@ -70,6 +71,7 @@ function patchEventWaiting(
 
 export function useEvents(range: { from: Date; to: Date }) {
   const queryClient = useQueryClient()
+  const isRealtimeConnected = useRealtimeConnected()
   const from = range.from.toISOString()
   const to = range.to.toISOString()
 
@@ -102,7 +104,9 @@ export function useEvents(range: { from: Date; to: Date }) {
 
       return response.data.map(reviveCalendarEvent)
     },
-    refetchInterval: EVENTS_REFETCH_INTERVAL_MS,
+    // The stream already says when the agenda moved; polling is the fallback
+    // for a dropped connection.
+    refetchInterval: isRealtimeConnected ? false : EVENTS_REFETCH_INTERVAL_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   })
