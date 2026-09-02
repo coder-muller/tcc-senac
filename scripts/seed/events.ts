@@ -42,6 +42,8 @@ export type Timeline = {
   today: CalendarDay
   customers: CustomerBase
   events: SeedEvent[]
+  /** The yearly readjustment, reused to age the fixed costs the same way. */
+  index: PriceIndex
 }
 
 /** Bookings per month at the start and at the end of the seeded history. */
@@ -54,7 +56,7 @@ const VOLUME_CEILING = 18
 
 /** January is dead, December is packed. */
 const SEASONALITY: readonly number[] = [
-  0.82, 0.85, 1.0, 1.0, 1.0, 0.95, 0.88, 1.0, 1.05, 1.05, 1.15, 1.25,
+  0.88, 0.9, 1.0, 1.0, 1.0, 0.96, 0.92, 1.0, 1.04, 1.05, 1.12, 1.2,
 ]
 
 const FUTURE_HORIZON_DAYS = 60
@@ -269,5 +271,5 @@ export function buildTimeline(now: Date): Timeline {
 
   events.sort((left, right) => left.start.getTime() - right.start.getTime())
 
-  return { startDay, today, customers, events }
+  return { startDay, today, customers, events, index }
 }

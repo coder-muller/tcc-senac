@@ -26,8 +26,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 90,
     maxDuration: 120,
     crew: "solo",
-    minPrice: 420,
-    maxPrice: 580,
+    minPrice: 600,
+    maxPrice: 820,
     weight: 10,
   },
   {
@@ -35,8 +35,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 150,
     maxDuration: 180,
     crew: "solo",
-    minPrice: 680,
-    maxPrice: 920,
+    minPrice: 900,
+    maxPrice: 1200,
     weight: 8,
   },
   {
@@ -44,8 +44,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 240,
     maxDuration: 300,
     crew: "solo",
-    minPrice: 1150,
-    maxPrice: 1600,
+    minPrice: 1400,
+    maxPrice: 1900,
     weight: 8,
   },
   {
@@ -53,8 +53,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 120,
     maxDuration: 180,
     crew: "solo",
-    minPrice: 780,
-    maxPrice: 1050,
+    minPrice: 950,
+    maxPrice: 1250,
     weight: 5,
   },
   {
@@ -62,8 +62,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 90,
     maxDuration: 120,
     crew: "solo",
-    minPrice: 640,
-    maxPrice: 860,
+    minPrice: 820,
+    maxPrice: 1080,
     weight: 4,
   },
   {
@@ -71,8 +71,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 60,
     maxDuration: 90,
     crew: "solo",
-    minPrice: 560,
-    maxPrice: 780,
+    minPrice: 740,
+    maxPrice: 980,
     weight: 4,
   },
   {
@@ -80,8 +80,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 60,
     maxDuration: 90,
     crew: "solo",
-    minPrice: 480,
-    maxPrice: 660,
+    minPrice: 640,
+    maxPrice: 860,
     weight: 3,
   },
   {
@@ -89,8 +89,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 90,
     maxDuration: 120,
     crew: "solo",
-    minPrice: 560,
-    maxPrice: 760,
+    minPrice: 740,
+    maxPrice: 980,
     weight: 3,
   },
   {
@@ -98,8 +98,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 120,
     maxDuration: 150,
     crew: "solo",
-    minPrice: 720,
-    maxPrice: 960,
+    minPrice: 900,
+    maxPrice: 1180,
     weight: 3,
   },
   {
@@ -107,8 +107,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 60,
     maxDuration: 90,
     crew: "solo",
-    minPrice: 480,
-    maxPrice: 660,
+    minPrice: 640,
+    maxPrice: 860,
     weight: 3,
   },
   {
@@ -116,8 +116,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 120,
     maxDuration: 180,
     crew: "solo",
-    minPrice: 980,
-    maxPrice: 1350,
+    minPrice: 1250,
+    maxPrice: 1650,
     weight: 5,
   },
   {
@@ -125,8 +125,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 240,
     maxDuration: 300,
     crew: "team",
-    minPrice: 2400,
-    maxPrice: 3200,
+    minPrice: 2600,
+    maxPrice: 3300,
     weight: 7,
   },
   {
@@ -134,8 +134,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 420,
     maxDuration: 480,
     crew: "team",
-    minPrice: 3900,
-    maxPrice: 5400,
+    minPrice: 3600,
+    maxPrice: 4600,
     weight: 6,
   },
   {
@@ -143,8 +143,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 360,
     maxDuration: 420,
     crew: "team",
-    minPrice: 4800,
-    maxPrice: 6600,
+    minPrice: 4300,
+    maxPrice: 5400,
     weight: 5,
   },
   {
@@ -152,8 +152,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 420,
     maxDuration: 480,
     crew: "team",
-    minPrice: 6300,
-    maxPrice: 8400,
+    minPrice: 5200,
+    maxPrice: 6400,
     weight: 5,
   },
   {
@@ -161,8 +161,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 480,
     maxDuration: 540,
     crew: "team",
-    minPrice: 7800,
-    maxPrice: 9800,
+    minPrice: 6400,
+    maxPrice: 7800,
     weight: 3,
   },
   {
@@ -170,8 +170,8 @@ export const SERVICES: readonly Service[] = [
     minDuration: 480,
     maxDuration: 540,
     crew: "team",
-    minPrice: 8600,
-    maxPrice: 11200,
+    minPrice: 7000,
+    maxPrice: 8600,
     weight: 2,
   },
 ]
@@ -232,12 +232,12 @@ export const VEHICLE_COLORS: readonly string[] = [
 export const RENT_DESCRIPTION = "Aluguel do galpão"
 
 /** Monthly rent in reais at the start of the history. */
-export const RENT_BASE = 2000
+export const RENT_BASE = 1800
 
 export const PAYROLL_LINES: readonly { description: string; base: number }[] = [
-  { description: "Salário — Diego Sartori", base: 1400 },
-  { description: "Salário — Rafael Nunes", base: 1200 },
-  { description: "Pró-labore", base: 1100 },
+  { description: "Salário — Diego Sartori", base: 1300 },
+  { description: "Salário — Rafael Nunes", base: 1150 },
+  { description: "Pró-labore", base: 1000 },
 ]
 
 export const UTILITY_LINES: readonly {
