@@ -193,41 +193,38 @@ export class Agenda {
     )
   }
 
-  /** Start times a job of this length could legally take on this day. */
+  /**
+   * Start times a job of this length could legally take on this day. Both ends
+   * have to land inside an opening window: a short job therefore stays within
+   * one of them, while a long one may run through the break — the car stays,
+   * the shop does not reopen at noon to start it.
+   */
   private candidateStarts(day: CalendarDay, duration: number): number[] {
     const windows = openingHoursOf(day)
 
     if (windows.length === 0) return []
 
-    const starts: number[] = []
+    const closes = (minute: number) =>
+      windows.some((window) => minute > window.start && minute <= window.end)
+
+    const contained: number[] = []
+    const crossing: number[] = []
 
     for (const window of windows) {
-      for (
-        let start = window.start;
-        start + duration <= window.end;
-        start += SLOT_STEP
-      ) {
-        starts.push(start)
+      for (let start = window.start; start < window.end; start += SLOT_STEP) {
+        const end = start + duration
+
+        if (end <= window.end) {
+          contained.push(start)
+        } else if (closes(end)) {
+          crossing.push(start)
+        }
       }
     }
 
-    if (starts.length > 0) return starts
-
-    // Nothing fits a single window, so the car stays through the break.
-    const first = windows[0]
-    const last = windows[windows.length - 1]
-
-    if (!first || !last || windows.length < 2) return []
-
-    for (
-      let start = first.start;
-      start + duration <= last.end;
-      start += SLOT_STEP
-    ) {
-      starts.push(start)
-    }
-
-    return starts
+    // Keeping the car through the break is for jobs that cannot fit a window,
+    // not the default for anything longer than a couple of hours.
+    return contained.length > 0 ? contained : crossing
   }
 
   /**
