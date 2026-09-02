@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -185,6 +186,11 @@ export async function createEventPayment(
       entityLabel: outcome.event.title,
       previous: null,
       next: outcome.transaction,
+    })
+
+    publishRealtime({
+      organizationId: context.data.organizationId,
+      topics: ["events", "transactions"],
     })
 
     return {

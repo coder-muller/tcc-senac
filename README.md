@@ -9,6 +9,7 @@ Moment is a scheduling app in development. It offers a minimalist calendar for m
 - **Onboarding** — users without membership create an organization or accept invitations
 - **App shell** — collapsible sidebar (cookie-hydrated), org switcher, user menu, invitation inbox, mobile header
 - **Calendar** — week/month views, event CRUD, waiting queue (org setting)
+- **Realtime** — event and transaction changes reach every signed-in tab of the organization over SSE; the 30s poll stays as the fallback
 - **Customers** — list/search CRUD; detail page with agenda, history, and documents
 - **Documents** — private R2 uploads (JPEG, PNG, WebP, HEIC, PDF, up to 50 MB), thumbnails, rename, preview, download
 - **Settings** — account (profile, sessions, delete), organization (profile, waiting queue, delete), members and invitations
@@ -144,6 +145,7 @@ app/
   (public)/                 # Marketing + /sign-in
   (protected)/              # Session-gated shell (dashboard, calendar, customers, settings)
   api/auth/                 # Better Auth handler
+  api/realtime/             # SSE stream of organization changes
 components/
   layout/                   # App shell, sidebar, org switcher, user menu
   auth/                     # Sign-in UI
@@ -154,6 +156,7 @@ lib/
   calendar/                 # Date helpers, layout, event form
   customers/                # Document helpers, tabs
   db/                       # Drizzle client + schema
+  realtime/                 # Stream topics and timings, shared client/server
   storage/                  # R2 client, signed URLs, upload policy
 server/
   account/                  # Profile, sessions, account deletion
@@ -161,6 +164,7 @@ server/
   documents/                # Signed upload, list, rename, delete
   events/                   # Event CRUD + waiting queue
   organizations/            # Org, members, invitations, settings
+  realtime/                 # In-process broadcaster + publish helper
 drizzle/                    # SQL migrations
 ```
 

@@ -7,6 +7,7 @@ import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -121,6 +122,11 @@ export async function setEventCanceled(
     entityLabel: outcome.data.title,
     previous: outcome.existing,
     next: outcome.data,
+  })
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["events"],
   })
 
   let customerName: string | null = null

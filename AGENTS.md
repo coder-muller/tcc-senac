@@ -52,4 +52,7 @@ Auth shell and multi-tenant org foundation are in place:
 - all commit messages must follow the `<type>(<domain>): <message>` convention
 - keep env vars in sync with `lib/env.ts` and `.env.example`
 - prefer server actions under `server/` for mutations; use `requireApiSession` (not redirects) inside them
+- every mutation touching events or transactions must call `publishRealtime` after the write commits, next to `tryRecordAuditLog`; without it the change never reaches the other open tabs
+- the realtime broadcaster is in-process and assumes a single Node container; a second replica needs an external pub/sub behind `server/realtime/broadcaster.ts`
+- `REALTIME_MAX_SUBSCRIBERS` caps open streams per process, not per organization: a busy tenant can push others onto the polling fallback. Fine at current scale; a per-org limit is the fix if that ever bites
 - org-scoped UI assumes an active organization; onboarding handles the zero-membership case

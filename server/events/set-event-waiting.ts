@@ -6,6 +6,7 @@ import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
 import { isWaitingEnabled } from "@/server/organizations/is-waiting-enabled"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import {
@@ -71,6 +72,11 @@ export async function setEventWaiting(
       customerName = customer.data?.name ?? null
     }
   }
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["events"],
+  })
 
   return {
     data: mapCalendarEvent({

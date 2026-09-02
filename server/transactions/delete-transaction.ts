@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireTransactionAccess } from "./transaction-access"
 import { requireTransactionInOrganization } from "./require-transaction-in-organization"
@@ -93,6 +94,11 @@ export async function deleteTransaction(input: {
     entityLabel: previous.description,
     previous,
     next: null,
+  })
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["transactions"],
   })
 
   return { data: { success: true } }
