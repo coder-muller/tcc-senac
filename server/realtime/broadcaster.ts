@@ -24,6 +24,15 @@ function getBroadcaster(): Broadcaster {
 }
 
 /**
+ * The ceiling is process-wide rather than per organization. On a single
+ * container serving small tenants that is enough; the cost of hitting it is a
+ * tab falling back to polling, which is where it started.
+ */
+export function isAtSubscriberCapacity(): boolean {
+  return getBroadcaster().count >= REALTIME_MAX_SUBSCRIBERS
+}
+
+/**
  * Returns an unsubscribe function, or null when the process is already holding
  * as many streams as it will.
  */
@@ -33,7 +42,7 @@ export function subscribeToOrganization(
 ): (() => void) | null {
   const broadcaster = getBroadcaster()
 
-  if (broadcaster.count >= REALTIME_MAX_SUBSCRIBERS) {
+  if (isAtSubscriberCapacity()) {
     return null
   }
 

@@ -4,7 +4,10 @@ import {
   type RealtimeMessage,
 } from "@/lib/realtime"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
-import { subscribeToOrganization } from "@/server/realtime/broadcaster"
+import {
+  isAtSubscriberCapacity,
+  subscribeToOrganization,
+} from "@/server/realtime/broadcaster"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,12 +25,25 @@ export async function GET(request: Request) {
     return Response.json({ error: context.error }, { status: 401 })
   }
 
+  // Refusing before the stream matters: an EventSource retries a closed
+  // stream but gives up on a non-200, so a full process sends the tab back to
+  // polling instead of into a connect-and-drop loop.
+  if (isAtSubscriberCapacity()) {
+    return Response.json(
+      { error: "Limite de conexões atingido" },
+      {
+        status: 503,
+      }
+    )
+  }
+
   const { organizationId } = context.data
-  let release: (() => void) | null = null
+  let closeStream: (() => void) | null = null
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false
+      let release: (() => void) | null = null
 
       function send(chunk: Uint8Array) {
         if (closed) {
@@ -68,6 +84,10 @@ export async function GET(request: Request) {
         }
       }
 
+      // Every teardown path — abort, max age, a dead controller, or the
+      // runtime cancelling the body — goes through the same cleanup.
+      closeStream = close
+
       const unsubscribe = subscribeToOrganization(
         organizationId,
         (message: RealtimeMessage) => {
@@ -75,8 +95,9 @@ export async function GET(request: Request) {
         }
       )
 
+      // The slot was free a moment ago and is not any more. Closing without a
+      // frame lets the browser retry, where the check above answers 503.
       if (!unsubscribe) {
-        send(frame("busy", { at: Date.now() }))
         close()
 
         return
@@ -94,8 +115,7 @@ export async function GET(request: Request) {
       send(frame("ready", { at: Date.now() }))
     },
     cancel() {
-      release?.()
-      release = null
+      closeStream?.()
     },
   })
 
