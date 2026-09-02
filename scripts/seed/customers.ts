@@ -33,12 +33,17 @@ type CustomerState = {
   lifespanMonths: number
   firstMonth: number
   lastMonth: number
+  /** A long-standing customer trades the car in once, and only once. */
+  changedVehicle: boolean
 }
 
 /** Share of bookings that go to somebody already on the books. */
 const RETURN_RATE = 0.7
 
 const RECURRING_SHARE = 0.25
+
+/** How long a regular keeps the same car before it can be traded in. */
+const MONTHS_BEFORE_TRADE_IN = 30
 
 function monthIndex(day: CalendarDay): number {
   return day.year * 12 + day.month
@@ -74,6 +79,7 @@ export class CustomerBase {
       lifespanMonths: recurring ? randomInt(18, 54) : randomInt(2, 16),
       firstMonth: monthIndex(day),
       lastMonth: monthIndex(day),
+      changedVehicle: false,
     }
 
     this.states.push(state)
@@ -116,6 +122,16 @@ export class CustomerBase {
       candidates.length > 0 && chance(RETURN_RATE)
         ? pickByWeight(candidates)
         : this.create(day, createdAt)
+
+    if (
+      state.recurring &&
+      !state.changedVehicle &&
+      month - state.firstMonth > MONTHS_BEFORE_TRADE_IN &&
+      chance(0.5)
+    ) {
+      state.customer.vehicle = describeVehicle()
+      state.changedVehicle = true
+    }
 
     state.customer.visits += 1
     state.lastMonth = month
