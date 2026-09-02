@@ -7,6 +7,7 @@ import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { assertEventDoesNotOverlap } from "./assert-event-overlap"
 import { requireEventAccess } from "./event-access"
@@ -134,6 +135,11 @@ export async function updateEvent(
     entityLabel: outcome.data.title,
     previous: outcome.existing,
     next: outcome.data,
+  })
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["events"],
   })
 
   return {

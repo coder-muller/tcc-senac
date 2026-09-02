@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/app-shell"
 import { ImpersonationBar } from "@/components/layout/impersonation-bar"
 import { Onboarding } from "@/components/protected/onboarding/onboarding"
 import { QueryProvider } from "@/components/providers/query-provider"
+import { RealtimeProvider } from "@/components/providers/realtime-provider"
 import { auth } from "@/lib/auth/server"
 import { requireSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
@@ -83,20 +84,22 @@ export default async function ProtectedLayout({
         />
       ) : null}
       <ActiveOrganizationSync activeOrganizationId={resolvedOrganizationId} />
-      <AppShell
-        user={{
-          name: user.name,
-          email: user.email,
-          image: user.image,
-          role: user.role,
-        }}
-        organizations={membershipRows}
-        activeOrganizationId={resolvedOrganizationId}
-        defaultSidebarOpen={defaultSidebarOpen}
-        isImpersonating={isImpersonating}
-      >
-        {children}
-      </AppShell>
+      <RealtimeProvider organizationId={resolvedOrganizationId}>
+        <AppShell
+          user={{
+            name: user.name,
+            email: user.email,
+            image: user.image,
+            role: user.role,
+          }}
+          organizations={membershipRows}
+          activeOrganizationId={resolvedOrganizationId}
+          defaultSidebarOpen={defaultSidebarOpen}
+          isImpersonating={isImpersonating}
+        >
+          {children}
+        </AppShell>
+      </RealtimeProvider>
     </QueryProvider>
   )
 }

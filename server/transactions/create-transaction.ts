@@ -6,6 +6,7 @@ import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 
 import { requireCategoryInOrganization } from "@/server/categories/require-category-in-organization"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireTransactionAccess } from "./transaction-access"
 import {
@@ -82,6 +83,11 @@ export async function createTransaction(
     entityLabel: created.description,
     previous: null,
     next: created,
+  })
+
+  publishRealtime({
+    organizationId: context.data.organizationId,
+    topics: ["transactions"],
   })
 
   return { data: created }
