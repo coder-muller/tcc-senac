@@ -6,7 +6,16 @@ import {
 } from "@/lib/customers/history"
 import { useCustomerHistory } from "@/hooks/use-customer-history"
 import { useHistoryDateBounds } from "@/hooks/use-history-date-bounds"
+import { HistoryIcon } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 
@@ -113,7 +122,18 @@ export function CustomerHistoryPanel({
       ) : null}
 
       {isEmpty ? (
-        <p className="text-sm text-muted-foreground">Nenhum registro ainda.</p>
+        <Empty className="border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <HistoryIcon />
+            </EmptyMedia>
+            <EmptyTitle>Nenhum registro ainda</EmptyTitle>
+            <EmptyDescription>
+              Anote acima o que aconteceu com este cliente e o registro fica
+              guardado nesta linha do tempo.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : null}
 
       {groups.length > 0 ? (
