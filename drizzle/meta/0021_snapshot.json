@@ -1167,12 +1167,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "impersonated_by": {
-          "name": "impersonated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "ip_address": {
           "name": "ip_address",
           "type": "text",

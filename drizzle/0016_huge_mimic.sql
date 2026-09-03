@@ -13,7 +13,6 @@ CREATE TABLE "audit_logs" (
 	"actor_role" text NOT NULL,
 	"actor_image" text,
 	"session_id" text,
-	"impersonated_by" text,
 	"ip_address" text,
 	"user_agent" text,
 	"created_at" timestamp NOT NULL

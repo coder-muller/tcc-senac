@@ -16,7 +16,6 @@ type AppShellProps = {
   organizations: OrganizationSummary[]
   activeOrganizationId: string
   defaultSidebarOpen: boolean
-  isImpersonating: boolean
   children: React.ReactNode
 }
 
@@ -25,7 +24,6 @@ export function AppShell({
   organizations,
   activeOrganizationId,
   defaultSidebarOpen,
-  isImpersonating,
   children,
 }: AppShellProps) {
   const pathname = usePathname()
@@ -41,7 +39,6 @@ export function AppShell({
     <TooltipProvider>
       <SidebarProvider
         defaultOpen={defaultSidebarOpen}
-        data-impersonating={isImpersonating ? "shell" : undefined}
         className={cn(isCalendar && "h-svh overflow-hidden")}
       >
         <AppSidebar

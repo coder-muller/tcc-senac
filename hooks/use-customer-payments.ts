@@ -205,7 +205,11 @@ export function useCustomerPayments(
     staleTime: PAYMENTS_STALE_TIME_MS,
   })
 
-  const { data: permissions, error: errorPermissions } = useQuery({
+  const {
+    data: permissions,
+    error: errorPermissions,
+    isLoading: isLoadingEventPermissions,
+  } = useQuery({
     queryKey: eventsKeys.permissions,
     queryFn: async () => {
       const response = await getEventPermissions()
@@ -221,7 +225,10 @@ export function useCustomerPayments(
 
   /** Booking a payment is a transaction, so it follows the transaction
    * permission rather than the event one. */
-  const { data: transactionPermissions } = useQuery({
+  const {
+    data: transactionPermissions,
+    isLoading: isLoadingTransactionPermissions,
+  } = useQuery({
     queryKey: transactionsKeys.permissions,
     queryFn: async () => {
       const response = await getTransactionPermissions()
@@ -369,6 +376,11 @@ export function useCustomerPayments(
       canUpdateUnlinked: transactionPermissions?.canUpdate ?? false,
       canDeleteUnlinked: transactionPermissions?.canDelete ?? false,
     },
+    // The toolbar reads these to decide what to render, so the panel has to
+    // wait for them: a button that arrives after the list is already on screen
+    // reads as the page changing its mind.
+    isLoadingPermissions:
+      isLoadingEventPermissions || isLoadingTransactionPermissions,
     errorPermissions,
     createMutation,
     payMutation,

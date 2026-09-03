@@ -24,7 +24,6 @@ export const auditLogs = pgTable(
     actorRole: text("actor_role").notNull(),
     actorImage: text("actor_image"),
     sessionId: text("session_id"),
-    impersonatedBy: text("impersonated_by"),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     createdAt: timestamp("created_at").notNull(),

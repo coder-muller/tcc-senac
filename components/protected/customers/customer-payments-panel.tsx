@@ -91,9 +91,17 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+/** Mirrors the toolbar and the cards, so nothing shifts when the data lands. */
 function PaymentsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Skeleton className="h-9 w-full rounded-md sm:max-w-xs" />
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-44 rounded-lg" />
+          <Skeleton className="h-9 w-36 rounded-md" />
+        </div>
+      </div>
       <Skeleton className="h-28 w-full rounded-xl" />
       <Skeleton className="h-28 w-full rounded-xl" />
     </div>
@@ -131,6 +139,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     isFetchingMoreEvents,
     fetchMoreEvents,
     permissions,
+    isLoadingPermissions,
     errorPermissions,
     createMutation,
     payMutation,
@@ -406,7 +415,9 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     sections.upcoming.isLoading ||
     sections.paid.isLoading
   const isLoading =
-    (group === "due" ? isLoadingDue : isLoadingEvents) || isLoadingTotals
+    (group === "due" ? isLoadingDue : isLoadingEvents) ||
+    isLoadingTotals ||
+    isLoadingPermissions
 
   const error =
     group === "due"

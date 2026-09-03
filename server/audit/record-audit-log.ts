@@ -56,7 +56,6 @@ export async function recordAuditLog(
       actorRole: input.actor.role,
       actorImage: input.actor.image,
       sessionId: input.actor.sessionId,
-      impersonatedBy: input.actor.impersonatedBy,
       ipAddress: input.actor.ipAddress,
       userAgent: input.actor.userAgent,
       createdAt: new Date(),

@@ -95,12 +95,6 @@ git pull --ff-only
 
 docker compose up -d
 
-# Drop leftover registry images from the previous publish flow, if any.
-registry_ids="$(docker images 'registry.example.com/moment' -q | sort -u || true)"
-if [[ -n "$registry_ids" ]]; then
-  echo "$registry_ids" | xargs docker rmi || true
-fi
-
 # Keep the newest $KEEP_IMAGES unique SHA-tagged images. `latest` points at the
 # current SHA, so it is not counted on its own.
 keep="$KEEP_IMAGES"

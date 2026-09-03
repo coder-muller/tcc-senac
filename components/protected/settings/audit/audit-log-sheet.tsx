@@ -139,9 +139,6 @@ export function AuditLogSheet({
                 {log.sessionId ? (
                   <MetaRow label="Sessão" value={log.sessionId} />
                 ) : null}
-                {log.impersonatedBy ? (
-                  <MetaRow label="Impersonado por" value={log.impersonatedBy} />
-                ) : null}
               </dl>
 
               <Separator />

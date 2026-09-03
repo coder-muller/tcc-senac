@@ -65,7 +65,6 @@ export async function getAuditLog(input: {
       next: asSnapshot(row.next),
       actorUserId: row.actorUserId,
       sessionId: row.sessionId,
-      impersonatedBy: row.impersonatedBy,
       ipAddress: row.ipAddress,
       userAgent: row.userAgent,
     },

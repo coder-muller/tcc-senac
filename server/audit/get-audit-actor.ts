@@ -9,7 +9,6 @@ export type AuditActor = {
   role: string
   image: string | null
   sessionId: string
-  impersonatedBy: string | null
   ipAddress: string | null
   userAgent: string | null
 }
@@ -50,7 +49,6 @@ export async function getAuditActor(
     role,
     image: session.user.image ?? null,
     sessionId: session.session.id,
-    impersonatedBy: session.session.impersonatedBy ?? null,
     ipAddress: ipAddress || null,
     userAgent: userAgent || null,
   }

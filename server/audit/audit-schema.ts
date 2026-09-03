@@ -48,7 +48,6 @@ export type AuditLogDetails = AuditLogListItem & {
   next: AuditSnapshot | null
   actorUserId: string | null
   sessionId: string | null
-  impersonatedBy: string | null
   ipAddress: string | null
   userAgent: string | null
 }
