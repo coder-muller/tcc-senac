@@ -24,6 +24,7 @@ import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { payEventInstallment } from "@/server/events/pay-event-installment"
 import { unpayEventInstallment } from "@/server/events/unpay-event-installment"
 import { updateEventInstallment } from "@/server/events/update-event-installment"
+import { deleteCustomerPayment } from "@/server/payments/delete-customer-payment"
 import { getCustomerPayments } from "@/server/payments/get-customer-payments"
 import { getCustomerPaymentsByEvent } from "@/server/payments/get-customer-payments-by-event"
 import { getCustomerPaymentTotals } from "@/server/payments/get-customer-payment-totals"
@@ -51,7 +52,7 @@ const EMPTY_TOTALS: CustomerPaymentTotals = {
 function revivePayment(payment: CustomerPayment): CustomerPayment {
   return {
     ...payment,
-    eventStart: new Date(payment.eventStart),
+    eventStart: payment.eventStart ? new Date(payment.eventStart) : null,
     eventCanceledAt: payment.eventCanceledAt
       ? new Date(payment.eventCanceledAt)
       : null,
@@ -172,6 +173,7 @@ export function useCustomerPayments(
 
       return {
         data: response.data.map(reviveEventGroup),
+        unlinked: response.unlinked.map(revivePayment),
         nextCursor: response.nextCursor,
       }
     },
@@ -278,6 +280,21 @@ export function useCustomerPayments(
    * is the transaction id, and it has to travel: an imported event can hold
    * several one-off payments, and the event alone would not say which.
    */
+  /** A settled payment booked on the customer alone, with no event to go
+   * through. */
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await deleteCustomerPayment({ id })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateAll,
+  })
+
   const deleteDirectMutation = useMutation({
     mutationFn: async (variables: { id: string; eventId: string }) => {
       const response = await deleteEventPayment({
@@ -301,6 +318,10 @@ export function useCustomerPayments(
     totals,
     isLoadingTotals: totalsQuery.isLoading,
     eventGroups: eventsQuery.data?.pages.flatMap((page) => page.data) ?? [],
+    // Only the last page carries them, so the card lands after every event.
+    unlinkedPayments:
+      eventsQuery.data?.pages[eventsQuery.data.pages.length - 1]?.unlinked ??
+      [],
     isLoadingEvents: eventsQuery.isLoading,
     errorEvents: eventsQuery.error,
     refetchEvents: () => void eventsQuery.refetch(),
@@ -317,5 +338,6 @@ export function useCustomerPayments(
     updateMutation,
     deleteMutation,
     deleteDirectMutation,
+    deleteCustomerMutation,
   }
 }

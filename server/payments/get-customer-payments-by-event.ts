@@ -1,6 +1,7 @@
 "use server"
 
 import type {
+  CustomerPayment,
   CustomerPaymentEventCursor,
   CustomerPaymentEventGroup,
 } from "@/lib/payments"
@@ -18,6 +19,7 @@ export async function getCustomerPaymentsByEvent(
 ): Promise<
   | {
       data: CustomerPaymentEventGroup[]
+      unlinked: CustomerPayment[]
       nextCursor: CustomerPaymentEventCursor | null
     }
   | { error: string }

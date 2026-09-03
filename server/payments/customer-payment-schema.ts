@@ -62,8 +62,14 @@ export const createCustomerPaymentSchema = z.discriminatedUnion("kind", [
     kind: z.literal("installments"),
     installments: z
       .array(installmentItemSchema)
-      .min(MIN_INSTALLMENT_COUNT, "O parcelamento deve ter pelo menos 2 parcelas")
-      .max(MAX_INSTALLMENT_COUNT, "O parcelamento deve ter no máximo 24 parcelas")
+      .min(
+        MIN_INSTALLMENT_COUNT,
+        "O parcelamento deve ter pelo menos 2 parcelas"
+      )
+      .max(
+        MAX_INSTALLMENT_COUNT,
+        "O parcelamento deve ter no máximo 24 parcelas"
+      )
       .superRefine((installments, ctx) => {
         const numbers = new Set(installments.map((item) => item.number))
 

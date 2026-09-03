@@ -252,7 +252,7 @@ export function CustomerPaymentEditDialog({
           <DialogTitle>Editar parcela</DialogTitle>
           <DialogDescription>
             {payment
-              ? `${describePayment(payment)} em ${payment.eventTitle}.`
+              ? `${describePayment(payment)} em ${payment.title}.`
               : "Ajuste o vencimento e o valor da parcela."}
           </DialogDescription>
         </DialogHeader>

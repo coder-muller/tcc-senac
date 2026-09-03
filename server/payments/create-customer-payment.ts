@@ -114,7 +114,13 @@ export async function createCustomerPayment(
       const planId = crypto.randomUUID()
       const items =
         result.data.kind === "pending"
-          ? [{ number: 1, dueDate: result.data.dueDate, amount: result.data.amount }]
+          ? [
+              {
+                number: 1,
+                dueDate: result.data.dueDate,
+                amount: result.data.amount,
+              },
+            ]
           : [...result.data.installments].sort(
               (left, right) => left.number - right.number
             )

@@ -42,7 +42,10 @@ import {
   CustomerPaymentEditDialog,
   CustomerPaymentPayDialog,
 } from "./customer-payment-dialogs"
-import { CustomerPaymentsEventCard } from "./customer-payments-event-card"
+import {
+  CustomerPaymentsEventCard,
+  CustomerPaymentsUnlinkedCard,
+} from "./customer-payments-event-card"
 import { CustomerPaymentsGroupToggle } from "./customer-payments-group-toggle"
 import { CustomerPaymentsSection } from "./customer-payments-section"
 
@@ -90,6 +93,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     totals,
     isLoadingTotals,
     eventGroups,
+    unlinkedPayments,
     isLoadingEvents,
     errorEvents,
     refetchEvents,
@@ -103,6 +107,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     updateMutation,
     deleteMutation,
     deleteDirectMutation,
+    deleteCustomerMutation,
   } = useCustomerPayments(customerId, {
     enabled: true,
     group,
@@ -143,6 +148,9 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null) ??
     (deleteDirectMutation.isPending
       ? (deleteDirectMutation.variables?.id ?? null)
+      : null) ??
+    (deleteCustomerMutation.isPending
+      ? (deleteCustomerMutation.variables ?? null)
       : null)
 
   function handleOpenPay(payment: CustomerPayment) {
@@ -230,11 +238,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     const isDirect = payment.source === "direct"
 
     try {
-      if (isDirect) {
+      if (isDirect && payment.eventId) {
         await deleteDirectMutation.mutateAsync({
           id: payment.id,
           eventId: payment.eventId,
         })
+      } else if (isDirect) {
+        await deleteCustomerMutation.mutateAsync(payment.id)
       } else {
         await deleteMutation.mutateAsync(payment.id)
       }
@@ -343,10 +353,10 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="Buscar por evento"
+              placeholder="Buscar por evento ou descrição"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              aria-label="Buscar pagamentos por evento"
+              aria-label="Buscar pagamentos por evento ou descrição"
             />
           </InputGroup>
 
@@ -416,6 +426,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
                 {...rowHandlers}
               />
             ))}
+
+            {unlinkedPayments.length > 0 ? (
+              <CustomerPaymentsUnlinkedCard
+                payments={unlinkedPayments}
+                {...rowHandlers}
+              />
+            ) : null}
 
             {hasMoreEvents ? (
               <Button

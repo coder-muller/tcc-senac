@@ -65,6 +65,7 @@ export function describePayment(payment: CustomerPayment) {
   const amount = formatBRL(payment.paidAmount ?? payment.amount)
 
   if (payment.source === "direct") return `Pagamento à vista de ${amount}`
+
   if (payment.totalCount > 1) {
     return `Parcela ${payment.number}/${payment.totalCount} de ${amount}`
   }
@@ -149,7 +150,9 @@ export function CustomerPaymentRow({
 
   const kindLabel = paymentKindLabel(payment)
 
-  const eventHref = `/calendar?date=${toISODate(payment.eventStart)}`
+  const eventHref = payment.eventStart
+    ? `/calendar?date=${toISODate(payment.eventStart)}`
+    : null
   const canRemove = canDelete && (isDirect || !isLocked)
   const showMenu = canUpdate || canDelete
 
@@ -168,9 +171,9 @@ export function CustomerPaymentRow({
               "min-w-0 flex-1 truncate text-sm",
               isLocked && "text-muted-foreground"
             )}
-            title={payment.eventTitle}
+            title={payment.title}
           >
-            {payment.eventTitle}
+            {payment.title}
           </span>
         ) : (
           <span className="min-w-0 flex-1" aria-hidden />
@@ -204,7 +207,7 @@ export function CustomerPaymentRow({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Ações para o pagamento de ${formatBRL(payment.paidAmount ?? payment.amount)} em ${payment.eventTitle}`}
+                  aria-label={`Ações para o pagamento de ${formatBRL(payment.paidAmount ?? payment.amount)} em ${payment.title}`}
                   className={cn(
                     "shrink-0 text-muted-foreground transition-opacity duration-150",
                     menuOpen
@@ -248,10 +251,12 @@ export function CustomerPaymentRow({
                     </DropdownMenuItem>
                   </>
                 ) : null}
-                <DropdownMenuItem render={<Link href={eventHref} />}>
-                  <ArrowUpRightIcon />
-                  Ir para o evento
-                </DropdownMenuItem>
+                {eventHref ? (
+                  <DropdownMenuItem render={<Link href={eventHref} />}>
+                    <ArrowUpRightIcon />
+                    Ir para o evento
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuGroup>
               {canRemove ? (
                 <>
@@ -283,7 +288,8 @@ export function CustomerPaymentRow({
                 <span className="font-medium text-foreground">
                   {formatBRL(payment.paidAmount ?? payment.amount)}
                 </span>{" "}
-                em {payment.eventTitle} será removido do financeiro.
+                {payment.eventId ? ` em ${payment.title}` : ""} será removido do
+                financeiro.
               </>
             ) : (
               <>

@@ -2,7 +2,8 @@ import type { PaymentMethod } from "@/lib/db/schema"
 
 /**
  * Where a payment comes from. Installments live in `event_installments`;
- * one-off payments are `transactions` tied to an event with no installment.
+ * one-off payments are `transactions` with no installment. Either kind may
+ * hang off an event or off the customer alone.
  */
 export type CustomerPaymentSource = "installment" | "direct"
 
@@ -30,9 +31,11 @@ export type CustomerPayment = {
   source: CustomerPaymentSource
   status: CustomerPaymentStatus
   customerId: string
-  eventId: string
-  eventTitle: string
-  eventStart: Date
+  /** What the row is named after: the event title, or the description. */
+  title: string
+  /** Null when the payment hangs off the customer alone. */
+  eventId: string | null
+  eventStart: Date | null
   eventCanceledAt: Date | null
   /** Position in the plan. Always 1/1 for one-off payments. */
   number: number
@@ -95,6 +98,15 @@ export type CustomerPaymentEventGroup = {
   eventTitle: string
   eventStart: Date
   eventCanceledAt: Date | null
+  payments: CustomerPayment[]
+}
+
+/**
+ * The event-less payments, shown as one card after the events. They have no
+ * event start to sort by, so they never take part in the event paging and
+ * arrive whole on the last page.
+ */
+export type CustomerPaymentUnlinkedGroup = {
   payments: CustomerPayment[]
 }
 
