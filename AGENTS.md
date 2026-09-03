@@ -55,5 +55,7 @@ Auth shell and multi-tenant org foundation are in place:
 - every mutation touching events or transactions must call `publishRealtime` after the write commits, next to `tryRecordAuditLog`; without it the change never reaches the other open tabs
 - the realtime broadcaster is in-process and assumes a single Node container; a second replica needs an external pub/sub behind `server/realtime/broadcaster.ts`
 - `REALTIME_MAX_SUBSCRIBERS` caps open streams per process, not per organization: a busy tenant can push others onto the polling fallback. Fine at current scale; a per-org limit is the fix if that ever bites
+- an `event_installments` row is grouped by its `eventId`, or by its `planId` when it has none: exactly one of the two is always set, and nothing in the database enforces it
+- `transactions.customerId` is set only for a payment booked straight on a customer; one behind an event reaches its customer through `events.customerId`, so a query over a customer's money has to cover both
 - org-scoped UI assumes an active organization; onboarding handles the zero-membership case
 - `scripts/seed-demo-data.ts` writes straight to the database and skips both `tryRecordAuditLog` and `publishRealtime`: the publish rule covers mutations arriving through a request, and the broadcaster is in-process, so a publish from a CLI would reach nothing
