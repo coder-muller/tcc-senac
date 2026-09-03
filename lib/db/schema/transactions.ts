@@ -12,6 +12,7 @@ import {
 
 import { organizations, users } from "./auth"
 import { categories } from "./categories"
+import { customers } from "./customers"
 import { eventInstallments } from "./event-installments"
 import { events } from "./events"
 
@@ -44,6 +45,17 @@ export const transactions = pgTable(
     eventId: text("event_id").references(() => events.id, {
       onDelete: "cascade",
     }),
+    /**
+     * Set only for a payment booked straight on a customer. A payment behind an
+     * event reaches its customer through `events.customerId` instead.
+     *
+     * Nulled rather than cascaded when the customer goes, the way an event
+     * releases its own `customerId`: the money was received, and deleting a
+     * customer must not rewrite what the organization earned.
+     */
+    customerId: text("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
     installmentId: text("installment_id").references(
       () => eventInstallments.id,
       {
@@ -75,6 +87,10 @@ export const transactions = pgTable(
       table.organizationId,
       table.eventId
     ),
+    index("transactions_organizationId_customerId_idx").on(
+      table.organizationId,
+      table.customerId
+    ),
     uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
   ]
 )
@@ -95,6 +111,10 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   event: one(events, {
     fields: [transactions.eventId],
     references: [events.id],
+  }),
+  customer: one(customers, {
+    fields: [transactions.customerId],
+    references: [customers.id],
   }),
   installment: one(eventInstallments, {
     fields: [transactions.installmentId],

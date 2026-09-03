@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ReceiptTextIcon, SearchIcon, SearchXIcon } from "lucide-react"
+import {
+  BadgeCheckIcon,
+  CalendarClockIcon,
+  CalendarX2Icon,
+  PlusIcon,
+  ReceiptTextIcon,
+  SearchIcon,
+  SearchXIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -16,6 +25,7 @@ import {
 } from "@/lib/installments"
 import { maskBRL, unmaskBRL } from "@/lib/masks"
 import {
+  customerPaymentFormSchema,
   customerPaymentStatusLabels,
   type CustomerPayment,
   type CustomerPaymentGroup,
@@ -39,19 +49,42 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import {
+  CustomerPaymentCreateDialog,
+  type CustomerPaymentFormValues,
+  type CustomerPaymentSubmit,
+} from "./customer-payment-create-dialog"
+import {
   CustomerPaymentEditDialog,
   CustomerPaymentPayDialog,
 } from "./customer-payment-dialogs"
-import { CustomerPaymentsEventCard } from "./customer-payments-event-card"
+import {
+  CustomerPaymentsEventCard,
+  CustomerPaymentsUnlinkedCard,
+} from "./customer-payments-event-card"
 import { CustomerPaymentsGroupToggle } from "./customer-payments-group-toggle"
 import { CustomerPaymentsSection } from "./customer-payments-section"
 
 const SEARCH_DEBOUNCE_MS = 300
 
-const sectionEmptyMessages: Record<CustomerPaymentStatus, string> = {
-  overdue: "Nenhum pagamento vencido.",
-  upcoming: "Nenhum pagamento a vencer.",
-  paid: "Nenhum pagamento recebido ainda.",
+const sectionEmptyStates: Record<
+  CustomerPaymentStatus,
+  { icon: LucideIcon; title: string; description: string }
+> = {
+  overdue: {
+    icon: CalendarX2Icon,
+    title: "Nenhum pagamento vencido",
+    description: "Nada deste cliente passou da data de vencimento.",
+  },
+  upcoming: {
+    icon: CalendarClockIcon,
+    title: "Nenhum pagamento a vencer",
+    description: "Não há parcelas nem pagamentos em aberto.",
+  },
+  paid: {
+    icon: BadgeCheckIcon,
+    title: "Nenhum pagamento recebido",
+    description: "O que for registrado como pago aparece aqui.",
+  },
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -90,6 +123,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     totals,
     isLoadingTotals,
     eventGroups,
+    unlinkedPayments,
     isLoadingEvents,
     errorEvents,
     refetchEvents,
@@ -98,11 +132,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     fetchMoreEvents,
     permissions,
     errorPermissions,
+    createMutation,
     payMutation,
     unpayMutation,
     updateMutation,
     deleteMutation,
     deleteDirectMutation,
+    deleteCustomerMutation,
   } = useCustomerPayments(customerId, {
     enabled: true,
     group,
@@ -110,12 +146,25 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     today,
   })
 
+  const [isCreateOpen, setCreateOpen] = useState(false)
   const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
   const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
 
   const payForm = useForm<InstallmentPayFormValues>({
     resolver: zodResolver(installmentPayFormSchema),
     defaultValues: { occurredOn: "", amount: "", paymentMethod: null },
+  })
+
+  const createForm = useForm<CustomerPaymentFormValues>({
+    resolver: zodResolver(customerPaymentFormSchema),
+    defaultValues: {
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    },
   })
 
   const editForm = useForm<InstallmentEditFormValues>({
@@ -143,6 +192,9 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     (deleteMutation.isPending ? (deleteMutation.variables ?? null) : null) ??
     (deleteDirectMutation.isPending
       ? (deleteDirectMutation.variables?.id ?? null)
+      : null) ??
+    (deleteCustomerMutation.isPending
+      ? (deleteCustomerMutation.variables ?? null)
       : null)
 
   function handleOpenPay(payment: CustomerPayment) {
@@ -215,6 +267,66 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     }
   }
 
+  function handleOpenCreate() {
+    createForm.reset({
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    })
+    setCreateOpen(true)
+  }
+
+  async function handleSubmitCreate(data: CustomerPaymentSubmit) {
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      createForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    const base = {
+      customerId,
+      description: data.description,
+      categoryId: data.category?.id ?? null,
+    }
+
+    const input =
+      data.kind === "paid"
+        ? {
+            ...base,
+            kind: "paid" as const,
+            occurredOn: data.date,
+            amount,
+            paymentMethod: data.paymentMethod,
+          }
+        : data.kind === "pending"
+          ? { ...base, kind: "pending" as const, dueDate: data.date, amount }
+          : {
+              ...base,
+              kind: "installments" as const,
+              installments: data.installments.map((draft) => ({
+                number: draft.number,
+                dueDate: draft.dueDate,
+                amount: draft.amount,
+              })),
+            }
+
+    try {
+      await createMutation.mutateAsync(input)
+      toast.success("Pagamento registrado")
+      setCreateOpen(false)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível registrar o pagamento")
+      )
+    }
+  }
+
   async function handleUnpay(payment: CustomerPayment) {
     try {
       await unpayMutation.mutateAsync(payment.id)
@@ -230,11 +342,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     const isDirect = payment.source === "direct"
 
     try {
-      if (isDirect) {
+      if (isDirect && payment.eventId) {
         await deleteDirectMutation.mutateAsync({
           id: payment.id,
           eventId: payment.eventId,
         })
+      } else if (isDirect) {
+        await deleteCustomerMutation.mutateAsync(payment.id)
       } else {
         await deleteMutation.mutateAsync(payment.id)
       }
@@ -254,14 +368,32 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   }
 
   const rowHandlers = {
-    canUpdate: permissions.canUpdate,
-    canDelete: permissions.canDelete,
+    permissions: {
+      event: {
+        canUpdate: permissions.canUpdate,
+        canDelete: permissions.canDelete,
+      },
+      unlinked: {
+        canUpdate: permissions.canUpdateUnlinked,
+        canDelete: permissions.canDeleteUnlinked,
+      },
+    },
     pendingId,
     onPay: handleOpenPay,
     onEdit: handleOpenEdit,
     onUnpay: handleUnpay,
     onDelete: handleDelete,
   }
+
+  const createDialog = (
+    <CustomerPaymentCreateDialog
+      isOpen={isCreateOpen}
+      onClose={() => setCreateOpen(false)}
+      onSubmit={handleSubmitCreate}
+      isSubmitting={createMutation.isPending}
+      form={createForm}
+    />
+  )
 
   const panelProps = {
     role: "tabpanel" as const,
@@ -317,20 +449,33 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
 
   if (isEmpty && search === "") {
     return (
-      <section {...panelProps}>
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ReceiptTextIcon />
-            </EmptyMedia>
-            <EmptyTitle>Nenhum pagamento</EmptyTitle>
-            <EmptyDescription>
-              Ao registrar um pagamento em um evento deste cliente, à vista ou
-              parcelado, ele aparece aqui.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </section>
+      <>
+        <section {...panelProps}>
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ReceiptTextIcon />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum pagamento</EmptyTitle>
+              <EmptyDescription>
+                Ao registrar um pagamento em um evento deste cliente, à vista ou
+                parcelado, ele aparece aqui. Um pagamento sem evento pode ser
+                lançado direto por aqui.
+              </EmptyDescription>
+            </EmptyHeader>
+            {permissions.canCreate ? (
+              <EmptyContent>
+                <Button onClick={handleOpenCreate}>
+                  <PlusIcon data-icon="inline-start" />
+                  Novo pagamento
+                </Button>
+              </EmptyContent>
+            ) : null}
+          </Empty>
+        </section>
+
+        {createDialog}
+      </>
     )
   }
 
@@ -343,14 +488,23 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="Buscar por evento"
+              placeholder="Buscar por evento ou descrição"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              aria-label="Buscar pagamentos por evento"
+              aria-label="Buscar pagamentos por evento ou descrição"
             />
           </InputGroup>
 
-          <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
+          <div className="flex items-center gap-2">
+            <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
+
+            {permissions.canCreate ? (
+              <Button onClick={handleOpenCreate}>
+                <PlusIcon data-icon="inline-start" />
+                Novo pagamento
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {isEmpty ? (
@@ -383,7 +537,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
                 title={customerPaymentStatusLabels.overdue}
                 total={totals.overdue}
                 section={sections.overdue}
-                emptyMessage={sectionEmptyMessages.overdue}
+                emptyState={sectionEmptyStates.overdue}
                 defaultOpen
                 {...rowHandlers}
               />
@@ -393,7 +547,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               title={customerPaymentStatusLabels.upcoming}
               total={totals.upcoming}
               section={sections.upcoming}
-              emptyMessage={sectionEmptyMessages.upcoming}
+              emptyState={sectionEmptyStates.upcoming}
               defaultOpen
               {...rowHandlers}
             />
@@ -402,7 +556,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               title={customerPaymentStatusLabels.paid}
               total={totals.paid}
               section={sections.paid}
-              emptyMessage={sectionEmptyMessages.paid}
+              emptyState={sectionEmptyStates.paid}
               defaultOpen={false}
               {...rowHandlers}
             />
@@ -416,6 +570,13 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
                 {...rowHandlers}
               />
             ))}
+
+            {unlinkedPayments.length > 0 ? (
+              <CustomerPaymentsUnlinkedCard
+                payments={unlinkedPayments}
+                {...rowHandlers}
+              />
+            ) : null}
 
             {hasMoreEvents ? (
               <Button
@@ -432,6 +593,8 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
           </div>
         )}
       </section>
+
+      {createDialog}
 
       <CustomerPaymentPayDialog
         payment={payTarget}

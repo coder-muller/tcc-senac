@@ -41,6 +41,9 @@ function ilikeContains(column: PgColumn, value: string) {
   return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
 }
 
+/** Falls back to the plan description when the row names no event. */
+const UNTITLED_PAYMENT = "Pagamento"
+
 type PaymentQueryParams = {
   organizationId: string
   customerId: string
@@ -53,9 +56,9 @@ type CustomerPaymentRow = {
   source: CustomerPaymentSource
   status: CustomerPaymentStatus
   customerId: string
-  eventId: string
-  eventTitle: string
-  eventStart: Date
+  title: string
+  eventId: string | null
+  eventStart: Date | null
   eventCanceledAt: Date | null
   number: number
   totalCount: number
@@ -80,10 +83,11 @@ function toDateOrNull(value: Date | string | null): Date | null {
   return toDate(value)
 }
 
-function installmentPaymentsSelect(params: PaymentQueryParams) {
+function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
   const filters: SQL[] = [
     eq(eventInstallments.organizationId, params.organizationId),
     eq(eventInstallments.customerId, params.customerId),
+    isNotNull(eventInstallments.eventId),
   ]
 
   if (params.search) {
@@ -102,9 +106,9 @@ function installmentPaymentsSelect(params: PaymentQueryParams) {
         end
       `.as("status"),
       customerId: sql<string>`${eventInstallments.customerId}`.as("customerId"),
-      eventId: sql<string>`${eventInstallments.eventId}`.as("eventId"),
-      eventTitle: sql<string>`${events.title}`.as("eventTitle"),
-      eventStart: sql<Date>`${events.start}`.as("eventStart"),
+      title: sql<string>`${events.title}`.as("title"),
+      eventId: sql<string | null>`${eventInstallments.eventId}`.as("eventId"),
+      eventStart: sql<Date | null>`${events.start}`.as("eventStart"),
       eventCanceledAt: sql<Date | null>`${events.canceledAt}`.as(
         "eventCanceledAt"
       ),
@@ -148,7 +152,73 @@ function installmentPaymentsSelect(params: PaymentQueryParams) {
     .where(and(...filters))
 }
 
-function directPaymentsSelect(params: PaymentQueryParams) {
+/** Installments of a plan booked on the customer, with no event behind it. */
+function customerInstallmentPaymentsSelect(params: PaymentQueryParams) {
+  const filters: SQL[] = [
+    eq(eventInstallments.organizationId, params.organizationId),
+    eq(eventInstallments.customerId, params.customerId),
+    isNull(eventInstallments.eventId),
+  ]
+
+  if (params.search) {
+    filters.push(ilikeContains(eventInstallments.description, params.search))
+  }
+
+  return db
+    .select({
+      id: sql<string>`${eventInstallments.id}`.as("id"),
+      source: sql<CustomerPaymentSource>`'installment'::text`.as("source"),
+      status: sql<CustomerPaymentStatus>`
+        case
+          when ${transactions.id} is not null then 'paid'
+          when ${eventInstallments.dueDate} < ${params.today} then 'overdue'
+          else 'upcoming'
+        end
+      `.as("status"),
+      customerId: sql<string>`${eventInstallments.customerId}`.as("customerId"),
+      title:
+        sql<string>`coalesce(${eventInstallments.description}, ${UNTITLED_PAYMENT})`.as(
+          "title"
+        ),
+      eventId: sql<string | null>`null::text`.as("eventId"),
+      eventStart: sql<Date | null>`null::timestamptz`.as("eventStart"),
+      eventCanceledAt: sql<Date | null>`null::timestamptz`.as(
+        "eventCanceledAt"
+      ),
+      number: sql<number>`${eventInstallments.number}`
+        .mapWith(Number)
+        .as("number"),
+      totalCount: sql<number>`${eventInstallments.totalCount}`
+        .mapWith(Number)
+        .as("totalCount"),
+      dueDate: sql<string | null>`${eventInstallments.dueDate}::date`.as(
+        "dueDate"
+      ),
+      amount: sql<string>`${eventInstallments.amount}`.as("amount"),
+      transactionId: sql<string | null>`${transactions.id}`.as("transactionId"),
+      paidOn: sql<string | null>`${transactions.occurredOn}`.as("paidOn"),
+      paidAmount: sql<string | null>`${transactions.amount}`.as("paidAmount"),
+      paymentMethod:
+        sql<PaymentMethod | null>`${transactions.paymentMethod}`.as(
+          "paymentMethod"
+        ),
+      sortDate:
+        sql<string>`coalesce(${transactions.occurredOn}, ${eventInstallments.dueDate})::date`.as(
+          "sortDate"
+        ),
+    })
+    .from(eventInstallments)
+    .leftJoin(
+      transactions,
+      and(
+        eq(transactions.installmentId, eventInstallments.id),
+        eq(transactions.organizationId, eventInstallments.organizationId)
+      )
+    )
+    .where(and(...filters))
+}
+
+function eventDirectPaymentsSelect(params: PaymentQueryParams) {
   const filters: SQL[] = [
     eq(transactions.organizationId, params.organizationId),
     eq(transactions.type, "INCOME"),
@@ -168,9 +238,9 @@ function directPaymentsSelect(params: PaymentQueryParams) {
       source: sql<CustomerPaymentSource>`'direct'::text`.as("source"),
       status: sql<CustomerPaymentStatus>`'paid'::text`.as("status"),
       customerId: sql<string>`${events.customerId}`.as("customerId"),
-      eventId: sql<string>`${events.id}`.as("eventId"),
-      eventTitle: sql<string>`${events.title}`.as("eventTitle"),
-      eventStart: sql<Date>`${events.start}`.as("eventStart"),
+      title: sql<string>`${events.title}`.as("title"),
+      eventId: sql<string | null>`${events.id}`.as("eventId"),
+      eventStart: sql<Date | null>`${events.start}`.as("eventStart"),
       eventCanceledAt: sql<Date | null>`${events.canceledAt}`.as(
         "eventCanceledAt"
       ),
@@ -198,11 +268,59 @@ function directPaymentsSelect(params: PaymentQueryParams) {
     .where(and(...filters))
 }
 
+/** A one-off payment booked straight on the customer. */
+function customerDirectPaymentsSelect(params: PaymentQueryParams) {
+  const filters: SQL[] = [
+    eq(transactions.organizationId, params.organizationId),
+    eq(transactions.type, "INCOME"),
+    isNull(transactions.installmentId),
+    isNull(transactions.eventId),
+    eq(transactions.customerId, params.customerId),
+  ]
+
+  if (params.search) {
+    filters.push(ilikeContains(transactions.description, params.search))
+  }
+
+  return db
+    .select({
+      id: sql<string>`${transactions.id}`.as("id"),
+      source: sql<CustomerPaymentSource>`'direct'::text`.as("source"),
+      status: sql<CustomerPaymentStatus>`'paid'::text`.as("status"),
+      customerId: sql<string>`${transactions.customerId}`.as("customerId"),
+      title: sql<string>`${transactions.description}`.as("title"),
+      eventId: sql<string | null>`null::text`.as("eventId"),
+      eventStart: sql<Date | null>`null::timestamptz`.as("eventStart"),
+      eventCanceledAt: sql<Date | null>`null::timestamptz`.as(
+        "eventCanceledAt"
+      ),
+      number: sql<number>`1`.mapWith(Number).as("number"),
+      totalCount: sql<number>`1`.mapWith(Number).as("totalCount"),
+      dueDate: sql<string | null>`null::date`.as("dueDate"),
+      amount: sql<string>`${transactions.amount}`.as("amount"),
+      transactionId: sql<string | null>`${transactions.id}`.as("transactionId"),
+      paidOn: sql<string | null>`${transactions.occurredOn}`.as("paidOn"),
+      paidAmount: sql<string | null>`${transactions.amount}`.as("paidAmount"),
+      paymentMethod:
+        sql<PaymentMethod | null>`${transactions.paymentMethod}`.as(
+          "paymentMethod"
+        ),
+      sortDate: sql<string>`${transactions.occurredOn}::date`.as("sortDate"),
+    })
+    .from(transactions)
+    .where(and(...filters))
+}
+
 function customerPaymentsCte(params: PaymentQueryParams) {
   return db
     .$with("customer_payments")
     .as(
-      unionAll(installmentPaymentsSelect(params), directPaymentsSelect(params))
+      unionAll(
+        eventInstallmentPaymentsSelect(params),
+        customerInstallmentPaymentsSelect(params),
+        eventDirectPaymentsSelect(params),
+        customerDirectPaymentsSelect(params)
+      )
     )
 }
 
@@ -212,9 +330,9 @@ export function mapCustomerPayment(row: CustomerPaymentRow): CustomerPayment {
     source: row.source,
     status: row.status,
     customerId: row.customerId,
+    title: row.title,
     eventId: row.eventId,
-    eventTitle: row.eventTitle,
-    eventStart: toDate(row.eventStart),
+    eventStart: toDateOrNull(row.eventStart),
     eventCanceledAt: toDateOrNull(row.eventCanceledAt),
     number: Number(row.number),
     totalCount: Number(row.totalCount),
@@ -319,10 +437,11 @@ export async function listCustomerPaymentsByEvent({
   pageSize?: number
 }): Promise<{
   data: CustomerPaymentEventGroup[]
+  unlinked: CustomerPayment[]
   nextCursor: CustomerPaymentEventCursor | null
 }> {
   const payments = customerPaymentsCte(params)
-  const eventFilters: SQL[] = []
+  const eventFilters: SQL[] = [isNotNull(payments.eventId)]
 
   if (cursor) {
     eventFilters.push(
@@ -334,15 +453,15 @@ export async function listCustomerPaymentsByEvent({
     .with(payments)
     .select({
       eventId: payments.eventId,
-      eventTitle: payments.eventTitle,
+      eventTitle: payments.title,
       eventStart: payments.eventStart,
       eventCanceledAt: payments.eventCanceledAt,
     })
     .from(payments)
-    .where(eventFilters.length > 0 ? and(...eventFilters) : undefined)
+    .where(and(...eventFilters))
     .groupBy(
       payments.eventId,
-      payments.eventTitle,
+      payments.title,
       payments.eventStart,
       payments.eventCanceledAt
     )
@@ -352,10 +471,14 @@ export async function listCustomerPaymentsByEvent({
   const hasMore = eventRows.length > pageSize
   const page = hasMore ? eventRows.slice(0, pageSize) : eventRows
   const last = page[page.length - 1]
-  const eventIds = page.map((row) => row.eventId)
+  const eventIds = page.flatMap((row) => (row.eventId ? [row.eventId] : []))
+
+  // The event-less card sits after every event, so it only makes sense once
+  // the last page is in hand.
+  const unlinked = hasMore ? [] : await listUnlinkedCustomerPayments(params)
 
   if (eventIds.length === 0) {
-    return { data: [], nextCursor: null }
+    return { data: [], unlinked, nextCursor: null }
   }
 
   const paymentRows = await db
@@ -369,6 +492,9 @@ export async function listCustomerPaymentsByEvent({
 
   for (const row of paymentRows) {
     const mapped = mapCustomerPayment(row)
+
+    if (!mapped.eventId) continue
+
     const group = paymentsByEvent.get(mapped.eventId)
 
     if (group) {
@@ -379,19 +505,45 @@ export async function listCustomerPaymentsByEvent({
   }
 
   return {
-    data: page.map((event) => ({
-      eventId: event.eventId,
-      eventTitle: event.eventTitle,
-      eventStart: toDate(event.eventStart),
-      eventCanceledAt: toDateOrNull(event.eventCanceledAt),
-      payments: paymentsByEvent.get(event.eventId) ?? [],
-    })),
+    data: page.flatMap((event) =>
+      event.eventId && event.eventStart
+        ? [
+            {
+              eventId: event.eventId,
+              eventTitle: event.eventTitle,
+              eventStart: toDate(event.eventStart),
+              eventCanceledAt: toDateOrNull(event.eventCanceledAt),
+              payments: paymentsByEvent.get(event.eventId) ?? [],
+            },
+          ]
+        : []
+    ),
+    unlinked,
     nextCursor:
-      hasMore && last
+      hasMore && last?.eventId && last.eventStart
         ? {
             start: toDate(last.eventStart).toISOString(),
             eventId: last.eventId,
           }
         : null,
   }
+}
+
+/**
+ * Every event-less payment of the customer, in one go. A customer accumulates
+ * far fewer of these than events, and they carry no start to page by.
+ */
+async function listUnlinkedCustomerPayments(
+  params: PaymentQueryParams
+): Promise<CustomerPayment[]> {
+  const payments = customerPaymentsCte(params)
+
+  const rows = await db
+    .with(payments)
+    .select()
+    .from(payments)
+    .where(isNull(payments.eventId))
+    .orderBy(asc(payments.sortDate), asc(payments.number), asc(payments.id))
+
+  return rows.map(mapCustomerPayment)
 }

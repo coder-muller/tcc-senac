@@ -46,6 +46,15 @@ export async function deleteTransaction(input: {
     }
   }
 
+  // Deleting it here would quietly reopen the parcel it settles, with no trace
+  // of the payment being undone. That is what unpaying is for.
+  if (existing.data.installmentId !== null) {
+    return {
+      error:
+        "Esta transação está vinculada a uma parcela e não pode ser excluída",
+    }
+  }
+
   const actor = await getAuditActor(context.data.member.role)
 
   if ("error" in actor) {

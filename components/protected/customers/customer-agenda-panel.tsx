@@ -2,7 +2,13 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, CalendarDaysIcon, ChevronDownIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  CalendarCheck2Icon,
+  CalendarDaysIcon,
+  ChevronDownIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import type { CalendarEvent } from "@/lib/calendar"
@@ -30,6 +36,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 
 import { CustomerAgendaEvent } from "./customer-agenda-event"
@@ -95,7 +102,7 @@ function AgendaEventsCard({
   title,
   defaultOpen,
   events,
-  emptyMessage,
+  emptyState,
   hasMore,
   isFetchingMore,
   onFetchMore,
@@ -109,7 +116,7 @@ function AgendaEventsCard({
   title: string
   defaultOpen: boolean
   events: CalendarEvent[]
-  emptyMessage: string
+  emptyState: { icon: LucideIcon; title: string; description: string }
   hasMore: boolean
   isFetchingMore: boolean
   onFetchMore: () => void
@@ -167,7 +174,11 @@ function AgendaEventsCard({
                 ) : null}
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+              <ListEmptyState
+                icon={emptyState.icon}
+                title={emptyState.title}
+                description={emptyState.description}
+              />
             )}
           </CardContent>
         </CollapsibleContent>
@@ -325,7 +336,11 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
           title="Próximos"
           defaultOpen={hasUpcoming}
           events={upcoming}
-          emptyMessage="Nenhum agendamento à frente."
+          emptyState={{
+            icon: CalendarDaysIcon,
+            title: "Nenhum agendamento à frente",
+            description: "O que for marcado para as próximas datas cai aqui.",
+          }}
           hasMore={hasMoreUpcoming}
           isFetchingMore={isFetchingMoreUpcoming}
           onFetchMore={() => void fetchMoreUpcoming()}
@@ -358,7 +373,11 @@ export function CustomerAgendaPanel({ customerId }: CustomerAgendaPanelProps) {
           title="Anteriores"
           defaultOpen={!hasUpcoming}
           events={past}
-          emptyMessage="Nenhum agendamento anterior."
+          emptyState={{
+            icon: CalendarCheck2Icon,
+            title: "Nenhum agendamento anterior",
+            description: "Os eventos que já passaram ficam guardados aqui.",
+          }}
           hasMore={hasMorePast}
           isFetchingMore={isFetchingMorePast}
           onFetchMore={() => void fetchMorePast()}

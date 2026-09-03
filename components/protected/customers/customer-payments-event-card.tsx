@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { ChevronDownIcon } from "lucide-react"
@@ -24,16 +25,17 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 
-import { CustomerPaymentRow } from "./customer-payment-row"
+import {
+  CustomerPaymentRow,
+  type PaymentPermissions,
+} from "./customer-payment-row"
 import {
   collapsiblePanelClassName,
   collapsibleTriggerClassName,
 } from "./customer-payments-collapsible"
 
-type CustomerPaymentsEventCardProps = {
-  group: CustomerPaymentEventGroup
-  canUpdate: boolean
-  canDelete: boolean
+type PaymentRowHandlers = {
+  permissions: PaymentPermissions
   pendingId: string | null
   onPay: (payment: CustomerPayment) => void
   onEdit: (payment: CustomerPayment) => void
@@ -41,7 +43,15 @@ type CustomerPaymentsEventCardProps = {
   onDelete: (payment: CustomerPayment) => Promise<void>
 }
 
-/** Every payment of an event is loaded at once, so the card can total itself. */
+type CustomerPaymentsEventCardProps = PaymentRowHandlers & {
+  group: CustomerPaymentEventGroup
+}
+
+type CustomerPaymentsUnlinkedCardProps = PaymentRowHandlers & {
+  payments: CustomerPayment[]
+}
+
+/** Every payment of a card is loaded at once, so it can total itself. */
 function summarize(payments: CustomerPayment[]) {
   let openCents = 0
   let overdueCount = 0
@@ -59,17 +69,26 @@ function summarize(payments: CustomerPayment[]) {
   return { openCents, overdueCount }
 }
 
-export function CustomerPaymentsEventCard({
-  group,
-  canUpdate,
-  canDelete,
+function PaymentsCard({
+  title,
+  subtitle,
+  payments,
+  showEvent,
+  permissions,
   pendingId,
   onPay,
   onEdit,
   onUnpay,
   onDelete,
-}: CustomerPaymentsEventCardProps) {
-  const { openCents, overdueCount } = summarize(group.payments)
+}: PaymentRowHandlers & {
+  title: string
+  subtitle: ReactNode
+  payments: CustomerPayment[]
+  /** The event card names its event once in the header; the rows repeat
+   * nothing. An event-less card has a different name on every row. */
+  showEvent: boolean
+}) {
+  const { openCents, overdueCount } = summarize(payments)
   const isSettled = openCents === 0
 
   return (
@@ -81,12 +100,9 @@ export function CustomerPaymentsEventCard({
           className={collapsibleTriggerClassName}
         >
           <div className="flex min-w-0 flex-col gap-0.5">
-            <CardTitle className="truncate">{group.eventTitle}</CardTitle>
+            <CardTitle className="truncate">{title}</CardTitle>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {format(group.eventStart, "d 'de' MMMM 'de' yyyy", {
-                locale: ptBR,
-              })}
-              {group.eventCanceledAt ? " · Evento cancelado" : ""}
+              {subtitle}
             </span>
           </div>
           <CardAction className="row-span-2 flex items-center gap-2 self-center">
@@ -112,13 +128,12 @@ export function CustomerPaymentsEventCard({
         <CollapsibleContent className={collapsiblePanelClassName}>
           <CardContent className="gap-1 pt-3 pb-4">
             <div className="flex flex-col">
-              {group.payments.map((payment) => (
+              {payments.map((payment) => (
                 <CustomerPaymentRow
                   key={`${payment.source}-${payment.id}`}
                   payment={payment}
-                  showEvent={false}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
+                  showEvent={showEvent}
+                  permissions={permissions}
                   isPending={pendingId === payment.id}
                   onPay={onPay}
                   onEdit={onEdit}
@@ -131,5 +146,42 @@ export function CustomerPaymentsEventCard({
         </CollapsibleContent>
       </Card>
     </Collapsible>
+  )
+}
+
+export function CustomerPaymentsEventCard({
+  group,
+  ...handlers
+}: CustomerPaymentsEventCardProps) {
+  return (
+    <PaymentsCard
+      title={group.eventTitle}
+      subtitle={`${format(group.eventStart, "d 'de' MMMM 'de' yyyy", {
+        locale: ptBR,
+      })}${group.eventCanceledAt ? " · Evento cancelado" : ""}`}
+      payments={group.payments}
+      showEvent={false}
+      {...handlers}
+    />
+  )
+}
+
+/** The payments booked on the customer alone, gathered after every event. */
+export function CustomerPaymentsUnlinkedCard({
+  payments,
+  ...handlers
+}: CustomerPaymentsUnlinkedCardProps) {
+  return (
+    <PaymentsCard
+      title="Sem evento"
+      subtitle={
+        payments.length === 1
+          ? "1 pagamento avulso"
+          : `${payments.length} pagamentos avulsos`
+      }
+      payments={payments}
+      showEvent
+      {...handlers}
+    />
   )
 }

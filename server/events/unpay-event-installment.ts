@@ -10,6 +10,7 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
+import { requireInstallmentPermission } from "./require-installment-permission"
 import { fetchCustomerInstallmentById } from "./installment-queries"
 import {
   unpayEventInstallmentSchema,
@@ -57,6 +58,17 @@ export async function unpayEventInstallment(
         return { ok: false as const, error: "Parcela não encontrada" }
       }
 
+      const denied = requireInstallmentPermission(
+        installment,
+        context.data.member.role,
+        { transaction: ["delete"] },
+        "Você não tem permissão para excluir transações"
+      )
+
+      if (denied) {
+        return { ok: false as const, error: denied.error }
+      }
+
       const [payment] = await tx
         .select()
         .from(transactions)
@@ -73,16 +85,19 @@ export async function unpayEventInstallment(
         return { ok: false as const, error: "Esta parcela não está paga" }
       }
 
-      const [event] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, installment.eventId),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
+      // Absent for an installment booked straight on the customer.
+      const [event] = installment.eventId
+        ? await tx
+            .select()
+            .from(events)
+            .where(
+              and(
+                eq(events.id, installment.eventId),
+                eq(events.organizationId, context.data.organizationId)
+              )
+            )
+            .limit(1)
+        : []
 
       const [deleted] = await tx
         .delete(transactions)
@@ -118,7 +133,10 @@ export async function unpayEventInstallment(
       actor,
       action: "event.installment.unpay",
       entityType: "event",
-      entityId: outcome.event?.id ?? outcome.installment.eventId,
+      entityId:
+        outcome.event?.id ??
+        outcome.installment.eventId ??
+        outcome.installment.id,
       entityLabel: outcome.event?.title ?? outcome.deletedPayment.description,
       previous: outcome.deletedPayment,
       next: null,

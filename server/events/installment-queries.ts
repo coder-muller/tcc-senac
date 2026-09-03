@@ -1,6 +1,6 @@
 /** Internal query helpers. Not a "use server" module: these take an
  * organizationId directly and must never be reachable from the client. */
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { eventInstallments, events, transactions } from "@/lib/db/schema"
@@ -9,7 +9,7 @@ import type { CustomerInstallment } from "@/lib/installments"
 const customerInstallmentColumns = {
   id: eventInstallments.id,
   eventId: eventInstallments.eventId,
-  eventTitle: events.title,
+  eventTitle: sql<string>`coalesce(${events.title}, ${eventInstallments.description}, 'Pagamento')`,
   eventCanceledAt: events.canceledAt,
   customerId: eventInstallments.customerId,
   number: eventInstallments.number,
@@ -24,7 +24,7 @@ const customerInstallmentColumns = {
 
 export function mapCustomerInstallment(row: {
   id: string
-  eventId: string
+  eventId: string | null
   eventTitle: string
   eventCanceledAt: Date | null
   customerId: string
@@ -58,7 +58,7 @@ export function customerInstallmentQuery() {
   return db
     .select(customerInstallmentColumns)
     .from(eventInstallments)
-    .innerJoin(
+    .leftJoin(
       events,
       and(
         eq(eventInstallments.eventId, events.id),

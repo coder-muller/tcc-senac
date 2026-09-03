@@ -92,19 +92,21 @@ export function FinancesTable({
           </TableHeader>
           <TableBody>
             {transactions.map((transaction) => {
-              const isEventLinked = Boolean(transaction.eventId)
+              const isLocked = Boolean(
+                transaction.eventId || transaction.installmentId
+              )
 
               return (
                 <TableRow
                   key={transaction.id}
                   className={cn(
                     showActions && "group/row",
-                    canUpdate && !isEventLinked && "cursor-pointer"
+                    canUpdate && !isLocked && "cursor-pointer"
                   )}
                   onClick={(event) => {
                     if (
                       !canUpdate ||
-                      isEventLinked ||
+                      isLocked ||
                       isRowInteractive(event.target)
                     ) {
                       return
@@ -179,7 +181,9 @@ export function FinancesTable({
                 const isLastItem =
                   groupIndex === groups.length - 1 &&
                   itemIndex === group.items.length - 1
-                const isEventLinked = Boolean(transaction.eventId)
+                const isLocked = Boolean(
+                  transaction.eventId || transaction.installmentId
+                )
 
                 return (
                   <li
@@ -187,12 +191,12 @@ export function FinancesTable({
                     className={cn(
                       "group/row flex min-h-11 items-center gap-3 px-4 py-3",
                       !isLastItem && "border-b",
-                      canUpdate && !isEventLinked && "cursor-pointer"
+                      canUpdate && !isLocked && "cursor-pointer"
                     )}
                     onClick={(event) => {
                       if (
                         !canUpdate ||
-                        isEventLinked ||
+                        isLocked ||
                         isRowInteractive(event.target)
                       ) {
                         return

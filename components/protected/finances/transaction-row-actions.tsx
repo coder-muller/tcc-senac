@@ -45,6 +45,10 @@ export function TransactionRowActions({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const isEventLinked = Boolean(transaction.eventId)
+  // A settled installment carries no event when its plan hangs off the
+  // customer alone, so the parcel link is what locks it.
+  const isLocked = isEventLinked || Boolean(transaction.installmentId)
+  const lockedReason = isEventLinked ? "a um evento" : "a uma parcela"
 
   if (!canUpdate && !canDelete) {
     return null
@@ -59,8 +63,8 @@ export function TransactionRowActions({
               variant="ghost"
               size="icon-sm"
               aria-label={
-                isEventLinked
-                  ? `${transaction.description} está vinculada a um evento`
+                isLocked
+                  ? `${transaction.description} está vinculada ${lockedReason}`
                   : `Ações para ${transaction.description}`
               }
               className={cn(
@@ -70,15 +74,17 @@ export function TransactionRowActions({
                   : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
               )}
             >
-              {isEventLinked ? <LockIcon /> : <MoreHorizontalIcon />}
+              {isLocked ? <LockIcon /> : <MoreHorizontalIcon />}
             </Button>
           }
         />
         <DropdownMenuContent align="end" className="max-w-64">
-          {isEventLinked ? (
+          {isLocked ? (
             <DropdownMenuGroup>
               <DropdownMenuLabel className="font-normal text-pretty">
-                Criada a partir de um evento. Não pode ser editada.
+                {isEventLinked
+                  ? "Criada a partir de um evento. Não pode ser editada."
+                  : "Criada a partir de uma parcela. Não pode ser editada."}
               </DropdownMenuLabel>
             </DropdownMenuGroup>
           ) : (
@@ -109,7 +115,7 @@ export function TransactionRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {isEventLinked ? null : (
+      {isLocked ? null : (
         <CustomAlertDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
