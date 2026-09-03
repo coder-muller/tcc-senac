@@ -7,10 +7,17 @@ export async function requireTransactionInOrganization(
   transactionId: string,
   organizationId: string
 ): Promise<
-  { data: { id: string; eventId: string | null } } | { error: string }
+  | {
+      data: { id: string; eventId: string | null; installmentId: string | null }
+    }
+  | { error: string }
 > {
   const [transaction] = await db
-    .select({ id: transactions.id, eventId: transactions.eventId })
+    .select({
+      id: transactions.id,
+      eventId: transactions.eventId,
+      installmentId: transactions.installmentId,
+    })
     .from(transactions)
     .where(
       and(

@@ -50,6 +50,16 @@ export async function updateTransaction(
     }
   }
 
+  // A payment behind an installment carries no event when the plan hangs off
+  // the customer alone. Editing it here would drift from the parcel it
+  // settles, which only the payments tab can keep in step.
+  if (existing.data.installmentId !== null) {
+    return {
+      error:
+        "Esta transação está vinculada a uma parcela e não pode ser editada",
+    }
+  }
+
   const categoryId = result.data.categoryId
 
   if (categoryId) {
