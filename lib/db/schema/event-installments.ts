@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { organizations } from "./auth"
+import { categories } from "./categories"
 import { customers } from "./customers"
 import { events } from "./events"
 
@@ -20,9 +21,24 @@ export const eventInstallments = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    eventId: text("event_id")
-      .notNull()
-      .references(() => events.id, { onDelete: "cascade" }),
+    /** Null for a plan that hangs off the customer alone, with no event. */
+    eventId: text("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    /**
+     * Groups the installments of an event-less plan, the way `eventId` groups
+     * the installments of an event. Exactly one of the two is always set.
+     */
+    planId: text("plan_id"),
+    /** What the plan is for. Set only when there is no event to name it. */
+    description: text("description"),
+    /**
+     * What the money is for, carried to the transaction the payment creates.
+     * Null falls back to the organization's default category.
+     */
+    categoryId: text("category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
     customerId: text("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
@@ -47,6 +63,10 @@ export const eventInstallments = pgTable(
       table.dueDate
     ),
     index("event_installments_eventId_idx").on(table.eventId),
+    index("event_installments_organizationId_planId_idx").on(
+      table.organizationId,
+      table.planId
+    ),
   ]
 )
 
@@ -58,6 +78,10 @@ export const eventInstallmentsRelations = relations(
     organization: one(organizations, {
       fields: [eventInstallments.organizationId],
       references: [organizations.id],
+    }),
+    category: one(categories, {
+      fields: [eventInstallments.categoryId],
+      references: [categories.id],
     }),
     event: one(events, {
       fields: [eventInstallments.eventId],

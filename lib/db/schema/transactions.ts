@@ -12,6 +12,7 @@ import {
 
 import { organizations, users } from "./auth"
 import { categories } from "./categories"
+import { customers } from "./customers"
 import { eventInstallments } from "./event-installments"
 import { events } from "./events"
 
@@ -42,6 +43,13 @@ export const transactions = pgTable(
       onDelete: "restrict",
     }),
     eventId: text("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    /**
+     * Set only for a payment booked straight on a customer. A payment behind an
+     * event reaches its customer through `events.customerId` instead.
+     */
+    customerId: text("customer_id").references(() => customers.id, {
       onDelete: "cascade",
     }),
     installmentId: text("installment_id").references(
@@ -75,6 +83,10 @@ export const transactions = pgTable(
       table.organizationId,
       table.eventId
     ),
+    index("transactions_organizationId_customerId_idx").on(
+      table.organizationId,
+      table.customerId
+    ),
     uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
   ]
 )
@@ -95,6 +107,10 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   event: one(events, {
     fields: [transactions.eventId],
     references: [events.id],
+  }),
+  customer: one(customers, {
+    fields: [transactions.customerId],
+    references: [customers.id],
   }),
   installment: one(eventInstallments, {
     fields: [transactions.installmentId],
