@@ -48,9 +48,13 @@ export const transactions = pgTable(
     /**
      * Set only for a payment booked straight on a customer. A payment behind an
      * event reaches its customer through `events.customerId` instead.
+     *
+     * Nulled rather than cascaded when the customer goes, the way an event
+     * releases its own `customerId`: the money was received, and deleting a
+     * customer must not rewrite what the organization earned.
      */
     customerId: text("customer_id").references(() => customers.id, {
-      onDelete: "cascade",
+      onDelete: "set null",
     }),
     installmentId: text("installment_id").references(
       () => eventInstallments.id,

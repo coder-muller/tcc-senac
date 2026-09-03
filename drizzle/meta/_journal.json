@@ -148,6 +148,13 @@
       "when": 1788458226610,
       "tag": "0020_natural_goliath",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1788459530744,
+      "tag": "0021_boring_the_twelve",
+      "breakpoints": true
     }
   ]
 }
