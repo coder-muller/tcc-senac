@@ -108,7 +108,7 @@ export async function createCustomerPayment(
           }
         }
 
-        return { ok: true as const, entityId: created.id, next: created }
+        return { ok: true as const, next: created }
       }
 
       const planId = crypto.randomUUID()
@@ -153,7 +153,7 @@ export async function createCustomerPayment(
         }
       }
 
-      return { ok: true as const, entityId: planId, next: created }
+      return { ok: true as const, next: created }
     })
 
     if (!outcome.ok) {
