@@ -24,10 +24,13 @@ import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { payEventInstallment } from "@/server/events/pay-event-installment"
 import { unpayEventInstallment } from "@/server/events/unpay-event-installment"
 import { updateEventInstallment } from "@/server/events/update-event-installment"
+import { createCustomerPayment } from "@/server/payments/create-customer-payment"
 import { deleteCustomerPayment } from "@/server/payments/delete-customer-payment"
 import { getCustomerPayments } from "@/server/payments/get-customer-payments"
 import { getCustomerPaymentsByEvent } from "@/server/payments/get-customer-payments-by-event"
 import { getCustomerPaymentTotals } from "@/server/payments/get-customer-payment-totals"
+import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
+import type { CreateCustomerPaymentInput } from "@/server/payments/customer-payment-schema"
 
 export const paymentsKeys = {
   all: ["payments"] as const,
@@ -216,12 +219,41 @@ export function useCustomerPayments(
     enabled,
   })
 
+  /** Booking a payment is a transaction, so it follows the transaction
+   * permission rather than the event one. */
+  const { data: transactionPermissions } = useQuery({
+    queryKey: transactionsKeys.permissions,
+    queryFn: async () => {
+      const response = await getTransactionPermissions()
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    enabled,
+  })
+
   /** Payments move money, so events, finances and reports all go stale. */
   function invalidateAll() {
     void queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
     void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
     void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
   }
+
+  const createMutation = useMutation({
+    mutationFn: async (variables: CreateCustomerPaymentInput) => {
+      const response = await createCustomerPayment(variables)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateAll,
+  })
 
   const payMutation = useMutation({
     mutationFn: async (variables: PayPaymentVariables) => {
@@ -331,8 +363,10 @@ export function useCustomerPayments(
     permissions: {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
+      canCreate: transactionPermissions?.canCreate ?? false,
     },
     errorPermissions,
+    createMutation,
     payMutation,
     unpayMutation,
     updateMutation,

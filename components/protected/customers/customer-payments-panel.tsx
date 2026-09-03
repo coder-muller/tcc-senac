@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ReceiptTextIcon, SearchIcon, SearchXIcon } from "lucide-react"
+import {
+  PlusIcon,
+  ReceiptTextIcon,
+  SearchIcon,
+  SearchXIcon,
+} from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -16,6 +21,7 @@ import {
 } from "@/lib/installments"
 import { maskBRL, unmaskBRL } from "@/lib/masks"
 import {
+  customerPaymentFormSchema,
   customerPaymentStatusLabels,
   type CustomerPayment,
   type CustomerPaymentGroup,
@@ -38,6 +44,11 @@ import {
 } from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import {
+  CustomerPaymentCreateDialog,
+  type CustomerPaymentFormValues,
+  type CustomerPaymentSubmit,
+} from "./customer-payment-create-dialog"
 import {
   CustomerPaymentEditDialog,
   CustomerPaymentPayDialog,
@@ -102,6 +113,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     fetchMoreEvents,
     permissions,
     errorPermissions,
+    createMutation,
     payMutation,
     unpayMutation,
     updateMutation,
@@ -115,12 +127,25 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     today,
   })
 
+  const [isCreateOpen, setCreateOpen] = useState(false)
   const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
   const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
 
   const payForm = useForm<InstallmentPayFormValues>({
     resolver: zodResolver(installmentPayFormSchema),
     defaultValues: { occurredOn: "", amount: "", paymentMethod: null },
+  })
+
+  const createForm = useForm<CustomerPaymentFormValues>({
+    resolver: zodResolver(customerPaymentFormSchema),
+    defaultValues: {
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    },
   })
 
   const editForm = useForm<InstallmentEditFormValues>({
@@ -223,6 +248,66 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     }
   }
 
+  function handleOpenCreate() {
+    createForm.reset({
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    })
+    setCreateOpen(true)
+  }
+
+  async function handleSubmitCreate(data: CustomerPaymentSubmit) {
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      createForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    const base = {
+      customerId,
+      description: data.description,
+      categoryId: data.category?.id ?? null,
+    }
+
+    const input =
+      data.kind === "paid"
+        ? {
+            ...base,
+            kind: "paid" as const,
+            occurredOn: data.date,
+            amount,
+            paymentMethod: data.paymentMethod,
+          }
+        : data.kind === "pending"
+          ? { ...base, kind: "pending" as const, dueDate: data.date, amount }
+          : {
+              ...base,
+              kind: "installments" as const,
+              installments: data.installments.map((draft) => ({
+                number: draft.number,
+                dueDate: draft.dueDate,
+                amount: draft.amount,
+              })),
+            }
+
+    try {
+      await createMutation.mutateAsync(input)
+      toast.success("Pagamento registrado")
+      setCreateOpen(false)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível registrar o pagamento")
+      )
+    }
+  }
+
   async function handleUnpay(payment: CustomerPayment) {
     try {
       await unpayMutation.mutateAsync(payment.id)
@@ -272,6 +357,16 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
     onUnpay: handleUnpay,
     onDelete: handleDelete,
   }
+
+  const createDialog = (
+    <CustomerPaymentCreateDialog
+      isOpen={isCreateOpen}
+      onClose={() => setCreateOpen(false)}
+      onSubmit={handleSubmitCreate}
+      isSubmitting={createMutation.isPending}
+      form={createForm}
+    />
+  )
 
   const panelProps = {
     role: "tabpanel" as const,
@@ -327,20 +422,33 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
 
   if (isEmpty && search === "") {
     return (
-      <section {...panelProps}>
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ReceiptTextIcon />
-            </EmptyMedia>
-            <EmptyTitle>Nenhum pagamento</EmptyTitle>
-            <EmptyDescription>
-              Ao registrar um pagamento em um evento deste cliente, à vista ou
-              parcelado, ele aparece aqui.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </section>
+      <>
+        <section {...panelProps}>
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ReceiptTextIcon />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum pagamento</EmptyTitle>
+              <EmptyDescription>
+                Ao registrar um pagamento em um evento deste cliente, à vista ou
+                parcelado, ele aparece aqui. Um pagamento sem evento pode ser
+                lançado direto por aqui.
+              </EmptyDescription>
+            </EmptyHeader>
+            {permissions.canCreate ? (
+              <EmptyContent>
+                <Button onClick={handleOpenCreate}>
+                  <PlusIcon data-icon="inline-start" />
+                  Novo pagamento
+                </Button>
+              </EmptyContent>
+            ) : null}
+          </Empty>
+        </section>
+
+        {createDialog}
+      </>
     )
   }
 
@@ -360,7 +468,16 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
             />
           </InputGroup>
 
-          <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
+          <div className="flex items-center gap-2">
+            <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
+
+            {permissions.canCreate ? (
+              <Button size="sm" onClick={handleOpenCreate}>
+                <PlusIcon data-icon="inline-start" />
+                Novo pagamento
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {isEmpty ? (
@@ -449,6 +566,8 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
           </div>
         )}
       </section>
+
+      {createDialog}
 
       <CustomerPaymentPayDialog
         payment={payTarget}
