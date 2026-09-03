@@ -20,7 +20,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 
-import { CustomerPaymentRow } from "./customer-payment-row"
+import {
+  CustomerPaymentRow,
+  type PaymentPermissions,
+} from "./customer-payment-row"
 import {
   collapsiblePanelClassName,
   collapsibleTriggerClassName,
@@ -32,8 +35,7 @@ type CustomerPaymentsSectionProps = {
   section: CustomerPaymentSection
   emptyState: { icon: LucideIcon; title: string; description: string }
   defaultOpen: boolean
-  canUpdate: boolean
-  canDelete: boolean
+  permissions: PaymentPermissions
   pendingId: string | null
   onPay: (payment: CustomerPayment) => void
   onEdit: (payment: CustomerPayment) => void
@@ -51,8 +53,7 @@ export function CustomerPaymentsSection({
   section,
   emptyState,
   defaultOpen,
-  canUpdate,
-  canDelete,
+  permissions,
   pendingId,
   onPay,
   onEdit,
@@ -87,8 +88,7 @@ export function CustomerPaymentsSection({
                   <CustomerPaymentRow
                     key={`${payment.source}-${payment.id}`}
                     payment={payment}
-                    canUpdate={canUpdate}
-                    canDelete={canDelete}
+                    permissions={permissions}
                     isPending={pendingId === payment.id}
                     onPay={onPay}
                     onEdit={onEdit}

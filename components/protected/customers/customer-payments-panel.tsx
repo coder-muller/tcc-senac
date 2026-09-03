@@ -368,8 +368,16 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
   }
 
   const rowHandlers = {
-    canUpdate: permissions.canUpdate,
-    canDelete: permissions.canDelete,
+    permissions: {
+      event: {
+        canUpdate: permissions.canUpdate,
+        canDelete: permissions.canDelete,
+      },
+      unlinked: {
+        canUpdate: permissions.canUpdateUnlinked,
+        canDelete: permissions.canDeleteUnlinked,
+      },
+    },
     pendingId,
     onPay: handleOpenPay,
     onEdit: handleOpenEdit,

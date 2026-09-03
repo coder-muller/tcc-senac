@@ -25,15 +25,17 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 
-import { CustomerPaymentRow } from "./customer-payment-row"
+import {
+  CustomerPaymentRow,
+  type PaymentPermissions,
+} from "./customer-payment-row"
 import {
   collapsiblePanelClassName,
   collapsibleTriggerClassName,
 } from "./customer-payments-collapsible"
 
 type PaymentRowHandlers = {
-  canUpdate: boolean
-  canDelete: boolean
+  permissions: PaymentPermissions
   pendingId: string | null
   onPay: (payment: CustomerPayment) => void
   onEdit: (payment: CustomerPayment) => void
@@ -72,8 +74,7 @@ function PaymentsCard({
   subtitle,
   payments,
   showEvent,
-  canUpdate,
-  canDelete,
+  permissions,
   pendingId,
   onPay,
   onEdit,
@@ -132,8 +133,7 @@ function PaymentsCard({
                   key={`${payment.source}-${payment.id}`}
                   payment={payment}
                   showEvent={showEvent}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
+                  permissions={permissions}
                   isPending={pendingId === payment.id}
                   onPay={onPay}
                   onEdit={onEdit}

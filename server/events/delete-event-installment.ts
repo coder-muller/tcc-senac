@@ -9,6 +9,7 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
+import { requireInstallmentPermission } from "./require-installment-permission"
 import {
   deleteEventInstallmentSchema,
   type DeleteEventInstallmentInput,
@@ -75,6 +76,17 @@ export async function deleteEventInstallment(
 
       if (!installment) {
         return { ok: false as const, error: "Parcela não encontrada" }
+      }
+
+      const denied = requireInstallmentPermission(
+        installment,
+        context.data.member.role,
+        { transaction: ["delete"] },
+        "Você não tem permissão para excluir transações"
+      )
+
+      if (denied) {
+        return { ok: false as const, error: denied.error }
       }
 
       const [payment] = await tx

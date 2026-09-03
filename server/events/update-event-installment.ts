@@ -10,6 +10,7 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
+import { requireInstallmentPermission } from "./require-installment-permission"
 import { fetchCustomerInstallmentById } from "./installment-queries"
 import {
   updateEventInstallmentSchema,
@@ -56,6 +57,17 @@ export async function updateEventInstallment(
 
       if (!installment) {
         return { ok: false as const, error: "Parcela não encontrada" }
+      }
+
+      const denied = requireInstallmentPermission(
+        installment,
+        context.data.member.role,
+        { transaction: ["update"] },
+        "Você não tem permissão para atualizar transações"
+      )
+
+      if (denied) {
+        return { ok: false as const, error: denied.error }
       }
 
       const [payment] = await tx

@@ -36,12 +36,21 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
+/**
+ * A payment behind an event is governed by the event permission; one booked on
+ * the customer alone is a plain receivable, governed by the transaction
+ * permission its server action asks for.
+ */
+export type PaymentPermissions = {
+  event: { canUpdate: boolean; canDelete: boolean }
+  unlinked: { canUpdate: boolean; canDelete: boolean }
+}
+
 type CustomerPaymentRowProps = {
   payment: CustomerPayment
   /** Hidden when the row already sits inside its own event card. */
   showEvent?: boolean
-  canUpdate: boolean
-  canDelete: boolean
+  permissions: PaymentPermissions
   isPending: boolean
   onPay: (payment: CustomerPayment) => void
   onEdit: (payment: CustomerPayment) => void
@@ -131,14 +140,16 @@ function DateBlock({ value }: { value: string }) {
 export function CustomerPaymentRow({
   payment,
   showEvent = true,
-  canUpdate,
-  canDelete,
+  permissions,
   isPending,
   onPay,
   onEdit,
   onUnpay,
   onDelete,
 }: CustomerPaymentRowProps) {
+  const { canUpdate, canDelete } = payment.eventId
+    ? permissions.event
+    : permissions.unlinked
   const [menuOpen, setMenuOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 

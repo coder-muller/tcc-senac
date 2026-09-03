@@ -363,7 +363,11 @@ export function useCustomerPayments(
     permissions: {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
+      // A payment with no event behind it is governed by the transaction
+      // permission, the way its server actions are.
       canCreate: transactionPermissions?.canCreate ?? false,
+      canUpdateUnlinked: transactionPermissions?.canUpdate ?? false,
+      canDeleteUnlinked: transactionPermissions?.canDelete ?? false,
     },
     errorPermissions,
     createMutation,

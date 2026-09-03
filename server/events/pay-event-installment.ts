@@ -16,6 +16,7 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
+import { requireInstallmentPermission } from "./require-installment-permission"
 import { fetchCustomerInstallmentById } from "./installment-queries"
 import {
   payEventInstallmentSchema,
@@ -63,6 +64,17 @@ export async function payEventInstallment(
 
       if (!installment) {
         return { ok: false as const, error: "Parcela não encontrada" }
+      }
+
+      const denied = requireInstallmentPermission(
+        installment,
+        context.data.member.role,
+        { transaction: ["create"] },
+        "Você não tem permissão para criar transações"
+      )
+
+      if (denied) {
+        return { ok: false as const, error: denied.error }
       }
 
       const [existingPayment] = await tx
