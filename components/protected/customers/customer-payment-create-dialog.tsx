@@ -15,6 +15,7 @@ import {
   type InstallmentOverrides,
 } from "@/lib/installments"
 import { maskBRL, unmaskBRL } from "@/lib/masks"
+import { cn } from "@/lib/utils"
 import type { CustomerPaymentKind } from "@/server/payments/customer-payment-schema"
 import { CalendarInstallmentsEditor } from "@/components/protected/calendar/calendar-installments-editor"
 import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
@@ -163,7 +164,7 @@ export function CustomerPaymentCreateDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg md:max-w-xl">
         <DialogHeader>
           <DialogTitle>Novo pagamento</DialogTitle>
           <DialogDescription>{DESCRIPTION[kind]}</DialogDescription>
@@ -219,42 +220,20 @@ export function CustomerPaymentCreateDialog({
               )}
             />
 
-            <Controller
-              control={form.control}
-              name="category"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="paymentCategory">Categoria</FieldLabel>
-                  <FieldContent>
-                    <CategoryCombobox
-                      id="paymentCategory"
-                      value={field.value}
-                      disabled={isSubmitting}
-                      aria-invalid={fieldState.invalid}
-                      onChange={field.onChange}
-                    />
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
-
-            {/* Nothing has been received yet in the other two, so there is no
-                method to record until the payment is registered. */}
-            {kind === "paid" ? (
+            <div className="grid gap-4 md:grid-cols-2">
               <Controller
                 control={form.control}
-                name="paymentMethod"
+                name="category"
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="paymentMethodField">
-                      Método de pagamento
-                    </FieldLabel>
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    // Alone on its row when there is no method beside it.
+                    className={cn(kind !== "paid" && "md:col-span-2")}
+                  >
+                    <FieldLabel htmlFor="paymentCategory">Categoria</FieldLabel>
                     <FieldContent>
-                      <PaymentMethodCombobox
-                        id="paymentMethodField"
+                      <CategoryCombobox
+                        id="paymentCategory"
                         value={field.value}
                         disabled={isSubmitting}
                         aria-invalid={fieldState.invalid}
@@ -267,7 +246,35 @@ export function CustomerPaymentCreateDialog({
                   </Field>
                 )}
               />
-            ) : null}
+
+              {/* Nothing has been received yet in the other two, so there is
+                  no method to record until the payment is registered. */}
+              {kind === "paid" ? (
+                <Controller
+                  control={form.control}
+                  name="paymentMethod"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="paymentMethodField">
+                        Método de pagamento
+                      </FieldLabel>
+                      <FieldContent>
+                        <PaymentMethodCombobox
+                          id="paymentMethodField"
+                          value={field.value}
+                          disabled={isSubmitting}
+                          aria-invalid={fieldState.invalid}
+                          onChange={field.onChange}
+                        />
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+              ) : null}
+            </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <Controller

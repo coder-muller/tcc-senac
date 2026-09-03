@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
+  BadgeCheckIcon,
+  CalendarClockIcon,
+  CalendarX2Icon,
   PlusIcon,
   ReceiptTextIcon,
   SearchIcon,
   SearchXIcon,
+  type LucideIcon,
 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -62,10 +66,25 @@ import { CustomerPaymentsSection } from "./customer-payments-section"
 
 const SEARCH_DEBOUNCE_MS = 300
 
-const sectionEmptyMessages: Record<CustomerPaymentStatus, string> = {
-  overdue: "Nenhum pagamento vencido.",
-  upcoming: "Nenhum pagamento a vencer.",
-  paid: "Nenhum pagamento recebido ainda.",
+const sectionEmptyStates: Record<
+  CustomerPaymentStatus,
+  { icon: LucideIcon; title: string; description: string }
+> = {
+  overdue: {
+    icon: CalendarX2Icon,
+    title: "Nenhum pagamento vencido",
+    description: "Nada deste cliente passou da data de vencimento.",
+  },
+  upcoming: {
+    icon: CalendarClockIcon,
+    title: "Nenhum pagamento a vencer",
+    description: "Não há parcelas nem pagamentos em aberto.",
+  },
+  paid: {
+    icon: BadgeCheckIcon,
+    title: "Nenhum pagamento recebido",
+    description: "O que for registrado como pago aparece aqui.",
+  },
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -472,7 +491,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
             <CustomerPaymentsGroupToggle value={group} onChange={setGroup} />
 
             {permissions.canCreate ? (
-              <Button size="sm" onClick={handleOpenCreate}>
+              <Button onClick={handleOpenCreate}>
                 <PlusIcon data-icon="inline-start" />
                 Novo pagamento
               </Button>
@@ -510,7 +529,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
                 title={customerPaymentStatusLabels.overdue}
                 total={totals.overdue}
                 section={sections.overdue}
-                emptyMessage={sectionEmptyMessages.overdue}
+                emptyState={sectionEmptyStates.overdue}
                 defaultOpen
                 {...rowHandlers}
               />
@@ -520,7 +539,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               title={customerPaymentStatusLabels.upcoming}
               total={totals.upcoming}
               section={sections.upcoming}
-              emptyMessage={sectionEmptyMessages.upcoming}
+              emptyState={sectionEmptyStates.upcoming}
               defaultOpen
               {...rowHandlers}
             />
@@ -529,7 +548,7 @@ export function CustomerPaymentsPanel({ customerId }: { customerId: string }) {
               title={customerPaymentStatusLabels.paid}
               total={totals.paid}
               section={sections.paid}
-              emptyMessage={sectionEmptyMessages.paid}
+              emptyState={sectionEmptyStates.paid}
               defaultOpen={false}
               {...rowHandlers}
             />

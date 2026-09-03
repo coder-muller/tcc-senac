@@ -1,10 +1,11 @@
 "use client"
 
-import { ChevronDownIcon } from "lucide-react"
+import { ChevronDownIcon, type LucideIcon } from "lucide-react"
 
 import type { CustomerPaymentSection } from "@/hooks/use-customer-payments"
 import { formatBRL } from "@/lib/formatters"
 import type { CustomerPayment, CustomerPaymentTotal } from "@/lib/payments"
+import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -29,7 +30,7 @@ type CustomerPaymentsSectionProps = {
   title: string
   total: CustomerPaymentTotal
   section: CustomerPaymentSection
-  emptyMessage: string
+  emptyState: { icon: LucideIcon; title: string; description: string }
   defaultOpen: boolean
   canUpdate: boolean
   canDelete: boolean
@@ -48,7 +49,7 @@ export function CustomerPaymentsSection({
   title,
   total,
   section,
-  emptyMessage,
+  emptyState,
   defaultOpen,
   canUpdate,
   canDelete,
@@ -110,7 +111,11 @@ export function CustomerPaymentsSection({
                 ) : null}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+              <ListEmptyState
+                icon={emptyState.icon}
+                title={emptyState.title}
+                description={emptyState.description}
+              />
             )}
           </CardContent>
         </CollapsibleContent>
