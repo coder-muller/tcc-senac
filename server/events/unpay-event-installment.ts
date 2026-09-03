@@ -73,16 +73,19 @@ export async function unpayEventInstallment(
         return { ok: false as const, error: "Esta parcela não está paga" }
       }
 
-      const [event] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, installment.eventId),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
+      // Absent for an installment booked straight on the customer.
+      const [event] = installment.eventId
+        ? await tx
+            .select()
+            .from(events)
+            .where(
+              and(
+                eq(events.id, installment.eventId),
+                eq(events.organizationId, context.data.organizationId)
+              )
+            )
+            .limit(1)
+        : []
 
       const [deleted] = await tx
         .delete(transactions)
@@ -118,7 +121,10 @@ export async function unpayEventInstallment(
       actor,
       action: "event.installment.unpay",
       entityType: "event",
-      entityId: outcome.event?.id ?? outcome.installment.eventId,
+      entityId:
+        outcome.event?.id ??
+        outcome.installment.eventId ??
+        outcome.installment.id,
       entityLabel: outcome.event?.title ?? outcome.deletedPayment.description,
       previous: outcome.deletedPayment,
       next: null,

@@ -76,22 +76,25 @@ export async function updateEventInstallment(
         }
       }
 
-      const [event] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, installment.eventId),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
+      // Absent for an installment booked straight on the customer.
+      const [event] = installment.eventId
+        ? await tx
+            .select()
+            .from(events)
+            .where(
+              and(
+                eq(events.id, installment.eventId),
+                eq(events.organizationId, context.data.organizationId)
+              )
+            )
+            .limit(1)
+        : []
 
-      if (!event) {
+      if (installment.eventId && !event) {
         return { ok: false as const, error: "Parcela não encontrada" }
       }
 
-      if (event.canceledAt) {
+      if (event?.canceledAt) {
         return {
           ok: false as const,
           error: "Não é possível editar parcelas de um evento cancelado",
@@ -137,8 +140,9 @@ export async function updateEventInstallment(
       actor,
       action: "event.installment.update",
       entityType: "event",
-      entityId: outcome.event.id,
-      entityLabel: outcome.event.title,
+      entityId: outcome.event?.id ?? outcome.next.id,
+      entityLabel:
+        outcome.event?.title ?? outcome.next.description ?? "Pagamento",
       previous: outcome.previous,
       next: outcome.next,
     })

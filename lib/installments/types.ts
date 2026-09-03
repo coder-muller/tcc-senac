@@ -3,7 +3,9 @@ import type { PaymentMethod } from "@/lib/db/schema"
 /** One installment as shown on the customer detail tab. */
 export type CustomerInstallment = {
   id: string
-  eventId: string
+  /** Null when the plan hangs off the customer alone, with no event. */
+  eventId: string | null
+  /** The event title, or the plan description when there is no event. */
   eventTitle: string
   eventCanceledAt: Date | null
   customerId: string

@@ -95,34 +95,43 @@ export async function deleteEventInstallment(
         }
       }
 
-      const [event] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, installment.eventId),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
+      // Absent for an installment booked straight on the customer.
+      const [event] = installment.eventId
+        ? await tx
+            .select()
+            .from(events)
+            .where(
+              and(
+                eq(events.id, installment.eventId),
+                eq(events.organizationId, context.data.organizationId)
+              )
+            )
+            .limit(1)
+        : []
 
-      if (!event) {
+      if (installment.eventId && !event) {
         return { ok: false as const, error: "Parcela não encontrada" }
       }
 
-      if (event.canceledAt) {
+      if (event?.canceledAt) {
         return {
           ok: false as const,
           error: "Não é possível editar parcelas de um evento cancelado",
         }
       }
 
+      // The event groups a plan behind an event; `planId` groups one that
+      // hangs off the customer alone.
+      const planFilter = installment.eventId
+        ? eq(eventInstallments.eventId, installment.eventId)
+        : eq(eventInstallments.planId, installment.planId ?? installment.id)
+
       const remainingBeforeDelete = await tx
         .select()
         .from(eventInstallments)
         .where(
           and(
-            eq(eventInstallments.eventId, installment.eventId),
+            planFilter,
             eq(eventInstallments.organizationId, context.data.organizationId)
           )
         )
@@ -229,8 +238,9 @@ export async function deleteEventInstallment(
       actor,
       action: "event.installment.delete",
       entityType: "event",
-      entityId: outcome.event.id,
-      entityLabel: outcome.event.title,
+      entityId: outcome.event?.id ?? outcome.deleted.id,
+      entityLabel:
+        outcome.event?.title ?? outcome.deleted.description ?? "Pagamento",
       previous: outcome.deleted,
       next: null,
     })

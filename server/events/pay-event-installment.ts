@@ -80,22 +80,25 @@ export async function payEventInstallment(
         return { ok: false as const, error: "Esta parcela já foi paga" }
       }
 
-      const [event] = await tx
-        .select()
-        .from(events)
-        .where(
-          and(
-            eq(events.id, installment.eventId),
-            eq(events.organizationId, context.data.organizationId)
-          )
-        )
-        .limit(1)
+      // An installment booked straight on the customer has no event behind it.
+      const [event] = installment.eventId
+        ? await tx
+            .select()
+            .from(events)
+            .where(
+              and(
+                eq(events.id, installment.eventId),
+                eq(events.organizationId, context.data.organizationId)
+              )
+            )
+            .limit(1)
+        : []
 
-      if (!event) {
+      if (installment.eventId && !event) {
         return { ok: false as const, error: "Parcela não encontrada" }
       }
 
-      if (event.canceledAt) {
+      if (event?.canceledAt) {
         return {
           ok: false as const,
           error: "Não é possível pagar parcelas de um evento cancelado",
@@ -113,7 +116,11 @@ export async function payEventInstallment(
         )
         .limit(1)
 
-      if (!defaultCategory) {
+      // A plan booked on the customer carries the category it was created
+      // with; one behind an event has none and falls back to the default.
+      const categoryId = installment.categoryId ?? defaultCategory?.id
+
+      if (!categoryId) {
         return { ok: false as const, error: "Não há uma categoria padrão" }
       }
 
@@ -143,16 +150,13 @@ export async function payEventInstallment(
       }
 
       let customerName: string | null = null
+      const customer = await resolveEventCustomer(
+        context.data.organizationId,
+        event?.customerId ?? installment.customerId
+      )
 
-      if (event.customerId) {
-        const customer = await resolveEventCustomer(
-          context.data.organizationId,
-          event.customerId
-        )
-
-        if (!("error" in customer)) {
-          customerName = customer.data?.name ?? null
-        }
+      if (!("error" in customer)) {
+        customerName = customer.data?.name ?? null
       }
 
       const [transaction] = await tx
@@ -162,11 +166,12 @@ export async function payEventInstallment(
           organizationId: context.data.organizationId,
           type: "INCOME",
           paymentMethod: result.data.paymentMethod,
-          description: `Pagamento ${installment.number}/${installment.totalCount} - ${customerName ?? event.title}`,
+          description: `Pagamento ${installment.number}/${installment.totalCount} - ${customerName ?? event?.title ?? installment.description ?? "Cliente"}`,
           occurredOn: result.data.occurredOn,
           amount: result.data.amount,
-          categoryId: defaultCategory.id,
-          eventId: event.id,
+          categoryId,
+          eventId: event?.id ?? null,
+          customerId: event ? null : installment.customerId,
           installmentId: installment.id,
           createdByUserId: context.data.userId,
           createdAt: now,
@@ -193,8 +198,8 @@ export async function payEventInstallment(
       actor,
       action: "event.installment.pay",
       entityType: "event",
-      entityId: outcome.event.id,
-      entityLabel: outcome.event.title,
+      entityId: outcome.event?.id ?? outcome.transaction.id,
+      entityLabel: outcome.event?.title ?? outcome.transaction.description,
       previous: null,
       next: outcome.transaction,
     })
