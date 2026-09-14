@@ -54,6 +54,7 @@ export function CustomersToolbar({
   const isSelecting = selectedCount > 0
 
   const focusSearch = useCallback(() => {
+    inputRef.current?.focus()
     inputRef.current?.select()
   }, [])
 
