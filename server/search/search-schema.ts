@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-import { MIN_SEARCH_LENGTH } from "./search-term"
+/** Trigram only becomes selective at three characters, but two still answers
+ *  usefully on small tables — below that every row matches and nothing is
+ *  worth showing. */
+export const MIN_SEARCH_LENGTH = 2
 
 export const searchGroupKeys = [
   "customers",

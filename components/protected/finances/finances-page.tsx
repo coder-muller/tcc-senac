@@ -4,14 +4,12 @@ import type { CSSProperties } from "react"
 import { useCallback, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, SearchIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useTransactions } from "@/hooks/use-transactions"
-import { hrefWithPeriod } from "@/lib/finances/period"
 import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
 import { cn } from "@/lib/utils"
@@ -34,7 +32,6 @@ import {
 import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
 import { FinancesMonthSummary } from "./finances-month-summary"
-import { FinancesReportsButton } from "./finances-reports-button"
 import { FinancesTable } from "./finances-table"
 import { FinancesLoadingState, FinancesSummarySkeleton } from "./loading-state"
 import { FinancesLockedState } from "./locked-state"
@@ -91,7 +88,6 @@ function emptyFormValues(from?: string, to?: string): TransactionFormValues {
 }
 
 export function FinancesPage() {
-  const router = useRouter()
   const [deletingTransactionId, setDeletingTransactionId] = useState<
     string | null
   >(null)
@@ -161,10 +157,6 @@ export function FinancesPage() {
     input.select()
   }, [])
 
-  const handleOpenReports = useCallback(() => {
-    router.push(hrefWithPeriod("/reports", { from, to }))
-  }, [from, router, to])
-
   useHotkey({
     key: "/",
     handler: handleFocusSearch,
@@ -175,12 +167,6 @@ export function FinancesPage() {
     key: "n",
     handler: handleOpenCreateDialog,
     enabled: canCreate && !isDialogOpen,
-  })
-
-  useHotkey({
-    key: "r",
-    handler: handleOpenReports,
-    enabled: canRead && !isDialogOpen,
   })
 
   function handleOpenEditDialog(transaction: TransactionListItem) {
@@ -403,12 +389,8 @@ export function FinancesPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
-        <div
-          className="flex list-enter flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-          style={enterStyle(1)}
-        >
+        <div className="list-enter" style={enterStyle(1)}>
           {title}
-          <FinancesReportsButton from={from} to={to} />
         </div>
 
         <div className="list-enter" style={enterStyle(2)}>

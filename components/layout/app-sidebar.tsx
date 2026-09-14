@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 
+import { CommandPaletteTrigger } from "@/components/layout/command-palette"
 import { InvitationsInbox } from "@/components/layout/invitations-inbox"
 import { NavMain } from "@/components/layout/nav-main"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
@@ -45,6 +46,9 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
+        <div className="px-2 pt-2">
+          <CommandPaletteTrigger />
+        </div>
         <NavMain isPlatformAdmin={isPlatformAdmin(user)} />
       </SidebarContent>
 

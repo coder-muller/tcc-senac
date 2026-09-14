@@ -13,8 +13,3 @@ export function searchContains(column: PgColumn, term: string) {
 
   return sql`lower(public.immutable_unaccent(${column})) like lower(public.immutable_unaccent(${pattern})) escape '!'`
 }
-
-/** Trigram only becomes selective at three characters, but two still answers
- *  usefully on small tables — below that every row matches and nothing is
- *  worth showing. */
-export const MIN_SEARCH_LENGTH = 2

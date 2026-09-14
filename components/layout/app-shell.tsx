@@ -4,10 +4,12 @@ import { usePathname } from "next/navigation"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { BreadcrumbOverrideProvider } from "@/components/layout/breadcrumb-override"
+import { CommandPaletteProvider } from "@/components/layout/command-palette"
 import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { cn } from "@/lib/utils"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
@@ -37,36 +39,38 @@ export function AppShell({
         defaultOpen={defaultSidebarOpen}
         className={cn(isCalendar && "h-svh overflow-hidden")}
       >
-        <AppSidebar
-          user={user}
-          organizations={organizations}
-          activeOrganizationId={activeOrganizationId}
-        />
-        <SidebarInset
-          className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
-        >
-          <BreadcrumbOverrideProvider>
-            <SiteHeader
-              organizations={organizations}
-              activeOrganizationId={activeOrganizationId}
-            />
-            {/* The dock floats over the bottom of the phone, so every regime
+        <CommandPaletteProvider isPlatformAdmin={isPlatformAdmin(user)}>
+          <AppSidebar
+            user={user}
+            organizations={organizations}
+            activeOrganizationId={activeOrganizationId}
+          />
+          <SidebarInset
+            className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
+          >
+            <BreadcrumbOverrideProvider>
+              <SiteHeader
+                organizations={organizations}
+                activeOrganizationId={activeOrganizationId}
+              />
+              {/* The dock floats over the bottom of the phone, so every regime
                 owes it clearance; the calendar pays it inside its own scroller
                 instead, because the grid is what scrolls there, not the page. */}
-            <div
-              className={cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col",
-                isCalendar && "overflow-hidden",
-                isDashboard && "py-4 pb-24 md:py-6 md:pb-6",
-                !isCalendar &&
-                  !isDashboard &&
-                  "container mx-auto p-4 pb-24 md:p-6 md:pb-6"
-              )}
-            >
-              {children}
-            </div>
-          </BreadcrumbOverrideProvider>
-        </SidebarInset>
+              <div
+                className={cn(
+                  "flex min-h-0 min-w-0 flex-1 flex-col",
+                  isCalendar && "overflow-hidden",
+                  isDashboard && "py-4 pb-24 md:py-6 md:pb-6",
+                  !isCalendar &&
+                    !isDashboard &&
+                    "container mx-auto p-4 pb-24 md:p-6 md:pb-6"
+                )}
+              >
+                {children}
+              </div>
+            </BreadcrumbOverrideProvider>
+          </SidebarInset>
+        </CommandPaletteProvider>
       </SidebarProvider>
     </TooltipProvider>
   )

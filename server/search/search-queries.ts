@@ -308,7 +308,9 @@ export async function searchCategories({
       title: row.name,
       subtitle: null,
       meta: null,
-      href: "/settings/categories",
+      // The settings page reads ?q=, so the row you picked is the row the
+      // table opens on rather than one of many to find again.
+      href: `/settings/categories?q=${encodeURIComponent(row.name)}`,
     }),
     "categories"
   )

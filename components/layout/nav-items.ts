@@ -1,5 +1,6 @@
 import {
   CalendarDaysIcon,
+  ChartNoAxesCombinedIcon,
   LayoutDashboardIcon,
   SettingsIcon,
   ShieldIcon,
@@ -19,6 +20,7 @@ export const platformNav: NavItem[] = [
   { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
   { title: "Clientes", href: "/customers", icon: UsersIcon },
   { title: "Finanças", href: "/finances", icon: WalletIcon },
+  { title: "Relatórios", href: "/reports", icon: ChartNoAxesCombinedIcon },
 ]
 
 /** Settings and admin own a panel rather than a row, so they sit apart. */
@@ -94,13 +96,6 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
   if (isPathActive(pathname, adminNavItem.href)) {
     return [{ title: adminNavItem.title, href: adminNavItem.href }]
-  }
-
-  if (isPathActive(pathname, "/reports")) {
-    return [
-      { title: "Finanças", href: "/finances" },
-      { title: "Relatórios", href: "/reports" },
-    ]
   }
 
   const current =
