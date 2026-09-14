@@ -334,7 +334,7 @@ export function CustomersPage() {
             {errorCustomers && !customers ? (
               <CustomersErrorState onRetry={() => void refetchCustomers()} />
             ) : (
-              <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
+              <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 dark:ring-input">
                 <CustomersTable
                   customers={customers?.data}
                   isLoading={isLoadingCustomers}

@@ -65,7 +65,7 @@ export function CustomersFilterMenu({
           render={<DropdownMenuTrigger />}
           className={cn(
             buttonVariants({ variant: "outline", size: "icon" }),
-            "relative shrink-0"
+            "relative shrink-0 bg-card"
           )}
         >
           <SlidersHorizontalIcon />

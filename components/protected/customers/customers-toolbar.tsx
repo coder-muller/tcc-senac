@@ -70,7 +70,7 @@ export function CustomersToolbar({
         inert={isSelecting ? true : undefined}
         className={layerClassName}
       >
-        <InputGroup>
+        <InputGroup className="bg-card">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
