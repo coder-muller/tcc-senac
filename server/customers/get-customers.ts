@@ -102,7 +102,7 @@ export async function getCustomers(
     return { error: context.error }
   }
 
-  const { search, page, limit, status } = result.data
+  const { search, page, limit, status, sort } = result.data
 
   const filters = [eq(customers.organizationId, context.data.organizationId)]
 
@@ -171,8 +171,9 @@ export async function getCustomers(
       .from(customers)
       .where(where)
       .orderBy(
-        asc(customers.name),
-        desc(customers.createdAt),
+        ...(sort === "created"
+          ? [desc(customers.createdAt), asc(customers.name)]
+          : [asc(customers.name), desc(customers.createdAt)]),
         desc(customers.id)
       )
       .limit(limit)
