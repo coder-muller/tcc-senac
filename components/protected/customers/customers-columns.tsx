@@ -67,7 +67,9 @@ export function buildCustomersColumns({
         const customer = row.original
 
         return (
-          <div className="min-w-0">
+          // Fixed to the two-line height so a customer without an e-mail
+          // takes the same row as one with it; the name centers in the gap.
+          <div className="flex h-9 min-w-0 flex-col justify-center">
             <Link
               href={`/customers/${customer.id}`}
               className={cn(
