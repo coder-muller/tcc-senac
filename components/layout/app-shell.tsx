@@ -31,10 +31,6 @@ export function AppShell({
     pathname === "/calendar" || pathname.startsWith("/calendar/")
   /** The dashboard timeline runs edge to edge, so it owns its own gutters. */
   const isDashboard = pathname === "/dashboard"
-  const activeOrganization =
-    organizations.find((org) => org.id === activeOrganizationId) ??
-    organizations[0]!
-
   return (
     <TooltipProvider>
       <SidebarProvider
@@ -50,13 +46,21 @@ export function AppShell({
           className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
         >
           <BreadcrumbOverrideProvider>
-            <SiteHeader organization={activeOrganization} />
+            <SiteHeader
+              organizations={organizations}
+              activeOrganizationId={activeOrganizationId}
+            />
+            {/* The dock floats over the bottom of the phone, so every regime
+                owes it clearance; the calendar pays it inside its own scroller
+                instead, because the grid is what scrolls there, not the page. */}
             <div
               className={cn(
                 "flex min-h-0 min-w-0 flex-1 flex-col",
                 isCalendar && "overflow-hidden",
-                isDashboard && "py-4 md:py-6",
-                !isCalendar && !isDashboard && "container mx-auto p-4 md:p-6"
+                isDashboard && "py-4 pb-24 md:py-6 md:pb-6",
+                !isCalendar &&
+                  !isDashboard &&
+                  "container mx-auto p-4 pb-24 md:p-6 md:pb-6"
               )}
             >
               {children}

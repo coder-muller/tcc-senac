@@ -2,6 +2,7 @@ import {
   CalendarDaysIcon,
   LayoutDashboardIcon,
   SettingsIcon,
+  ShieldIcon,
   UsersIcon,
   WalletIcon,
   type LucideIcon,
@@ -18,8 +19,20 @@ export const platformNav: NavItem[] = [
   { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
   { title: "Clientes", href: "/customers", icon: UsersIcon },
   { title: "Finanças", href: "/finances", icon: WalletIcon },
-  { title: "Configurações", href: "/settings", icon: SettingsIcon },
 ]
+
+/** Settings and admin own a panel rather than a row, so they sit apart. */
+export const settingsNavItem: NavItem = {
+  title: "Configurações",
+  href: "/settings",
+  icon: SettingsIcon,
+}
+
+export const adminNavItem: NavItem = {
+  title: "Admin",
+  href: "/admin",
+  icon: ShieldIcon,
+}
 
 export type SettingsNavItem = {
   title: string
@@ -31,10 +44,10 @@ export type SettingsNavItem = {
 export const settingsNav: SettingsNavItem[] = [
   { title: "Conta", href: "/settings/account" },
   { title: "Organização", href: "/settings/organization" },
+  { title: "Membros", href: "/settings/members" },
   { title: "Categorias", href: "/settings/categories" },
   { title: "Anamnese", href: "/settings/anamnesis", feature: "anamnesis" },
   { title: "Armazenamento", href: "/settings/storage" },
-  { title: "Membros", href: "/settings/members" },
   { title: "Auditoria", href: "/settings/audit" },
 ]
 
@@ -48,7 +61,7 @@ export type BreadcrumbSegment = {
   href: string
 }
 
-function isPathActive(pathname: string, href: string) {
+export function isPathActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
@@ -59,13 +72,13 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
   if (settingsSection) {
     return [
-      { title: "Configurações", href: "/settings" },
+      { title: settingsNavItem.title, href: settingsNavItem.href },
       { title: settingsSection.title, href: settingsSection.href },
     ]
   }
 
-  if (isPathActive(pathname, "/settings")) {
-    return [{ title: "Configurações", href: "/settings" }]
+  if (isPathActive(pathname, settingsNavItem.href)) {
+    return [{ title: settingsNavItem.title, href: settingsNavItem.href }]
   }
 
   const adminSection = adminNav.find((item) =>
@@ -74,13 +87,13 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
   if (adminSection) {
     return [
-      { title: "Admin", href: "/admin" },
+      { title: adminNavItem.title, href: adminNavItem.href },
       { title: adminSection.title, href: adminSection.href },
     ]
   }
 
-  if (isPathActive(pathname, "/admin")) {
-    return [{ title: "Admin", href: "/admin" }]
+  if (isPathActive(pathname, adminNavItem.href)) {
+    return [{ title: adminNavItem.title, href: adminNavItem.href }]
   }
 
   if (isPathActive(pathname, "/reports")) {

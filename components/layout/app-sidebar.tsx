@@ -3,9 +3,9 @@
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 
+import { InvitationsInbox } from "@/components/layout/invitations-inbox"
 import { NavMain } from "@/components/layout/nav-main"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
-import { SidebarBrand } from "@/components/layout/sidebar-brand"
 import { UserMenu, type UserMenuUser } from "@/components/layout/user-menu"
 import {
   Sidebar,
@@ -14,6 +14,7 @@ import {
   SidebarHeader,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
 type AppSidebarProps = {
@@ -35,19 +36,21 @@ export function AppSidebar({
   }, [pathname, setOpenMobile])
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader className="gap-2">
-        <SidebarBrand />
+    <Sidebar collapsible="offcanvas">
+      <SidebarHeader className="h-14 justify-center p-2">
         <OrgSwitcher
           organizations={organizations}
           activeOrganizationId={activeOrganizationId}
         />
       </SidebarHeader>
+
       <SidebarContent>
-        <NavMain />
+        <NavMain isPlatformAdmin={isPlatformAdmin(user)} />
       </SidebarContent>
-      <SidebarFooter>
+
+      <SidebarFooter className="flex-row items-center gap-1 border-t p-2">
         <UserMenu user={user} />
+        <InvitationsInbox />
       </SidebarFooter>
     </Sidebar>
   )
