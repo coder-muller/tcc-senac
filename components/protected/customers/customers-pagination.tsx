@@ -11,6 +11,8 @@ type CustomersPaginationProps = {
   onPageChange: (page: number) => void
   hasPreviousPage: boolean
   hasNextPage: boolean
+  // The numbers belong to the previous page; don't let them promise more.
+  isPlaceholder?: boolean
   itemLabel?: string
 }
 
@@ -21,14 +23,18 @@ export function CustomersPagination({
   onPageChange,
   hasPreviousPage,
   hasNextPage,
+  isPlaceholder = false,
   itemLabel = "clientes",
 }: CustomersPaginationProps) {
   const start = total > 0 ? (page - 1) * limit + 1 : 0
   const end = Math.min(page * limit, total)
 
   return (
-    <div className="flex items-center justify-between gap-4 border-t px-4 py-2">
-      <p className="min-w-0 truncate text-sm text-muted-foreground">
+    <div className="flex h-12 items-center justify-between gap-4 border-t px-4">
+      <p
+        className="min-w-0 truncate text-sm text-muted-foreground"
+        aria-live="polite"
+      >
         <span className="hidden sm:inline">Exibindo </span>
         <span className="font-medium text-foreground tabular-nums">
           {start}-{end}
@@ -39,11 +45,11 @@ export function CustomersPagination({
         </span>
         <span className="hidden sm:inline"> {itemLabel}</span>
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <Button
           variant="ghost"
           size="icon-sm"
-          disabled={!hasPreviousPage}
+          disabled={!hasPreviousPage || isPlaceholder}
           aria-label="Página anterior"
           onClick={() => onPageChange(page - 1)}
         >
@@ -52,7 +58,7 @@ export function CustomersPagination({
         <Button
           variant="ghost"
           size="icon-sm"
-          disabled={!hasNextPage}
+          disabled={!hasNextPage || isPlaceholder}
           aria-label="Próxima página"
           onClick={() => onPageChange(page + 1)}
         >

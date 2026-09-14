@@ -87,6 +87,21 @@ export const customerInstallmentFilters = ["all", "open", "overdue"] as const
 export type CustomerInstallmentFilter =
   (typeof customerInstallmentFilters)[number]
 
+export const customerSorts = ["name", "created"] as const
+export type CustomerSort = (typeof customerSorts)[number]
+
+export const DELETE_CUSTOMERS_MAX = 100
+
+export const deleteCustomersSchema = z.object({
+  ids: z
+    .array(z.uuid("Cliente inválido"))
+    .min(1, "Selecione ao menos um cliente")
+    .max(
+      DELETE_CUSTOMERS_MAX,
+      `Exclua no máximo ${DELETE_CUSTOMERS_MAX} clientes por vez`
+    ),
+})
+
 export const getCustomersSchema = z.object({
   search: z
     .string()
@@ -95,6 +110,7 @@ export const getCustomersSchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   status: z.enum(customerInstallmentFilters).default("all"),
+  sort: z.enum(customerSorts).default("name"),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")
@@ -116,6 +132,8 @@ export type CreateCustomerData = z.output<typeof createCustomerSchema>
 
 export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>
 export type UpdateCustomerData = z.output<typeof updateCustomerSchema>
+
+export type DeleteCustomersInput = z.input<typeof deleteCustomersSchema>
 
 export type GetCustomersInput = z.input<typeof getCustomersSchema>
 export type GetCustomersData = z.output<typeof getCustomersSchema>
