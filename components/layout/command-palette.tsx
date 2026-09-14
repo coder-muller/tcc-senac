@@ -642,7 +642,8 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
     >
       <SearchIcon className="size-4 shrink-0" />
       <span className="flex-1">Buscar</span>
-      <Kbd>F</Kbd>
+      {/* A phone has no F to press. */}
+      <Kbd className="max-md:hidden">F</Kbd>
     </button>
   )
 }

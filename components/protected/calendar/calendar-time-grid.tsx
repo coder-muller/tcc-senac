@@ -125,7 +125,12 @@ export function CalendarTimeGrid({
     : undefined
 
   return (
-    <div ref={scrollerRef} className="min-h-0 flex-1 overflow-auto">
+    // The dock floats over the bottom of the phone, so the last hour has to be
+    // able to scroll clear of it.
+    <div
+      ref={scrollerRef}
+      className="min-h-0 flex-1 overflow-auto pb-20 md:pb-0"
+    >
       <div
         className="flex min-h-full flex-col"
         style={{ minWidth: innerMinWidth }}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { BreadcrumbOverrideProvider } from "@/components/layout/breadcrumb-override"
 import { CommandPaletteProvider } from "@/components/layout/command-palette"
+import { MobileDock } from "@/components/layout/mobile-dock"
 import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -70,6 +71,7 @@ export function AppShell({
               </div>
             </BreadcrumbOverrideProvider>
           </SidebarInset>
+          <MobileDock />
         </CommandPaletteProvider>
       </SidebarProvider>
     </TooltipProvider>
