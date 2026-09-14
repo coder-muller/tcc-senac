@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm"
+import { relations, sql } from "drizzle-orm"
 import {
   date,
   index,
@@ -92,6 +92,10 @@ export const transactions = pgTable(
       table.customerId
     ),
     uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
+    index("transactions_search_description_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.description})) gin_trgm_ops`
+    ),
   ]
 )
 
