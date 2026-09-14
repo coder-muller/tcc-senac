@@ -1,7 +1,7 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
 import { FilterXIcon, PlusIcon, UsersIcon } from "lucide-react"
@@ -177,6 +177,20 @@ export function CustomersPage() {
   }, [])
 
   const isOverlayOpen = isDialogOpen || isDeleteOpen
+
+  // With the previous page held on screen, a failed fetch has nowhere to
+  // draw itself; say so, or the URL and the rows quietly drift apart.
+  useEffect(() => {
+    if (!errorCustomers || !customers) return
+
+    toast.error("Não foi possível atualizar a lista", {
+      description: getErrorMessage(errorCustomers, ""),
+      action: {
+        label: "Tentar de novo",
+        onClick: () => void refetchCustomers(),
+      },
+    })
+  }, [customers, errorCustomers, refetchCustomers])
 
   useHotkey({
     key: "n",
