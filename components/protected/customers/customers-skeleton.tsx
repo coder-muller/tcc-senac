@@ -4,12 +4,14 @@ import { TableCell, TableRow } from "@/components/ui/table"
 export const SKELETON_ROWS = 5
 
 // Shared with the real table so the rows swap in place once data lands.
+// The name takes the widest share and the rest spread by proportion, so
+// document and phone sit near the name instead of pinned to the far edge.
 // Document and phone leave first on narrow screens; the detail page has them.
 export const customersColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
-  customer: "min-w-56",
-  document: "hidden w-48 md:table-cell",
-  phone: "hidden w-40 sm:table-cell",
+  customer: "min-w-56 md:w-[44%]",
+  document: "hidden w-[28%] md:table-cell",
+  phone: "hidden w-[28%] sm:table-cell",
   actions: "w-14 pr-3 text-right",
 }
 
