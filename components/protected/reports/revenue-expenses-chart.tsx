@@ -25,14 +25,16 @@ import { ReportsSeriesEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
 import { ReportGroupToggle } from "./report-group-toggle"
 
+/** The first two of the chart ramp, so the two series read as two series and
+ *  not as a verdict — the amounts beneath them already carry the sign. */
 const chartConfig = {
   income: {
     label: "Receitas",
-    color: "var(--chart-2)",
+    color: "var(--chart-1)",
   },
   expense: {
     label: "Despesas",
-    color: "var(--chart-1)",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig
 

@@ -69,7 +69,7 @@ export function CalendarMonthView({
   const weekdays = days.slice(0, 7)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+    <div className="flex min-h-0 flex-1 flex-col overflow-auto pb-20 md:pb-0">
       <div className="grid min-h-[36rem] flex-1 grid-cols-7 grid-rows-[auto_repeat(6,minmax(5.5rem,1fr))]">
         {weekdays.map((day) => (
           <div
