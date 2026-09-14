@@ -183,7 +183,9 @@ export function CustomersPage() {
   useEffect(() => {
     if (!errorCustomers || !customers) return
 
+    // One fixed id: repeated failures update the toast instead of stacking.
     toast.error("Não foi possível atualizar a lista", {
+      id: "customers-refetch-error",
       description: getErrorMessage(errorCustomers, ""),
       action: {
         label: "Tentar de novo",
