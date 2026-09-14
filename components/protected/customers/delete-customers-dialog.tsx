@@ -3,7 +3,10 @@
 import { FileTextIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import type { CustomerListItem } from "@/server/customers/customer-schema"
+import {
+  DELETE_CUSTOMERS_MAX,
+  type CustomerListItem,
+} from "@/server/customers/customer-schema"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -34,7 +37,9 @@ export function DeleteCustomersDialog({
 }: DeleteCustomersDialogProps) {
   const count = customers.length
   const blocked = customers.filter((customer) => customer.hasDocuments)
-  const isBlocked = blocked.length > 0
+  // The server takes the batch whole, so the cap is enforced here too.
+  const isOverLimit = count > DELETE_CUSTOMERS_MAX
+  const isBlocked = blocked.length > 0 || isOverLimit
   // The blocked ones surface first so the reason the button is off is
   // never hidden behind "e mais N".
   const ordered = [
@@ -44,13 +49,15 @@ export function DeleteCustomersDialog({
   const preview = ordered.slice(0, PREVIEW_LIMIT)
   const rest = count - preview.length
 
-  const description = isBlocked
-    ? blocked.length === 1
-      ? "Um dos clientes tem documentos vinculados. Exclua os documentos na ficha dele ou desmarque-o para continuar."
-      : `${blocked.length} clientes têm documentos vinculados. Exclua os documentos nas fichas ou desmarque-os para continuar.`
-    : count === 1
-      ? "Este cadastro será apagado de forma permanente."
-      : "Estes cadastros serão apagados de forma permanente."
+  const description = isOverLimit
+    ? `Exclua no máximo ${DELETE_CUSTOMERS_MAX} clientes por vez. Desmarque alguns para continuar.`
+    : blocked.length > 0
+      ? blocked.length === 1
+        ? "Um dos clientes tem documentos vinculados. Exclua os documentos na ficha dele ou desmarque-o para continuar."
+        : `${blocked.length} clientes têm documentos vinculados. Exclua os documentos nas fichas ou desmarque-os para continuar.`
+      : count === 1
+        ? "Este cadastro será apagado de forma permanente."
+        : "Estes cadastros serão apagados de forma permanente."
 
   return (
     <Dialog

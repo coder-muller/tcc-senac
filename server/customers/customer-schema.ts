@@ -90,11 +90,16 @@ export type CustomerInstallmentFilter =
 export const customerSorts = ["name", "created"] as const
 export type CustomerSort = (typeof customerSorts)[number]
 
+export const DELETE_CUSTOMERS_MAX = 100
+
 export const deleteCustomersSchema = z.object({
   ids: z
     .array(z.uuid("Cliente inválido"))
     .min(1, "Selecione ao menos um cliente")
-    .max(100, "Exclua no máximo 100 clientes por vez"),
+    .max(
+      DELETE_CUSTOMERS_MAX,
+      `Exclua no máximo ${DELETE_CUSTOMERS_MAX} clientes por vez`
+    ),
 })
 
 export const getCustomersSchema = z.object({
