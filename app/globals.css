@@ -88,11 +88,15 @@
   --border: oklch(0.9401 0 0);
   --input: oklch(0.9219 0 0);
   --ring: oklch(0.709 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Five greys are not five identities, so the ramp carries real hues: cool,
+     mid-lightness, so they read as data on a neutral page rather than as
+     branding, and clear of the destructive red that an expense already owns
+     everywhere else in the app. */
+  --chart-1: oklch(0.58 0.16 255);
+  --chart-2: oklch(0.58 0.15 300);
+  --chart-3: oklch(0.6 0.1 195);
+  --chart-4: oklch(0.7 0.13 75);
+  --chart-5: oklch(0.62 0.13 150);
   --radius: 0.5rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2046 0 0);
@@ -125,11 +129,13 @@
   --border: oklch(0.2603 0 0);
   --input: oklch(0.3211 0 0);
   --ring: oklch(0.5551 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Lifted and slightly calmer on black: the same hues at the same lightness
+     would glare against it. */
+  --chart-1: oklch(0.72 0.14 255);
+  --chart-2: oklch(0.72 0.14 300);
+  --chart-3: oklch(0.75 0.09 195);
+  --chart-4: oklch(0.8 0.12 75);
+  --chart-5: oklch(0.75 0.12 150);
   --sidebar: oklch(0 0 0);
   --sidebar-foreground: oklch(0.9461 0 0);
   --sidebar-primary: oklch(0.9461 0 0);
