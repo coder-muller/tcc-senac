@@ -70,7 +70,6 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
               <SidebarMenuButton
                 className={NAV_ROW}
                 isActive={isPathActive(pathname, item.href)}
-                tooltip={item.title}
                 render={
                   <Link href={item.href}>
                     <item.icon className={NAV_ICON} />
@@ -144,7 +143,6 @@ function SectionRow({
       <SidebarMenuButton
         className={NAV_ROW}
         isActive={isActive}
-        tooltip={item.title}
         onClick={onOpen}
         render={isActive ? <button type="button" /> : <Link href={firstHref} />}
       >
@@ -187,7 +185,6 @@ function SectionPanel({
             <SidebarMenuButton
               className={cn(NAV_ROW, "pl-8")}
               isActive={isPathActive(pathname, item.href)}
-              tooltip={item.title}
               render={
                 <Link href={item.href}>
                   <span>{item.title}</span>
