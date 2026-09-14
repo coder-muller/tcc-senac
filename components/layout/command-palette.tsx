@@ -267,7 +267,7 @@ export function CommandPaletteProvider({
               type="button"
               onClick={() => handleOpenChange(false)}
               aria-label="Fechar busca"
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+              className="-mr-1 flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
             >
               <XIcon className="size-4" />
             </button>

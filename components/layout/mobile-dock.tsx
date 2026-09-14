@@ -16,11 +16,11 @@ export function MobileDock() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
-      <div className="pointer-events-auto flex h-12 items-center rounded-full border bg-popover/85 p-1 shadow-lg backdrop-blur-md">
+      <div className="pointer-events-auto flex h-13 items-center rounded-full border bg-popover/85 p-1 shadow-lg backdrop-blur-md">
         <button
           type="button"
           onClick={openPalette}
-          className="flex h-10 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
+          className="flex h-11 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
         >
           <SearchIcon className="size-4" />
           <span>Buscar</span>
@@ -32,7 +32,7 @@ export function MobileDock() {
           type="button"
           aria-label="Abrir menu"
           onClick={() => setOpenMobile(true)}
-          className="flex size-10 items-center justify-center rounded-full text-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
+          className="flex size-11 items-center justify-center rounded-full text-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
         >
           <MenuIcon className="size-5" />
         </button>

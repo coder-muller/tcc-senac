@@ -109,7 +109,7 @@ export function OrgSwitcher({
         {compact ? (
           <PopoverTrigger
             aria-label="Trocar de organização"
-            className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent"
+            className="flex h-10 items-center gap-2 rounded-md px-2 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent"
           >
             <OrgAvatar org={active} />
             <span className="max-w-52 truncate text-sm font-medium">
