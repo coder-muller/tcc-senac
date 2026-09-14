@@ -282,8 +282,13 @@ export function useCustomers(options: UseCustomersOptions = {}) {
   const total = customers?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const hasCustomers = total > 0
+  // Placeholder rows carry the previous query's total; clamping on it
+  // would rewrite a URL the user just restored with Back.
   const isPageOutOfRange =
-    !isPageControlled && customers != null && page > totalPages
+    !isPageControlled &&
+    customers != null &&
+    !isPlaceholderCustomers &&
+    page > totalPages
 
   useEffect(() => {
     if (isPageControlled || isLoadingCustomers || !isPageOutOfRange) return
