@@ -181,7 +181,7 @@ export function CustomerAnamnesisPrint() {
           size="sm"
           nativeButton={false}
           render={
-            <Link href={`/customers/${customer.id}?tab=anamnesis`}>
+            <Link href={`/customers/${customer.id}/anamnesis`}>
               <ArrowLeftIcon data-icon="inline-start" />
               Voltar
             </Link>

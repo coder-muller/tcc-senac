@@ -246,7 +246,7 @@ export function DashboardTimelineBlock({
           <span className={cn("flex min-w-0", revealed("delay-[130ms]"))}>
             {event.customerId ? (
               <Link
-                href={`/customers/${event.customerId}`}
+                href={`/customers/${event.customerId}/agenda`}
                 onClick={stopToggle}
                 className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-snug underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >

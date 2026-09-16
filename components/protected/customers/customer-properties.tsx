@@ -25,9 +25,11 @@ function PropertySection({
   children: ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-1.5 border-t pt-4 pb-5 first:border-t-0 first:pt-0 last:pb-0">
-      <div className="mb-0.5 flex min-h-6 items-center justify-between gap-2">
-        <h2 className="text-xs font-medium text-muted-foreground">{title}</h2>
+    <section className="flex flex-col gap-1 border-t px-5 py-4 first:border-t-0">
+      <div className="mb-1 flex min-h-6 items-center justify-between gap-2">
+        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {title}
+        </h2>
         {action}
       </div>
       {children}
@@ -98,7 +100,7 @@ function PropertyRow({
 function formatCreatedAt(value: Date) {
   if (Number.isNaN(value.getTime())) return null
 
-  return format(value, "d 'de' MMM 'de' yyyy", { locale: ptBR })
+  return format(value, "d MMM yyyy", { locale: ptBR })
 }
 
 function formatUpdatedAt(value: Date) {
@@ -116,7 +118,10 @@ export function CustomerProperties({ customer }: CustomerPropertiesProps) {
   const updatedAtLabel = formatUpdatedAt(new Date(customer.updatedAt))
 
   return (
-    <aside className="flex flex-col border-b pb-8 lg:sticky lg:top-20 lg:self-start lg:border-s lg:border-b-0 lg:ps-8 lg:pb-0">
+    <aside
+      aria-label="Dados do cliente"
+      className="flex flex-col rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 lg:sticky lg:top-18 lg:self-start dark:ring-input"
+    >
       <PropertySection title="Contato">
         <dl className="flex flex-col">
           <PropertyRow

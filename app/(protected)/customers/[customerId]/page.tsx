@@ -1,5 +1,16 @@
-import { CustomerDetailPage } from "@/components/protected/customers/customer-detail-page"
+import { redirect } from "next/navigation"
 
-export default function CustomerDetailRoutePage() {
-  return <CustomerDetailPage />
+import {
+  customerSectionHref,
+  DEFAULT_CUSTOMER_SECTION,
+} from "@/lib/customers/sections"
+
+export default async function CustomerDetailRoutePage({
+  params,
+}: {
+  params: Promise<{ customerId: string }>
+}) {
+  const { customerId } = await params
+
+  redirect(customerSectionHref(customerId, DEFAULT_CUSTOMER_SECTION))
 }

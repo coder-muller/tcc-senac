@@ -130,7 +130,7 @@ export function CalendarEventChrome({
         {event.customer ? (
           event.customerId ? (
             <Link
-              href={`/customers/${event.customerId}`}
+              href={`/customers/${event.customerId}/agenda`}
               className="flex items-center gap-2 text-foreground outline-none hover:underline focus-visible:underline"
             >
               <UserIcon className="size-3.5 shrink-0 text-muted-foreground" />

@@ -113,7 +113,7 @@ export function StorageDocumentsTable({
               </TableCell>
               <TableCell className="px-4 py-3">
                 <Link
-                  href={`/customers/${document.customerId}`}
+                  href={`/customers/${document.customerId}/documents`}
                   className={cn(
                     "text-sm text-muted-foreground underline-offset-4",
                     "hover:text-foreground hover:underline",
