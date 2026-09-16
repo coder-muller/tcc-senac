@@ -14,8 +14,8 @@ import { TableCell, TableRow } from "@/components/ui/table"
 import { DocumentLabel } from "./customer-document-label"
 import { CustomerDocumentThumb } from "./customer-document-thumb"
 import { CustomerDocumentsRowActions } from "./customer-documents-row-actions"
-import { selectColumnDef } from "./list-select-column"
-import { listTableFeatures } from "./list-table-features"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
+import { listTableFeatures } from "@/components/protected/list/list-table-features"
 
 const columnHelper = createColumnHelper<
   typeof listTableFeatures,

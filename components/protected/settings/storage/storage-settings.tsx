@@ -8,7 +8,7 @@ import { useOrganizationStorage } from "@/hooks/use-organization-storage"
 import { useOrganizationPermissions } from "@/hooks/use-organization-settings"
 import { cn } from "@/lib/utils"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
@@ -296,7 +296,7 @@ export function StorageSettings() {
             onDelete={handleDelete}
             deletingDocumentId={deletingDocumentId}
           />
-          <CustomersPagination
+          <ListPagination
             page={page}
             limit={limit}
             total={total}

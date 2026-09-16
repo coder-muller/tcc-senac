@@ -25,7 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CustomerHistoryComposer } from "./customer-history-composer"
 import { CustomerHistoryEntryItem } from "./customer-history-entry"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { ListCard } from "./list-card"
+import { ListCard } from "@/components/protected/list/list-card"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties

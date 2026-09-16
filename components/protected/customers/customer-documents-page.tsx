@@ -38,12 +38,15 @@ import {
   type PendingDocumentUpload,
 } from "./customer-documents-uploads"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { CustomersPagination } from "./customers-pagination"
-import { DeleteItemsDialog } from "./delete-items-dialog"
-import { ListCard, ListNoResults } from "./list-card"
-import { ListFilterMenu, type FilterOption } from "./list-filter-menu"
-import { ListTable } from "./list-table"
-import { ListToolbar } from "./list-toolbar"
+import { ListPagination } from "@/components/protected/list/list-pagination"
+import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
+import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
+import {
+  ListFilterMenu,
+  type FilterOption,
+} from "@/components/protected/list/list-filter-menu"
+import { ListTable } from "@/components/protected/list/list-table"
+import { ListToolbar } from "@/components/protected/list/list-toolbar"
 
 const filterOptions: FilterOption<CustomerDocumentFilter>[] = [
   { value: "all", label: "Todos os tipos" },
@@ -554,7 +557,7 @@ export function CustomerDocumentsPage() {
                     />
 
                     {documents ? (
-                      <CustomersPagination
+                      <ListPagination
                         page={page}
                         limit={limit}
                         total={total}

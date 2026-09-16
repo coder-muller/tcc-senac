@@ -5,7 +5,7 @@ import { XIcon } from "lucide-react"
 import type { TransactionType } from "@/lib/db/schema"
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { cn } from "@/lib/utils"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -141,7 +141,7 @@ export function CategoryTransactionsPanel({
             />
           )}
 
-          <CustomersPagination
+          <ListPagination
             page={page}
             limit={limit}
             total={total}

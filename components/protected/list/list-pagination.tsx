@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-type CustomersPaginationProps = {
+type ListPaginationProps = {
   page: number
   limit: number
   total: number
@@ -13,10 +13,11 @@ type CustomersPaginationProps = {
   hasNextPage: boolean
   // The numbers belong to the previous page; don't let them promise more.
   isPlaceholder?: boolean
-  itemLabel?: string
+  /** "clientes" */
+  itemLabel: string
 }
 
-export function CustomersPagination({
+export function ListPagination({
   page,
   limit,
   total,
@@ -24,8 +25,8 @@ export function CustomersPagination({
   hasPreviousPage,
   hasNextPage,
   isPlaceholder = false,
-  itemLabel = "clientes",
-}: CustomersPaginationProps) {
+  itemLabel,
+}: ListPaginationProps) {
   const start = total > 0 ? (page - 1) * limit + 1 : 0
   const end = Math.min(page * limit, total)
 

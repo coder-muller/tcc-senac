@@ -28,7 +28,7 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 import { CustomersDialog } from "./customers-dialog"
 import { CustomersErrorState } from "./error-state"
-import { CustomersPagination } from "./customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { CustomersTable } from "./customers-table"
 import { CustomersToolbar } from "./customers-toolbar"
 import { DeleteCustomersDialog } from "./delete-customers-dialog"
@@ -366,7 +366,7 @@ export function CustomersPage() {
                 />
 
                 {customers ? (
-                  <CustomersPagination
+                  <ListPagination
                     page={page}
                     limit={limit}
                     total={customers.total}
@@ -374,6 +374,7 @@ export function CustomersPage() {
                     hasPreviousPage={hasPreviousPage}
                     hasNextPage={hasNextPage}
                     isPlaceholder={isPlaceholderCustomers}
+                    itemLabel="clientes"
                   />
                 ) : null}
               </div>

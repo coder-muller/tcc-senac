@@ -13,7 +13,7 @@ import { useTransactions } from "@/hooks/use-transactions"
 import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
 import { cn } from "@/lib/utils"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -373,7 +373,7 @@ export function FinancesPage() {
           deletingTransactionId={deletingTransactionId}
         />
 
-        <CustomersPagination
+        <ListPagination
           page={page}
           limit={limit}
           total={transactions?.total || 0}

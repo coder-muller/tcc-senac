@@ -11,7 +11,7 @@ import {
   CustomersSkeletonRows,
   customersColumnClassName,
 } from "./customers-skeleton"
-import { ListTable } from "./list-table"
+import { ListTable } from "@/components/protected/list/list-table"
 
 export type CustomersTableProps = {
   customers: CustomerListItem[] | undefined

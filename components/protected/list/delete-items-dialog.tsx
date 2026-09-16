@@ -32,7 +32,7 @@ type DeleteItemsDialogProps = {
   isPending: boolean
 }
 
-/** The confirmation behind every "Excluir" on a customer list, one or many. */
+/** The confirmation behind every "Excluir" on a list, one or many. */
 export function DeleteItemsDialog({
   items,
   noun,

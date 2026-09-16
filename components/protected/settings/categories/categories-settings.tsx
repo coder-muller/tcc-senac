@@ -15,7 +15,7 @@ import {
   type CategoryFormInput,
   type CategoryListItem,
 } from "@/server/categories/category-schema"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -239,7 +239,7 @@ export function CategoriesSettings() {
           settingDefaultCategoryId={settingDefaultCategoryId}
         />
 
-        <CustomersPagination
+        <ListPagination
           page={page}
           limit={limit}
           total={categories?.total || 0}

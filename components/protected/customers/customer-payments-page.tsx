@@ -66,12 +66,12 @@ import {
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { CustomersPagination } from "./customers-pagination"
-import { DeleteItemsDialog } from "./delete-items-dialog"
-import { ListCard, ListNoResults } from "./list-card"
-import { ListFilterMenu } from "./list-filter-menu"
-import { ListTable } from "./list-table"
-import { ListToolbar } from "./list-toolbar"
+import { ListPagination } from "@/components/protected/list/list-pagination"
+import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
+import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
+import { ListFilterMenu } from "@/components/protected/list/list-filter-menu"
+import { ListTable } from "@/components/protected/list/list-table"
+import { ListToolbar } from "@/components/protected/list/list-toolbar"
 
 const NO_BUSY_PAYMENTS: ReadonlySet<string> = new Set()
 
@@ -622,7 +622,7 @@ export function CustomerPaymentsPage() {
                 />
 
                 {payments ? (
-                  <CustomersPagination
+                  <ListPagination
                     page={page}
                     limit={limit}
                     total={total}

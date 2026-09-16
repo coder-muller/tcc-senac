@@ -7,7 +7,7 @@ import { LockIcon, SearchIcon } from "lucide-react"
 import { useAuditLogs } from "@/hooks/use-audit-logs"
 import { useHotkey } from "@/hooks/use-hotkey"
 import { cn } from "@/lib/utils"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { Card, CardContent } from "@/components/ui/card"
@@ -140,7 +140,7 @@ export function AuditSettings() {
           onSelect={(log) => setSelectedLogId(log.id)}
         />
 
-        <CustomersPagination
+        <ListPagination
           page={page}
           limit={limit}
           total={logs?.total || 0}
