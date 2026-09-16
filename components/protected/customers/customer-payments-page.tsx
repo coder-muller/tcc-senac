@@ -1,0 +1,679 @@
+"use client"
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react"
+import { useParams } from "next/navigation"
+import { zodResolver } from "@hookform/resolvers/zod"
+import type { RowSelectionState } from "@tanstack/react-table"
+import { PlusIcon, ReceiptTextIcon } from "lucide-react"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import { useCustomerPayments } from "@/hooks/use-customer-payments"
+import { formatBRL, toDateValue } from "@/lib/formatters"
+import {
+  installmentEditFormSchema,
+  installmentPayFormSchema,
+  type InstallmentEditFormValues,
+  type InstallmentPayFormValues,
+} from "@/lib/installments"
+import { maskBRL, unmaskBRL } from "@/lib/masks"
+import {
+  customerPaymentFilterLabels,
+  customerPaymentFilters,
+  customerPaymentFormSchema,
+  customerPaymentSortLabels,
+  customerPaymentSorts,
+  describePayment,
+  type CustomerPayment,
+  type CustomerPaymentFilter,
+  type CustomerPaymentSort,
+} from "@/lib/payments"
+import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { useHotkey } from "@/hooks/use-hotkey"
+
+import {
+  buildCustomerPaymentColumns,
+  CustomerPaymentSkeletonRows,
+  paymentColumnClassName,
+} from "./customer-payment-columns"
+import {
+  CustomerPaymentCreateDialog,
+  type CustomerPaymentFormValues,
+  type CustomerPaymentSubmit,
+} from "./customer-payment-create-dialog"
+import {
+  CustomerPaymentEditDialog,
+  CustomerPaymentPayDialog,
+} from "./customer-payment-dialogs"
+import {
+  canRemovePayment,
+  type PaymentPermissions,
+} from "./customer-payment-row-actions"
+import { CustomerSectionHeader } from "./customer-section-header"
+import { CustomersPagination } from "./customers-pagination"
+import { DeleteItemsDialog } from "./delete-items-dialog"
+import { ListCard, ListNoResults } from "./list-card"
+import { ListFilterMenu } from "./list-filter-menu"
+import { ListTable } from "./list-table"
+import { ListToolbar } from "./list-toolbar"
+
+const NO_BUSY_PAYMENTS: ReadonlySet<string> = new Set()
+
+const filterOptions = customerPaymentFilters.map((value) => ({
+  value,
+  label: customerPaymentFilterLabels[value],
+}))
+
+const sortOptions = customerPaymentSorts.map((value) => ({
+  value,
+  label: customerPaymentSortLabels[value],
+}))
+
+function enterStyle(index: number): CSSProperties {
+  return { "--enter-index": index } as CSSProperties
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function formatPaymentCount(count: number) {
+  return count === 1 ? "1 pagamento" : `${count} pagamentos`
+}
+
+export function CustomerPaymentsPage() {
+  const { customerId } = useParams<{ customerId: string }>()
+
+  // Frozen at mount: "overdue" must mean overdue on the viewer's calendar day.
+  const today = useMemo(() => toDateValue(new Date()), [])
+
+  const {
+    payments,
+    total,
+    limit,
+    page,
+    hasNextPage,
+    hasPreviousPage,
+    isLoading,
+    isFetching,
+    isPlaceholder,
+    error,
+    refetch,
+    search,
+    searchInput,
+    setSearchInput,
+    filter,
+    sort,
+    isFiltering,
+    setFilter,
+    setSort,
+    setPage,
+    clearFilters,
+    totals,
+    isLoadingTotals,
+    permissions,
+    isLoadingPermissions,
+    errorPermissions,
+    createMutation,
+    payMutation,
+    unpayMutation,
+    updateMutation,
+    deleteMutation,
+    deleteDirectMutation,
+    deleteCustomerMutation,
+    deleteManyMutation,
+  } = useCustomerPayments(customerId, { today })
+
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [isCreateOpen, setCreateOpen] = useState(false)
+  const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
+  const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<CustomerPayment[]>([])
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
+  const payForm = useForm<InstallmentPayFormValues>({
+    resolver: zodResolver(installmentPayFormSchema),
+    defaultValues: { occurredOn: "", amount: "", paymentMethod: null },
+  })
+
+  const createForm = useForm<CustomerPaymentFormValues>({
+    resolver: zodResolver(customerPaymentFormSchema),
+    defaultValues: {
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    },
+  })
+
+  const editForm = useForm<InstallmentEditFormValues>({
+    resolver: zodResolver(installmentEditFormSchema),
+    defaultValues: { dueDate: "", amount: "" },
+  })
+
+  useEffect(() => {
+    if (!errorPermissions) return
+
+    toast.error(
+      getErrorMessage(
+        errorPermissions,
+        "Não foi possível carregar as permissões"
+      )
+    )
+  }, [errorPermissions])
+
+  const rowPermissions = useMemo<PaymentPermissions>(
+    () => ({
+      event: {
+        canUpdate: permissions.canUpdate,
+        canDelete: permissions.canDelete,
+      },
+      unlinked: {
+        canUpdate: permissions.canUpdateUnlinked,
+        canDelete: permissions.canDeleteUnlinked,
+      },
+    }),
+    [
+      permissions.canDelete,
+      permissions.canDeleteUnlinked,
+      permissions.canUpdate,
+      permissions.canUpdateUnlinked,
+    ]
+  )
+  const canSelect = permissions.canDelete || permissions.canDeleteUnlinked
+
+  const paymentById = useMemo(
+    () => new Map((payments ?? []).map((payment) => [payment.id, payment])),
+    [payments]
+  )
+  const selectedPayments = useMemo(
+    () =>
+      Object.keys(rowSelection).flatMap((id) => {
+        const payment = paymentById.get(id)
+        return payment ? [payment] : []
+      }),
+    [paymentById, rowSelection]
+  )
+
+  const busyPaymentIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (payMutation.isPending && payMutation.variables) {
+      ids.add(payMutation.variables.id)
+    }
+    if (unpayMutation.isPending && unpayMutation.variables) {
+      ids.add(unpayMutation.variables)
+    }
+    if (updateMutation.isPending && updateMutation.variables) {
+      ids.add(updateMutation.variables.id)
+    }
+    if (deleteMutation.isPending && deleteMutation.variables) {
+      ids.add(deleteMutation.variables)
+    }
+    if (deleteDirectMutation.isPending && deleteDirectMutation.variables) {
+      ids.add(deleteDirectMutation.variables.id)
+    }
+    if (deleteCustomerMutation.isPending && deleteCustomerMutation.variables) {
+      ids.add(deleteCustomerMutation.variables)
+    }
+    if (deleteManyMutation.isPending) {
+      for (const payment of deleteManyMutation.variables ?? []) {
+        ids.add(payment.id)
+      }
+    }
+    return ids.size > 0 ? ids : NO_BUSY_PAYMENTS
+  }, [
+    deleteCustomerMutation.isPending,
+    deleteCustomerMutation.variables,
+    deleteDirectMutation.isPending,
+    deleteDirectMutation.variables,
+    deleteManyMutation.isPending,
+    deleteManyMutation.variables,
+    deleteMutation.isPending,
+    deleteMutation.variables,
+    payMutation.isPending,
+    payMutation.variables,
+    unpayMutation.isPending,
+    unpayMutation.variables,
+    updateMutation.isPending,
+    updateMutation.variables,
+  ])
+
+  const handleOpenPay = useCallback(
+    (payment: CustomerPayment) => {
+      payForm.reset({
+        occurredOn: today,
+        amount: maskBRL(payment.amount),
+        paymentMethod: null,
+      })
+      setPayTarget(payment)
+    },
+    [payForm, today]
+  )
+
+  const handleOpenEdit = useCallback(
+    (payment: CustomerPayment) => {
+      editForm.reset({
+        dueDate: payment.dueDate ?? payment.sortDate,
+        amount: maskBRL(payment.amount),
+      })
+      setEditTarget(payment)
+    },
+    [editForm]
+  )
+
+  const handleUnpay = useCallback(
+    async (payment: CustomerPayment) => {
+      try {
+        await unpayMutation.mutateAsync(payment.id)
+        toast.success("Pagamento desfeito")
+      } catch (mutationError) {
+        toast.error(
+          getErrorMessage(
+            mutationError,
+            "Não foi possível desfazer o pagamento"
+          )
+        )
+      }
+    },
+    [unpayMutation]
+  )
+
+  const handleRequestDelete = useCallback((target: CustomerPayment[]) => {
+    setDeleteTarget(target)
+    setIsDeleteOpen(true)
+  }, [])
+
+  async function handleSubmitPay(data: InstallmentPayFormValues) {
+    if (!payTarget) return
+
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      payForm.setError("amount", { message: "O valor deve ser maior que zero" })
+      return
+    }
+
+    try {
+      await payMutation.mutateAsync({
+        id: payTarget.id,
+        occurredOn: data.occurredOn,
+        amount,
+        paymentMethod: data.paymentMethod,
+      })
+      toast.success("Pagamento registrado")
+      setPayTarget(null)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível registrar o pagamento")
+      )
+    }
+  }
+
+  async function handleSubmitEdit(data: InstallmentEditFormValues) {
+    if (!editTarget) return
+
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      editForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    try {
+      await updateMutation.mutateAsync({
+        id: editTarget.id,
+        dueDate: data.dueDate,
+        amount,
+      })
+      toast.success("Pagamento atualizado")
+      setEditTarget(null)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível atualizar o pagamento")
+      )
+    }
+  }
+
+  const handleOpenCreate = useCallback(() => {
+    createForm.reset({
+      kind: "paid",
+      description: "",
+      date: today,
+      amount: "",
+      category: null,
+      paymentMethod: null,
+    })
+    setCreateOpen(true)
+  }, [createForm, today])
+
+  const isOverlayOpen =
+    isCreateOpen || payTarget !== null || editTarget !== null || isDeleteOpen
+
+  useHotkey({
+    key: "n",
+    handler: handleOpenCreate,
+    enabled: permissions.canCreate && !isOverlayOpen,
+  })
+
+  async function handleSubmitCreate(data: CustomerPaymentSubmit) {
+    const amount = unmaskBRL(data.amount)
+
+    if (!amount || amount === "0.00") {
+      createForm.setError("amount", {
+        message: "O valor deve ser maior que zero",
+      })
+      return
+    }
+
+    const base = {
+      customerId,
+      description: data.description,
+      categoryId: data.category?.id ?? null,
+    }
+
+    const input =
+      data.kind === "paid"
+        ? {
+            ...base,
+            kind: "paid" as const,
+            occurredOn: data.date,
+            amount,
+            paymentMethod: data.paymentMethod,
+          }
+        : data.kind === "pending"
+          ? { ...base, kind: "pending" as const, dueDate: data.date, amount }
+          : {
+              ...base,
+              kind: "installments" as const,
+              installments: data.installments.map((draft) => ({
+                number: draft.number,
+                dueDate: draft.dueDate,
+                amount: draft.amount,
+              })),
+            }
+
+    try {
+      await createMutation.mutateAsync(input)
+      toast.success("Pagamento registrado")
+      setCreateOpen(false)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível registrar o pagamento")
+      )
+    }
+  }
+
+  async function handleConfirmDelete() {
+    const isSingleInstallment =
+      deleteTarget.length === 1 && deleteTarget[0]!.source === "installment"
+
+    try {
+      if (deleteTarget.length === 1) {
+        const payment = deleteTarget[0]!
+
+        if (payment.source === "direct" && payment.eventId) {
+          await deleteDirectMutation.mutateAsync({
+            id: payment.id,
+            eventId: payment.eventId,
+          })
+        } else if (payment.source === "direct") {
+          await deleteCustomerMutation.mutateAsync(payment.id)
+        } else {
+          await deleteMutation.mutateAsync(payment.id)
+        }
+      } else {
+        await deleteManyMutation.mutateAsync(deleteTarget)
+      }
+
+      toast.success(
+        deleteTarget.length === 1
+          ? isSingleInstallment
+            ? "Parcela excluída"
+            : "Pagamento excluído"
+          : `${deleteTarget.length} pagamentos excluídos`
+      )
+      setIsDeleteOpen(false)
+      setRowSelection({})
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível excluir os pagamentos")
+      )
+    }
+  }
+
+  const columns = useMemo(
+    () =>
+      buildCustomerPaymentColumns({
+        permissions: rowPermissions,
+        canSelect,
+        busyPaymentIds,
+        onPay: handleOpenPay,
+        onEdit: handleOpenEdit,
+        onUnpay: (payment) => void handleUnpay(payment),
+        onDelete: handleRequestDelete,
+      }),
+    [
+      busyPaymentIds,
+      canSelect,
+      handleOpenEdit,
+      handleOpenPay,
+      handleRequestDelete,
+      handleUnpay,
+      rowPermissions,
+    ]
+  )
+
+  const isDeleting =
+    deleteMutation.isPending ||
+    deleteDirectMutation.isPending ||
+    deleteCustomerMutation.isPending ||
+    deleteManyMutation.isPending
+
+  const openCount = totals.overdue.count + totals.upcoming.count
+  const summary =
+    !isLoadingTotals && !error && search === ""
+      ? totals.overdue.count > 0
+        ? `${formatPaymentCount(totals.overdue.count)} ${
+            totals.overdue.count === 1 ? "vencido" : "vencidos"
+          } · ${formatBRL(totals.overdue.amount)}`
+        : openCount > 0
+          ? `${formatPaymentCount(totals.upcoming.count)} a vencer · ${formatBRL(
+              totals.upcoming.amount
+            )}`
+          : totals.paid.count > 0
+            ? `Tudo em dia · ${formatBRL(totals.paid.amount)} recebidos`
+            : undefined
+      : undefined
+
+  const emptyState = isFiltering ? (
+    <ListNoResults
+      search={search}
+      description="Nenhum pagamento corresponde aos filtros."
+      onClear={clearFilters}
+    />
+  ) : (
+    <Empty className="border-0">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <ReceiptTextIcon />
+        </EmptyMedia>
+        <EmptyTitle>Nenhum pagamento</EmptyTitle>
+        <EmptyDescription>
+          O que for cobrado nos eventos deste cliente, à vista ou parcelado,
+          aparece aqui. Um pagamento sem evento pode ser lançado direto.
+        </EmptyDescription>
+      </EmptyHeader>
+      {permissions.canCreate ? (
+        <EmptyContent>
+          <Button size="sm" onClick={handleOpenCreate}>
+            <PlusIcon data-icon="inline-start" />
+            Novo pagamento
+          </Button>
+        </EmptyContent>
+      ) : null}
+    </Empty>
+  )
+
+  return (
+    <>
+      <section aria-label="Pagamentos" className="flex flex-col gap-4">
+        <div className="list-enter" style={enterStyle(1)}>
+          <CustomerSectionHeader title="Pagamentos" summary={summary}>
+            {permissions.canCreate && !isLoadingPermissions ? (
+              <Button
+                size="sm"
+                onClick={handleOpenCreate}
+                aria-keyshortcuts="n"
+              >
+                <PlusIcon data-icon="inline-start" />
+                Novo pagamento
+                <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+              </Button>
+            ) : null}
+          </CustomerSectionHeader>
+        </div>
+
+        <div className="list-enter" style={enterStyle(2)}>
+          <ListToolbar
+            search={searchInput}
+            onSearchChange={setSearchInput}
+            placeholder="Buscar pagamento"
+            searchLabel="Buscar pagamento por evento ou descrição"
+            selectedCount={selectedPayments.length}
+            selectionLabel="Ações para os pagamentos selecionados"
+            onDeleteSelected={() => handleRequestDelete(selectedPayments)}
+            onClearSelection={() => setRowSelection({})}
+            hotkeysEnabled={!isOverlayOpen}
+          >
+            <ListFilterMenu
+              isFiltering={filter !== "all"}
+              groups={[
+                {
+                  label: "Mostrar",
+                  value: filter,
+                  options: filterOptions,
+                  onChange: (value) =>
+                    setFilter(value as CustomerPaymentFilter),
+                },
+                {
+                  label: "Ordenar por",
+                  value: sort,
+                  options: sortOptions,
+                  onChange: (value) => setSort(value as CustomerPaymentSort),
+                },
+              ]}
+            />
+          </ListToolbar>
+        </div>
+
+        <div className="list-enter" style={enterStyle(3)}>
+          <ListCard>
+            {error && !payments ? (
+              <ListErrorState
+                title="Não foi possível carregar os pagamentos"
+                onRetry={refetch}
+              />
+            ) : (
+              <>
+                <ListTable
+                  columns={columns}
+                  data={payments}
+                  getRowId={(payment) => payment.id}
+                  isLoading={isLoading || isLoadingPermissions}
+                  isFetching={isFetching}
+                  rowSelection={rowSelection}
+                  onRowSelectionChange={setRowSelection}
+                  enableRowSelection={(row) =>
+                    canRemovePayment(row.original, rowPermissions)
+                  }
+                  columnClassName={paymentColumnClassName}
+                  skeletonRows={<CustomerPaymentSkeletonRows />}
+                  emptyState={emptyState}
+                />
+
+                {payments ? (
+                  <CustomersPagination
+                    page={page}
+                    limit={limit}
+                    total={total}
+                    onPageChange={setPage}
+                    hasPreviousPage={hasPreviousPage}
+                    hasNextPage={hasNextPage}
+                    isPlaceholder={isPlaceholder}
+                    itemLabel="pagamentos"
+                  />
+                ) : null}
+              </>
+            )}
+          </ListCard>
+        </div>
+      </section>
+
+      <CustomerPaymentCreateDialog
+        isOpen={isCreateOpen}
+        onClose={() => setCreateOpen(false)}
+        onSubmit={handleSubmitCreate}
+        isSubmitting={createMutation.isPending}
+        form={createForm}
+      />
+
+      <CustomerPaymentPayDialog
+        payment={payTarget}
+        isOpen={payTarget !== null}
+        onClose={() => setPayTarget(null)}
+        onSubmit={handleSubmitPay}
+        isSubmitting={payMutation.isPending}
+        form={payForm}
+      />
+
+      <CustomerPaymentEditDialog
+        payment={editTarget}
+        isOpen={editTarget !== null}
+        onClose={() => setEditTarget(null)}
+        onSubmit={handleSubmitEdit}
+        isSubmitting={updateMutation.isPending}
+        form={editForm}
+      />
+
+      <DeleteItemsDialog
+        items={deleteTarget.map((payment) => ({
+          id: payment.id,
+          title: payment.title,
+          subtitle: describePayment(payment),
+        }))}
+        noun={["pagamento", "pagamentos"]}
+        description={
+          deleteTarget.length === 1 && deleteTarget[0]!.source === "installment"
+            ? "A parcela será removida e as demais do plano serão renumeradas."
+            : deleteTarget.length === 1
+              ? "O pagamento será removido do financeiro de forma permanente."
+              : "Os pagamentos serão removidos do financeiro; parcelas restantes de cada plano serão renumeradas."
+        }
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={() => void handleConfirmDelete()}
+        isPending={isDeleting}
+      />
+    </>
+  )
+}

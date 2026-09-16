@@ -1,6 +1,6 @@
 "use server"
 
-import type { CustomerPayment, CustomerPaymentCursor } from "@/lib/payments"
+import type { CustomerPayment } from "@/lib/payments"
 
 import { requireEventAccess } from "@/server/events/event-access"
 
@@ -12,10 +12,7 @@ import {
 
 export async function getCustomerPayments(
   input: GetCustomerPaymentsInput
-): Promise<
-  | { data: CustomerPayment[]; nextCursor: CustomerPaymentCursor | null }
-  | { error: string }
-> {
+): Promise<{ data: CustomerPayment[]; total: number } | { error: string }> {
   const result = getCustomerPaymentsSchema.safeParse(input)
 
   if (!result.success) {
@@ -37,8 +34,10 @@ export async function getCustomerPayments(
       customerId: result.data.customerId,
       today: result.data.today,
       status: result.data.status,
+      sort: result.data.sort,
       search: result.data.search,
-      cursor: result.data.cursor,
+      page: result.data.page,
+      limit: result.data.limit,
     })
   } catch {
     return { error: "Não foi possível carregar os pagamentos" }

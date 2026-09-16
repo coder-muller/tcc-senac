@@ -1,20 +1,18 @@
 "use client"
 
+import { useEffect } from "react"
 import {
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
 
-import type {
-  CustomerPayment,
-  CustomerPaymentCursor,
-  CustomerPaymentEventCursor,
-  CustomerPaymentEventGroup,
-  CustomerPaymentGroup,
-  CustomerPaymentStatus,
-  CustomerPaymentTotals,
+import {
+  customerPaymentFilters,
+  customerPaymentSorts,
+  type CustomerPayment,
+  type CustomerPaymentTotals,
 } from "@/lib/payments"
 import { eventsKeys } from "@/hooks/use-events"
 import { transactionsKeys } from "@/hooks/use-transactions"
@@ -27,19 +25,21 @@ import { updateEventInstallment } from "@/server/events/update-event-installment
 import { createCustomerPayment } from "@/server/payments/create-customer-payment"
 import { deleteCustomerPayment } from "@/server/payments/delete-customer-payment"
 import { getCustomerPayments } from "@/server/payments/get-customer-payments"
-import { getCustomerPaymentsByEvent } from "@/server/payments/get-customer-payments-by-event"
 import { getCustomerPaymentTotals } from "@/server/payments/get-customer-payment-totals"
+import { CUSTOMER_PAYMENTS_PAGE_SIZE } from "@/server/payments/payment-schema"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
 import type { CreateCustomerPaymentInput } from "@/server/payments/customer-payment-schema"
+
+import { useListSearchParams } from "./use-list-search-params"
 
 export const paymentsKeys = {
   all: ["payments"] as const,
   customer: (customerId: string) =>
     ["payments", "customer", customerId] as const,
-  status: (customerId: string, status: CustomerPaymentStatus, search: string) =>
-    ["payments", "customer", customerId, "status", status, search] as const,
-  events: (customerId: string, search: string) =>
-    ["payments", "customer", customerId, "events", search] as const,
+  list: (
+    customerId: string,
+    params: { search: string; status: string; sort: string; page: number }
+  ) => ["payments", "customer", customerId, "list", params] as const,
   totals: (customerId: string, search: string) =>
     ["payments", "customer", customerId, "totals", search] as const,
 }
@@ -62,19 +62,6 @@ function revivePayment(payment: CustomerPayment): CustomerPayment {
   }
 }
 
-function reviveEventGroup(
-  group: CustomerPaymentEventGroup
-): CustomerPaymentEventGroup {
-  return {
-    ...group,
-    eventStart: new Date(group.eventStart),
-    eventCanceledAt: group.eventCanceledAt
-      ? new Date(group.eventCanceledAt)
-      : null,
-    payments: group.payments.map(revivePayment),
-  }
-}
-
 export type PayPaymentVariables = {
   id: string
   occurredOn: string
@@ -88,38 +75,36 @@ export type UpdatePaymentVariables = {
   amount: string
 }
 
-export type CustomerPaymentSection = {
-  payments: CustomerPayment[]
-  isLoading: boolean
-  error: unknown
-  refetch: () => void
-  hasMore: boolean
-  isFetchingMore: boolean
-  fetchMore: () => void
-}
-
 type UseCustomerPaymentsOptions = {
-  enabled: boolean
-  group: CustomerPaymentGroup
-  search: string
   /** Date-only "today" from the viewer's clock, so overdue matches their day. */
   today: string
 }
 
-function useStatusSection(
+export function useCustomerPayments(
   customerId: string,
-  status: CustomerPaymentStatus,
-  { enabled, search, today }: Omit<UseCustomerPaymentsOptions, "group">
-): CustomerPaymentSection {
-  const query = useInfiniteQuery({
-    queryKey: paymentsKeys.status(customerId, status, search),
-    queryFn: async ({ pageParam }) => {
+  { today }: UseCustomerPaymentsOptions
+) {
+  const queryClient = useQueryClient()
+  const list = useListSearchParams({
+    filters: customerPaymentFilters,
+    defaultFilter: "all",
+    sorts: customerPaymentSorts,
+    defaultSort: "status",
+  })
+  const { search, filter: status, sort, page } = list
+  const limit = CUSTOMER_PAYMENTS_PAGE_SIZE
+
+  const listQuery = useQuery({
+    queryKey: paymentsKeys.list(customerId, { search, status, sort, page }),
+    queryFn: async () => {
       const response = await getCustomerPayments({
         customerId,
         today,
         status,
+        sort,
         search: search || undefined,
-        cursor: pageParam ?? null,
+        page,
+        limit,
       })
 
       if ("error" in response) {
@@ -128,63 +113,24 @@ function useStatusSection(
 
       return {
         data: response.data.map(revivePayment),
-        nextCursor: response.nextCursor,
+        total: response.total,
       }
     },
-    initialPageParam: null as CustomerPaymentCursor | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled,
+    placeholderData: keepPreviousData,
     staleTime: PAYMENTS_STALE_TIME_MS,
   })
 
-  return {
-    payments: query.data?.pages.flatMap((page) => page.data) ?? [],
-    isLoading: query.isLoading,
-    error: query.error,
-    refetch: () => void query.refetch(),
-    hasMore: query.hasNextPage ?? false,
-    isFetchingMore: query.isFetchingNextPage,
-    fetchMore: () => void query.fetchNextPage(),
-  }
-}
+  const total = listQuery.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const isPageOutOfRange =
+    listQuery.data != null && !listQuery.isPlaceholderData && page > totalPages
 
-export function useCustomerPayments(
-  customerId: string,
-  { enabled, group, search, today }: UseCustomerPaymentsOptions
-) {
-  const queryClient = useQueryClient()
-  const byDue = group === "due"
-  const sectionOptions = { enabled: enabled && byDue, search, today }
-
-  const overdue = useStatusSection(customerId, "overdue", sectionOptions)
-  const upcoming = useStatusSection(customerId, "upcoming", sectionOptions)
-  const paid = useStatusSection(customerId, "paid", sectionOptions)
-
-  const eventsQuery = useInfiniteQuery({
-    queryKey: paymentsKeys.events(customerId, search),
-    queryFn: async ({ pageParam }) => {
-      const response = await getCustomerPaymentsByEvent({
-        customerId,
-        today,
-        search: search || undefined,
-        cursor: pageParam ?? null,
-      })
-
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return {
-        data: response.data.map(reviveEventGroup),
-        unlinked: response.unlinked.map(revivePayment),
-        nextCursor: response.nextCursor,
-      }
-    },
-    initialPageParam: null as CustomerPaymentEventCursor | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled: enabled && !byDue,
-    staleTime: PAYMENTS_STALE_TIME_MS,
-  })
+  useEffect(() => {
+    if (!isPageOutOfRange) return
+    list.setPage(totalPages)
+    // setPage is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
+  }, [isPageOutOfRange, totalPages])
 
   const totalsQuery = useQuery({
     queryKey: paymentsKeys.totals(customerId, search),
@@ -201,7 +147,6 @@ export function useCustomerPayments(
 
       return response.data
     },
-    enabled,
     staleTime: PAYMENTS_STALE_TIME_MS,
   })
 
@@ -220,7 +165,6 @@ export function useCustomerPayments(
 
       return response.data
     },
-    enabled,
   })
 
   /** Booking a payment is a transaction, so it follows the transaction
@@ -239,7 +183,6 @@ export function useCustomerPayments(
 
       return response.data
     },
-    enabled,
   })
 
   /** Payments move money, so events, finances and reports all go stale. */
@@ -350,23 +293,47 @@ export function useCustomerPayments(
     onSuccess: invalidateAll,
   })
 
+  /**
+   * Each row goes through the action its kind asks for, one after the other,
+   * so a failure halfway leaves the rest untouched and reported.
+   */
+  const deleteManyMutation = useMutation({
+    mutationFn: async (payments: CustomerPayment[]) => {
+      for (const payment of payments) {
+        const response =
+          payment.source === "direct" && payment.eventId
+            ? await deleteEventPayment({
+                id: payment.eventId,
+                transactionId: payment.id,
+              })
+            : payment.source === "direct"
+              ? await deleteCustomerPayment({ id: payment.id })
+              : await deleteEventInstallment({ id: payment.id })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: invalidateAll,
+  })
+
   const totals = totalsQuery.data ?? EMPTY_TOTALS
 
   return {
-    sections: { overdue, upcoming, paid },
+    ...list,
+    payments: listQuery.data?.data,
+    total,
+    limit,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+    isLoading: listQuery.isLoading,
+    isFetching: listQuery.isFetching,
+    isPlaceholder: listQuery.isPlaceholderData,
+    error: listQuery.error,
+    refetch: () => void listQuery.refetch(),
     totals,
     isLoadingTotals: totalsQuery.isLoading,
-    eventGroups: eventsQuery.data?.pages.flatMap((page) => page.data) ?? [],
-    // Only the last page carries them, so the card lands after every event.
-    unlinkedPayments:
-      eventsQuery.data?.pages[eventsQuery.data.pages.length - 1]?.unlinked ??
-      [],
-    isLoadingEvents: eventsQuery.isLoading,
-    errorEvents: eventsQuery.error,
-    refetchEvents: () => void eventsQuery.refetch(),
-    hasMoreEvents: eventsQuery.hasNextPage ?? false,
-    isFetchingMoreEvents: eventsQuery.isFetchingNextPage,
-    fetchMoreEvents: () => void eventsQuery.fetchNextPage(),
     permissions: {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
@@ -376,7 +343,7 @@ export function useCustomerPayments(
       canUpdateUnlinked: transactionPermissions?.canUpdate ?? false,
       canDeleteUnlinked: transactionPermissions?.canDelete ?? false,
     },
-    // The toolbar reads these to decide what to render, so the panel has to
+    // The header reads these to decide what to render, so the page has to
     // wait for them: a button that arrives after the list is already on screen
     // reads as the page changing its mind.
     isLoadingPermissions:
@@ -389,5 +356,6 @@ export function useCustomerPayments(
     deleteMutation,
     deleteDirectMutation,
     deleteCustomerMutation,
+    deleteManyMutation,
   }
 }
