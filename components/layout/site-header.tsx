@@ -10,7 +10,6 @@ import { OrgSwitcher } from "@/components/layout/org-switcher"
 import {
   customerSectionHref,
   customerSectionLabels,
-  DEFAULT_CUSTOMER_SECTION,
   isCustomerSection,
 } from "@/lib/customers/sections"
 import {
@@ -41,10 +40,9 @@ function resolveCustomerBreadcrumbs(
   const [, customerId, section] = match
   const crumbs = [
     { title: "Clientes", href: "/customers" },
-    {
-      title: customerName ?? "Cliente",
-      href: customerSectionHref(customerId!, DEFAULT_CUSTOMER_SECTION),
-    },
+    // The bare route redirects to the default section, and it keeps the
+    // crumb's key distinct from that section's own crumb.
+    { title: customerName ?? "Cliente", href: `/customers/${customerId}` },
   ]
 
   if (section && isCustomerSection(section)) {

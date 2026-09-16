@@ -66,11 +66,15 @@ function filterClause(filter: CustomerAgendaFilter, now: Date): SQL | null {
  * from most recent backwards. The other two are plain chronological orders.
  */
 function orderClause(sort: CustomerAgendaSort, now: Date) {
+  // A raw Date inside `sql` is stringified the JavaScript way, which
+  // Postgres cannot parse; the comparison helpers map it, this does not.
+  const cutoff = sql`${now.toISOString()}::timestamptz`
+
   switch (sort) {
     case "date":
       return [
-        sql`case when ${events.end} > ${now} then 0 else 1 end`,
-        sql`case when ${events.end} > ${now} then ${events.start} end asc`,
+        sql`case when ${events.end} > ${cutoff} then 0 else 1 end`,
+        sql`case when ${events.end} > ${cutoff} then ${events.start} end asc`,
         desc(events.start),
         desc(events.id),
       ]
