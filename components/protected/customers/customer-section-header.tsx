@@ -14,7 +14,9 @@ export function CustomerSectionHeader({
   children,
 }: CustomerSectionHeaderProps) {
   return (
-    <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    // On phones the action drops under the title and takes the full width,
+    // the way the customers page does; side by side only from `sm` up.
+    <div className="flex min-h-9 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="flex min-w-0 flex-col">
         <h2 className="font-heading text-lg font-semibold tracking-tight">
           {title}
@@ -26,7 +28,9 @@ export function CustomerSectionHeader({
         ) : null}
       </div>
       {children ? (
-        <div className="flex shrink-0 items-center gap-2">{children}</div>
+        <div className="flex shrink-0 items-center gap-2 *:w-full sm:*:w-auto">
+          {children}
+        </div>
       ) : null}
     </div>
   )

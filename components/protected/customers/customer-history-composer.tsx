@@ -160,10 +160,12 @@ export function CustomerHistoryComposer({
         />
       </div>
 
+      {/* Sits on the first line: same top padding as the textarea, same
+          height as its single collapsed row, content centered in it. */}
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute top-3 right-4 transition-opacity duration-150 ease-out",
+          "pointer-events-none absolute top-3 right-4 flex h-6 items-center transition-opacity duration-150 ease-out",
           isExpanded ? "opacity-0" : "opacity-100"
         )}
       >
