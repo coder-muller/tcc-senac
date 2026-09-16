@@ -112,7 +112,7 @@ export function FinancesPage() {
     refetchPermissions,
     createTransactionMutation,
     updateTransactionMutation,
-    deleteTransactionMutation,
+    deleteTransactionsMutation,
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
@@ -239,7 +239,7 @@ export function FinancesPage() {
     setDeletingTransactionId(transactionId)
 
     try {
-      await deleteTransactionMutation.mutateAsync(transactionId)
+      await deleteTransactionsMutation.mutateAsync([transactionId])
       toast.success("Transação excluída")
     } catch (error) {
       toast.error(

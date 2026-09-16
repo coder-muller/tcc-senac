@@ -79,6 +79,18 @@ export const transactionIdSchema = z.object({
   id: z.uuid("Transação inválida"),
 })
 
+export const DELETE_TRANSACTIONS_MAX = 100
+
+export const deleteTransactionsSchema = z.object({
+  ids: z
+    .array(z.uuid("Transação inválida"))
+    .min(1, "Selecione ao menos uma transação")
+    .max(
+      DELETE_TRANSACTIONS_MAX,
+      `Exclua no máximo ${DELETE_TRANSACTIONS_MAX} transações por vez`
+    ),
+})
+
 export const createTransactionSchema = transactionFormSchema
 export const updateTransactionSchema = transactionIdSchema.merge(
   transactionFormSchema
@@ -133,6 +145,8 @@ export type CreateTransactionData = z.output<typeof createTransactionSchema>
 
 export type UpdateTransactionInput = z.input<typeof updateTransactionSchema>
 export type UpdateTransactionData = z.output<typeof updateTransactionSchema>
+
+export type DeleteTransactionsInput = z.input<typeof deleteTransactionsSchema>
 
 export type GetTransactionsInput = z.input<typeof getTransactionsSchema>
 export type GetTransactionsData = z.output<typeof getTransactionsSchema>

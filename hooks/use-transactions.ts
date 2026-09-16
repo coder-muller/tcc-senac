@@ -10,7 +10,7 @@ import {
   type DateOnlyRange,
 } from "@/lib/finances/period"
 import { createTransaction } from "@/server/transactions/create-transaction"
-import { deleteTransaction } from "@/server/transactions/delete-transaction"
+import { deleteTransactions } from "@/server/transactions/delete-transactions"
 import { getTransactionMonthSummary } from "@/server/transactions/get-transaction-month-summary"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
 import { getTransactions } from "@/server/transactions/get-transactions"
@@ -251,9 +251,9 @@ export function useTransactions() {
     onSuccess: invalidateTransactions,
   })
 
-  const deleteTransactionMutation = useMutation({
-    mutationFn: async (transactionId: string) => {
-      const response = await deleteTransaction({ id: transactionId })
+  const deleteTransactionsMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const response = await deleteTransactions({ ids })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -297,7 +297,7 @@ export function useTransactions() {
 
     createTransactionMutation,
     updateTransactionMutation,
-    deleteTransactionMutation,
+    deleteTransactionsMutation,
 
     handlePageChange,
     handleSearchChange,
