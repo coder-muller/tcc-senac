@@ -56,7 +56,7 @@ export type ListTableProps<TData extends RowData> = {
 }
 
 /**
- * The table every customer list is built on: a select column, a body that
+ * The table every list is built on: a select column, a body that
  * pulses while the next page loads, and an empty state that spans the row.
  */
 export function ListTable<TData extends RowData>({

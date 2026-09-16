@@ -34,7 +34,7 @@ type ListToolbarProps = {
 }
 
 /**
- * The search-and-filter row every customer list shares. Selecting rows swaps
+ * The search-and-filter row every list shares. Selecting rows swaps
  * it for a selection toolbar in place, the way the customers page does.
  */
 export function ListToolbar({

@@ -21,8 +21,8 @@ import {
   CustomerPaymentRowActions,
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
-import { selectColumnDef } from "./list-select-column"
-import { listTableFeatures } from "./list-table-features"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
+import { listTableFeatures } from "@/components/protected/list/list-table-features"
 
 const columnHelper = createColumnHelper<
   typeof listTableFeatures,

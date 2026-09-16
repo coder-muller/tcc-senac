@@ -42,7 +42,7 @@ import { Spinner } from "@/components/ui/spinner"
 
 import { CustomerAnamnesisForm } from "./customer-anamnesis-form"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { ListCard } from "./list-card"
+import { ListCard } from "@/components/protected/list/list-card"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties

@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { useAdminOrganizations } from "@/hooks/use-admin-organizations"
 import { useHotkey } from "@/hooks/use-hotkey"
 import { cn } from "@/lib/utils"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import {
@@ -116,7 +116,7 @@ export function AdminOrganizations() {
           }
         />
 
-        <CustomersPagination
+        <ListPagination
           page={page}
           limit={limit}
           total={organizations?.total || 0}

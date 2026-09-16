@@ -5,7 +5,10 @@ import type {
   CustomerSort,
 } from "@/server/customers/customer-schema"
 
-import { ListFilterMenu, type FilterOption } from "./list-filter-menu"
+import {
+  ListFilterMenu,
+  type FilterOption,
+} from "@/components/protected/list/list-filter-menu"
 
 const statusOptions: FilterOption<CustomerInstallmentFilter>[] = [
   { value: "all", label: "Todos os clientes" },

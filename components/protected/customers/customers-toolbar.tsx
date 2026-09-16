@@ -6,7 +6,7 @@ import type {
 } from "@/server/customers/customer-schema"
 
 import { CustomersFilterMenu } from "./customers-filter-menu"
-import { ListToolbar } from "./list-toolbar"
+import { ListToolbar } from "@/components/protected/list/list-toolbar"
 
 type CustomersToolbarProps = {
   search: string
