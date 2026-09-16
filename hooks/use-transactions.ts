@@ -17,6 +17,7 @@ import { getTransactions } from "@/server/transactions/get-transactions"
 import { updateTransaction } from "@/server/transactions/update-transaction"
 import type {
   CreateTransactionInput,
+  TransactionSort,
   UpdateTransactionInput,
 } from "@/server/transactions/transaction-schema"
 
@@ -30,6 +31,7 @@ export const transactionsKeys = {
     page: number
     limit: number
     type?: "INCOME" | "EXPENSE"
+    sort: TransactionSort
     from: string
     to: string
   }) => ["transactions", "list", params] as const,
@@ -53,6 +55,10 @@ function parseType(value: string | null): "INCOME" | "EXPENSE" | undefined {
   return undefined
 }
 
+function parseSort(value: string | null): TransactionSort {
+  return value === "AMOUNT" ? "AMOUNT" : "DATE"
+}
+
 export function useTransactions() {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -63,6 +69,7 @@ export function useTransactions() {
   const search = parseSearch(searchParams.get("q"))
   const page = parsePage(searchParams.get("page"))
   const type = parseType(searchParams.get("type"))
+  const sort = parseSort(searchParams.get("sort"))
   const period = resolvePeriodRange(
     searchParams.get("from"),
     searchParams.get("to")
@@ -80,6 +87,7 @@ export function useTransactions() {
     q?: string
     page?: number
     type?: "INCOME" | "EXPENSE" | null
+    sort?: TransactionSort
     period?: DateOnlyRange
   }) {
     const params = new URLSearchParams(searchParams.toString())
@@ -87,6 +95,7 @@ export function useTransactions() {
     const nextSearch = next.q !== undefined ? next.q : search
     const nextPage = next.page !== undefined ? next.page : page
     const nextType = next.type === undefined ? type : (next.type ?? undefined)
+    const nextSort = next.sort ?? sort
     const nextPeriod = next.period ?? period
 
     if (nextSearch) params.set("q", nextSearch)
@@ -94,6 +103,9 @@ export function useTransactions() {
 
     if (nextType) params.set("type", nextType)
     else params.delete("type")
+
+    if (nextSort !== "DATE") params.set("sort", nextSort)
+    else params.delete("sort")
 
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
@@ -155,6 +167,7 @@ export function useTransactions() {
       page,
       limit,
       type,
+      sort,
       from: period.from,
       to: period.to,
     }),
@@ -165,6 +178,7 @@ export function useTransactions() {
         page,
         limit,
         type,
+        sort,
         from: period.from,
         to: period.to,
       })
@@ -219,6 +233,10 @@ export function useTransactions() {
 
   function handleTypeChange(nextType: "INCOME" | "EXPENSE" | undefined) {
     replaceListParams({ type: nextType ?? null, page: 1 })
+  }
+
+  function handleSortChange(nextSort: TransactionSort) {
+    replaceListParams({ sort: nextSort, page: 1 })
   }
 
   function handlePeriodChange(nextPeriod: DateOnlyRange) {
@@ -302,6 +320,7 @@ export function useTransactions() {
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
+    handleSortChange,
     handlePeriodChange,
 
     page,
@@ -309,6 +328,7 @@ export function useTransactions() {
     search,
     searchInput,
     type,
+    sort,
     hasTransactions,
     totalPages,
     hasNextPage: page < totalPages,

@@ -137,6 +137,8 @@ export const getTransactionsSchema = z
 
 export const getTransactionMonthSummarySchema = transactionPeriodSchema
 
+export type TransactionSort = z.output<typeof transactionSortSchema>
+
 export type TransactionFormInput = z.input<typeof transactionFormSchema>
 export type TransactionFormData = z.output<typeof transactionFormSchema>
 
