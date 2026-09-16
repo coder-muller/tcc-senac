@@ -48,7 +48,6 @@ type HistoryUpdateInput = {
 type CustomerHistoryEntryItemProps = {
   customerId: string
   entry: CustomerHistoryEntry
-  isLast: boolean
   canUpdate: boolean
   canDelete: boolean
   bounds: HistoryDateBounds
@@ -192,7 +191,6 @@ function HistoryEntryEditor({
 export function CustomerHistoryEntryItem({
   customerId,
   entry,
-  isLast,
   canUpdate,
   canDelete,
   bounds,
@@ -251,21 +249,15 @@ export function CustomerHistoryEntryItem({
   }
 
   return (
-    <li className="group/history-entry relative flex gap-3">
-      {isLast ? null : (
-        <span
-          aria-hidden
-          className="absolute top-7 bottom-0 left-3 w-px -translate-x-1/2 bg-border"
-        />
-      )}
-      <Avatar size="sm" className="relative z-10 mt-0.5">
+    <li className="group/history-entry flex gap-3 px-4 py-3 transition-colors duration-150 ease-out hover:bg-muted/40">
+      <Avatar size="sm" className="mt-0.5">
         <AvatarImage
           src={entry.author.image ?? undefined}
           alt={entry.author.name}
         />
         <AvatarFallback>{getInitials(entry.author.name)}</AvatarFallback>
       </Avatar>
-      <div className="min-w-0 flex-1 pb-5">
+      <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="truncate text-sm font-medium">{entry.author.name}</p>
           {showActions && !isEditing ? (

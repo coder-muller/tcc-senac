@@ -1,7 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
 import {
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -9,15 +10,17 @@ import {
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { deleteEvent } from "@/server/events/delete-event"
-import type { EventCursor } from "@/server/events/event-schema"
 import {
-  getCustomerPastEvents,
-  getCustomerUpcomingEvents,
-} from "@/server/events/get-customer-events"
+  CUSTOMER_AGENDA_PAGE_SIZE,
+  customerAgendaFilters,
+  customerAgendaSorts,
+} from "@/server/events/event-schema"
+import { getCustomerEvents } from "@/server/events/get-customer-events"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 
 import { eventsKeys } from "./use-events"
+import { useListSearchParams } from "./use-list-search-params"
 
 const AGENDA_STALE_TIME_MS = 30_000
 
@@ -31,25 +34,33 @@ function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
   }
 }
 
-function reviveCursor(cursor: EventCursor | null): EventCursor | null {
-  if (!cursor) return null
-
-  return {
-    id: cursor.id,
-    start: new Date(cursor.start),
-    cutoff: new Date(cursor.cutoff),
-  }
-}
-
-export function useCustomerAgenda(customerId: string, enabled: boolean) {
+export function useCustomerAgenda(customerId: string) {
   const queryClient = useQueryClient()
+  const list = useListSearchParams({
+    filters: customerAgendaFilters,
+    defaultFilter: "upcoming",
+    sorts: customerAgendaSorts,
+    defaultSort: "date",
+  })
+  const { search, filter, sort, page } = list
+  const limit = CUSTOMER_AGENDA_PAGE_SIZE
 
-  const upcomingQuery = useInfiniteQuery({
-    queryKey: eventsKeys.customerUpcoming(customerId),
-    queryFn: async ({ pageParam }) => {
-      const response = await getCustomerUpcomingEvents(
-        pageParam ? { customerId, cursor: pageParam } : { customerId }
-      )
+  const query = useQuery({
+    queryKey: eventsKeys.customerAgenda(customerId, {
+      search,
+      filter,
+      sort,
+      page,
+    }),
+    queryFn: async () => {
+      const response = await getCustomerEvents({
+        customerId,
+        filter,
+        sort,
+        search: search || undefined,
+        page,
+        limit,
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -57,36 +68,24 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
 
       return {
         data: response.data.map(reviveCalendarEvent),
-        nextCursor: reviveCursor(response.nextCursor),
+        total: response.total,
       }
     },
-    initialPageParam: undefined as EventCursor | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled,
+    placeholderData: keepPreviousData,
     staleTime: AGENDA_STALE_TIME_MS,
   })
 
-  const pastQuery = useInfiniteQuery({
-    queryKey: eventsKeys.customerPast(customerId),
-    queryFn: async ({ pageParam }) => {
-      const response = await getCustomerPastEvents(
-        pageParam ? { customerId, cursor: pageParam } : { customerId }
-      )
+  const total = query.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const isPageOutOfRange =
+    query.data != null && !query.isPlaceholderData && page > totalPages
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return {
-        data: response.data.map(reviveCalendarEvent),
-        nextCursor: reviveCursor(response.nextCursor),
-      }
-    },
-    initialPageParam: undefined as EventCursor | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled,
-    staleTime: AGENDA_STALE_TIME_MS,
-  })
+  useEffect(() => {
+    if (!isPageOutOfRange) return
+    list.setPage(totalPages)
+    // setPage is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
+  }, [isPageOutOfRange, totalPages])
 
   const { data: permissions, error: errorPermissions } = useQuery({
     queryKey: eventsKeys.permissions,
@@ -99,7 +98,6 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
 
       return response.data
     },
-    enabled,
   })
 
   function invalidateEvents() {
@@ -132,24 +130,33 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     onSuccess: invalidateEvents,
   })
 
-  const upcoming = upcomingQuery.data?.pages.flatMap((page) => page.data) ?? []
-  const past = pastQuery.data?.pages.flatMap((page) => page.data) ?? []
+  /** Each event goes through the same action, one after the other, so a
+   * failure halfway leaves the rest untouched and reported. */
+  const deleteManyMutation = useMutation({
+    mutationFn: async (eventIds: string[]) => {
+      for (const eventId of eventIds) {
+        const response = await deleteEvent({ id: eventId })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: invalidateEvents,
+  })
 
   return {
-    upcoming,
-    isLoadingUpcoming: upcomingQuery.isLoading,
-    errorUpcoming: upcomingQuery.error,
-    refetchUpcoming: upcomingQuery.refetch,
-    hasMoreUpcoming: upcomingQuery.hasNextPage ?? false,
-    isFetchingMoreUpcoming: upcomingQuery.isFetchingNextPage,
-    fetchMoreUpcoming: upcomingQuery.fetchNextPage,
-    past,
-    isLoadingPast: pastQuery.isLoading,
-    errorPast: pastQuery.error,
-    refetchPast: pastQuery.refetch,
-    hasMorePast: pastQuery.hasNextPage ?? false,
-    isFetchingMorePast: pastQuery.isFetchingNextPage,
-    fetchMorePast: pastQuery.fetchNextPage,
+    ...list,
+    events: query.data?.data,
+    total,
+    limit,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isPlaceholder: query.isPlaceholderData,
+    error: query.error,
+    refetch: () => void query.refetch(),
     permissions: {
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
@@ -157,5 +164,6 @@ export function useCustomerAgenda(customerId: string, enabled: boolean) {
     errorPermissions,
     restoreMutation,
     deleteMutation,
+    deleteManyMutation,
   }
 }

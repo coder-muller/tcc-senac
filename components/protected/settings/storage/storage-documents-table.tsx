@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
 import { CustomerDocumentThumb } from "@/components/protected/customers/customer-document-thumb"
 import { CustomerDocumentsRowActions } from "@/components/protected/customers/customer-documents-row-actions"
-import { DocumentLabel } from "@/components/protected/customers/customer-documents-table"
+import { DocumentLabel } from "@/components/protected/customers/customer-document-label"
 import {
   Table,
   TableBody,
@@ -113,7 +113,7 @@ export function StorageDocumentsTable({
               </TableCell>
               <TableCell className="px-4 py-3">
                 <Link
-                  href={`/customers/${document.customerId}`}
+                  href={`/customers/${document.customerId}/documents`}
                   className={cn(
                     "text-sm text-muted-foreground underline-offset-4",
                     "hover:text-foreground hover:underline",

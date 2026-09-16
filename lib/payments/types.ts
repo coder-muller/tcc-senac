@@ -53,31 +53,31 @@ export type CustomerPayment = {
   sortDate: string
 }
 
-/** Keyset cursor: the last row's sort date plus its id, to break ties. */
-export type CustomerPaymentCursor = {
-  sortDate: string
-  id: string
-}
+export const customerPaymentFilters = [
+  "all",
+  ...customerPaymentStatuses,
+] as const
+export type CustomerPaymentFilter = (typeof customerPaymentFilters)[number]
 
-export type CustomerPaymentGroup = "due" | "event"
-
-export const customerPaymentGroups = [
-  "due",
-  "event",
-] as const satisfies readonly CustomerPaymentGroup[]
-
-export const customerPaymentGroupLabels: Record<CustomerPaymentGroup, string> =
-  {
-    due: "Por vencimento",
-    event: "Por evento",
-  }
-
-export const customerPaymentGroupShortLabels: Record<
-  CustomerPaymentGroup,
+export const customerPaymentFilterLabels: Record<
+  CustomerPaymentFilter,
   string
 > = {
-  due: "Vencimento",
-  event: "Evento",
+  all: "Todos",
+  overdue: "Vencidos",
+  upcoming: "A vencer",
+  paid: "Pagos",
+}
+
+/** "status" puts what is open first, by due date, then the paid ones from
+ * the most recent backwards. The other two are plain chronological orders. */
+export const customerPaymentSorts = ["status", "recent", "oldest"] as const
+export type CustomerPaymentSort = (typeof customerPaymentSorts)[number]
+
+export const customerPaymentSortLabels: Record<CustomerPaymentSort, string> = {
+  status: "Em aberto primeiro",
+  recent: "Mais recentes",
+  oldest: "Mais antigos",
 }
 
 /** Aggregate for a status section header, ignoring pagination. */
@@ -91,27 +91,3 @@ export type CustomerPaymentTotals = Record<
   CustomerPaymentStatus,
   CustomerPaymentTotal
 >
-
-/** One event card in the "by event" grouping, with all of its payments. */
-export type CustomerPaymentEventGroup = {
-  eventId: string
-  eventTitle: string
-  eventStart: Date
-  eventCanceledAt: Date | null
-  payments: CustomerPayment[]
-}
-
-/**
- * The event-less payments, shown as one card after the events. They have no
- * event start to sort by, so they never take part in the event paging and
- * arrive whole on the last page.
- */
-export type CustomerPaymentUnlinkedGroup = {
-  payments: CustomerPayment[]
-}
-
-export type CustomerPaymentEventCursor = {
-  /** ISO timestamp of the event start. */
-  start: string
-  eventId: string
-}

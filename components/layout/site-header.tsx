@@ -8,6 +8,11 @@ import { useBreadcrumbOverrideLabel } from "@/components/layout/breadcrumb-overr
 import { resolveBreadcrumbs } from "@/components/layout/nav-items"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
 import {
+  customerSectionHref,
+  customerSectionLabels,
+  isCustomerSection,
+} from "@/lib/customers/sections"
+import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
@@ -18,6 +23,37 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
+
+const customerDetailPattern =
+  /^\/customers\/([^/]+)(?:\/(agenda|payments|history|documents|anamnesis)(?:\/print)?)?$/
+
+// A customer's pages hang off a name only the page knows, so the trail is
+// assembled here: Clientes › Nome › Seção.
+function resolveCustomerBreadcrumbs(
+  pathname: string,
+  customerName: string | null
+) {
+  const match = customerDetailPattern.exec(pathname)
+
+  if (!match) return null
+
+  const [, customerId, section] = match
+  const crumbs = [
+    { title: "Clientes", href: "/customers" },
+    // The bare route redirects to the default section, and it keeps the
+    // crumb's key distinct from that section's own crumb.
+    { title: customerName ?? "Cliente", href: `/customers/${customerId}` },
+  ]
+
+  if (section && isCustomerSection(section)) {
+    crumbs.push({
+      title: customerSectionLabels[section],
+      href: customerSectionHref(customerId!, section),
+    })
+  }
+
+  return crumbs
+}
 
 type SiteHeaderProps = {
   organizations: OrganizationSummary[]
@@ -30,13 +66,9 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname()
   const overrideLabel = useBreadcrumbOverrideLabel()
-  const customerDetailMatch = /^\/customers\/[^/]+$/.exec(pathname)
-  const crumbs = customerDetailMatch
-    ? [
-        { title: "Clientes", href: "/customers" },
-        { title: overrideLabel ?? "Cliente", href: pathname },
-      ]
-    : resolveBreadcrumbs(pathname)
+  const crumbs =
+    resolveCustomerBreadcrumbs(pathname, overrideLabel) ??
+    resolveBreadcrumbs(pathname)
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-3">

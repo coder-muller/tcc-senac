@@ -6,13 +6,13 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { formatDocument, formatPhone } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import type { CustomerListItem } from "@/server/customers/customer-schema"
-import { Checkbox } from "@/components/ui/checkbox"
 
 import { CustomerRowActions } from "./customer-row-actions"
-import { customersTableFeatures } from "./customers-table-features"
+import { selectColumnDef } from "./list-select-column"
+import { listTableFeatures } from "./list-table-features"
 
 const columnHelper = createColumnHelper<
-  typeof customersTableFeatures,
+  typeof listTableFeatures,
   CustomerListItem
 >()
 
@@ -36,30 +36,13 @@ export function buildCustomersColumns({
   onDelete,
 }: CustomersColumnsProps) {
   return columnHelper.columns([
-    columnHelper.display({
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          aria-label="Selecionar todos os clientes da página"
-          checked={table.getIsAllRowsSelected()}
-          indeterminate={
-            table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
-          }
-          disabled={!canDelete}
-          onCheckedChange={(checked) =>
-            table.toggleAllRowsSelected(checked === true)
-          }
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          aria-label={`Selecionar ${row.original.name}`}
-          checked={row.getIsSelected()}
-          disabled={!row.getCanSelect()}
-          onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-        />
-      ),
-    }),
+    columnHelper.display(
+      selectColumnDef<CustomerListItem>({
+        canSelect: canDelete,
+        allLabel: "Selecionar todos os clientes da página",
+        rowLabel: (customer) => `Selecionar ${customer.name}`,
+      })
+    ),
     columnHelper.accessor("name", {
       id: "customer",
       header: "Cliente",
@@ -71,7 +54,7 @@ export function buildCustomersColumns({
           // takes the same row as one with it; the name centers in the gap.
           <div className="flex h-9 min-w-0 flex-col justify-center">
             <Link
-              href={`/customers/${customer.id}`}
+              href={`/customers/${customer.id}/agenda`}
               className={cn(
                 "block truncate font-medium outline-none focus-visible:underline focus-visible:underline-offset-2",
                 customer.hasOverdueInstallments

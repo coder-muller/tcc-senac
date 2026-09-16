@@ -51,8 +51,22 @@ export const completeUploadSchema = z.object({
 
 export const DOCUMENTS_PAGE_SIZE = 20
 
+export const customerDocumentFilters = ["all", "image", "pdf"] as const
+export type CustomerDocumentFilter = (typeof customerDocumentFilters)[number]
+
+export const customerDocumentSorts = ["recent", "oldest", "name"] as const
+export type CustomerDocumentSort = (typeof customerDocumentSorts)[number]
+
 export const getCustomerDocumentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
+  type: z.enum(customerDocumentFilters, "Tipo inválido").default("all"),
+  sort: z.enum(customerDocumentSorts, "Ordenação inválida").default("recent"),
+  search: z
+    .string()
+    .trim()
+    .max(128, "A busca deve ter no máximo 128 caracteres")
+    .optional()
+    .transform((value) => value || undefined),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")

@@ -19,6 +19,11 @@ type CustomerDocumentsDropzoneProps = {
   isDragging: boolean
   onDraggingChange: (dragging: boolean) => void
   onFiles: (files: File[]) => void
+  /**
+   * With no documents the dropzone is the empty state and takes the card;
+   * once there are some it folds into one line above the table.
+   */
+  variant?: "empty" | "compact"
 }
 
 export function CustomerDocumentsDropzone({
@@ -26,6 +31,7 @@ export function CustomerDocumentsDropzone({
   isDragging,
   onDraggingChange,
   onFiles,
+  variant = "empty",
 }: CustomerDocumentsDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -76,6 +82,8 @@ export function CustomerDocumentsDropzone({
     openPicker()
   }
 
+  const isCompact = variant === "compact"
+
   return (
     <div
       role="button"
@@ -84,9 +92,10 @@ export function CustomerDocumentsDropzone({
       aria-label="Enviar arquivos"
       aria-keyshortcuts="u"
       className={cn(
-        "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center transition-[border-color,background-color,transform] duration-150 ease-out outline-none",
+        "flex cursor-pointer items-center justify-center rounded-xl border border-dashed text-center transition-[border-color,background-color,transform] duration-150 ease-out outline-none",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-        "active:scale-[0.99]",
+        "active:scale-[0.995]",
+        isCompact ? "min-h-11 gap-2.5 px-4 py-2" : "flex-col gap-3 px-6 py-12",
         isDragging
           ? "border-foreground bg-muted/60"
           : "border-border hover:border-foreground/40 hover:bg-muted/30",
@@ -107,18 +116,34 @@ export function CustomerDocumentsDropzone({
         disabled={disabled}
         onChange={onChange}
       />
-      <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <UploadIcon className="size-4" aria-hidden />
-      </span>
-      <div className="flex flex-col gap-1">
-        <p className="inline-flex items-center justify-center gap-2 text-sm font-medium">
-          Solte arquivos aqui ou escolha arquivos
-          <ShortcutKbd keys={["u"]} />
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Tamanho máximo: 50 MB · Até 10 arquivos
-        </p>
-      </div>
+      {isCompact ? (
+        <>
+          <UploadIcon className="size-4 text-muted-foreground" aria-hidden />
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-sm">
+            <span className="font-medium">Solte arquivos aqui</span>
+            <span className="text-muted-foreground">
+              ou escolha no computador
+            </span>
+            <ShortcutKbd keys={["u"]} grouped={false} />
+          </p>
+        </>
+      ) : (
+        <>
+          <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <UploadIcon className="size-4" aria-hidden />
+          </span>
+          <div className="flex flex-col gap-1">
+            <p className="text-base font-medium">Nenhum documento ainda</p>
+            <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground">
+              Solte arquivos aqui ou escolha no computador
+              <ShortcutKbd keys={["u"]} grouped={false} />
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              JPEG, PNG, WebP, HEIC ou PDF · até 50 MB · 10 por vez
+            </p>
+          </div>
+        </>
+      )}
     </div>
   )
 }

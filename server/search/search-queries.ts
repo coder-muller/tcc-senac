@@ -89,7 +89,7 @@ export async function searchCustomers({
       title: row.name,
       subtitle: row.email ?? row.phone ?? row.document,
       meta: null,
-      href: `/customers/${row.id}`,
+      href: `/customers/${row.id}/agenda`,
     }),
     "customers"
   )
@@ -229,7 +229,7 @@ export async function searchHistory({
       title: row.description,
       subtitle: row.customerName,
       meta: dateLabel(row.occurredOn),
-      href: `/customers/${row.customerId}?tab=history`,
+      href: `/customers/${row.customerId}/history`,
     }),
     "history"
   )
@@ -272,7 +272,7 @@ export async function searchDocuments({
       title: row.label,
       subtitle: row.customerName,
       meta: null,
-      href: `/customers/${row.customerId}?tab=documents`,
+      href: `/customers/${row.customerId}/documents`,
     }),
     "documents"
   )

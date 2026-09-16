@@ -13,7 +13,7 @@ import type {
   InstallmentPayFormValues,
 } from "@/lib/installments"
 import { maskBRL } from "@/lib/masks"
-import type { CustomerPayment } from "@/lib/payments"
+import { describePayment, type CustomerPayment } from "@/lib/payments"
 import { PaymentMethodCombobox } from "@/components/protected/finances/payment-method-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
@@ -39,8 +39,6 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
-
-import { describePayment } from "./customer-payment-row"
 
 function AmountField<T extends FieldValues>({
   form,

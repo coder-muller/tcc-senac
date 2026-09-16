@@ -24,6 +24,8 @@ type HistoryAttachmentMenuProps = {
   disabled?: boolean
   onAddFiles: (files: FileList) => void
   onAddExisting: (documents: CustomerDocumentListItem[]) => void
+  /** Fires whenever the menu or the picker, both rendered outside, opens. */
+  onOpenChange?: (open: boolean) => void
 }
 
 export function HistoryAttachmentMenu({
@@ -34,9 +36,30 @@ export function HistoryAttachmentMenu({
   disabled,
   onAddFiles,
   onAddExisting,
+  onOpenChange,
 }: HistoryAttachmentMenuProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  // Choosing a document opens the picker and closes the menu in the same
+  // tick, so the combined state is read from refs, not from the render.
+  const openRef = useRef({ menu: false, picker: false })
+
+  function report() {
+    onOpenChange?.(openRef.current.menu || openRef.current.picker)
+  }
+
+  function updateMenuOpen(next: boolean) {
+    openRef.current.menu = next
+    setMenuOpen(next)
+    report()
+  }
+
+  function updatePickerOpen(next: boolean) {
+    openRef.current.picker = next
+    setPickerOpen(next)
+    report()
+  }
   const canAdd = remainingSlots > 0 && !disabled
 
   return (
@@ -53,7 +76,7 @@ export function HistoryAttachmentMenu({
           event.target.value = ""
         }}
       />
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={updateMenuOpen}>
         <DropdownMenuTrigger
           disabled={disabled}
           render={
@@ -79,7 +102,7 @@ export function HistoryAttachmentMenu({
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!canAdd}
-              onClick={() => setPickerOpen(true)}
+              onClick={() => updatePickerOpen(true)}
             >
               <FolderOpenIcon />
               Escolher documento
@@ -90,7 +113,7 @@ export function HistoryAttachmentMenu({
       <HistoryDocumentPicker
         customerId={customerId}
         open={pickerOpen}
-        onOpenChange={setPickerOpen}
+        onOpenChange={updatePickerOpen}
         currentHistoryId={currentHistoryId}
         attachedIds={attachedIds}
         remainingSlots={remainingSlots}
