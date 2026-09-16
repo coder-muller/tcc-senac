@@ -1,8 +1,12 @@
 "use client"
 
 import { useEffect } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import { completeUpload } from "@/server/documents/complete-upload"
 import { createUploadUrl } from "@/server/documents/create-upload-url"
@@ -11,6 +15,8 @@ import { getCustomerDocuments } from "@/server/documents/get-customer-documents"
 import { getDocumentUrl } from "@/server/documents/get-document-url"
 import { updateDocumentLabel } from "@/server/documents/update-document-label"
 import {
+  customerDocumentFilters,
+  customerDocumentSorts,
   DOCUMENTS_PAGE_SIZE,
   type CompleteUploadInput,
   type CreateUploadUrlInput,
@@ -22,6 +28,7 @@ import {
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { customersKeys } from "./use-customers"
+import { useListSearchParams } from "./use-list-search-params"
 
 function reviveDocument(
   document: CustomerDocumentListItem
@@ -33,26 +40,29 @@ function reviveDocument(
   }
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
-}
-
 export function useCustomerDocuments(customerId: string) {
   const queryClient = useQueryClient()
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const page = parsePage(searchParams.get("page"))
+  const list = useListSearchParams({
+    filters: customerDocumentFilters,
+    defaultFilter: "all",
+    sorts: customerDocumentSorts,
+    defaultSort: "recent",
+  })
+  const { search, filter: type, sort, page } = list
   const limit = DOCUMENTS_PAGE_SIZE
-  const documentsKey = [...customersKeys.documents(customerId), page] as const
+  const documentsKey = [
+    ...customersKeys.documents(customerId),
+    { search, type, sort, page },
+  ] as const
 
   const query = useQuery({
     queryKey: documentsKey,
     queryFn: async () => {
       const response = await getCustomerDocuments({
         customerId,
+        type,
+        sort,
+        search: search || undefined,
         page,
         limit,
       })
@@ -66,30 +76,20 @@ export function useCustomerDocuments(customerId: string) {
         total: response.total,
       }
     },
+    placeholderData: keepPreviousData,
   })
 
   const total = query.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
-  const isPageOutOfRange = query.data != null && page > totalPages
-
-  function replacePage(nextPage: number) {
-    const params = new URLSearchParams(searchParams.toString())
-
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
-
-    const queryString = params.toString()
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-      scroll: false,
-    })
-  }
+  const isPageOutOfRange =
+    query.data != null && !query.isPlaceholderData && page > totalPages
 
   useEffect(() => {
-    if (query.isLoading || !isPageOutOfRange) return
-    replacePage(totalPages)
-    // replacePage is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isPageOutOfRange, query.isLoading, totalPages])
+    if (!isPageOutOfRange) return
+    list.setPage(totalPages)
+    // setPage is derived from the current URL; omit to avoid loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
+  }, [isPageOutOfRange, totalPages])
 
   function invalidateDocuments() {
     return Promise.all([
@@ -132,7 +132,7 @@ export function useCustomerDocuments(customerId: string) {
     },
     onSuccess: async () => {
       await invalidateDocuments()
-      if (page !== 1) replacePage(1)
+      if (page !== 1) list.setPage(1)
     },
   })
 
@@ -188,28 +188,40 @@ export function useCustomerDocuments(customerId: string) {
     onSuccess: () => invalidateDocuments(),
   })
 
+  /** One document after the other, so a failure halfway leaves the rest
+   * untouched and reported. */
+  const deleteManyMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        const response = await deleteDocument({ id, customerId })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: () => invalidateDocuments(),
+  })
+
   return {
-    documents: query.data?.data ?? [],
+    ...list,
+    documents: query.data?.data,
     total,
-    page,
     limit,
-    totalPages,
     hasNextPage: page < totalPages,
     hasPreviousPage: page > 1,
-    handlePageChange: replacePage,
-    isLoading: query.isLoading || isPageOutOfRange,
-    isFetching: query.isFetching || isPageOutOfRange,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isPlaceholder: query.isPlaceholderData,
     error: query.error,
-    refetch: query.refetch,
-    invalidateDocuments,
+    refetch: () => void query.refetch(),
     createUploadUrl: createUploadUrlMutation.mutateAsync,
     completeUpload: completeUploadMutation.mutateAsync,
     getDocumentUrl: getUrlMutation.mutateAsync,
     updateLabel: updateLabelMutation.mutateAsync,
     deleteDocument: deleteMutation.mutateAsync,
-    deletingDocumentId: deleteMutation.isPending
-      ? (deleteMutation.variables ?? null)
-      : null,
+    deleteMutation,
+    deleteManyMutation,
   }
 }
 

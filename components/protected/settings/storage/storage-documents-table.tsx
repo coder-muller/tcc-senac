@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
 import { CustomerDocumentThumb } from "@/components/protected/customers/customer-document-thumb"
 import { CustomerDocumentsRowActions } from "@/components/protected/customers/customer-documents-row-actions"
-import { DocumentLabel } from "@/components/protected/customers/customer-documents-table"
+import { DocumentLabel } from "@/components/protected/customers/customer-document-label"
 import {
   Table,
   TableBody,

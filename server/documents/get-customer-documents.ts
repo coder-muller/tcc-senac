@@ -1,18 +1,31 @@
 "use server"
 
-import { and, count, desc, eq } from "drizzle-orm"
+import { and, asc, count, desc, eq, like, or, type SQL } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
+import { ilikeContains } from "@/server/admin/ilike"
 
 import {
   getCustomerDocumentsSchema,
+  type CustomerDocumentSort,
   type GetCustomerDocumentsInput,
   type PaginatedDocuments,
 } from "./document-schema"
 import { toDocumentListItem } from "./map-document-list-item"
+
+function orderClause(sort: CustomerDocumentSort) {
+  switch (sort) {
+    case "recent":
+      return [desc(customerDocuments.createdAt), desc(customerDocuments.id)]
+    case "oldest":
+      return [asc(customerDocuments.createdAt), asc(customerDocuments.id)]
+    case "name":
+      return [asc(customerDocuments.label), asc(customerDocuments.id)]
+  }
+}
 
 export async function getCustomerDocuments(
   input: GetCustomerDocumentsInput
@@ -41,11 +54,27 @@ export async function getCustomerDocuments(
     return { error: customer.error }
   }
 
-  const { customerId, page, limit } = result.data
-  const where = and(
+  const { customerId, type, sort, search, page, limit } = result.data
+  const filters: SQL[] = [
     eq(customerDocuments.organizationId, context.data.organizationId),
-    eq(customerDocuments.customerId, customerId)
-  )
+    eq(customerDocuments.customerId, customerId),
+  ]
+
+  if (type === "image") {
+    filters.push(like(customerDocuments.contentType, "image/%"))
+  } else if (type === "pdf") {
+    filters.push(eq(customerDocuments.contentType, "application/pdf"))
+  }
+
+  if (search) {
+    const searchFilter = or(
+      ilikeContains(customerDocuments.label, search),
+      ilikeContains(customerDocuments.originalName, search)
+    )
+    if (searchFilter) filters.push(searchFilter)
+  }
+
+  const where = and(...filters)
 
   try {
     const [rows, totalRows] = await Promise.all([
@@ -64,7 +93,7 @@ export async function getCustomerDocuments(
         })
         .from(customerDocuments)
         .where(where)
-        .orderBy(desc(customerDocuments.createdAt), desc(customerDocuments.id))
+        .orderBy(...orderClause(sort))
         .limit(limit)
         .offset((page - 1) * limit),
       db.select({ total: count() }).from(customerDocuments).where(where),
