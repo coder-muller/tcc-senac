@@ -24,6 +24,8 @@ type HistoryAttachmentMenuProps = {
   disabled?: boolean
   onAddFiles: (files: FileList) => void
   onAddExisting: (documents: CustomerDocumentListItem[]) => void
+  /** Fires whenever the menu or the picker, both rendered outside, opens. */
+  onOpenChange?: (open: boolean) => void
 }
 
 export function HistoryAttachmentMenu({
@@ -34,9 +36,21 @@ export function HistoryAttachmentMenu({
   disabled,
   onAddFiles,
   onAddExisting,
+  onOpenChange,
 }: HistoryAttachmentMenuProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+
+  function updateMenuOpen(next: boolean) {
+    setMenuOpen(next)
+    onOpenChange?.(next || pickerOpen)
+  }
+
+  function updatePickerOpen(next: boolean) {
+    setPickerOpen(next)
+    onOpenChange?.(next || menuOpen)
+  }
   const canAdd = remainingSlots > 0 && !disabled
 
   return (
@@ -53,7 +67,7 @@ export function HistoryAttachmentMenu({
           event.target.value = ""
         }}
       />
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={updateMenuOpen}>
         <DropdownMenuTrigger
           disabled={disabled}
           render={
@@ -79,7 +93,7 @@ export function HistoryAttachmentMenu({
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!canAdd}
-              onClick={() => setPickerOpen(true)}
+              onClick={() => updatePickerOpen(true)}
             >
               <FolderOpenIcon />
               Escolher documento
@@ -90,7 +104,7 @@ export function HistoryAttachmentMenu({
       <HistoryDocumentPicker
         customerId={customerId}
         open={pickerOpen}
-        onOpenChange={setPickerOpen}
+        onOpenChange={updatePickerOpen}
         currentHistoryId={currentHistoryId}
         attachedIds={attachedIds}
         remainingSlots={remainingSlots}

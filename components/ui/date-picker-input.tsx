@@ -110,6 +110,8 @@ type DatePickerInputProps = {
   "aria-label"?: string
   "aria-describedby"?: string
   onBlur?: () => void
+  /** Fires with the calendar popover, which renders outside the input. */
+  onOpenChange?: (open: boolean) => void
 }
 
 function DatePickerInput({
@@ -128,8 +130,17 @@ function DatePickerInput({
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
   onBlur,
+  onOpenChange,
 }: DatePickerInputProps) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpenState] = React.useState(false)
+
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      setOpenState(next)
+      onOpenChange?.(next)
+    },
+    [onOpenChange]
+  )
   const [draft, setDraft] = React.useState(() => toDisplayValue(value))
   const [prevDisplay, setPrevDisplay] = React.useState(() =>
     toDisplayValue(value)
