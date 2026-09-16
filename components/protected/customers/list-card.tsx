@@ -23,7 +23,9 @@ export function ListCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 dark:ring-input",
+        // `clip`, not `hidden`: a scroll container would pin the sticky day and
+        // section headings to the card instead of the viewport.
+        "overflow-clip rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 dark:ring-input",
         className
       )}
     >
