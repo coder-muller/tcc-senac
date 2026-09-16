@@ -37,10 +37,10 @@ export const eventsKeys = {
   all: ["events"] as const,
   list: (params: { from: string; to: string }) => ["events", params] as const,
   permissions: ["events", "permissions"] as const,
-  customerUpcoming: (customerId: string) =>
-    ["events", "customer", customerId, "upcoming"] as const,
-  customerPast: (customerId: string) =>
-    ["events", "customer", customerId, "past"] as const,
+  customerAgenda: (
+    customerId: string,
+    params: { search: string; filter: string; sort: string; page: number }
+  ) => ["events", "customer", customerId, "agenda", params] as const,
 }
 
 const EVENTS_REFETCH_INTERVAL_MS = 30_000

@@ -3,11 +3,12 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   gt,
+  isNotNull,
   isNull,
-  lt,
   lte,
   or,
   sql,
@@ -22,20 +23,20 @@ import {
   events,
   transactions,
 } from "@/lib/db/schema"
+import { ilikeContains } from "@/server/admin/ilike"
 
 import { requireEventAccess } from "./event-access"
 import {
-  getCustomerPastEventsSchema,
-  getCustomerUpcomingEventsSchema,
-  type EventCursor,
-  type GetCustomerPastEventsInput,
-  type GetCustomerUpcomingEventsInput,
+  getCustomerAgendaSchema,
+  type CustomerAgendaFilter,
+  type CustomerAgendaSort,
+  type GetCustomerAgendaInput,
 } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
 
-type AgendaPage = {
+export type CustomerAgendaPage = {
   data: CalendarEvent[]
-  nextCursor: EventCursor | null
+  total: number
 }
 
 function mapAgendaEvent(
@@ -47,45 +48,78 @@ function mapAgendaEvent(
   }
 }
 
-async function requireReadAccess() {
-  return requireEventAccess("read", "Você não tem permissão para ver eventos")
+function filterClause(filter: CustomerAgendaFilter, now: Date): SQL | null {
+  switch (filter) {
+    case "upcoming":
+      return and(gt(events.end, now), isNull(events.canceledAt)) ?? null
+    case "past":
+      return and(lte(events.end, now), isNull(events.canceledAt)) ?? null
+    case "canceled":
+      return isNotNull(events.canceledAt)
+    case "all":
+      return null
+  }
 }
 
-async function listCustomerAgendaEvents({
-  organizationId,
-  customerId,
-  cursor,
-  limit,
-  ended,
-}: {
-  organizationId: string
-  customerId: string
-  cursor?: EventCursor
-  limit: number
-  ended: boolean
-}): Promise<AgendaPage> {
-  const cutoff = cursor?.cutoff ?? new Date()
+/**
+ * "date" reads like a calendar: what is coming next first, then the past
+ * from most recent backwards. The other two are plain chronological orders.
+ */
+function orderClause(sort: CustomerAgendaSort, now: Date) {
+  switch (sort) {
+    case "date":
+      return [
+        sql`case when ${events.end} > ${now} then 0 else 1 end`,
+        sql`case when ${events.end} > ${now} then ${events.start} end asc`,
+        desc(events.start),
+        desc(events.id),
+      ]
+    case "recent":
+      return [desc(events.start), desc(events.id)]
+    case "oldest":
+      return [asc(events.start), asc(events.id)]
+  }
+}
+
+export async function getCustomerEvents(
+  input: GetCustomerAgendaInput
+): Promise<CustomerAgendaPage | { error: string }> {
+  const result = getCustomerAgendaSchema.safeParse(input)
+
+  if (!result.success) {
+    return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
+  }
+
+  const context = await requireEventAccess(
+    "read",
+    "Você não tem permissão para ver eventos"
+  )
+
+  if ("error" in context) {
+    return { error: context.error }
+  }
+
+  const { customerId, filter, sort, search, page, limit } = result.data
+  const organizationId = context.data.organizationId
+  const now = new Date()
+
   const filters: SQL[] = [
     eq(events.organizationId, organizationId),
     eq(events.customerId, customerId),
-    ended ? lte(events.end, cutoff) : gt(events.end, cutoff),
   ]
 
-  if (cursor) {
-    const cursorFilter = ended
-      ? or(
-          lt(events.start, cursor.start),
-          and(eq(events.start, cursor.start), lt(events.id, cursor.id))
-        )
-      : or(
-          gt(events.start, cursor.start),
-          and(eq(events.start, cursor.start), gt(events.id, cursor.id))
-        )
+  const scope = filterClause(filter, now)
+  if (scope) filters.push(scope)
 
-    if (cursorFilter) {
-      filters.push(cursorFilter)
-    }
+  if (search) {
+    const searchFilter = or(
+      ilikeContains(events.title, search),
+      ilikeContains(events.description, search)
+    )
+    if (searchFilter) filters.push(searchFilter)
   }
+
+  const where = and(...filters)
 
   const installmentStats = db
     .select({
@@ -114,115 +148,55 @@ async function listCustomerAgendaEvents({
     .groupBy(eventInstallments.eventId)
     .as("installment_stats")
 
-  const rows = await db
-    .select({
-      id: events.id,
-      title: events.title,
-      start: events.start,
-      end: events.end,
-      allDay: events.allDay,
-      tone: events.tone,
-      description: events.description,
-      customerId: events.customerId,
-      customerName: customers.name,
-      waitingAt: events.waitingAt,
-      canceledAt: events.canceledAt,
-      paymentId: transactions.id,
-      installmentTotal: installmentStats.installmentTotal,
-      installmentPaid: installmentStats.installmentPaid,
-      installmentTotalAmount: installmentStats.installmentTotalAmount,
-      installmentPaidAmount: installmentStats.installmentPaidAmount,
-    })
-    .from(events)
-    .leftJoin(
-      customers,
-      and(
-        eq(events.customerId, customers.id),
-        eq(customers.organizationId, events.organizationId)
-      )
-    )
-    .leftJoin(
-      transactions,
-      and(
-        eq(events.id, transactions.eventId),
-        eq(transactions.organizationId, events.organizationId),
-        isNull(transactions.installmentId)
-      )
-    )
-    .leftJoin(installmentStats, eq(installmentStats.eventId, events.id))
-    .where(and(...filters))
-    .orderBy(
-      ended ? desc(events.start) : asc(events.start),
-      ended ? desc(events.id) : asc(events.id)
-    )
-    .limit(limit + 1)
-
-  const hasMore = rows.length > limit
-  const page = hasMore ? rows.slice(0, limit) : rows
-  const last = page[page.length - 1]
-
-  return {
-    data: page.map(mapAgendaEvent),
-    nextCursor:
-      hasMore && last ? { start: last.start, id: last.id, cutoff } : null,
-  }
-}
-
-export async function getCustomerUpcomingEvents(
-  input: GetCustomerUpcomingEventsInput
-): Promise<AgendaPage | { error: string }> {
-  const result = getCustomerUpcomingEventsSchema.safeParse(input)
-
-  if (!result.success) {
-    return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
-  }
-
-  const context = await requireReadAccess()
-
-  if ("error" in context) {
-    return { error: context.error }
-  }
-
-  const { customerId, cursor, limit } = result.data
-
   try {
-    return await listCustomerAgendaEvents({
-      organizationId: context.data.organizationId,
-      customerId,
-      cursor,
-      limit,
-      ended: false,
-    })
-  } catch {
-    return { error: "Não foi possível carregar os eventos" }
-  }
-}
+    const [rows, totalRows] = await Promise.all([
+      db
+        .select({
+          id: events.id,
+          title: events.title,
+          start: events.start,
+          end: events.end,
+          allDay: events.allDay,
+          tone: events.tone,
+          description: events.description,
+          customerId: events.customerId,
+          customerName: customers.name,
+          waitingAt: events.waitingAt,
+          canceledAt: events.canceledAt,
+          paymentId: transactions.id,
+          installmentTotal: installmentStats.installmentTotal,
+          installmentPaid: installmentStats.installmentPaid,
+          installmentTotalAmount: installmentStats.installmentTotalAmount,
+          installmentPaidAmount: installmentStats.installmentPaidAmount,
+        })
+        .from(events)
+        .leftJoin(
+          customers,
+          and(
+            eq(events.customerId, customers.id),
+            eq(customers.organizationId, events.organizationId)
+          )
+        )
+        .leftJoin(
+          transactions,
+          and(
+            eq(events.id, transactions.eventId),
+            eq(transactions.organizationId, events.organizationId),
+            isNull(transactions.installmentId)
+          )
+        )
+        .leftJoin(installmentStats, eq(installmentStats.eventId, events.id))
+        .where(where)
+        .orderBy(...orderClause(sort, now))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      db.select({ total: count() }).from(events).where(where),
+    ])
 
-export async function getCustomerPastEvents(
-  input: GetCustomerPastEventsInput
-): Promise<AgendaPage | { error: string }> {
-  const result = getCustomerPastEventsSchema.safeParse(input)
-
-  if (!result.success) {
-    return { error: result.error.issues[0]?.message ?? "Dados inválidos" }
-  }
-
-  const context = await requireReadAccess()
-
-  if ("error" in context) {
-    return { error: context.error }
-  }
-
-  const { customerId, cursor, limit } = result.data
-
-  try {
-    return await listCustomerAgendaEvents({
-      organizationId: context.data.organizationId,
-      customerId,
-      cursor,
-      limit,
-      ended: true,
-    })
+    return {
+      data: rows.map(mapAgendaEvent),
+      total: totalRows[0]?.total ?? 0,
+    }
   } catch {
     return { error: "Não foi possível carregar os eventos" }
   }
