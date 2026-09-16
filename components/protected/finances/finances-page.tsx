@@ -490,6 +490,7 @@ export function FinancesPage() {
                   transactions={transactions?.data}
                   isLoading={isLoadingPermissions || isLoadingTransactions}
                   isFetching={isFetchingTransactions}
+                  sort={sort}
                   canUpdate={canUpdate}
                   canDelete={canDelete}
                   busyTransactionIds={busyTransactionIds}

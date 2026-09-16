@@ -11,7 +11,10 @@ import {
   isRowInteractive,
 } from "@/components/protected/list/list-table"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { TransactionListItem } from "@/server/transactions/transaction-schema"
+import type {
+  TransactionListItem,
+  TransactionSort,
+} from "@/server/transactions/transaction-schema"
 
 import {
   FinancesSkeletonRows,
@@ -26,7 +29,8 @@ import {
 import { TransactionTypeIcon } from "./transaction-type-icon"
 
 type TransactionGroup = {
-  date: string
+  /** Absent when the list is not in date order, so no heading makes sense. */
+  date: string | null
   items: TransactionListItem[]
 }
 
@@ -75,6 +79,7 @@ export type FinancesTableProps = {
   transactions: TransactionListItem[] | undefined
   isLoading: boolean
   isFetching: boolean
+  sort: TransactionSort
   canUpdate: boolean
   canDelete: boolean
   busyTransactionIds: ReadonlySet<string>
@@ -93,6 +98,7 @@ export function FinancesTable({
   transactions,
   isLoading,
   isFetching,
+  sort,
   canUpdate,
   canDelete,
   busyTransactionIds,
@@ -121,7 +127,14 @@ export function FinancesTable({
   const canOpen = (transaction: TransactionListItem) =>
     canUpdate && !isTransactionLocked(transaction)
 
-  const groups = groupTransactionsByDate(transactions ?? [])
+  // Sorted by amount, the same day would surface again and again down the
+  // page; one flat group with the date on each row reads better.
+  const groups: TransactionGroup[] =
+    sort === "DATE"
+      ? groupTransactionsByDate(transactions ?? [])
+      : transactions && transactions.length > 0
+        ? [{ date: null, items: transactions }]
+        : []
 
   return (
     <>
@@ -166,12 +179,12 @@ export function FinancesTable({
           emptyState
         ) : (
           groups.map((group, groupIndex) => (
-            // Sorting by amount can bring the same day back further down;
-            // the first row is unique where the date is not.
             <section key={group.items[0].id}>
-              <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums">
-                {formatTransactionDate(group.date)}
-              </h2>
+              {group.date ? (
+                <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums">
+                  {formatTransactionDate(group.date)}
+                </h2>
+              ) : null}
               <ul>
                 {group.items.map((transaction, itemIndex) => {
                   const isLastItem =
@@ -201,6 +214,11 @@ export function FinancesTable({
                         <p className="truncate text-sm font-medium">
                           {transaction.description}
                         </p>
+                        {group.date ? null : (
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {formatTransactionDate(transaction.occurredOn)}
+                          </p>
+                        )}
                         {transaction.categoryName ? (
                           <p className="text-xs text-muted-foreground">
                             {transaction.categoryName}
