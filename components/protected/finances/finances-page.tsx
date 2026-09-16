@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/empty"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import {
+  DELETE_TRANSACTIONS_MAX,
   transactionTypeSchema,
   paymentMethodSchema,
   type TransactionListItem,
@@ -533,6 +534,7 @@ export function FinancesPage() {
         }))}
         noun={["transação", "transações"]}
         description="Essa ação remove as transações de forma permanente."
+        maxItems={DELETE_TRANSACTIONS_MAX}
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDelete}

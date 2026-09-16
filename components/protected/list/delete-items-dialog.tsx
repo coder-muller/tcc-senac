@@ -26,6 +26,8 @@ type DeleteItemsDialogProps = {
   /** ["evento", "eventos"] */
   noun: [singular: string, plural: string]
   description: ReactNode
+  /** Blocks confirming past what the server accepts in one batch. */
+  maxItems?: number
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
@@ -37,6 +39,7 @@ export function DeleteItemsDialog({
   items,
   noun,
   description,
+  maxItems,
   open,
   onOpenChange,
   onConfirm,
@@ -44,6 +47,7 @@ export function DeleteItemsDialog({
 }: DeleteItemsDialogProps) {
   const count = items.length
   const [singular, plural] = noun
+  const isOverLimit = maxItems !== undefined && count > maxItems
   const preview = items.slice(0, PREVIEW_LIMIT)
   const rest = count - preview.length
   const label =
@@ -61,7 +65,11 @@ export function DeleteItemsDialog({
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogDescription>
+            {isOverLimit
+              ? `Exclua no máximo ${maxItems} ${plural} por vez. Desmarque ${count - maxItems} para continuar.`
+              : description}
+          </DialogDescription>
         </DialogHeader>
 
         <ul className="divide-y overflow-hidden rounded-lg border">
@@ -99,7 +107,7 @@ export function DeleteItemsDialog({
           </Button>
           <Button
             variant="destructive"
-            disabled={isPending}
+            disabled={isPending || isOverLimit}
             aria-busy={isPending}
             onClick={onConfirm}
           >
