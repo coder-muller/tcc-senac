@@ -490,20 +490,30 @@ export function CustomerPaymentsPage() {
     deleteManyMutation.isPending
 
   const openCount = totals.overdue.count + totals.upcoming.count
+  // The totals span every payment, so they only describe the list while
+  // nothing narrows it; a filtered list is summed up by its own count.
   const summary =
-    !isLoadingTotals && !error && search === ""
-      ? totals.overdue.count > 0
-        ? `${formatPaymentCount(totals.overdue.count)} ${
-            totals.overdue.count === 1 ? "vencido" : "vencidos"
-          } · ${formatBRL(totals.overdue.amount)}`
-        : openCount > 0
-          ? `${formatPaymentCount(totals.upcoming.count)} a vencer · ${formatBRL(
-              totals.upcoming.amount
-            )}`
-          : totals.paid.count > 0
-            ? `Tudo em dia · ${formatBRL(totals.paid.amount)} recebidos`
-            : undefined
-      : undefined
+    isLoading || error
+      ? undefined
+      : isFiltering
+        ? `${formatPaymentCount(total)} ${
+            filter === "all"
+              ? "encontrados"
+              : customerPaymentFilterLabels[filter].toLowerCase()
+          }`
+        : isLoadingTotals
+          ? undefined
+          : totals.overdue.count > 0
+            ? `${formatPaymentCount(totals.overdue.count)} ${
+                totals.overdue.count === 1 ? "vencido" : "vencidos"
+              } · ${formatBRL(totals.overdue.amount)}`
+            : openCount > 0
+              ? `${formatPaymentCount(totals.upcoming.count)} a vencer · ${formatBRL(
+                  totals.upcoming.amount
+                )}`
+              : totals.paid.count > 0
+                ? `Tudo em dia · ${formatBRL(totals.paid.amount)} recebidos`
+                : undefined
 
   const emptyState = isFiltering ? (
     <ListNoResults

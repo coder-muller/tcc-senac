@@ -41,15 +41,24 @@ export function HistoryAttachmentMenu({
   const inputRef = useRef<HTMLInputElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  // Choosing a document opens the picker and closes the menu in the same
+  // tick, so the combined state is read from refs, not from the render.
+  const openRef = useRef({ menu: false, picker: false })
+
+  function report() {
+    onOpenChange?.(openRef.current.menu || openRef.current.picker)
+  }
 
   function updateMenuOpen(next: boolean) {
+    openRef.current.menu = next
     setMenuOpen(next)
-    onOpenChange?.(next || pickerOpen)
+    report()
   }
 
   function updatePickerOpen(next: boolean) {
+    openRef.current.picker = next
     setPickerOpen(next)
-    onOpenChange?.(next || menuOpen)
+    report()
   }
   const canAdd = remainingSlots > 0 && !disabled
 

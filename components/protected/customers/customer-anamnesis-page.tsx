@@ -135,6 +135,26 @@ function UnsavedChangesBar({
   )
 }
 
+function readDraft(key: string): AnamnesisAnswers | null {
+  if (typeof window === "undefined") return null
+
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as AnamnesisAnswers) : null
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(key: string, draft: AnamnesisAnswers | null) {
+  try {
+    if (draft) window.sessionStorage.setItem(key, JSON.stringify(draft))
+    else window.sessionStorage.removeItem(key)
+  } catch {
+    // Storage can be unavailable; the draft then lives only in memory.
+  }
+}
+
 function answersEqual(a: AnamnesisAnswers, b: AnamnesisAnswers) {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)])
 
@@ -165,7 +185,18 @@ export function CustomerAnamnesisPage() {
     saveAnamnesis,
   } = useCustomerAnamnesis(customerId)
 
-  const [draft, setDraft] = useState<AnamnesisAnswers | null>(null)
+  // A section link or a numeric shortcut unmounts this page without any
+  // `beforeunload`, so the draft outlives the page in session storage and
+  // comes back with the bar when the user returns.
+  const draftKey = `anamnesis-draft:${customerId}`
+  const [draft, setDraftState] = useState<AnamnesisAnswers | null>(() =>
+    readDraft(draftKey)
+  )
+
+  function setDraft(next: AnamnesisAnswers | null) {
+    setDraftState(next)
+    writeDraft(draftKey, next)
+  }
 
   const record = anamnesis?.record
   const answers = draft ?? record?.answers ?? {}
@@ -214,13 +245,13 @@ export function CustomerAnamnesisPage() {
     questionId: string,
     value: { checked?: boolean; text?: string }
   ) {
-    setDraft((current) => ({
-      ...(current ?? record?.answers ?? {}),
+    setDraft({
+      ...(draft ?? record?.answers ?? {}),
       [questionId]: {
         ...(value.checked === undefined ? {} : { checked: value.checked }),
         ...(value.text === undefined ? {} : { text: value.text }),
       },
-    }))
+    })
   }
 
   if (!isLoadingFeatures && !anamnesisEnabled) {
