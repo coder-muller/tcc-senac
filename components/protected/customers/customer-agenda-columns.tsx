@@ -117,6 +117,9 @@ export function buildCustomerAgendaColumns({
         const event = row.original
         const canceled = isEventCanceled(event)
         const amount = event.installments?.totalAmount
+        // Events are often titled after the customer, which says nothing on
+        // the customer's own page; the description is what tells them apart.
+        const label = event.description?.trim() || event.title
 
         return (
           <div className="flex h-9 min-w-0 items-center gap-3">
@@ -132,16 +135,17 @@ export function buildCustomerAgendaColumns({
                   canceled &&
                     "text-muted-foreground line-through decoration-muted-foreground/50"
                 )}
+                title={label}
               >
-                {event.title}
+                {label}
               </span>
               {amount && amount !== "0.00" ? (
                 <span className="truncate text-xs text-muted-foreground tabular-nums">
                   {formatBRL(amount)}
                 </span>
-              ) : event.description ? (
+              ) : label !== event.title ? (
                 <span className="truncate text-xs text-muted-foreground">
-                  {event.description}
+                  {event.title}
                 </span>
               ) : null}
             </div>
