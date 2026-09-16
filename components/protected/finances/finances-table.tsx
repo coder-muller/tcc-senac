@@ -1,28 +1,29 @@
 "use client"
 
-import type { TransactionListItem } from "@/server/transactions/transaction-schema"
+import * as React from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
+
 import { PAYMENT_METHOD_LABEL } from "@/lib/finances/payment-method"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  ListTable,
+  isRowInteractive,
+} from "@/components/protected/list/list-table"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 
+import {
+  FinancesSkeletonRows,
+  buildFinancesColumns,
+  financesColumnClassName,
+} from "./finances-columns"
 import { formatTransactionDate } from "./transaction-format"
-import { TransactionRowActions } from "./transaction-row-actions"
+import {
+  TransactionRowActions,
+  isTransactionLocked,
+} from "./transaction-row-actions"
 import { TransactionTypeIcon } from "./transaction-type-icon"
-
-function isRowInteractive(target: EventTarget | null) {
-  return (
-    target instanceof Element &&
-    Boolean(target.closest("a, button, [role='menuitem']"))
-  )
-}
 
 type TransactionGroup = {
   date: string
@@ -47,205 +48,195 @@ function groupTransactionsByDate(
   return groups
 }
 
-type FinancesTableProps = {
-  transactions: TransactionListItem[]
-  canUpdate: boolean
-  canDelete: boolean
-  onEdit: (transaction: TransactionListItem) => void
-  onDelete: (transactionId: string) => Promise<void>
-  deletingTransactionId: string | null
+function FinancesListSkeleton() {
+  return (
+    <div className="flex flex-col">
+      <div className="border-b px-4 py-2">
+        <Skeleton className="h-3 w-12" />
+      </div>
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
+        >
+          <Skeleton className="size-8 rounded-md" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-4 w-20" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
+export type FinancesTableProps = {
+  transactions: TransactionListItem[] | undefined
+  isLoading: boolean
+  isFetching: boolean
+  canUpdate: boolean
+  canDelete: boolean
+  busyTransactionIds: ReadonlySet<string>
+  rowSelection: RowSelectionState
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
+  onEdit: (transaction: TransactionListItem) => void
+  onDelete: (transactions: TransactionListItem[]) => void
+  emptyState: React.ReactNode
+}
+
+/**
+ * Desktop gets the selectable table; phones keep the list grouped by day,
+ * where a checkbox would crowd the row and there is no room for bulk actions.
+ */
 export function FinancesTable({
   transactions,
+  isLoading,
+  isFetching,
   canUpdate,
   canDelete,
+  busyTransactionIds,
+  rowSelection,
+  onRowSelectionChange,
   onEdit,
   onDelete,
-  deletingTransactionId,
+  emptyState,
 }: FinancesTableProps) {
+  const columns = React.useMemo(
+    () =>
+      buildFinancesColumns({
+        canUpdate,
+        canDelete,
+        busyTransactionIds,
+        onEdit,
+        onDelete,
+      }),
+    [busyTransactionIds, canDelete, canUpdate, onDelete, onEdit]
+  )
+
+  // The select column stays put for everyone, disabled where selecting is
+  // off limits; only the actions column leaves when nobody can act on it.
   const showActions = canUpdate || canDelete
-  const groups = groupTransactionsByDate(transactions)
+
+  const canOpen = (transaction: TransactionListItem) =>
+    canUpdate && !isTransactionLocked(transaction)
+
+  const groups = groupTransactionsByDate(transactions ?? [])
 
   return (
     <>
       <div className="hidden md:block">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-4 text-muted-foreground">
-                Transação
-              </TableHead>
-              <TableHead className="px-4 text-muted-foreground">
-                Método
-              </TableHead>
-              <TableHead className="px-4 text-muted-foreground">Data</TableHead>
-              <TableHead className="px-4 text-right text-muted-foreground">
-                Valor
-              </TableHead>
-              {showActions ? (
-                <TableHead className="w-12 px-4">
-                  <span className="sr-only">Ações</span>
-                </TableHead>
-              ) : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {transactions.map((transaction) => {
-              const isLocked = Boolean(
-                transaction.eventId || transaction.installmentId
-              )
+        <ListTable
+          columns={columns}
+          data={transactions}
+          getRowId={(transaction) => transaction.id}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          rowSelection={rowSelection}
+          onRowSelectionChange={onRowSelectionChange}
+          enableRowSelection={(row) =>
+            canDelete && !isTransactionLocked(row.original)
+          }
+          columnClassName={financesColumnClassName}
+          hiddenColumnIds={showActions ? [] : ["actions"]}
+          skeletonRows={<FinancesSkeletonRows showActions={showActions} />}
+          emptyState={emptyState}
+          onRowClick={
+            canUpdate
+              ? (transaction) => {
+                  if (canOpen(transaction)) onEdit(transaction)
+                }
+              : undefined
+          }
+          rowClassName={(transaction) =>
+            canUpdate && !canOpen(transaction) ? "cursor-default" : undefined
+          }
+        />
+      </div>
 
-              return (
-                <TableRow
-                  key={transaction.id}
-                  className={cn(
-                    showActions && "group/row",
-                    canUpdate && !isLocked && "cursor-pointer"
-                  )}
-                  onClick={(event) => {
-                    if (
-                      !canUpdate ||
-                      isLocked ||
-                      isRowInteractive(event.target)
-                    ) {
-                      return
-                    }
-                    onEdit(transaction)
-                  }}
-                >
-                  <TableCell className="px-4 py-3">
-                    <div className="flex max-w-md min-w-0 items-center gap-3">
+      <div
+        className={cn(
+          "transition-opacity duration-150 md:hidden",
+          isFetching && !isLoading && "opacity-60 motion-safe:animate-pulse"
+        )}
+      >
+        {isLoading ? (
+          <FinancesListSkeleton />
+        ) : groups.length === 0 ? (
+          emptyState
+        ) : (
+          groups.map((group, groupIndex) => (
+            <section key={group.date}>
+              <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums">
+                {formatTransactionDate(group.date)}
+              </h2>
+              <ul>
+                {group.items.map((transaction, itemIndex) => {
+                  const isLastItem =
+                    groupIndex === groups.length - 1 &&
+                    itemIndex === group.items.length - 1
+
+                  return (
+                    <li
+                      key={transaction.id}
+                      className={cn(
+                        "group/row flex min-h-11 items-center gap-3 px-4 py-3",
+                        !isLastItem && "border-b",
+                        canOpen(transaction) && "cursor-pointer"
+                      )}
+                      onClick={(event) => {
+                        if (
+                          !canOpen(transaction) ||
+                          isRowInteractive(event.target)
+                        ) {
+                          return
+                        }
+                        onEdit(transaction)
+                      }}
+                    >
                       <TransactionTypeIcon type={transaction.type} />
-                      <div className="flex min-w-0 flex-col gap-0.5">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <p className="truncate text-sm font-medium">
                           {transaction.description}
                         </p>
                         {transaction.categoryName ? (
-                          <p className="truncate text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {transaction.categoryName}
                           </p>
                         ) : null}
+                        {transaction.paymentMethod ? (
+                          <p className="text-xs text-muted-foreground">
+                            {PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
+                          </p>
+                        ) : null}
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    {transaction.paymentMethod ? (
-                      <span className="text-muted-foreground">
-                        {PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
-                      </span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    <span className="text-muted-foreground tabular-nums">
-                      {formatTransactionDate(transaction.occurredOn)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right">
-                    <span
-                      className={cn(
-                        "font-medium tabular-nums",
-                        transaction.type === "EXPENSE" && "text-destructive"
-                      )}
-                    >
-                      {formatBRL(transaction.amount)}
-                    </span>
-                  </TableCell>
-                  {showActions ? (
-                    <TableCell className="w-12 px-4 py-3 text-right">
-                      <TransactionRowActions
-                        transaction={transaction}
-                        canUpdate={canUpdate}
-                        canDelete={canDelete}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                        isDeleting={deletingTransactionId === transaction.id}
-                      />
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className="md:hidden">
-        {groups.map((group, groupIndex) => (
-          <section key={group.date}>
-            <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums">
-              {formatTransactionDate(group.date)}
-            </h2>
-            <ul>
-              {group.items.map((transaction, itemIndex) => {
-                const isLastItem =
-                  groupIndex === groups.length - 1 &&
-                  itemIndex === group.items.length - 1
-                const isLocked = Boolean(
-                  transaction.eventId || transaction.installmentId
-                )
-
-                return (
-                  <li
-                    key={transaction.id}
-                    className={cn(
-                      "group/row flex min-h-11 items-center gap-3 px-4 py-3",
-                      !isLastItem && "border-b",
-                      canUpdate && !isLocked && "cursor-pointer"
-                    )}
-                    onClick={(event) => {
-                      if (
-                        !canUpdate ||
-                        isLocked ||
-                        isRowInteractive(event.target)
-                      ) {
-                        return
-                      }
-                      onEdit(transaction)
-                    }}
-                  >
-                    <TransactionTypeIcon type={transaction.type} />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p className="truncate text-sm font-medium">
-                        {transaction.description}
-                      </p>
-                      {transaction.categoryName ? (
-                        <p className="text-xs text-muted-foreground">
-                          {transaction.categoryName}
-                        </p>
-                      ) : null}
-                      {transaction.paymentMethod ? (
-                        <p className="text-xs text-muted-foreground">
-                          {PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <span
-                        className={cn(
-                          "text-sm font-medium tabular-nums",
-                          transaction.type === "EXPENSE" && "text-destructive"
-                        )}
-                      >
-                        {formatBRL(transaction.amount)}
-                      </span>
-                      {showActions ? (
-                        <TransactionRowActions
-                          transaction={transaction}
-                          canUpdate={canUpdate}
-                          canDelete={canDelete}
-                          onEdit={onEdit}
-                          onDelete={onDelete}
-                          isDeleting={deletingTransactionId === transaction.id}
-                        />
-                      ) : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span
+                          className={cn(
+                            "text-sm font-medium tabular-nums",
+                            transaction.type === "EXPENSE" && "text-destructive"
+                          )}
+                        >
+                          {formatBRL(transaction.amount)}
+                        </span>
+                        {showActions ? (
+                          <TransactionRowActions
+                            transaction={transaction}
+                            canUpdate={canUpdate}
+                            canDelete={canDelete}
+                            isBusy={busyTransactionIds.has(transaction.id)}
+                            onEdit={() => onEdit(transaction)}
+                            onDelete={() => onDelete([transaction])}
+                          />
+                        ) : null}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))
+        )}
       </div>
     </>
   )
