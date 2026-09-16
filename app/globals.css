@@ -278,7 +278,7 @@
 @media print {
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 10mm;
   }
 
   [data-slot="sidebar-wrapper"] > [data-slot="sidebar"],
@@ -302,7 +302,13 @@
     width: 100% !important;
   }
 
-  [data-print-sheet] section {
+  /* Sections may split across pages; only a question and its answer stay
+     together, so a long sheet fills the page instead of leaving gaps. */
+  [data-print-sheet] section > div > * {
     break-inside: avoid;
+  }
+
+  [data-print-sheet] h2 {
+    break-after: avoid;
   }
 }
