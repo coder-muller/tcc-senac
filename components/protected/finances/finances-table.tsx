@@ -166,7 +166,9 @@ export function FinancesTable({
           emptyState
         ) : (
           groups.map((group, groupIndex) => (
-            <section key={group.date}>
+            // Sorting by amount can bring the same day back further down;
+            // the first row is unique where the date is not.
+            <section key={group.items[0].id}>
               <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums">
                 {formatTransactionDate(group.date)}
               </h2>
