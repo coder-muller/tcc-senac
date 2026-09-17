@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, type ReactNode } from "react"
 import { SearchIcon, XIcon } from "lucide-react"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -58,6 +58,24 @@ export function ListToolbar({
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [])
+
+  // When the selection layer goes inert it drops whatever it was focusing
+  // (the clear button, or "Excluir" after its dialog closes) onto the body.
+  // Hand that focus to the search instead of losing it.
+  const wasSelectingRef = useRef(isSelecting)
+
+  useEffect(() => {
+    const wasSelecting = wasSelectingRef.current
+    wasSelectingRef.current = isSelecting
+
+    if (
+      wasSelecting &&
+      !isSelecting &&
+      document.activeElement === document.body
+    ) {
+      inputRef.current?.focus()
+    }
+  }, [isSelecting])
 
   useHotkey({
     key: "/",
