@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { useEvents } from "@/hooks/use-events"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { useTransactionPermissions } from "@/hooks/use-transactions"
 import {
   addView,
   calendarViews,
@@ -15,12 +16,15 @@ import {
   eventPaymentFormSchema,
   getCreateEventDefaults,
   getEventFormValues,
+  getSeriesFormDefaults,
   getVisibleRange,
   getWeekDays,
+  seriesFormSchema,
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
   type EventPaymentFormValues,
+  type SeriesFormValues,
 } from "@/lib/calendar"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
@@ -29,6 +33,8 @@ import {
   type EventPaymentSubmit,
 } from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { CalendarMonthView } from "@/components/protected/calendar/calendar-month-view"
+import { CalendarSeriesDialog } from "@/components/protected/calendar/calendar-series-dialog"
+import { buildSeriesInput } from "@/components/protected/calendar/series-submit"
 import { CalendarStatusOverlay } from "@/components/protected/calendar/calendar-status-overlay"
 import { CalendarTimeGrid } from "@/components/protected/calendar/calendar-time-grid"
 import { CalendarToolbar } from "@/components/protected/calendar/calendar-toolbar"
@@ -79,7 +85,12 @@ export function CalendarPage() {
     createEventInstallmentsMutation,
     createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
+    createEventSeriesMutation,
+    deleteEventSeriesMutation,
   } = useEvents(range)
+  const { data: transactionPermissions } = useTransactionPermissions()
+  const canCreateTransaction = transactionPermissions?.canCreate ?? false
+  const [isSeriesDialogOpen, setIsSeriesDialogOpen] = useState(false)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
@@ -92,6 +103,11 @@ export function CalendarPage() {
   const form = useForm<CreateEventFormInput>({
     resolver: zodResolver(createEventFormSchema),
     defaultValues: emptyFormValues,
+  })
+
+  const seriesForm = useForm<SeriesFormValues>({
+    resolver: zodResolver(seriesFormSchema),
+    defaultValues: getSeriesFormDefaults(startOfLocalDay(new Date())),
   })
 
   const paymentForm = useForm<EventPaymentFormValues>({
@@ -109,6 +125,10 @@ export function CalendarPage() {
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
   const waitingEnabled = permissions?.waitingEnabled ?? false
+  const sessionsEnabled = permissions?.sessionsEnabled ?? false
+  const deletingSeriesId = deleteEventSeriesMutation.isPending
+    ? (deleteEventSeriesMutation.variables?.id ?? null)
+    : null
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
     : null
@@ -132,6 +152,55 @@ export function CalendarPage() {
     form.reset(getCreateEventDefaults(date, now ?? new Date()))
     setIsDialogOpen(true)
   }, [canCreate, date, form, now])
+
+  const openCreateSeries = useCallback(() => {
+    if (!canCreate || !sessionsEnabled) return
+
+    seriesForm.reset(getSeriesFormDefaults(date))
+    setIsSeriesDialogOpen(true)
+  }, [canCreate, date, seriesForm, sessionsEnabled])
+
+  function resetSeriesDialog() {
+    setIsSeriesDialogOpen(false)
+    seriesForm.reset(getSeriesFormDefaults(startOfLocalDay(new Date())))
+  }
+
+  async function handleSubmitSeries(data: SeriesFormValues) {
+    const input = buildSeriesInput(data)
+
+    if ("error" in input) {
+      seriesForm.setError(input.path, { message: input.error })
+      return
+    }
+
+    try {
+      const result = await createEventSeriesMutation.mutateAsync(input.data)
+      toast.success(
+        result.count === 1
+          ? "Pacote criado com 1 sessão"
+          : `Pacote criado com ${result.count} sessões`
+      )
+      resetSeriesDialog()
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível criar o pacote"))
+    }
+  }
+
+  async function handleDeleteSeries(event: CalendarEvent) {
+    try {
+      const result = await deleteEventSeriesMutation.mutateAsync({
+        id: event.id,
+      })
+      toast.success(
+        result.count === 1
+          ? "Pacote excluído"
+          : `Pacote excluído · ${result.count} sessões`
+      )
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o pacote"))
+      throw error
+    }
+  }
 
   function openEdit(event: CalendarEvent) {
     if (!canUpdate) return
@@ -358,6 +427,7 @@ export function CalendarPage() {
   const shortcutsEnabled =
     !isDialogOpen &&
     !isPaymentDialogOpen &&
+    !isSeriesDialogOpen &&
     !isCalendarLoading &&
     !isCalendarError
 
@@ -386,6 +456,12 @@ export function CalendarPage() {
     key: "n",
     handler: openCreate,
     enabled: shortcutsEnabled && canCreate,
+  })
+
+  useHotkey({
+    key: "p",
+    handler: openCreateSeries,
+    enabled: shortcutsEnabled && canCreate && sessionsEnabled,
   })
 
   useHotkey({
@@ -431,11 +507,13 @@ export function CalendarPage() {
           date={date}
           view={view}
           canCreate={canCreate}
+          canCreateSeries={sessionsEnabled}
           onToday={goToday}
           onPrevious={goPrevious}
           onNext={goNext}
           onViewChange={(nextView) => setParams({ view: nextView })}
           onCreate={openCreate}
+          onCreateSeries={openCreateSeries}
         />
         <div className="relative flex min-h-0 flex-1 flex-col">
           {view === "month" ? (
@@ -450,6 +528,7 @@ export function CalendarPage() {
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
               removingInstallmentsEventId={removingInstallmentsEventId}
+              deletingSeriesId={deletingSeriesId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -458,6 +537,7 @@ export function CalendarPage() {
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
               onRemoveInstallments={handleRemoveInstallments}
+              onDeleteSeries={handleDeleteSeries}
             />
           ) : (
             <CalendarTimeGrid
@@ -472,6 +552,7 @@ export function CalendarPage() {
               waitingEventId={waitingEventId}
               removingPaymentEventId={removingPaymentEventId}
               removingInstallmentsEventId={removingInstallmentsEventId}
+              deletingSeriesId={deletingSeriesId}
               onDayClick={(day) => setParams({ view: "day", date: day })}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -480,6 +561,7 @@ export function CalendarPage() {
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
               onRemoveInstallments={handleRemoveInstallments}
+              onDeleteSeries={handleDeleteSeries}
             />
           )}
           {waitingEnabled ? (
@@ -509,6 +591,17 @@ export function CalendarPage() {
         isSubmitting={isSubmitting}
         selectedEvent={selectedEvent}
         form={form}
+      />
+      <CalendarSeriesDialog
+        isOpen={isSeriesDialogOpen}
+        onClose={resetSeriesDialog}
+        onSubmit={handleSubmitSeries}
+        isSubmitting={
+          seriesForm.formState.isSubmitting ||
+          createEventSeriesMutation.isPending
+        }
+        canPay={canCreateTransaction}
+        form={seriesForm}
       />
       <CalendarEventPaymentDialog
         isOpen={isPaymentDialogOpen}

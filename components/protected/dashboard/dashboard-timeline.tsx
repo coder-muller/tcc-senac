@@ -69,6 +69,7 @@ export type TimelineEventHandlers = {
   waitingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
+  deletingSeriesId: string | null
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
@@ -76,6 +77,7 @@ export type TimelineEventHandlers = {
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
+  onDeleteSeries: (event: CalendarEvent) => Promise<void>
 }
 
 type DashboardTimelineProps = {
@@ -620,6 +622,9 @@ export function DashboardTimeline({
                     isRemovingInstallments={
                       handlers.removingInstallmentsEventId === item.event.id
                     }
+                    isDeletingSeries={
+                      handlers.deletingSeriesId === item.event.id
+                    }
                     onEdit={handlers.onEdit}
                     onDelete={handlers.onDelete}
                     onCancel={handlers.onCancel}
@@ -627,6 +632,7 @@ export function DashboardTimeline({
                     onAddPayment={handlers.onAddPayment}
                     onRemovePayment={handlers.onRemovePayment}
                     onRemoveInstallments={handlers.onRemoveInstallments}
+                    onDeleteSeries={handlers.onDeleteSeries}
                   />
                 ))}
               </div>
@@ -678,6 +684,7 @@ export function DashboardTimeline({
                   isRemovingInstallments={
                     handlers.removingInstallmentsEventId === item.event.id
                   }
+                  isDeletingSeries={handlers.deletingSeriesId === item.event.id}
                   onEdit={handlers.onEdit}
                   onDelete={handlers.onDelete}
                   onCancel={handlers.onCancel}
@@ -685,6 +692,7 @@ export function DashboardTimeline({
                   onAddPayment={handlers.onAddPayment}
                   onRemovePayment={handlers.onRemovePayment}
                   onRemoveInstallments={handlers.onRemoveInstallments}
+                  onDeleteSeries={handlers.onDeleteSeries}
                 />
               ))}
             </div>

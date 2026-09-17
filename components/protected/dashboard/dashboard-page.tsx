@@ -123,6 +123,7 @@ export function DashboardPage({
     createEventInstallmentsMutation,
     createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
+    deleteEventSeriesMutation,
   } = useEvents(weekRange)
 
   const emptyFormValues = useMemo(
@@ -156,6 +157,9 @@ export function DashboardPage({
   const waitingEnabled = permissions?.waitingEnabled ?? false
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
+    : null
+  const deletingSeriesId = deleteEventSeriesMutation.isPending
+    ? (deleteEventSeriesMutation.variables?.id ?? null)
     : null
   const cancelingEventId = setEventCanceledMutation.isPending
     ? (setEventCanceledMutation.variables?.id ?? null)
@@ -340,6 +344,22 @@ export function DashboardPage({
     }
   }
 
+  async function handleDeleteSeries(event: CalendarEvent) {
+    try {
+      const result = await deleteEventSeriesMutation.mutateAsync({
+        id: event.id,
+      })
+      toast.success(
+        result.count === 1
+          ? "Pacote excluído"
+          : `Pacote excluído · ${result.count} sessões`
+      )
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível excluir o pacote"))
+      throw error
+    }
+  }
+
   async function handleRemoveInstallments(event: CalendarEvent) {
     try {
       await deleteEventInstallmentsMutation.mutateAsync({ eventId: event.id })
@@ -451,6 +471,7 @@ export function DashboardPage({
     waitingEventId,
     removingPaymentEventId,
     removingInstallmentsEventId,
+    deletingSeriesId,
     onEdit: openEdit,
     onDelete: handleDelete,
     onCancel: handleCancel,
@@ -458,6 +479,7 @@ export function DashboardPage({
     onAddPayment: handleAddPayment,
     onRemovePayment: handleRemovePayment,
     onRemoveInstallments: handleRemoveInstallments,
+    onDeleteSeries: handleDeleteSeries,
   }
   const isSubmitting =
     form.formState.isSubmitting ||

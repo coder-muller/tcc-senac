@@ -25,6 +25,22 @@ import type {
 const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
+/** Whether the viewer may book money, for screens outside finances. */
+export function useTransactionPermissions() {
+  return useQuery({
+    queryKey: transactionsKeys.permissions,
+    queryFn: async () => {
+      const response = await getTransactionPermissions()
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+}
+
 export const transactionsKeys = {
   all: ["transactions"] as const,
   list: (params: {

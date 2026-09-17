@@ -23,6 +23,7 @@ type CalendarMonthViewProps = {
   waitingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
+  deletingSeriesId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
@@ -31,6 +32,7 @@ type CalendarMonthViewProps = {
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
+  onDeleteSeries: (event: CalendarEvent) => Promise<void>
 }
 
 function eventsForDay(events: CalendarEvent[], day: Date) {
@@ -56,6 +58,7 @@ export function CalendarMonthView({
   waitingEventId,
   removingPaymentEventId,
   removingInstallmentsEventId,
+  deletingSeriesId,
   onDayClick,
   onEdit,
   onDelete,
@@ -64,6 +67,7 @@ export function CalendarMonthView({
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
+  onDeleteSeries,
 }: CalendarMonthViewProps) {
   const days = getMonthGrid(date)
   const weekdays = days.slice(0, 7)
@@ -133,6 +137,7 @@ export function CalendarMonthView({
                     isRemovingInstallments={
                       removingInstallmentsEventId === event.id
                     }
+                    isDeletingSeries={deletingSeriesId === event.id}
                     onEdit={onEdit}
                     onDelete={onDelete}
                     onCancel={onCancel}
@@ -140,6 +145,7 @@ export function CalendarMonthView({
                     onAddPayment={onAddPayment}
                     onRemovePayment={onRemovePayment}
                     onRemoveInstallments={onRemoveInstallments}
+                    onDeleteSeries={onDeleteSeries}
                   />
                 ))}
                 {hidden > 0 ? (

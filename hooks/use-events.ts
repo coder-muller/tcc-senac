@@ -9,7 +9,9 @@ import { createEvent } from "@/server/events/create-event"
 import { createEventInstallments } from "@/server/events/create-event-installments"
 import { createEventPayment } from "@/server/events/create-event-payment"
 import { createEventPendingPayment } from "@/server/events/create-event-pending-payment"
+import { createEventSeries } from "@/server/events/create-event-series"
 import { deleteEvent } from "@/server/events/delete-event"
+import { deleteEventSeries } from "@/server/events/delete-event-series"
 import { deleteEventInstallments } from "@/server/events/delete-event-installments"
 import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import type {
@@ -28,6 +30,10 @@ import type {
   DeleteEventInstallmentsInput,
 } from "@/server/events/installment-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
+import type {
+  CreateEventSeriesInput,
+  DeleteEventSeriesInput,
+} from "@/server/events/series-schema"
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 import { setEventWaiting } from "@/server/events/set-event-waiting"
@@ -266,6 +272,32 @@ export function useEvents(range: { from: Date; to: Date }) {
     onSuccess: invalidateEventsAndTransactions,
   })
 
+  const createEventSeriesMutation = useMutation({
+    mutationFn: async (input: CreateEventSeriesInput) => {
+      const response = await createEventSeries(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
+  const deleteEventSeriesMutation = useMutation({
+    mutationFn: async (input: DeleteEventSeriesInput) => {
+      const response = await deleteEventSeries(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
   const deleteEventInstallmentsMutation = useMutation({
     mutationFn: async (input: DeleteEventInstallmentsInput) => {
       const response = await deleteEventInstallments(input)
@@ -300,5 +332,7 @@ export function useEvents(range: { from: Date; to: Date }) {
     createEventInstallmentsMutation,
     createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
+    createEventSeriesMutation,
+    deleteEventSeriesMutation,
   }
 }
