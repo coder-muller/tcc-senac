@@ -1,13 +1,19 @@
 "use client"
 
-import { XIcon } from "lucide-react"
+import { ReceiptIcon, XIcon } from "lucide-react"
 
 import type { TransactionType } from "@/lib/db/schema"
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
-import { cn } from "@/lib/utils"
+import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 import { CategoryTransactionsTable } from "./category-transactions-table"
 import { ReportsErrorState } from "./error-state"
@@ -16,24 +22,19 @@ function transactionCountLabel(count: number) {
   return count === 1 ? "1 transação" : `${count} transações`
 }
 
-function CategoryTransactionsSkeleton() {
-  return (
-    <div className="flex flex-col">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div
-          key={index}
-          className={cn(
-            "flex items-center justify-between gap-4 px-4 py-3.5",
-            index < 3 && "border-b"
-          )}
-        >
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-      ))}
-    </div>
-  )
-}
+const emptyState = (
+  <Empty className="border-0 py-10">
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <ReceiptIcon />
+      </EmptyMedia>
+      <EmptyTitle className="text-base">Nenhuma transação</EmptyTitle>
+      <EmptyDescription>
+        Nenhuma transação nesta categoria no período selecionado.
+      </EmptyDescription>
+    </EmptyHeader>
+  </Empty>
+)
 
 type CategoryTransactionsPanelProps = {
   label: string
@@ -75,8 +76,6 @@ export function CategoryTransactionsPanel({
   onPageChange,
   onClose,
 }: CategoryTransactionsPanelProps) {
-  const isEmpty = !isLoading && !hasError && transactions.length === 0
-
   return (
     <section
       aria-label={`Transações de ${label}`}
@@ -116,42 +115,32 @@ export function CategoryTransactionsPanel({
           title="Não foi possível carregar as transações"
           onRetry={onRetry}
         />
-      ) : null}
-
-      {isEmpty ? (
-        <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-          Nenhuma transação nesta categoria no período selecionado.
-        </p>
-      ) : null}
-
-      {!hasError && !isEmpty ? (
-        <div
-          className={cn(
-            "overflow-hidden rounded-lg border",
-            isFetching && !isLoading && "animate-pulse"
-          )}
-        >
-          {isLoading ? (
-            <CategoryTransactionsSkeleton />
-          ) : (
-            <CategoryTransactionsTable
-              transactions={transactions}
-              showCategory={showCategory}
-              type={type}
-            />
-          )}
-
-          <ListPagination
-            page={page}
-            limit={limit}
-            total={total}
-            onPageChange={onPageChange}
-            hasPreviousPage={hasPreviousPage}
-            hasNextPage={hasNextPage}
-            itemLabel="transações"
+      ) : (
+        // Card on card: the faint ring vanishes on white, so it needs to be
+        // a shade darker here.
+        <ListCard className="ring-foreground/15">
+          <CategoryTransactionsTable
+            transactions={transactions}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            showCategory={showCategory}
+            type={type}
+            emptyState={emptyState}
           />
-        </div>
-      ) : null}
+
+          {transactions.length > 0 ? (
+            <ListPagination
+              page={page}
+              limit={limit}
+              total={total}
+              onPageChange={onPageChange}
+              hasPreviousPage={hasPreviousPage}
+              hasNextPage={hasNextPage}
+              itemLabel="transações"
+            />
+          ) : null}
+        </ListCard>
+      )}
     </section>
   )
 }
