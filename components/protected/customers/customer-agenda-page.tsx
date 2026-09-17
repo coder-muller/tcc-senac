@@ -210,6 +210,12 @@ export function CustomerAgendaPage() {
       toast.error(
         getErrorMessage(mutationError, "Não foi possível excluir os eventos")
       )
+      // A batch stops at the first failure with the rows before it already
+      // gone; the dialog would keep offering them, so start the selection over.
+      if (ids.length > 1) {
+        setIsDeleteOpen(false)
+        setRowSelection({})
+      }
     }
   }
 

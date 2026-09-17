@@ -468,6 +468,12 @@ export function CustomerPaymentsPage() {
       toast.error(
         getErrorMessage(mutationError, "Não foi possível excluir os pagamentos")
       )
+      // A batch stops at the first failure with the rows before it already
+      // gone; the dialog would keep offering them, so start the selection over.
+      if (deleteTarget.length > 1) {
+        setIsDeleteOpen(false)
+        setRowSelection({})
+      }
     }
   }
 
