@@ -1,6 +1,6 @@
 # Image is built on a developer machine and loaded on the VPS over SSH.
 # The VPS never runs `docker compose build` or `docker compose pull`.
-# See scripts/docker-release.sh.
+#
 services:
   moment:
     image: moment:latest

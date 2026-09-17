@@ -1,13 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon } from "lucide-react"
 
 import { documentTypeLabel } from "@/lib/customers/documents"
-import { cn } from "@/lib/utils"
 import { useCustomerDocumentLibrary } from "@/hooks/use-customer-documents"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -107,29 +106,13 @@ export function HistoryDocumentPicker({
 
                 return (
                   <li key={document.id} className="border-b last:border-b-0">
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => toggle(document)}
-                      className={cn(
-                        "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-150",
-                        disabled
-                          ? "cursor-not-allowed opacity-60"
-                          : "hover:bg-muted/60",
-                        selected && "bg-muted/80"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded-sm border",
-                          selected
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-input bg-background"
-                        )}
-                        aria-hidden
-                      >
-                        {selected ? <CheckIcon className="size-3" /> : null}
-                      </span>
+                    <label className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted/60 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-data-checked:bg-muted/80">
+                      <Checkbox
+                        checked={selected}
+                        disabled={disabled}
+                        onCheckedChange={() => toggle(document)}
+                        aria-label={`Selecionar ${document.label}`}
+                      />
                       <CustomerDocumentThumb
                         contentType={document.contentType}
                         label={document.label}
@@ -143,13 +126,17 @@ export function HistoryDocumentPicker({
                           {reason ?? documentTypeLabel(document.contentType)}
                         </span>
                       </span>
-                    </button>
+                    </label>
                   </li>
                 )
               })}
             </ul>
           )}
         </div>
+
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {`${selectedDocuments.length} selecionado${selectedDocuments.length === 1 ? "" : "s"} · até ${remainingSlots} anexo${remainingSlots === 1 ? "" : "s"}`}
+        </p>
 
         <DialogFooter>
           <Button

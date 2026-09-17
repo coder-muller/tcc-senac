@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm"
+import { relations, sql } from "drizzle-orm"
 import { date, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import { organizations, users } from "./auth"
@@ -29,6 +29,10 @@ export const customerHistory = pgTable(
       table.organizationId,
       table.customerId,
       table.occurredOn
+    ),
+    index("customer_history_search_description_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.description})) gin_trgm_ops`
     ),
   ]
 )

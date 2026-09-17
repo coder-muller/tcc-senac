@@ -1,43 +1,21 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
-  ShieldIcon,
-  SunIcon,
-  UserIcon,
-} from "lucide-react"
-import { useTheme } from "next-themes"
+import { EllipsisIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 
-import {
-  sidebarCollapseIcon,
-  sidebarCollapseLabel,
-} from "@/components/layout/sidebar-motion"
+import { ThemeSwitcher } from "@/components/layout/theme-switcher"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { authClient } from "@/lib/auth/client"
-import { isPlatformAdmin } from "@/lib/auth/role-can"
-import { cn } from "@/lib/utils"
 
 export type UserMenuUser = {
   name: string
@@ -46,27 +24,25 @@ export type UserMenuUser = {
   role?: string | null
 }
 
-type UserMenuProps = {
-  user: UserMenuUser
+function initials(name: string, email: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  }
+
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase()
+  }
+
+  const local = email.split("@")[0]?.trim() ?? ""
+
+  return local ? local.slice(0, 2).toUpperCase() : "?"
 }
 
-export function UserMenu({ user }: UserMenuProps) {
+export function UserMenu({ user }: { user: UserMenuUser }) {
   const router = useRouter()
-  const { isMobile } = useSidebar()
-  const { theme, setTheme } = useTheme()
   const [isSigningOut, setIsSigningOut] = React.useState(false)
-
-  const name = user.name.trim()
-  const nameParts = name.split(/\s+/).filter(Boolean)
-  const emailLocal = user.email.split("@")[0]?.trim() ?? ""
-  const initials =
-    nameParts.length >= 2
-      ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
-      : nameParts.length === 1
-        ? nameParts[0].slice(0, 2).toUpperCase()
-        : emailLocal
-          ? emailLocal.slice(0, 2).toUpperCase()
-          : "?"
 
   async function handleSignOut() {
     if (isSigningOut) return
@@ -82,98 +58,72 @@ export function UserMenu({ user }: UserMenuProps) {
   }
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size="lg"
-                tooltip={user.name}
-                className="group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:gap-0 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                aria-label="Menu do usuário"
-              />
-            }
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-open:bg-sidebar-accent"
+        aria-label="Menu do usuário"
+      >
+        <Avatar className="size-6">
+          {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+          <AvatarFallback className="bg-foreground text-[0.625rem] font-medium text-background">
+            {initials(user.name, user.email)}
+          </AvatarFallback>
+        </Avatar>
+        <span className="min-w-0 flex-1 truncate text-sm">{user.name}</span>
+        <EllipsisIcon className="size-4 shrink-0 text-muted-foreground" />
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        className="w-(--anchor-width) min-w-64 p-0"
+      >
+        <div className="flex items-center gap-2 p-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{user.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {user.email}
+            </p>
+          </div>
+          <Link
+            href="/settings/account"
+            aria-label="Configurações da conta"
+            className="rounded-md p-1 text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <Avatar className="duration-sidebar size-8 rounded-lg transition-[width,height] ease-out-strong group-data-[collapsible=icon]:rounded-full motion-reduce:transition-none">
-              {user.image ? (
-                <AvatarImage src={user.image} alt={name || user.email} />
-              ) : null}
-              <AvatarFallback className="rounded-lg bg-foreground text-xs font-medium text-background group-data-[collapsible=icon]:rounded-full">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <div
-              className={cn(
-                "grid min-w-0 flex-1 text-left text-sm leading-tight",
-                sidebarCollapseLabel
-              )}
-            >
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {user.email}
-              </span>
-            </div>
-            <ChevronsUpDownIcon
-              className={cn("ml-auto", sidebarCollapseIcon)}
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="w-60"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
+            <SettingsIcon className="size-4" />
+          </Link>
+        </div>
+
+        <DropdownMenuSeparator className="my-0" />
+
+        <div className="p-1">
+          {/* The switcher stays put while you try the three themes, so the menu
+              must survive a click on it. */}
+          <div className="flex h-9 items-center justify-between gap-2 rounded-md px-2">
+            <span className="text-sm">Tema</span>
+            <ThemeSwitcher />
+          </div>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem
+            variant="destructive"
+            className="justify-between"
+            closeOnClick={false}
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
+            onClick={handleSignOut}
           >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="font-normal">
-                <span className="block truncate text-sm font-medium text-foreground">
-                  {user.name}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {user.email}
-                </span>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                onClick={() => router.push("/settings/account")}
-              >
-                <UserIcon /> Conta
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-              <DropdownMenuLabel>Tema</DropdownMenuLabel>
-              <DropdownMenuRadioItem value="light">
-                <SunIcon /> Claro
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark">
-                <MoonIcon /> Escuro
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="system">
-                <MonitorIcon /> Sistema
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            {isPlatformAdmin(user) ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/admin/users")}>
-                  <ShieldIcon /> Admin
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={handleSignOut}
-              disabled={isSigningOut}
-            >
-              <LogOutIcon /> {isSigningOut ? "Saindo..." : "Sair"}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+            <span>{isSigningOut ? "Saindo..." : "Sair"}</span>
+            {isSigningOut ? (
+              <Spinner className="size-4" aria-hidden />
+            ) : (
+              <LogOutIcon className="size-4" />
+            )}
+          </DropdownMenuItem>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

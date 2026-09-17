@@ -114,25 +114,19 @@ export function InvitationsInbox() {
   return (
     <Popover>
       <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={ariaLabel}
-            className="relative"
-          />
-        }
+        aria-label={ariaLabel}
+        className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-open:bg-sidebar-accent data-open:text-foreground"
       >
-        <BellIcon data-icon />
+        <BellIcon className="size-4" />
         {hasPending ? (
           <span
             aria-hidden
-            className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary"
+            className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary ring-2 ring-sidebar"
           />
         ) : null}
       </PopoverTrigger>
       <PopoverContent
+        side="top"
         align="end"
         sideOffset={8}
         className="w-[min(22rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0 duration-150"

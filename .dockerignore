@@ -13,9 +13,6 @@ out
 .env*.local
 !.env.example
 docker-compose.yml
-.claude
-.cursor
-.agents
 *.md
 tsconfig.tsbuildinfo
 agent-transcripts

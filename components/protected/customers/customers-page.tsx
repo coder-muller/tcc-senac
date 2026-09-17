@@ -1,36 +1,39 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PlusIcon, SearchIcon } from "lucide-react"
+import type { RowSelectionState } from "@tanstack/react-table"
+import { FilterXIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useCustomers } from "@/hooks/use-customers"
 import { useHotkey } from "@/hooks/use-hotkey"
-import type { Customer } from "@/lib/db/schema"
 import {
   customerFormSchema,
   type CustomerFormInput,
+  type CustomerListItem,
 } from "@/server/customers/customer-schema"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 import { CustomersDialog } from "./customers-dialog"
-import { CustomersEmptyState } from "./empty-state"
 import { CustomersErrorState } from "./error-state"
-import { CustomersLoadingState } from "./loading-state"
-import { CustomersNoResultState } from "./no-result-state"
-import { CustomersPagination } from "./customers-pagination"
-import { CustomersStatusFilter } from "./customers-status-filter"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { CustomersTable } from "./customers-table"
+import { CustomersToolbar } from "./customers-toolbar"
+import { DeleteCustomersDialog } from "./delete-customers-dialog"
+
+const NO_BUSY_CUSTOMERS: ReadonlySet<string> = new Set()
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -49,30 +52,22 @@ const emptyFormValues: CustomerFormInput = {
 }
 
 export function CustomersPage() {
-  const [deletingCustomerId, setDeletingCustomerId] = useState<string | null>(
-    null
-  )
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
-    null
-  )
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-
   const {
     customers,
     isLoadingCustomers,
     isFetchingCustomers,
+    isPlaceholderCustomers,
     errorCustomers,
     refetchCustomers,
     permissions,
     createCustomerMutation,
     updateCustomerMutation,
-    deleteCustomerMutation,
+    deleteCustomersMutation,
     handlePageChange,
     handleSearchChange,
     handleStatusChange,
+    handleSortChange,
     clearListFilters,
-    hasCustomers,
     hasNextPage,
     hasPreviousPage,
     page,
@@ -80,6 +75,7 @@ export function CustomersPage() {
     search,
     searchInput,
     status,
+    sort,
   } = useCustomers()
 
   const form = useForm<CustomerFormInput>({
@@ -91,46 +87,118 @@ export function CustomersPage() {
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
 
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<CustomerListItem | null>(null)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+
+  // Targets outlive their dialog so the content holds while it fades out.
+  const [deleteTarget, setDeleteTarget] = useState<CustomerListItem[]>([])
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // Selection survives paging but not a new search, filter or sort: those
+  // change which rows the selection was about.
+  const filtersKey = JSON.stringify([search, status, sort])
+  const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
+
+  if (filtersKey !== previousFiltersKey) {
+    setPreviousFiltersKey(filtersKey)
+    setRowSelection({})
+  }
+
+  // Selected rows may live on pages no longer on screen; remember every
+  // customer seen so the dialog can still name them.
+  const [customersById, setCustomersById] = useState<
+    ReadonlyMap<string, CustomerListItem>
+  >(() => new Map())
+
+  const unseenCustomers =
+    customers?.data.filter(
+      (customer) => customersById.get(customer.id) !== customer
+    ) ?? []
+
+  if (unseenCustomers.length > 0) {
+    const next = new Map(customersById)
+
+    for (const customer of unseenCustomers) {
+      next.set(customer.id, customer)
+    }
+
+    setCustomersById(next)
+  }
+
+  const selectedCustomers = useMemo(
+    () =>
+      Object.keys(rowSelection)
+        .filter((id) => rowSelection[id])
+        .map((id) => customersById.get(id))
+        .filter((customer) => customer !== undefined),
+    [customersById, rowSelection]
+  )
+
+  const busyCustomerIds = useMemo<ReadonlySet<string>>(() => {
+    if (
+      deleteCustomersMutation.isPending &&
+      deleteCustomersMutation.variables
+    ) {
+      return new Set(deleteCustomersMutation.variables)
+    }
+
+    return NO_BUSY_CUSTOMERS
+  }, [deleteCustomersMutation.isPending, deleteCustomersMutation.variables])
+
   const handleOpenCreateDialog = useCallback(() => {
     setSelectedCustomer(null)
     form.reset(emptyFormValues)
     setIsDialogOpen(true)
   }, [form])
 
-  const handleFocusSearch = useCallback(() => {
-    const input = searchInputRef.current
+  const handleOpenEditDialog = useCallback(
+    (customer: CustomerListItem) => {
+      setSelectedCustomer(customer)
+      form.reset({
+        name: customer.name,
+        email: customer.email ?? "",
+        phone: customer.phone ?? "",
+        document: customer.document ?? "",
+        notes: customer.notes ?? "",
+      })
+      setIsDialogOpen(true)
+    },
+    [form]
+  )
 
-    if (!input) {
-      return
+  const handleRequestDelete = useCallback((targets: CustomerListItem[]) => {
+    if (targets.length > 0) {
+      setDeleteTarget(targets)
+      setIsDeleteOpen(true)
     }
-
-    input.focus()
-    input.select()
   }, [])
 
-  useHotkey({
-    key: "/",
-    handler: handleFocusSearch,
-    enabled: !isDialogOpen,
-  })
+  const isOverlayOpen = isDialogOpen || isDeleteOpen
+
+  // With the previous page held on screen, a failed fetch has nowhere to
+  // draw itself; say so, or the URL and the rows quietly drift apart.
+  useEffect(() => {
+    if (!errorCustomers || !customers) return
+
+    // One fixed id: repeated failures update the toast instead of stacking.
+    toast.error("Não foi possível atualizar a lista", {
+      id: "customers-refetch-error",
+      description: getErrorMessage(errorCustomers, ""),
+      action: {
+        label: "Tentar de novo",
+        onClick: () => void refetchCustomers(),
+      },
+    })
+  }, [customers, errorCustomers, refetchCustomers])
 
   useHotkey({
     key: "n",
     handler: handleOpenCreateDialog,
-    enabled: canCreate && !isDialogOpen,
+    enabled: canCreate && !isOverlayOpen,
   })
-
-  function handleOpenEditDialog(customer: Customer) {
-    setSelectedCustomer(customer)
-    form.reset({
-      name: customer.name,
-      email: customer.email ?? "",
-      phone: customer.phone ?? "",
-      document: customer.document ?? "",
-      notes: customer.notes ?? "",
-    })
-    setIsDialogOpen(true)
-  }
 
   function resetDialog() {
     setSelectedCustomer(null)
@@ -163,18 +231,32 @@ export function CustomersPage() {
     }
   }
 
-  async function handleDeleteCustomer(customerId: string) {
-    setDeletingCustomerId(customerId)
+  function handleConfirmDelete() {
+    const count = deleteTarget.length
 
-    try {
-      await deleteCustomerMutation.mutateAsync(customerId)
-      toast.success("Cliente excluído")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Não foi possível excluir o cliente"))
-      throw error
-    } finally {
-      setDeletingCustomerId(null)
+    if (count === 0) {
+      return
     }
+
+    deleteCustomersMutation.mutate(
+      deleteTarget.map((customer) => customer.id),
+      {
+        onSuccess: () => {
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.success(
+            count === 1
+              ? `${deleteTarget[0].name} foi excluído`
+              : `${count} clientes foram excluídos`
+          )
+        },
+        onError: (error) => {
+          toast.error(
+            getErrorMessage(error, "Não foi possível excluir os clientes")
+          )
+        },
+      }
+    )
   }
 
   const isSubmitting =
@@ -182,114 +264,122 @@ export function CustomersPage() {
     createCustomerMutation.isPending ||
     updateCustomerMutation.isPending
 
-  const content = (() => {
-    if (isLoadingCustomers) {
-      return <CustomersLoadingState />
-    }
+  const isFiltering = search !== "" || status !== "all"
 
-    if (errorCustomers) {
-      return <CustomersErrorState onRetry={() => refetchCustomers()} />
-    }
-
-    if (!hasCustomers && (search || status !== "all")) {
-      return (
-        <CustomersNoResultState
-          search={search}
-          status={status}
-          onClear={clearListFilters}
-        />
-      )
-    }
-
-    if (!hasCustomers) {
-      return (
-        <CustomersEmptyState
-          onCreate={handleOpenCreateDialog}
-          canCreate={canCreate}
-        />
-      )
-    }
-
-    return (
-      <div
-        className={cn(
-          "overflow-hidden rounded-lg border",
-          isFetchingCustomers && "animate-pulse"
-        )}
-      >
-        <CustomersTable
-          customers={customers?.data ?? []}
-          canUpdate={canUpdate}
-          canDelete={canDelete}
-          onEdit={handleOpenEditDialog}
-          onDelete={handleDeleteCustomer}
-          deletingCustomerId={deletingCustomerId}
-        />
-
-        <CustomersPagination
-          page={page}
-          limit={limit}
-          total={customers?.total || 0}
-          onPageChange={handlePageChange}
-          hasPreviousPage={hasPreviousPage}
-          hasNextPage={hasNextPage}
-        />
-      </div>
-    )
-  })()
+  const emptyState = (
+    <Empty className="border-0 py-12">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {isFiltering ? <FilterXIcon /> : <UsersIcon />}
+        </EmptyMedia>
+        <EmptyTitle className="text-base">
+          {isFiltering
+            ? "Nenhum cliente encontrado"
+            : "Nenhum cliente cadastrado"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isFiltering
+            ? "Nenhum cliente corresponde à busca ou ao filtro aplicado."
+            : "Cadastre o primeiro cliente para organizar eventos e histórico."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {isFiltering ? (
+          <Button variant="outline" size="sm" onClick={clearListFilters}>
+            Limpar filtros
+          </Button>
+        ) : canCreate ? (
+          <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
+            <PlusIcon data-icon="inline-start" />
+            Novo cliente
+          </Button>
+        ) : null}
+      </EmptyContent>
+    </Empty>
+  )
 
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Clientes
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Gerencie os clientes da organização.
-          </p>
-        </div>
-
+      <div className="flex flex-col gap-6">
         <div
-          className="flex list-enter flex-col gap-2 md:flex-row md:items-center md:justify-between"
-          style={enterStyle(2)}
+          className="flex list-enter flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          style={enterStyle(1)}
         >
-          <InputGroup className="w-full md:max-w-sm">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={searchInputRef}
-              placeholder="Buscar cliente"
-              value={searchInput}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              aria-label="Buscar cliente"
-              aria-keyshortcuts="/"
-            />
-            <InputGroupAddon align="inline-end" className="hidden md:flex">
-              <ShortcutKbd keys={["/"]} grouped={false} />
-            </InputGroupAddon>
-          </InputGroup>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 md:flex-none">
-              <CustomersStatusFilter
-                value={status}
-                onChange={handleStatusChange}
-              />
-            </div>
-            {canCreate ? (
-              <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
-                <PlusIcon data-icon="inline-start" />
-                <span className="hidden md:inline">Novo cliente</span>
-                <span className="md:hidden">Cliente</span>
-                <ShortcutKbd keys={["n"]} data-icon="inline-end" />
-              </Button>
-            ) : null}
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
+              Clientes
+            </h1>
+            <p className="text-sm text-pretty text-muted-foreground">
+              Gerencie os clientes da organização.
+            </p>
           </div>
+          {canCreate ? (
+            <Button
+              onClick={handleOpenCreateDialog}
+              aria-keyshortcuts="n"
+              className="w-full shrink-0 sm:w-auto"
+            >
+              <PlusIcon data-icon="inline-start" />
+              Novo cliente
+              <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+            </Button>
+          ) : null}
         </div>
 
-        <div className="list-enter" style={enterStyle(3)}>
-          {content}
+        <p role="status" className="sr-only">
+          {isFetchingCustomers && customers ? "Atualizando clientes…" : ""}
+        </p>
+
+        <div className="flex flex-col gap-4">
+          <div className="list-enter" style={enterStyle(2)}>
+            <CustomersToolbar
+              search={searchInput}
+              onSearchChange={handleSearchChange}
+              status={status}
+              sort={sort}
+              onStatusChange={handleStatusChange}
+              onSortChange={handleSortChange}
+              selectedCount={selectedCustomers.length}
+              onDeleteSelected={() => handleRequestDelete(selectedCustomers)}
+              onClearSelection={() => setRowSelection({})}
+              hotkeysEnabled={!isOverlayOpen}
+            />
+          </div>
+
+          <div className="list-enter" style={enterStyle(3)}>
+            {errorCustomers && !customers ? (
+              <CustomersErrorState onRetry={() => void refetchCustomers()} />
+            ) : (
+              <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 dark:ring-input">
+                <CustomersTable
+                  customers={customers?.data}
+                  isLoading={isLoadingCustomers}
+                  isFetching={isFetchingCustomers}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  busyCustomerIds={busyCustomerIds}
+                  rowSelection={rowSelection}
+                  onRowSelectionChange={setRowSelection}
+                  onEdit={handleOpenEditDialog}
+                  onDelete={handleRequestDelete}
+                  emptyState={emptyState}
+                />
+
+                {customers ? (
+                  <ListPagination
+                    page={page}
+                    limit={limit}
+                    total={customers.total}
+                    onPageChange={handlePageChange}
+                    hasPreviousPage={hasPreviousPage}
+                    hasNextPage={hasNextPage}
+                    isPlaceholder={isPlaceholderCustomers}
+                    itemLabel="clientes"
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -300,6 +390,14 @@ export function CustomersPage() {
         isSubmitting={isSubmitting}
         selectedCustomer={selectedCustomer}
         form={form}
+      />
+
+      <DeleteCustomersDialog
+        customers={deleteTarget}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={handleConfirmDelete}
+        isPending={deleteCustomersMutation.isPending}
       />
     </>
   )

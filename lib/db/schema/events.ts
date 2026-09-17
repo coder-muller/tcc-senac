@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm"
+import { relations, sql } from "drizzle-orm"
 import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import { organizations } from "./auth"
@@ -34,6 +34,14 @@ export const events = pgTable(
       table.start
     ),
     index("events_customerId_idx").on(table.customerId),
+    index("events_search_title_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.title})) gin_trgm_ops`
+    ),
+    index("events_search_description_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.description})) gin_trgm_ops`
+    ),
   ]
 )
 

@@ -1,49 +1,58 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PlusIcon, SearchIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
+import type { RowSelectionState } from "@tanstack/react-table"
+import { FilterXIcon, PlusIcon, WalletIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useTransactions } from "@/hooks/use-transactions"
-import { hrefWithPeriod } from "@/lib/finances/period"
-import { parseBRLAmount, parseDateValue, toDateValue } from "@/lib/formatters"
+import {
+  formatBRL,
+  parseBRLAmount,
+  parseDateValue,
+  toDateValue,
+} from "@/lib/formatters"
 import { maskBRL } from "@/lib/masks"
-import { cn } from "@/lib/utils"
-import { CustomersPagination } from "@/components/protected/customers/customers-pagination"
+import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
+import { ListCard } from "@/components/protected/list/list-card"
+import { ListPagination } from "@/components/protected/list/list-pagination"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
+  DELETE_TRANSACTIONS_MAX,
   transactionTypeSchema,
   paymentMethodSchema,
   type TransactionListItem,
 } from "@/server/transactions/transaction-schema"
 
-import { FinancesEmptyState } from "./empty-state"
 import { FinancesErrorState } from "./error-state"
 import { FinancesMonthSummary } from "./finances-month-summary"
-import { FinancesReportsButton } from "./finances-reports-button"
 import { FinancesTable } from "./finances-table"
-import { FinancesLoadingState, FinancesSummarySkeleton } from "./loading-state"
+import { FinancesToolbar, type TransactionTypeFilter } from "./finances-toolbar"
+import { FinancesSummarySkeleton } from "./loading-state"
 import { FinancesLockedState } from "./locked-state"
-import { FinancesNoResultState } from "./no-result-state"
+import { formatTransactionDate } from "./transaction-format"
 import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
 import {
   TransactionsDialog,
   type TransactionFormValues,
 } from "./transactions-dialog"
+
+const NO_BUSY_TRANSACTIONS: ReadonlySet<string> = new Set()
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -91,15 +100,6 @@ function emptyFormValues(from?: string, to?: string): TransactionFormValues {
 }
 
 export function FinancesPage() {
-  const router = useRouter()
-  const [deletingTransactionId, setDeletingTransactionId] = useState<
-    string | null
-  >(null)
-  const [selectedTransaction, setSelectedTransaction] =
-    useState<TransactionListItem | null>(null)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-
   const {
     transactions,
     isLoadingTransactions,
@@ -116,12 +116,12 @@ export function FinancesPage() {
     refetchPermissions,
     createTransactionMutation,
     updateTransactionMutation,
-    deleteTransactionMutation,
+    deleteTransactionsMutation,
     handlePageChange,
     handleSearchChange,
     handleTypeChange,
+    handleSortChange,
     handlePeriodChange,
-    hasTransactions,
     hasNextPage,
     hasPreviousPage,
     page,
@@ -129,6 +129,7 @@ export function FinancesPage() {
     search,
     searchInput,
     type,
+    sort,
     from,
     to,
   } = useTransactions()
@@ -142,7 +143,70 @@ export function FinancesPage() {
   const canCreate = permissions?.canCreate ?? false
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
-  const hasFilters = Boolean(search) || Boolean(type)
+
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<TransactionListItem | null>(null)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+
+  // Targets outlive their dialog so the content holds while it fades out.
+  const [deleteTarget, setDeleteTarget] = useState<TransactionListItem[]>([])
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // Selection survives paging but not a new search, filter, sort or period:
+  // those change which rows the selection was about.
+  const filtersKey = JSON.stringify([search, type, sort, from, to])
+  const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
+
+  if (filtersKey !== previousFiltersKey) {
+    setPreviousFiltersKey(filtersKey)
+    setRowSelection({})
+  }
+
+  // Selected rows may live on pages no longer on screen; remember every
+  // transaction seen so the dialog can still name them.
+  const [transactionsById, setTransactionsById] = useState<
+    ReadonlyMap<string, TransactionListItem>
+  >(() => new Map())
+
+  const unseenTransactions =
+    transactions?.data.filter(
+      (transaction) => transactionsById.get(transaction.id) !== transaction
+    ) ?? []
+
+  if (unseenTransactions.length > 0) {
+    const next = new Map(transactionsById)
+
+    for (const transaction of unseenTransactions) {
+      next.set(transaction.id, transaction)
+    }
+
+    setTransactionsById(next)
+  }
+
+  const selectedTransactions = useMemo(
+    () =>
+      Object.keys(rowSelection)
+        .filter((id) => rowSelection[id])
+        .map((id) => transactionsById.get(id))
+        .filter((transaction) => transaction !== undefined),
+    [rowSelection, transactionsById]
+  )
+
+  const busyTransactionIds = useMemo<ReadonlySet<string>>(() => {
+    if (
+      deleteTransactionsMutation.isPending &&
+      deleteTransactionsMutation.variables
+    ) {
+      return new Set(deleteTransactionsMutation.variables)
+    }
+
+    return NO_BUSY_TRANSACTIONS
+  }, [
+    deleteTransactionsMutation.isPending,
+    deleteTransactionsMutation.variables,
+  ])
 
   const handleOpenCreateDialog = useCallback(() => {
     setSelectedTransaction(null)
@@ -150,54 +214,39 @@ export function FinancesPage() {
     setIsDialogOpen(true)
   }, [form, from, to])
 
-  const handleFocusSearch = useCallback(() => {
-    const input = searchInputRef.current
+  const handleOpenEditDialog = useCallback(
+    (transaction: TransactionListItem) => {
+      setSelectedTransaction(transaction)
+      form.reset({
+        type: transaction.type,
+        description: transaction.description,
+        occurredOn: transaction.occurredOn,
+        amount: maskBRL(transaction.amount),
+        category:
+          transaction.categoryId && transaction.categoryName
+            ? { id: transaction.categoryId, name: transaction.categoryName }
+            : null,
+        paymentMethod: transaction.paymentMethod,
+      })
+      setIsDialogOpen(true)
+    },
+    [form]
+  )
 
-    if (!input) {
-      return
+  const handleRequestDelete = useCallback((targets: TransactionListItem[]) => {
+    if (targets.length > 0) {
+      setDeleteTarget(targets)
+      setIsDeleteOpen(true)
     }
-
-    input.focus()
-    input.select()
   }, [])
 
-  const handleOpenReports = useCallback(() => {
-    router.push(hrefWithPeriod("/reports", { from, to }))
-  }, [from, router, to])
-
-  useHotkey({
-    key: "/",
-    handler: handleFocusSearch,
-    enabled: canRead && !isDialogOpen,
-  })
+  const isOverlayOpen = isDialogOpen || isDeleteOpen
 
   useHotkey({
     key: "n",
     handler: handleOpenCreateDialog,
-    enabled: canCreate && !isDialogOpen,
+    enabled: canCreate && !isOverlayOpen,
   })
-
-  useHotkey({
-    key: "r",
-    handler: handleOpenReports,
-    enabled: canRead && !isDialogOpen,
-  })
-
-  function handleOpenEditDialog(transaction: TransactionListItem) {
-    setSelectedTransaction(transaction)
-    form.reset({
-      type: transaction.type,
-      description: transaction.description,
-      occurredOn: transaction.occurredOn,
-      amount: maskBRL(transaction.amount),
-      category:
-        transaction.categoryId && transaction.categoryName
-          ? { id: transaction.categoryId, name: transaction.categoryName }
-          : null,
-      paymentMethod: transaction.paymentMethod,
-    })
-    setIsDialogOpen(true)
-  }
 
   function resetDialog() {
     setSelectedTransaction(null)
@@ -249,20 +298,32 @@ export function FinancesPage() {
     }
   }
 
-  async function handleDeleteTransaction(transactionId: string) {
-    setDeletingTransactionId(transactionId)
+  function handleConfirmDelete() {
+    const count = deleteTarget.length
 
-    try {
-      await deleteTransactionMutation.mutateAsync(transactionId)
-      toast.success("Transação excluída")
-    } catch (error) {
-      toast.error(
-        getErrorMessage(error, "Não foi possível excluir a transação")
-      )
-      throw error
-    } finally {
-      setDeletingTransactionId(null)
+    if (count === 0) {
+      return
     }
+
+    deleteTransactionsMutation.mutate(
+      deleteTarget.map((transaction) => transaction.id),
+      {
+        onSuccess: () => {
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.success(
+            count === 1
+              ? "Transação excluída"
+              : `${count} transações foram excluídas`
+          )
+        },
+        onError: (error) => {
+          toast.error(
+            getErrorMessage(error, "Não foi possível excluir as transações")
+          )
+        },
+      }
+    )
   }
 
   function handleClearFilters() {
@@ -275,48 +336,35 @@ export function FinancesPage() {
     createTransactionMutation.isPending ||
     updateTransactionMutation.isPending
 
-  const title = (
-    <div className="flex min-w-0 flex-col gap-1">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
-        Finanças
-      </h1>
-      <p className="text-sm text-pretty text-muted-foreground">
-        Acompanhe receitas e despesas da organização.
-      </p>
-    </div>
-  )
+  const typeFilter: TransactionTypeFilter = type ?? "ALL"
+  const isFiltering = search !== "" || type !== undefined
 
   const header = (
-    <div className="flex list-enter flex-col gap-1" style={enterStyle(1)}>
-      {title}
+    <div
+      className="flex list-enter flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      style={enterStyle(1)}
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">
+          Finanças
+        </h1>
+        <p className="text-sm text-pretty text-muted-foreground">
+          Acompanhe receitas e despesas da organização.
+        </p>
+      </div>
+      {canCreate ? (
+        <Button
+          onClick={handleOpenCreateDialog}
+          aria-keyshortcuts="n"
+          className="w-full shrink-0 sm:w-auto"
+        >
+          <PlusIcon data-icon="inline-start" />
+          Nova transação
+          <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+        </Button>
+      ) : null}
     </div>
   )
-
-  const createButton = canCreate ? (
-    <Button
-      onClick={handleOpenCreateDialog}
-      aria-keyshortcuts="n"
-      className="w-full shrink-0 lg:w-auto"
-    >
-      <PlusIcon data-icon="inline-start" />
-      <span>Nova transação</span>
-      <ShortcutKbd keys={["n"]} data-icon="inline-end" />
-    </Button>
-  ) : null
-
-  if (isLoadingPermissions) {
-    return (
-      <div className="flex flex-col gap-6">
-        {header}
-        <div className="list-enter" style={enterStyle(2)}>
-          <FinancesSummarySkeleton />
-        </div>
-        <div className="list-enter" style={enterStyle(3)}>
-          <FinancesLoadingState />
-        </div>
-      </div>
-    )
-  }
 
   if (errorPermissions) {
     return (
@@ -332,7 +380,7 @@ export function FinancesPage() {
     )
   }
 
-  if (!canRead) {
+  if (!isLoadingPermissions && !canRead) {
     return (
       <div className="flex flex-col gap-6">
         {header}
@@ -343,76 +391,47 @@ export function FinancesPage() {
     )
   }
 
-  const content = (() => {
-    if (isLoadingTransactions) {
-      return <FinancesLoadingState />
-    }
-
-    if (errorTransactions) {
-      return <FinancesErrorState onRetry={() => void refetchTransactions()} />
-    }
-
-    if (!hasTransactions && hasFilters) {
-      return (
-        <FinancesNoResultState
-          search={search}
-          hasTypeFilter={Boolean(type)}
-          onClearFilters={handleClearFilters}
-        />
-      )
-    }
-
-    if (!hasTransactions) {
-      return (
-        <FinancesEmptyState
-          onCreate={handleOpenCreateDialog}
-          canCreate={canCreate}
-        />
-      )
-    }
-
-    return (
-      <div
-        className={cn(
-          "overflow-hidden rounded-lg border",
-          isFetchingTransactions && "animate-pulse"
-        )}
-      >
-        <FinancesTable
-          transactions={transactions?.data ?? []}
-          canUpdate={canUpdate}
-          canDelete={canDelete}
-          onEdit={handleOpenEditDialog}
-          onDelete={handleDeleteTransaction}
-          deletingTransactionId={deletingTransactionId}
-        />
-
-        <CustomersPagination
-          page={page}
-          limit={limit}
-          total={transactions?.total || 0}
-          onPageChange={handlePageChange}
-          hasPreviousPage={hasPreviousPage}
-          hasNextPage={hasNextPage}
-          itemLabel="transações"
-        />
-      </div>
-    )
-  })()
+  const emptyState = (
+    <Empty className="border-0 py-12">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {isFiltering ? <FilterXIcon /> : <WalletIcon />}
+        </EmptyMedia>
+        <EmptyTitle className="text-base">
+          {isFiltering
+            ? "Nenhuma transação encontrada"
+            : "Nenhuma transação neste período"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isFiltering
+            ? "Nenhuma transação corresponde à busca ou ao filtro aplicado."
+            : "Não há receitas ou despesas no intervalo selecionado."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {isFiltering ? (
+          <Button variant="outline" size="sm" onClick={handleClearFilters}>
+            Limpar filtros
+          </Button>
+        ) : canCreate ? (
+          <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
+            <PlusIcon data-icon="inline-start" />
+            Nova transação
+          </Button>
+        ) : null}
+      </EmptyContent>
+    </Empty>
+  )
 
   return (
     <>
       <div className="flex flex-col gap-6">
-        <div
-          className="flex list-enter flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-          style={enterStyle(1)}
-        >
-          {title}
-          <FinancesReportsButton from={from} to={to} />
-        </div>
+        {header}
 
         <div className="list-enter" style={enterStyle(2)}>
-          {errorSummary ? (
+          {isLoadingPermissions ? (
+            <FinancesSummarySkeleton />
+          ) : errorSummary ? (
             <Alert>
               <AlertTitle>
                 Não foi possível carregar o resumo do período
@@ -438,66 +457,64 @@ export function FinancesPage() {
           )}
         </div>
 
-        <div
-          className="flex list-enter flex-col gap-3 lg:flex-row lg:items-center"
-          style={enterStyle(3)}
-        >
-          <InputGroup className="w-full lg:max-w-sm">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={searchInputRef}
-              placeholder="Buscar descrição"
-              value={searchInput}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              aria-label="Buscar transação"
-              aria-keyshortcuts="/"
-            />
-            <InputGroupAddon align="inline-end" className="hidden md:flex">
-              <ShortcutKbd keys={["/"]} grouped={false} />
-            </InputGroupAddon>
-          </InputGroup>
-          <ToggleGroup
-            value={[type ?? "ALL"]}
-            variant="outline"
-            spacing={0}
-            className="w-full lg:w-auto"
-            aria-label="Filtrar por tipo"
-            onValueChange={(next) => {
-              const selected = next[0]
-              if (selected === "INCOME" || selected === "EXPENSE") {
-                handleTypeChange(selected)
-                return
-              }
-              if (selected === "ALL") {
-                handleTypeChange(undefined)
-              }
-            }}
-          >
-            <ToggleGroupItem value="ALL" className="flex-1 px-3 lg:flex-none">
-              Todas
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="INCOME"
-              className="flex-1 px-3 lg:flex-none"
-            >
-              {TRANSACTION_TYPE_LABEL.INCOME}
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="EXPENSE"
-              className="flex-1 px-3 lg:flex-none"
-            >
-              {TRANSACTION_TYPE_LABEL.EXPENSE}
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {createButton ? (
-            <div className="w-full lg:ml-auto lg:w-auto">{createButton}</div>
-          ) : null}
-        </div>
+        <p role="status" className="sr-only">
+          {isFetchingTransactions && transactions
+            ? "Atualizando transações…"
+            : ""}
+        </p>
 
-        <div className="list-enter" style={enterStyle(4)}>
-          {content}
+        <div className="flex flex-col gap-4">
+          <div className="list-enter" style={enterStyle(3)}>
+            <FinancesToolbar
+              search={searchInput}
+              onSearchChange={handleSearchChange}
+              type={typeFilter}
+              sort={sort}
+              onTypeChange={(value) =>
+                handleTypeChange(value === "ALL" ? undefined : value)
+              }
+              onSortChange={handleSortChange}
+              selectedCount={selectedTransactions.length}
+              onDeleteSelected={() => handleRequestDelete(selectedTransactions)}
+              onClearSelection={() => setRowSelection({})}
+              hotkeysEnabled={!isOverlayOpen}
+            />
+          </div>
+
+          <div className="list-enter" style={enterStyle(4)}>
+            {errorTransactions && !transactions ? (
+              <FinancesErrorState onRetry={() => void refetchTransactions()} />
+            ) : (
+              <ListCard>
+                <FinancesTable
+                  transactions={transactions?.data}
+                  isLoading={isLoadingPermissions || isLoadingTransactions}
+                  isFetching={isFetchingTransactions}
+                  sort={sort}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  busyTransactionIds={busyTransactionIds}
+                  rowSelection={rowSelection}
+                  onRowSelectionChange={setRowSelection}
+                  onEdit={handleOpenEditDialog}
+                  onDelete={handleRequestDelete}
+                  emptyState={emptyState}
+                />
+
+                {transactions ? (
+                  <ListPagination
+                    page={page}
+                    limit={limit}
+                    total={transactions.total}
+                    onPageChange={handlePageChange}
+                    hasPreviousPage={hasPreviousPage}
+                    hasNextPage={hasNextPage}
+                    itemLabel="transações"
+                  />
+                ) : null}
+              </ListCard>
+            )}
+          </div>
         </div>
       </div>
 
@@ -508,6 +525,21 @@ export function FinancesPage() {
         isSubmitting={isSubmitting}
         selectedTransaction={selectedTransaction}
         form={form}
+      />
+
+      <DeleteItemsDialog
+        items={deleteTarget.map((transaction) => ({
+          id: transaction.id,
+          title: transaction.description,
+          subtitle: `${TRANSACTION_TYPE_LABEL[transaction.type]} · ${formatBRL(transaction.amount)} · ${formatTransactionDate(transaction.occurredOn)}`,
+        }))}
+        noun={["transação", "transações"]}
+        description="Essa ação remove as transações de forma permanente."
+        maxItems={DELETE_TRANSACTIONS_MAX}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={handleConfirmDelete}
+        isPending={deleteTransactionsMutation.isPending}
       />
     </>
   )

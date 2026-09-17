@@ -3,9 +3,9 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
-  inArray,
   isNotNull,
   isNull,
   sql,
@@ -23,18 +23,12 @@ import {
 import {
   customerPaymentStatuses,
   type CustomerPayment,
-  type CustomerPaymentCursor,
-  type CustomerPaymentEventCursor,
-  type CustomerPaymentEventGroup,
+  type CustomerPaymentFilter,
+  type CustomerPaymentSort,
   type CustomerPaymentSource,
   type CustomerPaymentStatus,
   type CustomerPaymentTotals,
 } from "@/lib/payments"
-
-import {
-  CUSTOMER_PAYMENT_EVENTS_PAGE_SIZE,
-  CUSTOMER_PAYMENTS_PAGE_SIZE,
-} from "./payment-schema"
 
 function ilikeContains(column: PgColumn, value: string) {
   const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
@@ -346,50 +340,56 @@ export function mapCustomerPayment(row: CustomerPaymentRow): CustomerPayment {
   }
 }
 
+function paymentOrder(
+  sort: CustomerPaymentSort,
+  payments: ReturnType<typeof customerPaymentsCte>
+) {
+  switch (sort) {
+    case "status":
+      return [
+        sql`case ${payments.status} when 'overdue' then 0 when 'upcoming' then 1 else 2 end`,
+        sql`case when ${payments.status} = 'paid' then ${payments.sortDate} end desc`,
+        asc(payments.sortDate),
+        asc(payments.number),
+        asc(payments.id),
+      ]
+    case "recent":
+      return [desc(payments.sortDate), desc(payments.number), desc(payments.id)]
+    case "oldest":
+      return [asc(payments.sortDate), asc(payments.number), asc(payments.id)]
+  }
+}
+
 export async function listCustomerPayments({
   status,
-  cursor,
-  pageSize = CUSTOMER_PAYMENTS_PAGE_SIZE,
+  sort,
+  page,
+  limit,
   ...params
 }: PaymentQueryParams & {
-  status: CustomerPaymentStatus
-  cursor?: CustomerPaymentCursor | null
-  pageSize?: number
-}): Promise<{
-  data: CustomerPayment[]
-  nextCursor: CustomerPaymentCursor | null
-}> {
+  status: CustomerPaymentFilter
+  sort: CustomerPaymentSort
+  page: number
+  limit: number
+}): Promise<{ data: CustomerPayment[]; total: number }> {
   const payments = customerPaymentsCte(params)
-  const ascending = status !== "paid"
-  const filters: SQL[] = [eq(payments.status, status)]
+  const where = status === "all" ? undefined : eq(payments.status, status)
 
-  if (cursor) {
-    filters.push(
-      ascending
-        ? sql`(${payments.sortDate}, ${payments.id}) > (${cursor.sortDate}::date, ${cursor.id})`
-        : sql`(${payments.sortDate}, ${payments.id}) < (${cursor.sortDate}::date, ${cursor.id})`
-    )
-  }
-
-  const rows = await db
-    .with(payments)
-    .select()
-    .from(payments)
-    .where(and(...filters))
-    .orderBy(
-      ascending ? asc(payments.sortDate) : desc(payments.sortDate),
-      ascending ? asc(payments.id) : desc(payments.id)
-    )
-    .limit(pageSize + 1)
-
-  const hasMore = rows.length > pageSize
-  const page = hasMore ? rows.slice(0, pageSize) : rows
-  const last = page[page.length - 1]
+  const [rows, totalRows] = await Promise.all([
+    db
+      .with(payments)
+      .select()
+      .from(payments)
+      .where(where)
+      .orderBy(...paymentOrder(sort, payments))
+      .limit(limit)
+      .offset((page - 1) * limit),
+    db.with(payments).select({ total: count() }).from(payments).where(where),
+  ])
 
   return {
-    data: page.map(mapCustomerPayment),
-    nextCursor:
-      hasMore && last ? { sortDate: last.sortDate, id: last.id } : null,
+    data: rows.map(mapCustomerPayment),
+    total: totalRows[0]?.total ?? 0,
   }
 }
 
@@ -426,124 +426,4 @@ export async function listCustomerPaymentTotals(
   }
 
   return totals
-}
-
-export async function listCustomerPaymentsByEvent({
-  cursor,
-  pageSize = CUSTOMER_PAYMENT_EVENTS_PAGE_SIZE,
-  ...params
-}: PaymentQueryParams & {
-  cursor?: CustomerPaymentEventCursor | null
-  pageSize?: number
-}): Promise<{
-  data: CustomerPaymentEventGroup[]
-  unlinked: CustomerPayment[]
-  nextCursor: CustomerPaymentEventCursor | null
-}> {
-  const payments = customerPaymentsCte(params)
-  const eventFilters: SQL[] = [isNotNull(payments.eventId)]
-
-  if (cursor) {
-    eventFilters.push(
-      sql`(${payments.eventStart}, ${payments.eventId}) < (${cursor.start}::timestamptz, ${cursor.eventId})`
-    )
-  }
-
-  const eventRows = await db
-    .with(payments)
-    .select({
-      eventId: payments.eventId,
-      eventTitle: payments.title,
-      eventStart: payments.eventStart,
-      eventCanceledAt: payments.eventCanceledAt,
-    })
-    .from(payments)
-    .where(and(...eventFilters))
-    .groupBy(
-      payments.eventId,
-      payments.title,
-      payments.eventStart,
-      payments.eventCanceledAt
-    )
-    .orderBy(desc(payments.eventStart), desc(payments.eventId))
-    .limit(pageSize + 1)
-
-  const hasMore = eventRows.length > pageSize
-  const page = hasMore ? eventRows.slice(0, pageSize) : eventRows
-  const last = page[page.length - 1]
-  const eventIds = page.flatMap((row) => (row.eventId ? [row.eventId] : []))
-
-  // The event-less card sits after every event, so it only makes sense once
-  // the last page is in hand.
-  const unlinked = hasMore ? [] : await listUnlinkedCustomerPayments(params)
-
-  if (eventIds.length === 0) {
-    return { data: [], unlinked, nextCursor: null }
-  }
-
-  const paymentRows = await db
-    .with(payments)
-    .select()
-    .from(payments)
-    .where(inArray(payments.eventId, eventIds))
-    .orderBy(asc(payments.number), asc(payments.sortDate))
-
-  const paymentsByEvent = new Map<string, CustomerPayment[]>()
-
-  for (const row of paymentRows) {
-    const mapped = mapCustomerPayment(row)
-
-    if (!mapped.eventId) continue
-
-    const group = paymentsByEvent.get(mapped.eventId)
-
-    if (group) {
-      group.push(mapped)
-    } else {
-      paymentsByEvent.set(mapped.eventId, [mapped])
-    }
-  }
-
-  return {
-    data: page.flatMap((event) =>
-      event.eventId && event.eventStart
-        ? [
-            {
-              eventId: event.eventId,
-              eventTitle: event.eventTitle,
-              eventStart: toDate(event.eventStart),
-              eventCanceledAt: toDateOrNull(event.eventCanceledAt),
-              payments: paymentsByEvent.get(event.eventId) ?? [],
-            },
-          ]
-        : []
-    ),
-    unlinked,
-    nextCursor:
-      hasMore && last?.eventId && last.eventStart
-        ? {
-            start: toDate(last.eventStart).toISOString(),
-            eventId: last.eventId,
-          }
-        : null,
-  }
-}
-
-/**
- * Every event-less payment of the customer, in one go. A customer accumulates
- * far fewer of these than events, and they carry no start to page by.
- */
-async function listUnlinkedCustomerPayments(
-  params: PaymentQueryParams
-): Promise<CustomerPayment[]> {
-  const payments = customerPaymentsCte(params)
-
-  const rows = await db
-    .with(payments)
-    .select()
-    .from(payments)
-    .where(isNull(payments.eventId))
-    .orderBy(asc(payments.sortDate), asc(payments.number), asc(payments.id))
-
-  return rows.map(mapCustomerPayment)
 }

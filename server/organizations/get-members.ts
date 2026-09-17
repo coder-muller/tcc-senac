@@ -1,13 +1,15 @@
 "use server"
 
-import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, or } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
+import { ilikeContains } from "@/server/admin/ilike"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
   getMembersSchema,
+  memberRoleFilters,
   type GetMembersInput,
   type OrganizationMember,
   type PaginatedResult,
@@ -28,16 +30,26 @@ export async function getMembers(
     return { error: context.error }
   }
 
-  const { search, page, limit } = result.data
+  const { search, roles, sort, page, limit } = result.data
 
   const filters = [
     eq(members.organizationId, context.data.organizationId),
     search
-      ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
+      ? or(
+          ilikeContains(users.name, search),
+          ilikeContains(users.email, search)
+        )
+      : undefined,
+    roles.length > 0 && roles.length < memberRoleFilters.length
+      ? inArray(members.role, roles)
       : undefined,
   ].filter((filter) => filter !== undefined)
 
   const where = and(...filters)
+  const orderBy =
+    sort === "joined"
+      ? [desc(members.createdAt), desc(members.id)]
+      : [asc(users.name), desc(members.createdAt), desc(members.id)]
 
   const [rows, [{ total }]] = await Promise.all([
     db
@@ -55,7 +67,7 @@ export async function getMembers(
       .from(members)
       .innerJoin(users, eq(members.userId, users.id))
       .where(where)
-      .orderBy(asc(users.name), desc(members.createdAt), desc(members.id))
+      .orderBy(...orderBy)
       .limit(limit)
       .offset((page - 1) * limit),
     db

@@ -36,6 +36,10 @@ export const categories = pgTable(
       table.organizationId,
       sql`lower(public.immutable_unaccent(${table.name}))`
     ),
+    index("categories_search_name_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.name})) gin_trgm_ops`
+    ),
   ]
 )
 

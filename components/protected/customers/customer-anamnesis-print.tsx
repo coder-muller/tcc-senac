@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { ArrowLeftIcon, PrinterIcon } from "lucide-react"
@@ -22,7 +23,7 @@ function CheckBox({ marked }: { marked: boolean }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-[11px] shrink-0 translate-y-px items-center justify-center border border-black text-[9px] leading-none"
+      className="inline-flex size-[10px] shrink-0 translate-y-px items-center justify-center border border-black text-[8px] leading-none"
     >
       {marked ? "×" : ""}
     </span>
@@ -31,7 +32,7 @@ function CheckBox({ marked }: { marked: boolean }) {
 
 function BooleanChoices({ value }: { value: boolean | null }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-3">
+    <span className="inline-flex shrink-0 items-center gap-2.5">
       <span className="inline-flex items-center gap-1">
         <CheckBox marked={value === true} /> Sim
       </span>
@@ -64,7 +65,7 @@ function PrintQuestion({
 
   if (question.type === "boolean") {
     return (
-      <div className="flex items-center justify-between gap-3 py-[3px]">
+      <div className="flex items-center justify-between gap-3 py-px">
         <span>{question.label}</span>
         <BooleanChoices value={checked} />
       </div>
@@ -73,7 +74,7 @@ function PrintQuestion({
 
   if (question.type === "boolean_detail") {
     return (
-      <div className="flex flex-wrap items-center gap-2 py-[3px]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-px">
         <span className="shrink-0">{question.label}</span>
         <BooleanChoices value={checked} />
         <FilledLine value={text} />
@@ -83,9 +84,9 @@ function PrintQuestion({
 
   if (question.type === "long_text") {
     return (
-      <div className="flex flex-col gap-1 py-[3px]">
+      <div className="flex flex-col gap-0.5 py-px">
         <span>{question.label}:</span>
-        <p className="min-h-[14mm] border border-black/60 p-2 whitespace-pre-wrap">
+        <p className="min-h-[9mm] border border-black/60 px-1.5 py-1 whitespace-pre-wrap">
           {text}
         </p>
       </div>
@@ -93,7 +94,7 @@ function PrintQuestion({
   }
 
   return (
-    <div className="flex items-baseline gap-2 py-[3px]">
+    <div className="flex items-baseline gap-2 py-px">
       <span className="shrink-0">{question.label}:</span>
       <FilledLine value={text} />
     </div>
@@ -114,14 +115,16 @@ function PrintSection({
   )
 
   return (
-    <section className="flex flex-col gap-1">
-      <h2 className="border-b border-black pb-1 text-[10pt] font-bold tracking-wide uppercase">
+    <section className="flex flex-col gap-0.5">
+      <h2 className="border-b border-black pb-0.5 text-[9pt] font-bold tracking-wide uppercase">
         {section.title}
       </h2>
       <div
         className={cn(
-          "pt-1",
-          isChecklist ? "grid grid-cols-2 gap-x-10" : "flex flex-col"
+          "pt-0.5",
+          isChecklist
+            ? "grid grid-cols-2 gap-x-8 print:grid-cols-3 print:gap-x-6"
+            : "flex flex-col"
         )}
       >
         {section.questions.map((question) => (
@@ -145,6 +148,18 @@ export function CustomerAnamnesisPrint() {
 
   const { anamnesis, isLoadingAnamnesis, errorAnamnesis, refetchAnamnesis } =
     useCustomerAnamnesis(params.customerId)
+
+  // The sheet opens in its own tab; once the print dialog closes, whether it
+  // printed or not, the tab has done its job. `window.close` only works on
+  // tabs a script opened, which is exactly this one.
+  useEffect(() => {
+    function handleAfterPrint() {
+      window.close()
+    }
+
+    window.addEventListener("afterprint", handleAfterPrint)
+    return () => window.removeEventListener("afterprint", handleAfterPrint)
+  }, [])
 
   if (isLoadingAnamnesis) {
     return (
@@ -181,7 +196,7 @@ export function CustomerAnamnesisPrint() {
           size="sm"
           nativeButton={false}
           render={
-            <Link href={`/customers/${customer.id}?tab=anamnesis`}>
+            <Link href={`/customers/${customer.id}/anamnesis`}>
               <ArrowLeftIcon data-icon="inline-start" />
               Voltar
             </Link>
@@ -200,21 +215,23 @@ export function CustomerAnamnesisPrint() {
 
       <article
         data-print-sheet
-        className="mx-auto w-full max-w-[210mm] rounded-lg border bg-white p-[14mm] text-[10.5pt] leading-relaxed text-black shadow-sm"
+        className="mx-auto w-full max-w-[210mm] rounded-lg border bg-white p-[12mm] text-[9.5pt] leading-snug text-black shadow-sm"
       >
-        <header className="flex flex-col gap-1 pb-4">
-          <p className="text-[9pt] tracking-wide uppercase">
-            {organizationName}
-          </p>
-          <h1 className="text-center text-[15pt] font-bold tracking-wide">
-            Ficha de anamnese
-          </h1>
-          <p className="text-[10pt]">
+        <header className="flex items-end justify-between gap-4 border-b border-black pb-1.5">
+          <div className="flex flex-col">
+            <p className="text-[8pt] tracking-wide uppercase">
+              {organizationName}
+            </p>
+            <h1 className="text-[13pt] font-bold tracking-wide">
+              Ficha de anamnese
+            </h1>
+          </div>
+          <p className="text-[9.5pt]">
             <span className="font-medium">Paciente:</span> {customer.name}
           </p>
         </header>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2.5 pt-2.5">
           {sections.map((section) => (
             <PrintSection
               key={section.id}
@@ -226,21 +243,21 @@ export function CustomerAnamnesisPrint() {
         </div>
 
         {term.termEnabled ? (
-          <section className="mt-6 flex flex-col gap-4">
-            <h2 className="text-center text-[10pt] font-bold tracking-wide uppercase">
+          <section className="mt-3 flex flex-col gap-1.5">
+            <h2 className="border-b border-black pb-0.5 text-[9pt] font-bold tracking-wide uppercase">
               Termo de responsabilidade
             </h2>
             {term.termText ? (
-              <p className="text-justify text-[9pt] leading-snug whitespace-pre-wrap">
+              <p className="text-justify text-[8.5pt] leading-snug whitespace-pre-wrap">
                 {term.termText}
               </p>
             ) : null}
 
-            <div className="mt-10 flex items-end justify-between gap-10">
-              <div className="w-[58%] border-t border-black pt-1 text-center text-[9pt]">
+            <div className="mt-6 flex items-end justify-between gap-8">
+              <div className="w-[58%] border-t border-black pt-0.5 text-center text-[8.5pt]">
                 Assinatura do paciente ou responsável
               </div>
-              <div className="text-[10pt]">
+              <div className="text-[9.5pt]">
                 {term.city ? `${term.city}, ` : ""}
                 ____ / ____ / ______
               </div>

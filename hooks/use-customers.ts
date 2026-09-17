@@ -1,21 +1,33 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { eventsKeys } from "@/hooks/use-events"
+import { searchKeys } from "@/hooks/use-global-search"
+import { transactionsKeys } from "@/hooks/use-transactions"
 import { createCustomer } from "@/server/customers/create-customer"
-import { deleteCustomer } from "@/server/customers/delete-customer"
+import { deleteCustomers } from "@/server/customers/delete-customers"
 import { getCustomerPermissions } from "@/server/customers/get-customer-permissions"
 import { getCustomers } from "@/server/customers/get-customers"
 import { updateCustomer } from "@/server/customers/update-customer"
 import type {
   CreateCustomerInput,
   CustomerInstallmentFilter,
+  CustomerSort,
   UpdateCustomerInput,
 } from "@/server/customers/customer-schema"
-import { customerInstallmentFilters } from "@/server/customers/customer-schema"
+import {
+  customerInstallmentFilters,
+  customerSorts,
+} from "@/server/customers/customer-schema"
 
 const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
@@ -26,6 +38,7 @@ export const customersKeys = {
   list: (params: {
     search: string
     status: CustomerInstallmentFilter
+    sort: CustomerSort
     page: number
     limit: number
   }) => ["customers", "list", params] as const,
@@ -40,8 +53,16 @@ export const customersKeys = {
 export type UseCustomersOptions = {
   search?: string
   status?: CustomerInstallmentFilter
+  sort?: CustomerSort
   page?: number
   limit?: number
+}
+
+export type CustomersListParams = {
+  q?: string
+  status?: CustomerInstallmentFilter
+  sort?: CustomerSort
+  page?: number
 }
 
 function parsePage(value: string | null): number {
@@ -59,10 +80,13 @@ function parseStatus(value: string | null): CustomerInstallmentFilter {
   return status ?? "all"
 }
 
+function parseSort(value: string | null): CustomerSort {
+  const sort = customerSorts.find((option) => option === value)
+  return sort ?? "name"
+}
+
 export function useCustomers(options: UseCustomersOptions = {}) {
   const queryClient = useQueryClient()
-  const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const isSearchControlled = options.search !== undefined
@@ -78,6 +102,10 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     options.status !== undefined
       ? options.status
       : parseStatus(searchParams.get("status"))
+  const sort =
+    options.sort !== undefined
+      ? options.sort
+      : parseSort(searchParams.get("sort"))
   const page =
     options.page !== undefined
       ? options.page
@@ -91,15 +119,19 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: {
-    q?: string
-    status?: CustomerInstallmentFilter
-    page?: number
-  }) {
+  // The History API skips the RSC round trip: `useSearchParams` picks the
+  // change up at once and the query refetches while the previous rows stay
+  // on screen. Paging earns a history entry; search, filter and sort only
+  // rewrite the current one.
+  function replaceListParams(
+    next: CustomersListParams,
+    { push = Object.keys(next).every((key) => key === "page") } = {}
+  ) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextStatus = next.status !== undefined ? next.status : status
+    const nextSort = next.sort !== undefined ? next.sort : sort
     const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
@@ -108,12 +140,27 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     if (nextStatus !== "all") params.set("status", nextStatus)
     else params.delete("status")
 
+    if (nextSort !== "name") params.set("sort", nextSort)
+    else params.delete("sort")
+
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
 
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    const url = new URL(window.location.href)
+    url.search = params.toString()
+
+    if (push) {
+      window.history.pushState(null, "", url)
+    } else {
+      window.history.replaceState(null, "", url)
+    }
   }
+
+  const replaceListParamsRef = useRef(replaceListParams)
+
+  useEffect(() => {
+    replaceListParamsRef.current = replaceListParams
+  })
 
   useEffect(() => {
     if (isSearchControlled || searchInput === search) return
@@ -124,7 +171,9 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      // Through the ref: a filter or sort picked while the timer ran must
+      // not be undone by the snapshot this effect closed over.
+      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -138,12 +187,13 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     data: customers,
     isLoading: isLoadingCustomers,
     isFetching: isFetchingCustomers,
+    isPlaceholderData: isPlaceholderCustomers,
     error: errorCustomers,
     refetch: refetchCustomers,
   } = useQuery({
-    queryKey: customersKeys.list({ search, status, page, limit }),
+    queryKey: customersKeys.list({ search, status, sort, page, limit }),
     queryFn: async () => {
-      const response = await getCustomers({ search, status, page, limit })
+      const response = await getCustomers({ search, status, sort, page, limit })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -151,6 +201,7 @@ export function useCustomers(options: UseCustomersOptions = {}) {
 
       return response
     },
+    placeholderData: keepPreviousData,
   })
 
   const { data: permissions, isLoading: isLoadingPermissions } = useQuery({
@@ -172,6 +223,18 @@ export function useCustomers(options: UseCustomersOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: organizationStorageKeys.all,
       }),
+      // The finder names customers too.
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ])
+  }
+
+  // Events and transactions lose their customer with the row, so this tab
+  // must not wait for its own realtime echo to redraw them.
+  function invalidateAfterDelete() {
+    return Promise.all([
+      invalidateCustomers(),
+      queryClient.invalidateQueries({ queryKey: eventsKeys.all }),
+      queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
     ])
   }
 
@@ -185,6 +248,11 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     replaceListParams({ status: value, page: 1 })
   }
 
+  function handleSortChange(value: CustomerSort) {
+    replaceListParams({ sort: value, page: 1 })
+  }
+
+  // Sort is a preference, not a filter; clearing leaves it alone.
   function clearListFilters() {
     if (isSearchControlled && isStatusControlled) return
     replaceListParams({ q: "", status: "all", page: 1 })
@@ -221,9 +289,9 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     onSuccess: invalidateCustomers,
   })
 
-  const deleteCustomerMutation = useMutation({
-    mutationFn: async (customerId: string) => {
-      const response = await deleteCustomer({ id: customerId })
+  const deleteCustomersMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const response = await deleteCustomers({ ids })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -231,18 +299,23 @@ export function useCustomers(options: UseCustomersOptions = {}) {
 
       return response.data
     },
-    onSuccess: invalidateCustomers,
+    onSuccess: invalidateAfterDelete,
   })
 
   const total = customers?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const hasCustomers = total > 0
+  // Placeholder rows carry the previous query's total; clamping on it
+  // would rewrite a URL the user just restored with Back.
   const isPageOutOfRange =
-    !isPageControlled && customers != null && page > totalPages
+    !isPageControlled &&
+    customers != null &&
+    !isPlaceholderCustomers &&
+    page > totalPages
 
   useEffect(() => {
     if (isPageControlled || isLoadingCustomers || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
+    replaceListParams({ page: totalPages }, { push: false })
     // replaceListParams is derived from the current URL; omit to avoid loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
   }, [isLoadingCustomers, isPageControlled, isPageOutOfRange, totalPages])
@@ -251,6 +324,7 @@ export function useCustomers(options: UseCustomersOptions = {}) {
     customers,
     isLoadingCustomers: isLoadingCustomers || isPageOutOfRange,
     isFetchingCustomers: isFetchingCustomers || isPageOutOfRange,
+    isPlaceholderCustomers,
     errorCustomers,
     refetchCustomers,
 
@@ -259,17 +333,19 @@ export function useCustomers(options: UseCustomersOptions = {}) {
 
     createCustomerMutation,
     updateCustomerMutation,
-    deleteCustomerMutation,
+    deleteCustomersMutation,
 
     handlePageChange,
     handleSearchChange,
     handleStatusChange,
+    handleSortChange,
     clearListFilters,
 
     page,
     limit,
     search,
     status,
+    sort,
     searchInput,
     hasCustomers,
     totalPages,

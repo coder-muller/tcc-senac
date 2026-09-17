@@ -129,25 +129,39 @@ export const getEventsSchema = z
 
 export const CUSTOMER_AGENDA_PAGE_SIZE = 20
 
-const customerAgendaListSchema = z.object({
+export const customerAgendaFilters = [
+  "upcoming",
+  "past",
+  "canceled",
+  "all",
+] as const
+export type CustomerAgendaFilter = (typeof customerAgendaFilters)[number]
+
+export const customerAgendaSorts = ["date", "recent", "oldest"] as const
+export type CustomerAgendaSort = (typeof customerAgendaSorts)[number]
+
+export const getCustomerAgendaSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
-  cursor: z
-    .object({
-      start: dateSchema,
-      id: z.uuid("Evento inválido"),
-      cutoff: dateSchema,
-    })
-    .optional(),
+  filter: z.enum(customerAgendaFilters, "Filtro inválido").default("upcoming"),
+  sort: z.enum(customerAgendaSorts, "Ordenação inválida").default("date"),
+  search: z
+    .string()
+    .trim()
+    .max(128, "A busca deve ter no máximo 128 caracteres")
+    .optional()
+    .transform((value) => value || undefined),
+  page: z.coerce
+    .number()
+    .int("A página deve ser um número inteiro")
+    .min(1, "A página deve ser maior que 0")
+    .default(1),
   limit: z.coerce
     .number()
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
-    .max(CUSTOMER_AGENDA_PAGE_SIZE, "O limite deve ser no máximo 20")
+    .max(100, "O limite deve ser no máximo 100")
     .default(CUSTOMER_AGENDA_PAGE_SIZE),
 })
-
-export const getCustomerUpcomingEventsSchema = customerAgendaListSchema
-export const getCustomerPastEventsSchema = customerAgendaListSchema
 
 export type EventWriteInput = z.input<typeof eventWriteSchema>
 export type EventWriteData = z.output<typeof eventWriteSchema>
@@ -161,25 +175,7 @@ export type UpdateEventData = z.output<typeof updateEventSchema>
 export type GetEventsInput = z.input<typeof getEventsSchema>
 export type GetEventsData = z.output<typeof getEventsSchema>
 
-export type GetCustomerUpcomingEventsInput = z.input<
-  typeof getCustomerUpcomingEventsSchema
->
-export type GetCustomerUpcomingEventsData = z.output<
-  typeof getCustomerUpcomingEventsSchema
->
-
-export type GetCustomerPastEventsInput = z.input<
-  typeof getCustomerPastEventsSchema
->
-export type GetCustomerPastEventsData = z.output<
-  typeof getCustomerPastEventsSchema
->
-
-export type EventCursor = {
-  start: Date
-  id: string
-  cutoff: Date
-}
+export type GetCustomerAgendaInput = z.input<typeof getCustomerAgendaSchema>
 
 export type SetEventWaitingInput = z.input<typeof setEventWaitingSchema>
 export type SetEventWaitingData = z.output<typeof setEventWaitingSchema>

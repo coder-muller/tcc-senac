@@ -3,10 +3,15 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+
 import { useBreadcrumbOverrideLabel } from "@/components/layout/breadcrumb-override"
-import { InvitationsInbox } from "@/components/layout/invitations-inbox"
 import { resolveBreadcrumbs } from "@/components/layout/nav-items"
-import { OrgAvatar } from "@/components/layout/org-avatar"
+import { OrgSwitcher } from "@/components/layout/org-switcher"
+import {
+  customerSectionHref,
+  customerSectionLabels,
+  isCustomerSection,
+} from "@/lib/customers/sections"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,68 +20,99 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
 
-type SiteHeaderProps = {
-  organization: OrganizationSummary
+const customerDetailPattern =
+  /^\/customers\/([^/]+)(?:\/(agenda|payments|history|documents|anamnesis)(?:\/print)?)?$/
+
+// A customer's pages hang off a name only the page knows, so the trail is
+// assembled here: Clientes › Nome › Seção.
+function resolveCustomerBreadcrumbs(
+  pathname: string,
+  customerName: string | null
+) {
+  const match = customerDetailPattern.exec(pathname)
+
+  if (!match) return null
+
+  const [, customerId, section] = match
+  const crumbs = [
+    { title: "Clientes", href: "/customers" },
+    // The bare route redirects to the default section, and it keeps the
+    // crumb's key distinct from that section's own crumb.
+    { title: customerName ?? "Cliente", href: `/customers/${customerId}` },
+  ]
+
+  if (section && isCustomerSection(section)) {
+    crumbs.push({
+      title: customerSectionLabels[section],
+      href: customerSectionHref(customerId!, section),
+    })
+  }
+
+  return crumbs
 }
 
-export function SiteHeader({ organization }: SiteHeaderProps) {
+type SiteHeaderProps = {
+  organizations: OrganizationSummary[]
+  activeOrganizationId: string
+}
+
+export function SiteHeader({
+  organizations,
+  activeOrganizationId,
+}: SiteHeaderProps) {
   const pathname = usePathname()
   const overrideLabel = useBreadcrumbOverrideLabel()
-  const customerDetailMatch = /^\/customers\/[^/]+$/.exec(pathname)
-  const crumbs = customerDetailMatch
-    ? [
-        { title: "Clientes", href: "/customers" },
-        { title: overrideLabel ?? "Cliente", href: pathname },
-      ]
-    : resolveBreadcrumbs(pathname)
+  const crumbs =
+    resolveCustomerBreadcrumbs(pathname, overrideLabel) ??
+    resolveBreadcrumbs(pathname)
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:rounded-t-xl md:px-6">
-      <Breadcrumb aria-label="Navegação" className="min-w-0">
-        <BreadcrumbList className="flex-nowrap">
-          <BreadcrumbItem className="shrink-0">
-            <Link
-              href="/dashboard"
-              aria-label={organization.name}
-              className="md:hidden"
-            >
-              <OrgAvatar org={organization} />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="hidden max-w-[12rem] truncate font-heading text-sm font-semibold tracking-tight text-foreground transition-colors hover:text-foreground/80 md:block"
-            >
-              {organization.name}
-            </Link>
-          </BreadcrumbItem>
-          {crumbs.map((crumb, index) => {
-            const isLast = index === crumbs.length - 1
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-3">
+      {/* The phone has no room for a trail, so the top strip does the one thing
+          the sidebar cannot do while closed: say which organization you are in,
+          and let you leave it. The dock owns opening the menu. */}
+      <div className="flex w-full items-center justify-center md:hidden">
+        <OrgSwitcher
+          variant="compact"
+          organizations={organizations}
+          activeOrganizationId={activeOrganizationId}
+        />
+      </div>
 
-            return (
-              <Fragment key={crumb.href}>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem className={isLast ? "min-w-0" : "shrink-0"}>
-                  {isLast ? (
-                    <BreadcrumbPage className="truncate font-medium">
-                      {crumb.title}
-                    </BreadcrumbPage>
-                  ) : (
-                    <BreadcrumbLink render={<Link href={crumb.href} />}>
-                      {crumb.title}
-                    </BreadcrumbLink>
-                  )}
-                </BreadcrumbItem>
-              </Fragment>
-            )
-          })}
-        </BreadcrumbList>
-      </Breadcrumb>
-      <div className="flex shrink-0 items-center gap-1">
-        <InvitationsInbox />
-        <SidebarTrigger className="-mr-1 md:hidden" />
+      <div className="hidden w-full min-w-0 items-center gap-2 md:flex">
+        <SidebarTrigger className="-ml-1" />
+        <Separator
+          orientation="vertical"
+          className="mr-1 data-vertical:h-4 data-vertical:self-center"
+        />
+        <Breadcrumb aria-label="Navegação" className="min-w-0">
+          <BreadcrumbList className="flex-nowrap sm:gap-1.5">
+            {crumbs.map((crumb, index) => {
+              const isLast = index === crumbs.length - 1
+
+              return (
+                <Fragment key={crumb.href}>
+                  {index > 0 ? <BreadcrumbSeparator /> : null}
+                  <BreadcrumbItem className={isLast ? "min-w-0" : "shrink-0"}>
+                    {isLast ? (
+                      <BreadcrumbPage className="truncate font-medium">
+                        {crumb.title}
+                      </BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink render={<Link href={crumb.href} />}>
+                        {crumb.title}
+                      </BreadcrumbLink>
+                    )}
+                  </BreadcrumbItem>
+                </Fragment>
+              )
+            })}
+          </BreadcrumbList>
+        </Breadcrumb>
       </div>
     </header>
   )
