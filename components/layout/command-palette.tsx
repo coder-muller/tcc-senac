@@ -48,6 +48,7 @@ import {
   useSearchGroup,
 } from "@/hooks/use-global-search"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import { cn } from "@/lib/utils"
 import {
   MIN_SEARCH_LENGTH,
@@ -148,6 +149,7 @@ export function CommandPaletteProvider({
 
   const term = useDebouncedTerm(query)
   const isSearching = query.trim().length > 0
+  const { data: features } = useOrganizationFeatureSettings()
 
   const value = React.useMemo(() => ({ open: () => setIsOpen(true) }), [])
 
@@ -194,12 +196,18 @@ export function CommandPaletteProvider({
 
   const navEntries: NavEntry[] = [
     ...platformNav.map((item) => ({ ...item })),
-    ...settingsNav.map((item) => ({
-      title: item.title,
-      href: item.href,
-      section: settingsNavItem.title,
-      icon: settingsNavItem.icon,
-    })),
+    // Same gate as the sidebar: a section it hides must not surface here.
+    ...settingsNav
+      .filter(
+        (item) =>
+          item.feature !== "anamnesis" || (features?.anamnesisEnabled ?? false)
+      )
+      .map((item) => ({
+        title: item.title,
+        href: item.href,
+        section: settingsNavItem.title,
+        icon: settingsNavItem.icon,
+      })),
     ...(isPlatformAdmin
       ? adminNav.map((item) => ({
           title: item.title,
