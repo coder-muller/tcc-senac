@@ -136,6 +136,7 @@ export function CategoryTransactionsPanel({
               onPageChange={onPageChange}
               hasPreviousPage={hasPreviousPage}
               hasNextPage={hasNextPage}
+              isPlaceholder={isStale}
               itemLabel="transações"
             />
           ) : null}
