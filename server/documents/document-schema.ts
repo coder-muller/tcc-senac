@@ -57,6 +57,9 @@ export type CustomerDocumentFilter = (typeof customerDocumentFilters)[number]
 export const customerDocumentSorts = ["recent", "oldest", "name"] as const
 export type CustomerDocumentSort = (typeof customerDocumentSorts)[number]
 
+export const organizationStorageSorts = ["size", "recent", "name"] as const
+export type OrganizationStorageSort = (typeof organizationStorageSorts)[number]
+
 export const getCustomerDocumentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
   type: z.enum(customerDocumentFilters, "Tipo inválido").default("all"),
@@ -118,6 +121,14 @@ export type CustomerDocumentListItem = {
 }
 
 export const getOrganizationStorageSchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(128, "A busca deve ter no máximo 128 caracteres")
+    .optional()
+    .transform((value) => value || undefined),
+  type: z.enum(customerDocumentFilters, "Tipo inválido").default("all"),
+  sort: z.enum(organizationStorageSorts, "Ordenação inválida").default("size"),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")

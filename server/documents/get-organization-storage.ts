@@ -1,17 +1,19 @@
 "use server"
 
-import { count, desc, eq, sum } from "drizzle-orm"
+import { and, asc, count, desc, eq, like, or, sum, type SQL } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { customerDocuments, customers } from "@/lib/db/schema"
+import { ilikeContains } from "@/server/admin/ilike"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
 
 import {
   getOrganizationStorageSchema,
   type GetOrganizationStorageInput,
   type OrganizationStorage,
+  type OrganizationStorageSort,
 } from "./document-schema"
 import { toDocumentListItem } from "./map-document-list-item"
 
@@ -25,6 +27,17 @@ function toUsedBytes(value: string | number | null | undefined) {
   }
 
   return usedBytes
+}
+
+function orderClause(sort: OrganizationStorageSort) {
+  switch (sort) {
+    case "size":
+      return [desc(customerDocuments.sizeBytes), desc(customerDocuments.id)]
+    case "recent":
+      return [desc(customerDocuments.createdAt), desc(customerDocuments.id)]
+    case "name":
+      return [asc(customerDocuments.label), desc(customerDocuments.id)]
+  }
 }
 
 export async function getOrganizationStorage(
@@ -54,12 +67,29 @@ export async function getOrganizationStorage(
     return { error: "Você não tem permissão para ver o armazenamento" }
   }
 
-  const { page, limit } = result.data
+  const { search, type, sort, page, limit } = result.data
   const organizationId = context.data.organizationId
-  const where = eq(customerDocuments.organizationId, organizationId)
+  const filters: SQL[] = [eq(customerDocuments.organizationId, organizationId)]
+
+  if (type === "image") {
+    filters.push(like(customerDocuments.contentType, "image/%"))
+  } else if (type === "pdf") {
+    filters.push(eq(customerDocuments.contentType, "application/pdf"))
+  }
+
+  if (search) {
+    const searchFilter = or(
+      ilikeContains(customerDocuments.label, search),
+      ilikeContains(customerDocuments.originalName, search),
+      ilikeContains(customers.name, search)
+    )
+    if (searchFilter) filters.push(searchFilter)
+  }
+
+  const where = and(...filters)
 
   try {
-    const [rows, usageRows] = await Promise.all([
+    const [rows, totalRows, usageRows] = await Promise.all([
       db
         .select({
           id: customerDocuments.id,
@@ -76,19 +106,24 @@ export async function getOrganizationStorage(
         .from(customerDocuments)
         .innerJoin(customers, eq(customers.id, customerDocuments.customerId))
         .where(where)
-        .orderBy(desc(customerDocuments.sizeBytes), desc(customerDocuments.id))
+        .orderBy(...orderClause(sort))
         .limit(limit)
         .offset((page - 1) * limit),
       db
         .select({
           total: count(),
+        })
+        .from(customerDocuments)
+        .innerJoin(customers, eq(customers.id, customerDocuments.customerId))
+        .where(where),
+      db
+        .select({
           usedBytes: sum(customerDocuments.sizeBytes),
         })
         .from(customerDocuments)
-        .where(where),
+        .where(eq(customerDocuments.organizationId, organizationId)),
     ])
 
-    const usage = usageRows[0]
     const data = await Promise.all(
       rows.map(async ({ customerName, ...row }) => ({
         ...(await toDocumentListItem(row)),
@@ -97,9 +132,9 @@ export async function getOrganizationStorage(
     )
 
     return {
-      usedBytes: toUsedBytes(usage?.usedBytes),
+      usedBytes: toUsedBytes(usageRows[0]?.usedBytes),
       data,
-      total: usage?.total ?? 0,
+      total: totalRows[0]?.total ?? 0,
     }
   } catch {
     return { error: "Não foi possível carregar o armazenamento" }
