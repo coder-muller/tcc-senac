@@ -125,7 +125,8 @@ export async function deleteEventInstallment(
         return { ok: false as const, error: "Parcela não encontrada" }
       }
 
-      if (event?.canceledAt) {
+      // A canceled session of a package is still owed, so it stays editable.
+      if (event?.canceledAt && !event.seriesId) {
         return {
           ok: false as const,
           error: "Não é possível editar parcelas de um evento cancelado",

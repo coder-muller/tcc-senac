@@ -58,7 +58,9 @@ export async function setEventCanceled(
       return { ok: false as const, error: "Evento não encontrado" }
     }
 
-    if (result.data.canceled) {
+    // A paid session of a package can still be canceled: the package was sold
+    // whole, so the money stays and the installment stays owed.
+    if (result.data.canceled && !existing.seriesId) {
       const [linkedPayment] = await tx
         .select({ id: transactions.id })
         .from(transactions)
