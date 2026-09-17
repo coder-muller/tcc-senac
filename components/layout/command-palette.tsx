@@ -470,7 +470,8 @@ function ScopeResults({
   } = useSearchGroup(term, group)
   const { tooShort, waiting } = searchPhase(query, term)
 
-  if (tooShort) {
+  // An emptied box is a prompt to type, not a search that found nothing.
+  if (tooShort || query.trim() === "") {
     return <TooShortHint />
   }
 
