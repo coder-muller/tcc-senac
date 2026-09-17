@@ -31,6 +31,7 @@ type ListToolbarProps = {
   onDeleteSelected: () => void
   onClearSelection: () => void
   hotkeysEnabled: boolean
+  deleteLabel?: string
 }
 
 /**
@@ -48,6 +49,7 @@ export function ListToolbar({
   onDeleteSelected,
   onClearSelection,
   hotkeysEnabled,
+  deleteLabel = "Excluir",
 }: ListToolbarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const isSelecting = selectedCount > 0
@@ -128,7 +130,7 @@ export function ListToolbar({
           {selectedCount === 1 ? "selecionado" : "selecionados"}
         </span>
         <Button variant="destructive" size="sm" onClick={onDeleteSelected}>
-          Excluir
+          {deleteLabel}
         </Button>
       </div>
     </div>

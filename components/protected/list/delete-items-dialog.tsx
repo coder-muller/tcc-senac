@@ -32,6 +32,9 @@ type DeleteItemsDialogProps = {
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
   isPending: boolean
+  /** Verb in the title and confirm button. Defaults to "Excluir". */
+  verb?: string
+  pendingLabel?: string
 }
 
 /** The confirmation behind every "Excluir" on a list, one or many. */
@@ -44,6 +47,8 @@ export function DeleteItemsDialog({
   onOpenChange,
   onConfirm,
   isPending,
+  verb = "Excluir",
+  pendingLabel = "Excluindo...",
 }: DeleteItemsDialogProps) {
   const count = items.length
   const [singular, plural] = noun
@@ -51,7 +56,7 @@ export function DeleteItemsDialog({
   const preview = items.slice(0, PREVIEW_LIMIT)
   const rest = count - preview.length
   const label =
-    count === 1 ? `Excluir ${singular}` : `Excluir ${count} ${plural}`
+    count === 1 ? `${verb} ${singular}` : `${verb} ${count} ${plural}`
 
   return (
     <Dialog
@@ -112,7 +117,7 @@ export function DeleteItemsDialog({
             onClick={onConfirm}
           >
             {isPending ? <Spinner /> : null}
-            {isPending ? "Excluindo..." : label}
+            {isPending ? pendingLabel : label}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -122,7 +122,26 @@ const paginatedListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-export const getMembersSchema = paginatedListSchema
+export const memberRoleFilters = ["owner", "admin", "member"] as const
+export type MemberRoleFilter = (typeof memberRoleFilters)[number]
+export const memberSorts = ["name", "joined"] as const
+export type MemberSort = (typeof memberSorts)[number]
+
+export const getMembersSchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(128)
+    .optional()
+    .transform((v) => v || undefined),
+  roles: z
+    .array(z.enum(memberRoleFilters))
+    .max(3)
+    .default([...memberRoleFilters]),
+  sort: z.enum(memberSorts).default("name"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
 export type GetMembersInput = z.input<typeof getMembersSchema>
 
 export const getInvitationsSchema = paginatedListSchema
@@ -159,6 +178,7 @@ export type OrganizationInvitation = {
   email: string
   role: string | null
   expiresAt: Date
+  inviterName: string
 }
 
 export type PaginatedResult<T> = {
