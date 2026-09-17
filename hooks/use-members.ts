@@ -260,17 +260,17 @@ export function useMembers() {
     onSuccess: invalidateMembers,
   })
 
-  const removeMemberMutation = useMutation({
-    mutationFn: async (input: { memberId: string }) => {
-      const response = await removeMember(input)
+  const removeMembersMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const memberId of ids) {
+        const response = await removeMember({ memberId })
 
-      if ("error" in response) {
-        throw new Error(response.error)
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
       }
-
-      return response.data
     },
-    onSuccess: invalidateMembers,
+    onSettled: invalidateMembers,
   })
 
   const leaveOrganizationMutation = useMutation({
@@ -314,7 +314,7 @@ export function useMembers() {
     refetchMembers,
 
     updateMemberRoleMutation,
-    removeMemberMutation,
+    removeMembersMutation,
     leaveOrganizationMutation,
 
     handlePageChange,
