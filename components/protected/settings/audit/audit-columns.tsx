@@ -1,0 +1,144 @@
+"use client"
+
+import { createColumnHelper } from "@tanstack/react-table"
+import { format, formatDistanceToNow } from "date-fns"
+import { ptBR } from "date-fns/locale"
+
+import { getAuditActionLabel } from "@/lib/audit/actions"
+import type { AuditLogListItem } from "@/server/audit/audit-schema"
+import { getInitials } from "@/components/protected/settings/members/utils"
+import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Skeleton } from "@/components/ui/skeleton"
+import { TableCell, TableRow } from "@/components/ui/table"
+
+const columnHelper = createColumnHelper<
+  typeof listTableFeatures,
+  AuditLogListItem
+>()
+
+const SKELETON_ROWS = 5
+
+export const auditColumnClassName: Record<string, string> = {
+  when: "w-[22%] whitespace-nowrap",
+  actor: "hidden w-[24%] md:table-cell",
+  action: "min-w-40 md:w-[30%]",
+  target: "hidden w-[24%] sm:table-cell",
+}
+
+function toDate(value: Date | string) {
+  return value instanceof Date ? value : new Date(value)
+}
+
+function dateTimeValue(value: Date | string) {
+  return value instanceof Date ? value.toISOString() : String(value)
+}
+
+export type AuditColumnsProps = {
+  onOpen: (log: AuditLogListItem) => void
+}
+
+export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
+  return columnHelper.columns([
+    columnHelper.accessor("createdAt", {
+      id: "when",
+      header: "Quando",
+      cell: ({ row }) => {
+        const createdAt = row.original.createdAt
+        const date = toDate(createdAt)
+
+        return (
+          <div className="flex h-9 min-w-0 flex-col justify-center">
+            <time
+              dateTime={dateTimeValue(createdAt)}
+              title={format(date, "dd/MM/yyyy HH:mm", { locale: ptBR })}
+              suppressHydrationWarning
+              className="block truncate text-sm"
+            >
+              {formatDistanceToNow(date, { addSuffix: true, locale: ptBR })}
+            </time>
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor("actorName", {
+      id: "actor",
+      header: "Quem",
+      cell: ({ row }) => {
+        const log = row.original
+
+        return (
+          <div className="flex min-w-0 items-center gap-2">
+            <Avatar size="sm">
+              {log.actorImage ? (
+                <AvatarImage src={log.actorImage} alt="" />
+              ) : null}
+              <AvatarFallback className="text-[10px] font-medium">
+                {getInitials(log.actorName)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="truncate font-medium">{log.actorName}</span>
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor("action", {
+      header: "Ação",
+      cell: ({ row }) => {
+        const log = row.original
+
+        return (
+          <div className="flex h-9 min-w-0 flex-col justify-center">
+            <button
+              type="button"
+              onClick={() => onOpen(log)}
+              className="block truncate text-left font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
+            >
+              {getAuditActionLabel(log.action)}
+            </button>
+            <span className="block truncate text-xs text-muted-foreground md:hidden">
+              {log.actorName}
+            </span>
+          </div>
+        )
+      },
+    }),
+    columnHelper.accessor("entityLabel", {
+      id: "target",
+      header: "Alvo",
+      cell: ({ getValue }) => (
+        <span className="truncate text-muted-foreground">
+          {getValue() || "—"}
+        </span>
+      ),
+    }),
+  ])
+}
+
+export function AuditSkeletonRows() {
+  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+    <TableRow key={index} className="hover:bg-transparent">
+      <TableCell className={auditColumnClassName.when}>
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-3 w-28" />
+        </div>
+      </TableCell>
+      <TableCell className={auditColumnClassName.actor}>
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+      </TableCell>
+      <TableCell className={auditColumnClassName.action}>
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-36" />
+          <Skeleton className="h-3 w-24 md:hidden" />
+        </div>
+      </TableCell>
+      <TableCell className={auditColumnClassName.target}>
+        <Skeleton className="h-3.5 w-28" />
+      </TableCell>
+    </TableRow>
+  ))
+}
