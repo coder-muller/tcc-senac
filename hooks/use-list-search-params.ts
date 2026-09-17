@@ -119,6 +119,10 @@ export function useListSearchParams<
     setFilter: (value: Filter) => replaceParams({ status: value, page: 1 }),
     setSort: (value: Sort) => replaceParams({ sort: value, page: 1 }),
     setPage: (value: number) => replaceParams({ page: value }),
+    /** Pulls an out-of-range page back without a history entry: pushing one
+     *  would make Back land on the same bad page and clamp it again. */
+    clampPage: (value: number) =>
+      replaceParams({ page: value }, { push: false }),
     clearFilters: () =>
       replaceParams({ q: "", status: defaultFilter, page: 1 }),
   }

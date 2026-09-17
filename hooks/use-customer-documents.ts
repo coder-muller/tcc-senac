@@ -87,8 +87,8 @@ export function useCustomerDocuments(customerId: string) {
 
   useEffect(() => {
     if (!isPageOutOfRange) return
-    list.setPage(totalPages)
-    // setPage is derived from the current URL; omit to avoid loops.
+    list.clampPage(totalPages)
+    // clampPage is derived from the current URL; omit to avoid loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
   }, [isPageOutOfRange, totalPages])
 
