@@ -21,10 +21,9 @@ const SKELETON_ROWS = 5
 
 // Shared with the skeleton rows so they swap in place once data lands.
 export const organizationsColumnClassName: Record<string, string> = {
-  organization: "min-w-56 md:w-[36%]",
-  slug: "hidden w-[18%] sm:table-cell",
+  organization: "min-w-56 md:w-[52%]",
   members: "w-[16%] whitespace-nowrap text-right",
-  created: "hidden w-[18%] md:table-cell whitespace-nowrap",
+  created: "hidden w-[18%] sm:table-cell whitespace-nowrap",
   actions: "w-14 pr-3 text-right",
 }
 
@@ -55,20 +54,17 @@ export function buildOrganizationsColumns({
               }}
               className="size-8 after:rounded-full"
             />
-            <span className="truncate font-medium text-foreground">
-              {organization.name}
-            </span>
+            <div className="flex h-9 min-w-0 flex-col justify-center">
+              <span className="truncate font-medium text-foreground">
+                {organization.name}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {organization.slug}
+              </span>
+            </div>
           </div>
         )
       },
-    }),
-    columnHelper.accessor("slug", {
-      header: "Slug",
-      cell: ({ getValue }) => (
-        <span className="block truncate text-muted-foreground">
-          {getValue()}
-        </span>
-      ),
     }),
     columnHelper.accessor("memberCount", {
       id: "members",
@@ -121,11 +117,11 @@ export function OrganizationsSkeletonRows() {
       <TableCell className={organizationsColumnClassName.organization}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-8 rounded-full" />
-          <Skeleton className="h-3.5 w-36" />
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-36" />
+            <Skeleton className="h-3 w-24" />
+          </div>
         </div>
-      </TableCell>
-      <TableCell className={organizationsColumnClassName.slug}>
-        <Skeleton className="h-3.5 w-24" />
       </TableCell>
       <TableCell className={organizationsColumnClassName.members}>
         <Skeleton className="ml-auto h-3.5 w-8" />
