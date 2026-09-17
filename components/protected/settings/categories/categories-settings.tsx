@@ -27,6 +27,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { CategoriesDialog } from "./categories-dialog"
 import { CategoriesTable } from "./categories-table"
@@ -62,6 +64,7 @@ export function CategoriesSettings() {
     errorCategories,
     refetchCategories,
     permissions,
+    isLoadingPermissions,
     createCategoryMutation,
     updateCategoryMutation,
     deleteCategoryMutation,
@@ -232,6 +235,17 @@ export function CategoriesSettings() {
         <SettingsPageHeader
           title="Categorias"
           description="Organize as transações da organização."
+          actions={
+            isLoadingPermissions ? (
+              <Skeleton className="h-9 w-40" />
+            ) : canCreate ? (
+              <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
+                <PlusIcon data-icon="inline-start" />
+                Nova categoria
+                <ShortcutKbd keys={["n"]} data-icon="inline-end" />
+              </Button>
+            ) : null
+          }
         />
 
         <p role="status" className="sr-only">
@@ -260,7 +274,7 @@ export function CategoriesSettings() {
               <ListCard>
                 <CategoriesTable
                   categories={categories?.data}
-                  isLoading={isLoadingCategories}
+                  isLoading={isLoadingPermissions || isLoadingCategories}
                   isFetching={isFetchingCategories}
                   canUpdate={canUpdate}
                   canDelete={canDelete}
