@@ -40,9 +40,31 @@ export function resolvePaymentPermissions(
   return payment.eventId ? permissions.event : permissions.unlinked
 }
 
-/** A paid row or one behind a canceled event is settled; nothing moves it. */
+/**
+ * A paid row or one behind a canceled event is settled; nothing moves it. A
+ * canceled session of a package is the exception: the package was sold whole,
+ * so the session stays owed until paid or forgiven.
+ */
 export function isPaymentLocked(payment: CustomerPayment) {
-  return payment.status === "paid" || payment.eventCanceledAt !== null
+  return (
+    payment.status === "paid" ||
+    (payment.eventCanceledAt !== null && payment.seriesId === null)
+  )
+}
+
+/** An open installment the viewer may book as paid. */
+export function canPayPayment(
+  payment: CustomerPayment,
+  permissions: PaymentPermissions
+) {
+  const { canUpdate } = resolvePaymentPermissions(payment, permissions)
+
+  return (
+    canUpdate &&
+    payment.source === "installment" &&
+    payment.status !== "paid" &&
+    !isPaymentLocked(payment)
+  )
 }
 
 export function canRemovePayment(
@@ -76,7 +98,7 @@ export function CustomerPaymentRowActions({
   const { canUpdate } = resolvePaymentPermissions(payment, permissions)
   const isPaid = payment.status === "paid"
   const isDirect = payment.source === "direct"
-  const isEventCanceled = payment.eventCanceledAt !== null
+  const isEventCanceled = payment.eventCanceledAt !== null && !payment.seriesId
   const isLocked = isPaymentLocked(payment)
   const canRemove = canRemovePayment(payment, permissions)
   const eventHref = payment.eventStart

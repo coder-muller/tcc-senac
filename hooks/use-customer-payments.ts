@@ -20,6 +20,7 @@ import { deleteEventInstallment } from "@/server/events/delete-event-installment
 import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { payEventInstallment } from "@/server/events/pay-event-installment"
+import { payEventInstallments } from "@/server/events/pay-event-installments"
 import { unpayEventInstallment } from "@/server/events/unpay-event-installment"
 import { updateEventInstallment } from "@/server/events/update-event-installment"
 import { createCustomerPayment } from "@/server/payments/create-customer-payment"
@@ -59,6 +60,7 @@ function revivePayment(payment: CustomerPayment): CustomerPayment {
     eventCanceledAt: payment.eventCanceledAt
       ? new Date(payment.eventCanceledAt)
       : null,
+    seriesStart: payment.seriesStart ? new Date(payment.seriesStart) : null,
   }
 }
 
@@ -66,6 +68,12 @@ export type PayPaymentVariables = {
   id: string
   occurredOn: string
   amount: string
+  paymentMethod: CustomerPayment["paymentMethod"]
+}
+
+export type PayManyPaymentsVariables = {
+  ids: string[]
+  occurredOn: string
   paymentMethod: CustomerPayment["paymentMethod"]
 }
 
@@ -218,6 +226,20 @@ export function useCustomerPayments(
     onSuccess: invalidateAll,
   })
 
+  /** One transaction per installment, all or nothing on the server. */
+  const payManyMutation = useMutation({
+    mutationFn: async (variables: PayManyPaymentsVariables) => {
+      const response = await payEventInstallments(variables)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateAll,
+  })
+
   const unpayMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await unpayEventInstallment({ id })
@@ -351,6 +373,7 @@ export function useCustomerPayments(
     errorPermissions,
     createMutation,
     payMutation,
+    payManyMutation,
     unpayMutation,
     updateMutation,
     deleteMutation,

@@ -32,6 +32,8 @@ type ListToolbarProps = {
   onClearSelection: () => void
   hotkeysEnabled: boolean
   deleteLabel?: string
+  /** Extra actions on the selection, placed before the delete button. */
+  selectionActions?: ReactNode
 }
 
 /**
@@ -50,6 +52,7 @@ export function ListToolbar({
   onClearSelection,
   hotkeysEnabled,
   deleteLabel = "Excluir",
+  selectionActions,
 }: ListToolbarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const isSelecting = selectedCount > 0
@@ -147,6 +150,7 @@ export function ListToolbar({
           </span>{" "}
           {selectedCount === 1 ? "selecionado" : "selecionados"}
         </span>
+        {selectionActions}
         <Button variant="destructive" size="sm" onClick={onDeleteSelected}>
           {deleteLabel}
         </Button>

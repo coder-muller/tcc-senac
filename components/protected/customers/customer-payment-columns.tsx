@@ -87,7 +87,7 @@ function PaidMark({ payment }: { payment: CustomerPayment }) {
 }
 
 function PaymentStatus({ payment }: { payment: CustomerPayment }) {
-  if (payment.eventCanceledAt !== null) {
+  if (payment.eventCanceledAt !== null && payment.seriesId === null) {
     return (
       <span className="inline-flex h-5 items-center rounded-full bg-muted px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground">
         Evento cancelado
@@ -162,7 +162,15 @@ export function buildCustomerPaymentColumns({
             </span>
             <span className="truncate text-xs text-muted-foreground md:hidden">
               {paymentKindLabel(payment)}
+              {payment.seriesId && payment.eventCanceledAt
+                ? " · cancelada"
+                : null}
             </span>
+            {payment.seriesId && payment.eventCanceledAt ? (
+              <span className="hidden truncate text-xs text-muted-foreground md:inline">
+                Sessão cancelada
+              </span>
+            ) : null}
           </div>
         )
       },

@@ -10,7 +10,7 @@ import {
 import { useParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { PlusIcon, ReceiptTextIcon } from "lucide-react"
+import { BanknoteIcon, PlusIcon, ReceiptTextIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -19,8 +19,10 @@ import { formatBRL, toDateValue } from "@/lib/formatters"
 import {
   installmentEditFormSchema,
   installmentPayFormSchema,
+  installmentPayManyFormSchema,
   type InstallmentEditFormValues,
   type InstallmentPayFormValues,
+  type InstallmentPayManyFormValues,
 } from "@/lib/installments"
 import { maskBRL, unmaskBRL } from "@/lib/masks"
 import {
@@ -60,8 +62,10 @@ import {
 import {
   CustomerPaymentEditDialog,
   CustomerPaymentPayDialog,
+  CustomerPaymentPayManyDialog,
 } from "./customer-payment-dialogs"
 import {
+  canPayPayment,
   canRemovePayment,
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
@@ -132,6 +136,7 @@ export function CustomerPaymentsPage() {
     errorPermissions,
     createMutation,
     payMutation,
+    payManyMutation,
     unpayMutation,
     updateMutation,
     deleteMutation,
@@ -153,6 +158,8 @@ export function CustomerPaymentsPage() {
   }
   const [isCreateOpen, setCreateOpen] = useState(false)
   const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
+  const [payManyTarget, setPayManyTarget] = useState<CustomerPayment[]>([])
+  const [isPayManyOpen, setIsPayManyOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CustomerPayment[]>([])
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -160,6 +167,11 @@ export function CustomerPaymentsPage() {
   const payForm = useForm<InstallmentPayFormValues>({
     resolver: zodResolver(installmentPayFormSchema),
     defaultValues: { occurredOn: "", amount: "", paymentMethod: null },
+  })
+
+  const payManyForm = useForm<InstallmentPayManyFormValues>({
+    resolver: zodResolver(installmentPayManyFormSchema),
+    defaultValues: { occurredOn: "", paymentMethod: null },
   })
 
   const createForm = useForm<CustomerPaymentFormValues>({
@@ -208,7 +220,10 @@ export function CustomerPaymentsPage() {
       permissions.canUpdateUnlinked,
     ]
   )
-  const canSelect = permissions.canDelete || permissions.canDeleteUnlinked
+  const canSelect =
+    permissions.canDelete ||
+    permissions.canDeleteUnlinked ||
+    permissions.canUpdate
 
   const paymentById = useMemo(
     () => new Map((payments ?? []).map((payment) => [payment.id, payment])),
@@ -223,10 +238,30 @@ export function CustomerPaymentsPage() {
     [paymentById, rowSelection]
   )
 
+  const payableSelected = useMemo(
+    () =>
+      selectedPayments.filter((payment) =>
+        canPayPayment(payment, rowPermissions)
+      ),
+    [rowPermissions, selectedPayments]
+  )
+  const removableSelected = useMemo(
+    () =>
+      selectedPayments.filter((payment) =>
+        canRemovePayment(payment, rowPermissions)
+      ),
+    [rowPermissions, selectedPayments]
+  )
+
   const busyPaymentIds = useMemo(() => {
     const ids = new Set<string>()
     if (payMutation.isPending && payMutation.variables) {
       ids.add(payMutation.variables.id)
+    }
+    if (payManyMutation.isPending) {
+      for (const id of payManyMutation.variables?.ids ?? []) {
+        ids.add(id)
+      }
     }
     if (unpayMutation.isPending && unpayMutation.variables) {
       ids.add(unpayMutation.variables)
@@ -260,6 +295,8 @@ export function CustomerPaymentsPage() {
     deleteMutation.variables,
     payMutation.isPending,
     payMutation.variables,
+    payManyMutation.isPending,
+    payManyMutation.variables,
     unpayMutation.isPending,
     unpayMutation.variables,
     updateMutation.isPending,
@@ -310,6 +347,41 @@ export function CustomerPaymentsPage() {
     setDeleteTarget(target)
     setIsDeleteOpen(true)
   }, [])
+
+  const handleOpenPayMany = useCallback(
+    (target: CustomerPayment[]) => {
+      payManyForm.reset({ occurredOn: today, paymentMethod: null })
+      setPayManyTarget(target)
+      setIsPayManyOpen(true)
+    },
+    [payManyForm, today]
+  )
+
+  async function handleSubmitPayMany(data: InstallmentPayManyFormValues) {
+    if (payManyTarget.length === 0) return
+
+    try {
+      const result = await payManyMutation.mutateAsync({
+        ids: payManyTarget.map((payment) => payment.id),
+        occurredOn: data.occurredOn,
+        paymentMethod: data.paymentMethod,
+      })
+      toast.success(
+        result.count === 1
+          ? "Pagamento registrado"
+          : `${result.count} pagamentos registrados`
+      )
+      setIsPayManyOpen(false)
+      setRowSelection({})
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(
+          mutationError,
+          "Não foi possível registrar os pagamentos"
+        )
+      )
+    }
+  }
 
   async function handleSubmitPay(data: InstallmentPayFormValues) {
     if (!payTarget) return
@@ -377,7 +449,11 @@ export function CustomerPaymentsPage() {
   }, [createForm, today])
 
   const isOverlayOpen =
-    isCreateOpen || payTarget !== null || editTarget !== null || isDeleteOpen
+    isCreateOpen ||
+    payTarget !== null ||
+    editTarget !== null ||
+    isDeleteOpen ||
+    isPayManyOpen
 
   useHotkey({
     key: "n",
@@ -587,9 +663,25 @@ export function CustomerPaymentsPage() {
             searchLabel="Buscar pagamento por evento ou descrição"
             selectedCount={selectedPayments.length}
             selectionLabel="Ações para os pagamentos selecionados"
-            onDeleteSelected={() => handleRequestDelete(selectedPayments)}
+            onDeleteSelected={() => handleRequestDelete(removableSelected)}
             onClearSelection={() => setRowSelection({})}
             hotkeysEnabled={!isOverlayOpen}
+            selectionActions={
+              payableSelected.length > 0 ? (
+                <Button
+                  size="sm"
+                  onClick={() => handleOpenPayMany(payableSelected)}
+                >
+                  <BanknoteIcon data-icon="inline-start" />
+                  Pagar
+                  {payableSelected.length !== selectedPayments.length ? (
+                    <span className="tabular-nums">
+                      ({payableSelected.length})
+                    </span>
+                  ) : null}
+                </Button>
+              ) : null
+            }
           >
             <ListFilterMenu
               isFiltering={filter !== "all"}
@@ -630,7 +722,8 @@ export function CustomerPaymentsPage() {
                   rowSelection={rowSelection}
                   onRowSelectionChange={setRowSelection}
                   enableRowSelection={(row) =>
-                    canRemovePayment(row.original, rowPermissions)
+                    canRemovePayment(row.original, rowPermissions) ||
+                    canPayPayment(row.original, rowPermissions)
                   }
                   columnClassName={paymentColumnClassName}
                   skeletonRows={<CustomerPaymentSkeletonRows />}
@@ -670,6 +763,15 @@ export function CustomerPaymentsPage() {
         onSubmit={handleSubmitPay}
         isSubmitting={payMutation.isPending}
         form={payForm}
+      />
+
+      <CustomerPaymentPayManyDialog
+        payments={payManyTarget}
+        isOpen={isPayManyOpen}
+        onClose={() => setIsPayManyOpen(false)}
+        onSubmit={handleSubmitPayMany}
+        isSubmitting={payManyMutation.isPending}
+        form={payManyForm}
       />
 
       <CustomerPaymentEditDialog

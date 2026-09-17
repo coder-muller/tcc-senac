@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm"
 import { unionAll, type PgColumn } from "drizzle-orm/pg-core"
 
+import { formatSeriesLabel } from "@/lib/calendar/series"
 import { db } from "@/lib/db"
 import {
   eventInstallments,
@@ -63,6 +64,23 @@ type CustomerPaymentRow = {
   paidAmount: string | null
   paymentMethod: PaymentMethod | null
   sortDate: string
+  seriesId: string | null
+  seriesStart: Date | string | null
+}
+
+/** When each package of the organization starts, to name it after its month. */
+function seriesStartsSubquery(organizationId: string) {
+  return db
+    .select({
+      seriesId: events.seriesId,
+      seriesStart: sql<Date>`min(${events.start})`.as("series_start"),
+    })
+    .from(events)
+    .where(
+      and(eq(events.organizationId, organizationId), isNotNull(events.seriesId))
+    )
+    .groupBy(events.seriesId)
+    .as("series_starts")
 }
 
 function toDate(value: Date | string): Date {
@@ -87,6 +105,8 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
   if (params.search) {
     filters.push(ilikeContains(events.title, params.search))
   }
+
+  const seriesStarts = seriesStartsSubquery(params.organizationId)
 
   return db
     .select({
@@ -127,6 +147,10 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
         sql<string>`coalesce(${transactions.occurredOn}, ${eventInstallments.dueDate})::date`.as(
           "sortDate"
         ),
+      seriesId: sql<string | null>`${events.seriesId}`.as("seriesId"),
+      seriesStart: sql<Date | null>`${seriesStarts.seriesStart}`.as(
+        "seriesStart"
+      ),
     })
     .from(eventInstallments)
     .innerJoin(
@@ -136,6 +160,7 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
         eq(events.organizationId, eventInstallments.organizationId)
       )
     )
+    .leftJoin(seriesStarts, eq(seriesStarts.seriesId, events.seriesId))
     .leftJoin(
       transactions,
       and(
@@ -200,6 +225,8 @@ function customerInstallmentPaymentsSelect(params: PaymentQueryParams) {
         sql<string>`coalesce(${transactions.occurredOn}, ${eventInstallments.dueDate})::date`.as(
           "sortDate"
         ),
+      seriesId: sql<string | null>`null::text`.as("seriesId"),
+      seriesStart: sql<Date | null>`null::timestamptz`.as("seriesStart"),
     })
     .from(eventInstallments)
     .leftJoin(
@@ -226,6 +253,8 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
     filters.push(ilikeContains(events.title, params.search))
   }
 
+  const seriesStarts = seriesStartsSubquery(params.organizationId)
+
   return db
     .select({
       id: sql<string>`${transactions.id}`.as("id"),
@@ -250,6 +279,10 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
           "paymentMethod"
         ),
       sortDate: sql<string>`${transactions.occurredOn}::date`.as("sortDate"),
+      seriesId: sql<string | null>`${events.seriesId}`.as("seriesId"),
+      seriesStart: sql<Date | null>`${seriesStarts.seriesStart}`.as(
+        "seriesStart"
+      ),
     })
     .from(transactions)
     .innerJoin(
@@ -259,6 +292,7 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
         eq(events.organizationId, transactions.organizationId)
       )
     )
+    .leftJoin(seriesStarts, eq(seriesStarts.seriesId, events.seriesId))
     .where(and(...filters))
 }
 
@@ -300,6 +334,8 @@ function customerDirectPaymentsSelect(params: PaymentQueryParams) {
           "paymentMethod"
         ),
       sortDate: sql<string>`${transactions.occurredOn}::date`.as("sortDate"),
+      seriesId: sql<string | null>`null::text`.as("seriesId"),
+      seriesStart: sql<Date | null>`null::timestamptz`.as("seriesStart"),
     })
     .from(transactions)
     .where(and(...filters))
@@ -319,12 +355,17 @@ function customerPaymentsCte(params: PaymentQueryParams) {
 }
 
 export function mapCustomerPayment(row: CustomerPaymentRow): CustomerPayment {
+  const seriesStart = toDateOrNull(row.seriesStart)
+
   return {
     id: row.id,
     source: row.source,
     status: row.status,
     customerId: row.customerId,
-    title: row.title,
+    // On the customer's own tab the event title is their name; a session is
+    // better named after its package.
+    title:
+      row.seriesId && seriesStart ? formatSeriesLabel(seriesStart) : row.title,
     eventId: row.eventId,
     eventStart: toDateOrNull(row.eventStart),
     eventCanceledAt: toDateOrNull(row.eventCanceledAt),
@@ -337,6 +378,8 @@ export function mapCustomerPayment(row: CustomerPaymentRow): CustomerPayment {
     paidAmount: row.paidAmount,
     paymentMethod: row.paymentMethod,
     sortDate: row.sortDate,
+    seriesId: row.seriesId,
+    seriesStart,
   }
 }
 
