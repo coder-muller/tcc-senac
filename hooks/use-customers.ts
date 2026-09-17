@@ -10,6 +10,9 @@ import {
 } from "@tanstack/react-query"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { eventsKeys } from "@/hooks/use-events"
+import { searchKeys } from "@/hooks/use-global-search"
+import { transactionsKeys } from "@/hooks/use-transactions"
 import { createCustomer } from "@/server/customers/create-customer"
 import { deleteCustomers } from "@/server/customers/delete-customers"
 import { getCustomerPermissions } from "@/server/customers/get-customer-permissions"
@@ -220,6 +223,18 @@ export function useCustomers(options: UseCustomersOptions = {}) {
       queryClient.invalidateQueries({
         queryKey: organizationStorageKeys.all,
       }),
+      // The finder names customers too.
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ])
+  }
+
+  // Events and transactions lose their customer with the row, so this tab
+  // must not wait for its own realtime echo to redraw them.
+  function invalidateAfterDelete() {
+    return Promise.all([
+      invalidateCustomers(),
+      queryClient.invalidateQueries({ queryKey: eventsKeys.all }),
+      queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
     ])
   }
 
@@ -284,7 +299,7 @@ export function useCustomers(options: UseCustomersOptions = {}) {
 
       return response.data
     },
-    onSuccess: invalidateCustomers,
+    onSuccess: invalidateAfterDelete,
   })
 
   const total = customers?.total ?? 0
