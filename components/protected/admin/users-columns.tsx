@@ -22,8 +22,7 @@ const columnHelper = createColumnHelper<
 const SKELETON_ROWS = 5
 
 export const usersColumnClassName: Record<string, string> = {
-  user: "min-w-56 md:w-[28%]",
-  email: "hidden w-[20%] sm:table-cell",
+  user: "min-w-56 md:w-[44%]",
   role: "hidden w-[16%] md:table-cell",
   status: "w-[16%] whitespace-nowrap",
   created: "hidden w-[16%] sm:table-cell whitespace-nowrap",
@@ -66,26 +65,23 @@ export function buildUsersColumns({
               </AvatarFallback>
             </Avatar>
             <div className="flex h-9 min-w-0 flex-col justify-center">
-              <span className="truncate font-medium text-foreground">
-                {user.name}
-              </span>
-              {isSelf ? (
-                <span className="block truncate text-xs text-muted-foreground">
-                  Você
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium text-foreground">
+                  {user.name}
                 </span>
-              ) : null}
+                {isSelf ? (
+                  <Badge variant="secondary" className="shrink-0">
+                    Você
+                  </Badge>
+                ) : null}
+              </div>
+              <span className="block truncate text-xs text-muted-foreground">
+                {user.email}
+              </span>
             </div>
           </div>
         )
       },
-    }),
-    columnHelper.accessor("email", {
-      header: "E-mail",
-      cell: ({ getValue }) => (
-        <span className="block truncate text-muted-foreground">
-          {getValue()}
-        </span>
-      ),
     }),
     columnHelper.accessor("role", {
       header: "Papel",
@@ -170,9 +166,6 @@ export function UsersSkeletonRows() {
             <Skeleton className="h-3 w-44" />
           </div>
         </div>
-      </TableCell>
-      <TableCell className={usersColumnClassName.email}>
-        <Skeleton className="h-3.5 w-40" />
       </TableCell>
       <TableCell className={usersColumnClassName.role}>
         <Skeleton className="h-3.5 w-16" />
