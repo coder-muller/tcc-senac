@@ -61,8 +61,33 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
       item.feature !== "anamnesis" || (features?.anamnesisEnabled ?? false)
   )
 
+  // Sliding a panel out makes it inert under whatever was focused there, and
+  // the browser drops that focus on the body. Carry it into the panel that
+  // slid in, but only when it really came from the one leaving.
+  const groupRef = React.useRef<HTMLDivElement>(null)
+
+  React.useLayoutEffect(() => {
+    const group = groupRef.current
+    const focused = document.activeElement
+
+    if (
+      !group ||
+      !(focused instanceof HTMLElement) ||
+      !group.contains(focused) ||
+      !focused.closest("[inert]")
+    ) {
+      return
+    }
+
+    group
+      .querySelector<HTMLElement>(
+        ":scope > :not([inert]) :is(a[href], button):not([disabled])"
+      )
+      ?.focus()
+  }, [panel])
+
   return (
-    <SidebarGroup className="relative flex-1 overflow-hidden">
+    <SidebarGroup ref={groupRef} className="relative flex-1 overflow-hidden">
       <Panel active={panel === "main"} from="start" fill>
         <SidebarMenu>
           {platformNav.map((item) => (
