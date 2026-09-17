@@ -192,7 +192,7 @@ export function useCustomerDocuments(customerId: string) {
   /** One transaction for the whole batch: all the documents go, or none. */
   const deleteManyMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      const response = await deleteDocuments({ ids })
+      const response = await deleteDocuments({ ids, customerId })
 
       if ("error" in response) {
         throw new Error(response.error)
