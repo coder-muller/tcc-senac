@@ -20,10 +20,11 @@ import {
   MAX_FILES_PER_DROP,
 } from "@/lib/storage/upload-policy"
 import { isAbortError, putFile } from "@/lib/storage/put-file"
-import type {
-  CustomerDocumentFilter,
-  CustomerDocumentListItem,
-  CustomerDocumentSort,
+import {
+  DELETE_DOCUMENTS_MAX,
+  type CustomerDocumentFilter,
+  type CustomerDocumentListItem,
+  type CustomerDocumentSort,
 } from "@/server/documents/document-schema"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 
@@ -584,6 +585,7 @@ export function CustomerDocumentsPage() {
         }))}
         noun={["documento", "documentos"]}
         description="Os arquivos serão apagados do armazenamento de forma permanente. Registros do histórico que os anexavam ficam sem o anexo."
+        maxItems={DELETE_DOCUMENTS_MAX}
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={() => void handleConfirmDelete()}

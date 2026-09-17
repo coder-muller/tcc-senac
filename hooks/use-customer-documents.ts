@@ -11,6 +11,7 @@ import {
 import { completeUpload } from "@/server/documents/complete-upload"
 import { createUploadUrl } from "@/server/documents/create-upload-url"
 import { deleteDocument } from "@/server/documents/delete-document"
+import { deleteDocuments } from "@/server/documents/delete-documents"
 import { getCustomerDocuments } from "@/server/documents/get-customer-documents"
 import { getDocumentUrl } from "@/server/documents/get-document-url"
 import { updateDocumentLabel } from "@/server/documents/update-document-label"
@@ -188,17 +189,16 @@ export function useCustomerDocuments(customerId: string) {
     onSuccess: () => invalidateDocuments(),
   })
 
-  /** One document after the other, so a failure halfway leaves the rest
-   * untouched and reported. */
+  /** One transaction for the whole batch: all the documents go, or none. */
   const deleteManyMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      for (const id of ids) {
-        const response = await deleteDocument({ id, customerId })
+      const response = await deleteDocuments({ ids })
 
-        if ("error" in response) {
-          throw new Error(response.error)
-        }
+      if ("error" in response) {
+        throw new Error(response.error)
       }
+
+      return response.data
     },
     onSettled: () => invalidateDocuments(),
   })
