@@ -1,35 +1,37 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useRef } from "react"
-import { SearchIcon } from "lucide-react"
+import { useEffect } from "react"
+import { Building2Icon, SearchIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAdminOrganizations } from "@/hooks/use-admin-organizations"
-import { useHotkey } from "@/hooks/use-hotkey"
-import { cn } from "@/lib/utils"
+import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { Button } from "@/components/ui/button"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
-import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
-import { AdminNoResultState } from "./no-result-state"
-import { AdminOrganizationsEmptyState } from "./organizations-empty-state"
-import { AdminOrganizationsLoadingState } from "./organizations-loading-state"
 import { AdminOrganizationsTable } from "./organizations-table"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
 
-export function AdminOrganizations() {
-  const searchInputRef = useRef<HTMLInputElement>(null)
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
 
+export function AdminOrganizations() {
   const {
     organizations,
     isLoadingOrganizations,
@@ -43,91 +45,59 @@ export function AdminOrganizations() {
     limit,
     search,
     searchInput,
-    hasOrganizations,
     hasNextPage,
     hasPreviousPage,
   } = useAdminOrganizations()
-
-  useHotkey({
-    key: "/",
-    handler: () => {
-      const input = searchInputRef.current
-
-      if (!input) {
-        return
-      }
-
-      input.focus()
-      input.select()
-    },
-  })
 
   function handleMutationError(error: Error) {
     toast.error(error.message)
   }
 
-  const content = (() => {
-    if (isLoadingOrganizations) {
-      return <AdminOrganizationsLoadingState />
-    }
+  useEffect(() => {
+    if (!errorOrganizations || !organizations) return
 
-    if (errorOrganizations) {
-      return (
-        <ListErrorState
-          title="Não foi possível carregar as organizações"
-          onRetry={() => void refetchOrganizations()}
-        />
-      )
-    }
+    toast.error("Não foi possível atualizar a lista", {
+      id: "admin-organizations-refetch-error",
+      description: getErrorMessage(errorOrganizations, ""),
+      action: {
+        label: "Tentar de novo",
+        onClick: () => void refetchOrganizations(),
+      },
+    })
+  }, [organizations, errorOrganizations, refetchOrganizations])
 
-    if (!hasOrganizations && search) {
-      return (
-        <AdminNoResultState
-          search={search}
-          entityLabel="organização"
-          onClearSearch={() => handleSearchChange("")}
-        />
-      )
-    }
+  const isFiltering = search !== ""
 
-    if (!hasOrganizations) {
-      return <AdminOrganizationsEmptyState />
-    }
-
-    return (
-      <div
-        className={cn(
-          "overflow-hidden rounded-lg border",
-          isFetchingOrganizations && "animate-pulse"
-        )}
-      >
-        <AdminOrganizationsTable
-          organizations={organizations?.data ?? []}
-          deletingOrganizationId={
-            deleteOrganizationMutation.isPending
-              ? (deleteOrganizationMutation.variables?.organizationId ?? null)
-              : null
-          }
-          onDelete={(organizationId, onSuccess) =>
-            deleteOrganizationMutation.mutate(
-              { organizationId },
-              { onSuccess, onError: handleMutationError }
-            )
-          }
-        />
-
-        <ListPagination
-          page={page}
-          limit={limit}
-          total={organizations?.total || 0}
-          onPageChange={handlePageChange}
-          hasPreviousPage={hasPreviousPage}
-          hasNextPage={hasNextPage}
-          itemLabel="organizações"
-        />
-      </div>
-    )
-  })()
+  const emptyState = (
+    <Empty className="border-0 py-12">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {isFiltering ? <SearchIcon /> : <Building2Icon />}
+        </EmptyMedia>
+        <EmptyTitle className="text-base">
+          {isFiltering
+            ? "Nenhuma organização encontrada"
+            : "Nenhuma organização"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isFiltering
+            ? "Nenhuma organização corresponde à busca."
+            : "As organizações da plataforma aparecem aqui."}
+        </EmptyDescription>
+      </EmptyHeader>
+      {isFiltering ? (
+        <EmptyContent>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleSearchChange("")}
+          >
+            Limpar busca
+          </Button>
+        </EmptyContent>
+      ) : null}
+    </Empty>
+  )
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -136,30 +106,68 @@ export function AdminOrganizations() {
         description="Todas as organizações da plataforma."
       />
 
-      <div
-        className="flex list-enter items-center justify-between gap-2"
-        style={enterStyle(2)}
-      >
-        <InputGroup className="w-full max-w-sm">
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={searchInputRef}
-            placeholder="Buscar organizações"
-            value={searchInput}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            aria-label="Buscar organizações"
-            aria-keyshortcuts="/"
-          />
-          <InputGroupAddon align="inline-end" className="hidden md:flex">
-            <ShortcutKbd keys={["/"]} grouped={false} />
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
+      <p role="status" className="sr-only">
+        {isFetchingOrganizations && organizations
+          ? "Atualizando organizações…"
+          : ""}
+      </p>
 
-      <div className="list-enter" style={enterStyle(3)}>
-        {content}
+      <div className="flex flex-col gap-4">
+        <div className="list-enter" style={enterStyle(2)}>
+          <ListToolbar
+            search={searchInput}
+            onSearchChange={handleSearchChange}
+            placeholder="Buscar organizações"
+            searchLabel="Buscar organizações por nome ou slug"
+            selectedCount={0}
+            selectionLabel=""
+            onDeleteSelected={() => {}}
+            onClearSelection={() => {}}
+            hotkeysEnabled={true}
+          />
+        </div>
+
+        <div className="list-enter" style={enterStyle(3)}>
+          {errorOrganizations && !organizations ? (
+            <ListErrorState
+              title="Não foi possível carregar as organizações"
+              onRetry={() => void refetchOrganizations()}
+            />
+          ) : (
+            <ListCard>
+              <AdminOrganizationsTable
+                organizations={organizations?.data}
+                isLoading={isLoadingOrganizations}
+                isFetching={isFetchingOrganizations}
+                deletingOrganizationId={
+                  deleteOrganizationMutation.isPending
+                    ? (deleteOrganizationMutation.variables?.organizationId ??
+                      null)
+                    : null
+                }
+                onDelete={(organizationId, onSuccess) =>
+                  deleteOrganizationMutation.mutate(
+                    { organizationId },
+                    { onSuccess, onError: handleMutationError }
+                  )
+                }
+                emptyState={emptyState}
+              />
+
+              {organizations ? (
+                <ListPagination
+                  page={page}
+                  limit={limit}
+                  total={organizations.total}
+                  onPageChange={handlePageChange}
+                  hasPreviousPage={hasPreviousPage}
+                  hasNextPage={hasNextPage}
+                  itemLabel="organizações"
+                />
+              ) : null}
+            </ListCard>
+          )}
+        </div>
       </div>
     </div>
   )
