@@ -146,6 +146,19 @@ export type GetOrganizationStorageInput = z.input<
   typeof getOrganizationStorageSchema
 >
 
+export const DELETE_DOCUMENTS_MAX = 100
+
+export const deleteDocumentsSchema = z.object({
+  ids: z
+    .array(z.uuid("Documento inválido"))
+    .min(1, "Selecione ao menos um documento")
+    .max(
+      DELETE_DOCUMENTS_MAX,
+      `Selecione no máximo ${DELETE_DOCUMENTS_MAX} documentos`
+    ),
+})
+export type DeleteDocumentsInput = z.input<typeof deleteDocumentsSchema>
+
 export type PaginatedDocuments = {
   data: CustomerDocumentListItem[]
   total: number
