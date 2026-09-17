@@ -13,6 +13,7 @@ const fieldLabels: Record<string, string> = {
   tone: "Cor",
   waitingAt: "Fila de espera",
   canceledAt: "Cancelado em",
+  seriesId: "Pacote",
   customerId: "Cliente",
   categoryId: "Categoria",
   eventId: "Evento",

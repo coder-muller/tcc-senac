@@ -18,6 +18,9 @@ type EventRow = {
   installmentPaid?: number | null
   installmentTotalAmount?: string | number | null
   installmentPaidAmount?: string | number | null
+  seriesId?: string | null
+  sessionNumber?: number | null
+  sessionCount?: number | null
 }
 
 function toEventTone(value: string): EventTone {
@@ -60,5 +63,13 @@ export function mapCalendarEvent(row: EventRow): CalendarEvent {
             totalAmount: toCanonicalAmount(row.installmentTotalAmount),
             paidAmount: toCanonicalAmount(row.installmentPaidAmount),
           },
+    series:
+      row.seriesId && row.sessionNumber != null && row.sessionCount != null
+        ? {
+            id: row.seriesId,
+            number: Number(row.sessionNumber),
+            total: Number(row.sessionCount),
+          }
+        : undefined,
   }
 }

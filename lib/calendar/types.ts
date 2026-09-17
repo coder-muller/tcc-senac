@@ -27,6 +27,15 @@ export type CalendarEvent = {
   canceledAt?: Date
   paymentId?: string
   installments?: EventInstallmentSummary
+  /** Set when the event is one session of a package. */
+  series?: EventSeriesSummary
+}
+
+export type EventSeriesSummary = {
+  id: string
+  /** Position of this session inside the package, e.g. 3 of 8. */
+  number: number
+  total: number
 }
 
 /** Aggregated installment plan state, present only on events that have one. */

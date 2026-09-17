@@ -1,9 +1,9 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
-import { events } from "@/lib/db/schema"
+import { eventInstallments, events } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
@@ -64,6 +64,36 @@ export async function deleteEvent(input: {
 
     if (!deleted) {
       return { ok: false as const }
+    }
+
+    // The remaining sessions close the gap, so "3/8" reads as "3/7".
+    if (existing.seriesId) {
+      const remaining = await tx
+        .select({ id: events.id })
+        .from(events)
+        .where(
+          and(
+            eq(events.organizationId, context.data.organizationId),
+            eq(events.seriesId, existing.seriesId)
+          )
+        )
+        .orderBy(asc(events.start), asc(events.id))
+
+      for (const [index, session] of remaining.entries()) {
+        await tx
+          .update(eventInstallments)
+          .set({
+            number: index + 1,
+            totalCount: remaining.length,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(eventInstallments.eventId, session.id),
+              eq(eventInstallments.organizationId, context.data.organizationId)
+            )
+          )
+      }
     }
 
     return { ok: true as const, existing }
