@@ -41,32 +41,27 @@ export async function deleteDocuments(
   }
 
   const organizationId = context.data.organizationId
+  const { customerId } = result.data
   const ids = [...new Set(result.data.ids)]
+
+  const scope = and(
+    inArray(customerDocuments.id, ids),
+    eq(customerDocuments.organizationId, organizationId),
+    customerId ? eq(customerDocuments.customerId, customerId) : undefined
+  )
 
   const outcome = await db.transaction(async (tx) => {
     const found = await tx
       .select()
       .from(customerDocuments)
-      .where(
-        and(
-          inArray(customerDocuments.id, ids),
-          eq(customerDocuments.organizationId, organizationId)
-        )
-      )
+      .where(scope)
       .for("update")
 
     if (found.length !== ids.length) {
       return { kind: "missing" as const }
     }
 
-    await tx
-      .delete(customerDocuments)
-      .where(
-        and(
-          inArray(customerDocuments.id, ids),
-          eq(customerDocuments.organizationId, organizationId)
-        )
-      )
+    await tx.delete(customerDocuments).where(scope)
 
     return { kind: "deleted" as const, documents: found }
   })

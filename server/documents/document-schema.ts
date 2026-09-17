@@ -149,6 +149,9 @@ export type GetOrganizationStorageInput = z.input<
 export const DELETE_DOCUMENTS_MAX = 100
 
 export const deleteDocumentsSchema = z.object({
+  /** Set from a customer's page so a stale id from another customer is
+   *  refused, the way the single delete does. */
+  customerId: z.uuid("Cliente inválido").optional(),
   ids: z
     .array(z.uuid("Documento inválido"))
     .min(1, "Selecione ao menos um documento")
