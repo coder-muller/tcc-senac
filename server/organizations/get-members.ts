@@ -1,9 +1,10 @@
 "use server"
 
-import { and, asc, count, desc, eq, ilike, inArray, or } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, or } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
+import { ilikeContains } from "@/server/admin/ilike"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -34,7 +35,10 @@ export async function getMembers(
   const filters = [
     eq(members.organizationId, context.data.organizationId),
     search
-      ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
+      ? or(
+          ilikeContains(users.name, search),
+          ilikeContains(users.email, search)
+        )
       : undefined,
     roles.length > 0 && roles.length < memberRoleFilters.length
       ? inArray(members.role, roles)
