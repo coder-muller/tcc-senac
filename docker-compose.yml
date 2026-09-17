@@ -25,30 +25,15 @@ services:
       start_period: 60s
     labels:
       - traefik.enable=true
-      - traefik.docker.network=traefik-public
-
-      - traefik.http.routers.moment-http.rule=Host(`moment.example.com`)
-      - traefik.http.routers.moment-http.entrypoints=http
-      - traefik.http.routers.moment-http.middlewares=https-redirect
-
-      - traefik.http.routers.moment-https.rule=Host(`moment.example.com`)
-      - traefik.http.routers.moment-https.entrypoints=https
-      - traefik.http.routers.moment-https.tls=true
-      - traefik.http.routers.moment-https.tls.certresolver=le
-      - traefik.http.routers.moment-https.service=moment-service
-      # Both matter for a deploy without downtime: Traefik only routes to a
-      # server that is healthy, and re-sends a request that hits the one
-      # container that just stopped to the other.
-      - traefik.http.routers.moment-https.middlewares=moment-retry
+      - traefik.http.routers.moment.rule=Host(`moment.example.com`)
+      - traefik.http.routers.moment.entrypoints=https
+      - traefik.http.services.moment.loadbalancer.server.port=3333
+      - traefik.http.routers.moment.middlewares=moment-retry
       - traefik.http.middlewares.moment-retry.retry.attempts=3
       - traefik.http.middlewares.moment-retry.retry.initialinterval=100ms
-      - traefik.http.services.moment-service.loadbalancer.healthcheck.path=/api/health
-      - traefik.http.services.moment-service.loadbalancer.healthcheck.interval=5s
-      - traefik.http.services.moment-service.loadbalancer.healthcheck.timeout=3s
-
-      - traefik.http.services.moment-service.loadbalancer.server.port=3333
-      - traefik.http.middlewares.https-redirect.redirectscheme.scheme=https
-      - traefik.http.middlewares.https-redirect.redirectscheme.permanent=true
+      - traefik.http.services.moment.loadbalancer.healthcheck.path=/api/health
+      - traefik.http.services.moment.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.moment.loadbalancer.healthcheck.timeout=3s
     networks:
       - traefik-public
 
