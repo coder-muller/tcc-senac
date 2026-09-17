@@ -141,6 +141,16 @@ export function CustomerPaymentsPage() {
   } = useCustomerPayments(customerId, { today })
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // The rows on screen are the only ones the toolbar can count and the
+  // dialog can name, so the selection lives on one page under one filter.
+  const listKey = JSON.stringify([search, filter, sort, page])
+  const [previousListKey, setPreviousListKey] = useState(listKey)
+
+  if (listKey !== previousListKey) {
+    setPreviousListKey(listKey)
+    setRowSelection({})
+  }
   const [isCreateOpen, setCreateOpen] = useState(false)
   const [payTarget, setPayTarget] = useState<CustomerPayment | null>(null)
   const [editTarget, setEditTarget] = useState<CustomerPayment | null>(null)

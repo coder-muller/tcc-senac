@@ -113,6 +113,16 @@ export function CustomerAgendaPage() {
   } = useCustomerAgenda(customerId)
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // The rows on screen are the only ones the toolbar can count and the
+  // dialog can name, so the selection lives on one page under one filter.
+  const listKey = JSON.stringify([search, filter, sort, page])
+  const [previousListKey, setPreviousListKey] = useState(listKey)
+
+  if (listKey !== previousListKey) {
+    setPreviousListKey(listKey)
+    setRowSelection({})
+  }
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent[]>([])
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 

@@ -136,6 +136,16 @@ export function CustomerDocumentsPage() {
   const abortByIdRef = useRef(new Map<string, AbortController>())
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // The rows on screen are the only ones the toolbar can count and the
+  // dialog can name, so the selection lives on one page under one filter.
+  const listKey = JSON.stringify([search, filter, sort, page])
+  const [previousListKey, setPreviousListKey] = useState(listKey)
+
+  if (listKey !== previousListKey) {
+    setPreviousListKey(listKey)
+    setRowSelection({})
+  }
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CustomerDocumentListItem[]>(
     []
