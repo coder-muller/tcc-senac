@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { differenceInCalendarDays } from "date-fns"
 import { MailIcon, XIcon } from "lucide-react"
 
@@ -11,6 +12,7 @@ import type {
 import { ListCard } from "@/components/protected/list/list-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
   Empty,
   EmptyDescription,
@@ -60,6 +62,9 @@ export function InvitationsList({
   onCancel,
   cancellingInvitationId,
 }: InvitationsListProps) {
+  // Held past the confirm so the dialog keeps its text while it fades out.
+  const [invitationToCancel, setInvitationToCancel] =
+    useState<OrganizationInvitation | null>(null)
   const isRefetching = isFetching && !isLoading && !isFetchingNextPage
   const total = invitations?.total ?? 0
 
@@ -129,7 +134,7 @@ export function InvitationsList({
                       aria-busy={isCancelling}
                       disabled={isCancelling}
                       className="text-muted-foreground hover:text-destructive"
-                      onClick={() => onCancel(invitation.id)}
+                      onClick={() => setInvitationToCancel(invitation)}
                     >
                       {isCancelling ? <Spinner /> : <XIcon />}
                     </Button>
@@ -162,6 +167,30 @@ export function InvitationsList({
           ) : null}
         </div>
       ) : null}
+
+      <CustomAlertDialog
+        open={invitationToCancel !== null}
+        onOpenChange={(open) => {
+          if (!open) setInvitationToCancel(null)
+        }}
+        title="Cancelar convite?"
+        description={
+          invitationToCancel
+            ? `O convite para ${invitationToCancel.email} deixará de ser válido.`
+            : undefined
+        }
+        confirmLabel="Cancelar convite"
+        pendingLabel="Cancelando..."
+        isPending={
+          invitationToCancel !== null &&
+          cancellingInvitationId === invitationToCancel.id
+        }
+        onConfirm={() => {
+          if (!invitationToCancel) return
+          onCancel(invitationToCancel.id)
+          setInvitationToCancel(null)
+        }}
+      />
     </ListCard>
   )
 }
