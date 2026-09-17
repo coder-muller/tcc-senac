@@ -154,7 +154,14 @@ export function CommandPaletteProvider({
   const value = React.useMemo(() => ({ open: () => setIsOpen(true) }), [])
 
   useHotkey({ key: "f", handler: () => setIsOpen(true) })
-  useHotkey({ key: "k", mod: true, handler: () => setIsOpen(true) })
+  // The chord is expected to work from inside a field, the way it does in
+  // every other app that has one; the bare `F` stays typing-guarded.
+  useHotkey({
+    key: "k",
+    mod: true,
+    ignoreWhenTyping: false,
+    handler: () => setIsOpen(true),
+  })
 
   function handleOpenChange(next: boolean) {
     setIsOpen(next)
