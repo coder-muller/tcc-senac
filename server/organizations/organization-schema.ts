@@ -178,6 +178,7 @@ export type OrganizationInvitation = {
   email: string
   role: string | null
   expiresAt: Date
+  inviterName: string
 }
 
 export type PaginatedResult<T> = {

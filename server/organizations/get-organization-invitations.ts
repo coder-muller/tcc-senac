@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
-import { invitations } from "@/lib/db/schema"
+import { invitations, users } from "@/lib/db/schema"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -62,8 +62,10 @@ export async function getOrganizationInvitations(
         email: invitations.email,
         role: invitations.role,
         expiresAt: invitations.expiresAt,
+        inviterName: users.name,
       })
       .from(invitations)
+      .leftJoin(users, eq(invitations.inviterId, users.id))
       .where(where)
       .orderBy(desc(invitations.createdAt), desc(invitations.id))
       .limit(limit)
@@ -71,5 +73,14 @@ export async function getOrganizationInvitations(
     db.select({ total: count() }).from(invitations).where(where),
   ])
 
-  return { data: rows, total }
+  return {
+    data: rows.map((invitation) => ({
+      id: invitation.id,
+      email: invitation.email,
+      role: invitation.role,
+      expiresAt: invitation.expiresAt,
+      inviterName: invitation.inviterName ?? "—",
+    })),
+    total,
+  }
 }
