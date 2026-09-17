@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
@@ -116,6 +116,12 @@ export function useTransactions() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
+  const replaceListParamsRef = useRef(replaceListParams)
+
+  useEffect(() => {
+    replaceListParamsRef.current = replaceListParams
+  })
+
   useEffect(() => {
     if (searchInput === search) return
 
@@ -125,7 +131,9 @@ export function useTransactions() {
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      // Through the ref: a filter or sort picked while the timer ran must
+      // not be undone by the snapshot this effect closed over.
+      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)

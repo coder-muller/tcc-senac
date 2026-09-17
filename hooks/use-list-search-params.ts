@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -89,6 +89,12 @@ export function useListSearchParams<
     }
   }
 
+  const replaceParamsRef = useRef(replaceParams)
+
+  useEffect(() => {
+    replaceParamsRef.current = replaceParams
+  })
+
   useEffect(() => {
     if (searchInput === search) return
 
@@ -98,7 +104,9 @@ export function useListSearchParams<
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceParams({ q: searchInput.trim(), page: 1 })
+      // Through the ref: a filter or sort picked while the timer ran must
+      // not be undone by the snapshot this effect closed over.
+      replaceParamsRef.current({ q: searchInput.trim(), page: 1 })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
