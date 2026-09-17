@@ -20,6 +20,8 @@ export const events = pgTable(
     end: timestamp("end_at", { withTimezone: true }).notNull(),
     allDay: boolean("all_day").default(false).notNull(),
     tone: text("tone").notNull(),
+    /** Groups the sessions sold together as one package. Null for a loose event. */
+    seriesId: text("series_id"),
     waitingAt: timestamp("waiting_at", { withTimezone: true }),
     canceledAt: timestamp("canceled_at", { withTimezone: true }),
     createdAt: timestamp("created_at").notNull(),
@@ -34,6 +36,10 @@ export const events = pgTable(
       table.start
     ),
     index("events_customerId_idx").on(table.customerId),
+    index("events_organizationId_seriesId_idx").on(
+      table.organizationId,
+      table.seriesId
+    ),
     index("events_search_title_idx").using(
       "gin",
       sql`lower(public.immutable_unaccent(${table.title})) gin_trgm_ops`
