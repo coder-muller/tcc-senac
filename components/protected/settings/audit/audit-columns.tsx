@@ -51,12 +51,14 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
           <div className="flex h-9 min-w-0 flex-col justify-center">
             <time
               dateTime={dateTimeValue(createdAt)}
-              title={format(date, "dd/MM/yyyy HH:mm", { locale: ptBR })}
               suppressHydrationWarning
               className="block truncate text-sm"
             >
               {formatDistanceToNow(date, { addSuffix: true, locale: ptBR })}
             </time>
+            <span className="block truncate text-xs text-muted-foreground tabular-nums">
+              {format(date, "dd/MM/yyyy HH:mm", { locale: ptBR })}
+            </span>
           </div>
         )
       },
