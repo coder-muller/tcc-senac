@@ -93,7 +93,90 @@ cd "$DEPLOY_DIR"
 
 git pull --ff-only
 
-docker compose up -d
+# Blue/green through Traefik, with no request lost:
+#
+#   1. a second container ("green") starts with the new image, under its own
+#      router that carries the same Host rule at a higher priority, so once it
+#      is healthy Traefik sends it everything;
+#   2. the real container is drained: its healthcheck fails on purpose, Traefik
+#      drops it, then compose recreates it while green serves;
+#   3. green is drained the same way and removed once the real one is healthy.
+#
+# Traefik only routes to a healthy container, and stops as soon as one turns
+# unhealthy, which is what makes the drain safe.
+healthy() {
+  [[ "$(docker inspect "$1" --format '{{.State.Health.Status}}' 2>/dev/null)" == "healthy" ]]
+}
+
+wait_health() {
+  local name="$1" want="$2" i
+  for i in $(seq 1 60); do
+    [[ "$(docker inspect "$name" --format '{{.State.Health.Status}}' 2>/dev/null)" == "$want" ]] && return 0
+    sleep 2
+  done
+  echo "$name never became $want:" >&2
+  docker logs --tail 30 "$name" >&2 || true
+  return 1
+}
+
+drain() {
+  # The healthcheck in docker-compose.yml fails while /tmp/drain exists. A
+  # container from before that healthcheck cannot be drained; it just stops.
+  if ! docker inspect "$1" --format '{{.Config.Healthcheck.Test}}' | grep -q '/tmp/drain'; then
+    echo "$1 has no drain in its healthcheck; skipping the drain." >&2
+    return 0
+  fi
+  docker exec "$1" touch /tmp/drain
+  wait_health "$1" unhealthy
+  sleep 3 # let Traefik pick up the health event before the container goes
+}
+
+green="${IMAGE}-green"
+
+if docker ps --format '{{.Names}}' | grep -qx "$IMAGE"; then
+  docker rm -f "$green" >/dev/null 2>&1 || true
+
+  # Labels from the compose file (the new ones), renamed so green never
+  # collides with the real container's routers, services and middlewares.
+  mapfile -t green_labels < <(docker compose config --format json | python3 scripts/green-labels.py "$IMAGE")
+  port="${green_labels[0]}"
+  unset 'green_labels[0]'
+
+  label_args=()
+  for label in "${green_labels[@]}"; do
+    label_args+=(--label "$label")
+  done
+
+  health_cmd="test ! -e /tmp/drain && node -e \"fetch('http://127.0.0.1:${port}/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+
+  echo "Starting ${green} beside ${IMAGE}..."
+  docker run -d --name "$green" \
+    --network traefik-public \
+    --env-file .env \
+    --memory 512m \
+    --health-cmd "$health_cmd" \
+    --health-interval 5s --health-timeout 5s --health-retries 2 --health-start-period 60s \
+    "${label_args[@]}" \
+    "${IMAGE}:latest" >/dev/null
+
+  if ! wait_health "$green" healthy; then
+    docker rm -f "$green" >/dev/null 2>&1 || true
+    echo "Aborting: ${IMAGE} was not touched." >&2
+    exit 1
+  fi
+
+  echo "Draining ${IMAGE}, then recreating it while ${green} serves..."
+  drain "$IMAGE" || true
+  docker compose up -d
+  wait_health "$IMAGE" healthy
+
+  echo "Draining and removing ${green}..."
+  drain "$green" || true
+  docker stop -t 15 "$green" >/dev/null && docker rm "$green" >/dev/null
+else
+  docker compose up -d
+  wait_health "$IMAGE" healthy || true
+fi
 
 # Keep the newest $KEEP_IMAGES unique SHA-tagged images. `latest` points at the
 # current SHA, so it is not counted on its own.
