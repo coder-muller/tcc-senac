@@ -48,7 +48,12 @@ export async function updateOrganizationSettings(
     return { error: "Você não tem permissão para atualizar a organização" }
   }
 
-  const { waitingEnabled, anamnesisEnabled, eventOverlapAllowed } = result.data
+  const {
+    waitingEnabled,
+    anamnesisEnabled,
+    sessionsEnabled,
+    eventOverlapAllowed,
+  } = result.data
   const organizationId = context.data.organizationId
   const now = new Date()
 
@@ -59,6 +64,7 @@ export async function updateOrganizationSettings(
         organizationId,
         waitingEnabled: waitingEnabled ?? false,
         anamnesisEnabled: anamnesisEnabled ?? false,
+        sessionsEnabled: sessionsEnabled ?? false,
         eventOverlapAllowed: eventOverlapAllowed ?? false,
         createdAt: now,
         updatedAt: now,
@@ -68,6 +74,7 @@ export async function updateOrganizationSettings(
         set: {
           ...(waitingEnabled !== undefined ? { waitingEnabled } : {}),
           ...(anamnesisEnabled !== undefined ? { anamnesisEnabled } : {}),
+          ...(sessionsEnabled !== undefined ? { sessionsEnabled } : {}),
           ...(eventOverlapAllowed !== undefined ? { eventOverlapAllowed } : {}),
           updatedAt: now,
         },
@@ -75,6 +82,7 @@ export async function updateOrganizationSettings(
       .returning({
         waitingEnabled: organizationSettings.waitingEnabled,
         anamnesisEnabled: organizationSettings.anamnesisEnabled,
+        sessionsEnabled: organizationSettings.sessionsEnabled,
         eventOverlapAllowed: organizationSettings.eventOverlapAllowed,
       })
 

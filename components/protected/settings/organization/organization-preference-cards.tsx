@@ -56,6 +56,28 @@ export function OrganizationPreferenceCards({
     )
   }
 
+  function updateSessions(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { sessionsEnabled: checked },
+      {
+        onSuccess: () => {
+          toast.success(
+            checked
+              ? "Pacotes de sessões ativados"
+              : "Pacotes de sessões desativados"
+          )
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar os pacotes de sessões", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
   function updateOverlap(checked: boolean) {
     if (isPending) return
 
@@ -114,6 +136,15 @@ export function OrganizationPreferenceCards({
           disabled={isPending}
           ariaLabel="Ativar anamnese"
           onCheckedChange={updateAnamnesis}
+        />
+
+        <SettingsSwitchRow
+          title="Pacotes de sessões"
+          description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
+          checked={settings.sessionsEnabled}
+          disabled={isPending}
+          ariaLabel="Ativar pacotes de sessões"
+          onCheckedChange={updateSessions}
         />
       </OrganizationSwitchListCard>
     </>

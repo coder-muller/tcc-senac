@@ -56,12 +56,14 @@ export const updateOrganizationSettingsSchema = z
   .object({
     waitingEnabled: z.boolean().optional(),
     anamnesisEnabled: z.boolean().optional(),
+    sessionsEnabled: z.boolean().optional(),
     eventOverlapAllowed: z.boolean().optional(),
   })
   .refine(
     (value) =>
       value.waitingEnabled !== undefined ||
       value.anamnesisEnabled !== undefined ||
+      value.sessionsEnabled !== undefined ||
       value.eventOverlapAllowed !== undefined,
     { message: "Nenhuma configuração informada" }
   )
@@ -73,6 +75,7 @@ export type UpdateOrganizationSettingsInput = z.infer<
 export type OrganizationSettingsDetails = {
   waitingEnabled: boolean
   anamnesisEnabled: boolean
+  sessionsEnabled: boolean
   eventOverlapAllowed: boolean
 }
 
