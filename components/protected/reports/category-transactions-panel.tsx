@@ -116,7 +116,9 @@ export function CategoryTransactionsPanel({
           onRetry={onRetry}
         />
       ) : (
-        <ListCard>
+        // Card on card: the faint foreground ring vanishes here, so borrow
+        // the border colour instead.
+        <ListCard className="ring-border">
           <CategoryTransactionsTable
             transactions={transactions}
             isLoading={isLoading}
