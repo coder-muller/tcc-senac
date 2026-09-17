@@ -1,37 +1,26 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
-import { format } from "date-fns"
-import { ptBR } from "date-fns/locale"
+import * as React from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 
-import { documentTypeLabel } from "@/lib/customers/documents"
-import { formatFileSize } from "@/lib/formatters"
-import { cn } from "@/lib/utils"
+import { ListTable } from "@/components/protected/list/list-table"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
-import { CustomerDocumentThumb } from "@/components/protected/customers/customer-document-thumb"
-import { CustomerDocumentsRowActions } from "@/components/protected/customers/customer-documents-row-actions"
-import { DocumentLabel } from "@/components/protected/customers/customer-document-label"
+
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  buildStorageColumns,
+  StorageSkeletonRows,
+  storageColumnClassName,
+} from "./storage-columns"
 
-function isRowInteractive(target: EventTarget | null) {
-  return (
-    target instanceof Element &&
-    Boolean(target.closest("a, button, [role='menuitem'], input"))
-  )
-}
-
-type StorageDocumentsTableProps = {
-  documents: OrganizationStorageDocument[]
+export type StorageDocumentsTableProps = {
+  documents: OrganizationStorageDocument[] | undefined
+  isLoading: boolean
+  isFetching: boolean
   canUpdate: boolean
   canDelete: boolean
+  deletingDocumentId: string | null
+  rowSelection: RowSelectionState
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   onOpen: (document: OrganizationStorageDocument) => Promise<void>
   onDownload: (document: OrganizationStorageDocument) => Promise<void>
   onRename: (
@@ -39,119 +28,83 @@ type StorageDocumentsTableProps = {
     label: string
   ) => Promise<void>
   onDelete: (documentId: string) => Promise<void>
-  deletingDocumentId: string | null
+  emptyState: React.ReactNode
 }
 
 export function StorageDocumentsTable({
   documents,
+  isLoading,
+  isFetching,
   canUpdate,
   canDelete,
+  deletingDocumentId,
+  rowSelection,
+  onRowSelectionChange,
   onOpen,
   onDownload,
   onRename,
   onDelete,
-  deletingDocumentId,
+  emptyState,
 }: StorageDocumentsTableProps) {
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+
+  const columns = React.useMemo(
+    () =>
+      buildStorageColumns({
+        canUpdate,
+        canDelete,
+        editingId,
+        deletingDocumentId,
+        onOpen,
+        onDownload,
+        onStartEdit: (document) => {
+          if (!canUpdate) return
+          setEditingId(document.id)
+        },
+        onCancelEdit: () => setEditingId(null),
+        onRename: async (document, label) => {
+          await onRename(document, label)
+          setEditingId(null)
+        },
+        onDelete,
+      }),
+    [
+      canDelete,
+      canUpdate,
+      deletingDocumentId,
+      editingId,
+      onDelete,
+      onDownload,
+      onOpen,
+      onRename,
+    ]
+  )
+
+  // The select column stays put for everyone, disabled where selecting is
+  // off limits; only the actions column leaves when nobody can act on it.
+  const showActions = canUpdate || canDelete
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="px-4 text-muted-foreground">Arquivo</TableHead>
-          <TableHead className="px-4 text-muted-foreground">Cliente</TableHead>
-          <TableHead className="px-4 text-muted-foreground">Tipo</TableHead>
-          <TableHead className="px-4 text-muted-foreground">Tamanho</TableHead>
-          <TableHead className="w-12 px-4">
-            <span className="sr-only">Ações</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {documents.map((document) => {
-          const isEditing = editingId === document.id
-
-          return (
-            <TableRow
-              key={document.id}
-              className="group/row cursor-pointer"
-              onClick={(event) => {
-                if (isEditing || isRowInteractive(event.target)) return
-                void onOpen(document)
-              }}
-            >
-              <TableCell className="px-4 py-3">
-                <div className="flex max-w-xs min-w-40 items-center gap-3">
-                  <CustomerDocumentThumb
-                    contentType={document.contentType}
-                    label={document.label}
-                    previewUrl={document.previewUrl}
-                  />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <DocumentLabel
-                      key={isEditing ? `edit-${document.id}` : document.id}
-                      document={document}
-                      canUpdate={canUpdate}
-                      isEditing={isEditing}
-                      onOpen={() => {
-                        void onOpen(document)
-                      }}
-                      onStartEdit={() => setEditingId(document.id)}
-                      onCancelEdit={() => setEditingId(null)}
-                      onSave={async (label) => {
-                        await onRename(document, label)
-                        setEditingId(null)
-                      }}
-                    />
-                    <p className="truncate text-xs text-muted-foreground">
-                      {format(document.createdAt, "d MMM yyyy", {
-                        locale: ptBR,
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <Link
-                  href={`/customers/${document.customerId}/documents`}
-                  className={cn(
-                    "text-sm text-muted-foreground underline-offset-4",
-                    "hover:text-foreground hover:underline",
-                    "focus-visible:rounded-sm focus-visible:text-foreground focus-visible:underline focus-visible:outline-none"
-                  )}
-                >
-                  {document.customerName}
-                </Link>
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <span className="text-muted-foreground">
-                  {documentTypeLabel(document.contentType)}
-                </span>
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <span className="text-muted-foreground tabular-nums">
-                  {formatFileSize(document.sizeBytes)}
-                </span>
-              </TableCell>
-              <TableCell className="w-12 px-4 py-3 text-right">
-                <CustomerDocumentsRowActions
-                  document={document}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
-                  onOpen={() => onOpen(document)}
-                  onDownload={() => onDownload(document)}
-                  onRename={() => {
-                    if (!canUpdate) return
-                    setEditingId(document.id)
-                  }}
-                  onDelete={onDelete}
-                  isDeleting={deletingDocumentId === document.id}
-                />
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
+    <ListTable
+      columns={columns}
+      data={documents}
+      getRowId={(document) => document.id}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      rowSelection={rowSelection}
+      onRowSelectionChange={onRowSelectionChange}
+      enableRowSelection={canDelete}
+      columnClassName={storageColumnClassName}
+      hiddenColumnIds={showActions ? [] : ["actions"]}
+      skeletonRows={<StorageSkeletonRows showActions={showActions} />}
+      emptyState={emptyState}
+      onRowClick={(document) => {
+        if (editingId === document.id) return
+        void onOpen(document)
+      }}
+      rowClassName={(document) =>
+        deletingDocumentId === document.id ? "opacity-60" : undefined
+      }
+    />
   )
 }
