@@ -55,41 +55,54 @@ export function DashboardReportsBanner() {
   }
 
   return (
-    // A muted wash rather than a solid block: this is an aside about where the
-    // numbers live, and it sits above the data it must not outshout.
-    <div className="flex animate-in items-center gap-3 rounded-xl bg-muted-foreground/10 px-4 py-3 duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
-      <span
-        aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background/60 text-muted-foreground"
-      >
-        <ChartLineIcon className="size-4" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-        <p className="text-sm font-medium">Procurando os números?</p>
-        <p className="text-sm text-pretty text-muted-foreground">
-          Faturamento, despesas e recebimentos ficam em Relatórios.
-        </p>
+    // A monochrome card: neutral tile, quiet copy, and the action as a
+    // link, so the row never squeezes a button beside the copy on phones.
+    <div className="group flex animate-in flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none sm:flex-row sm:items-center sm:gap-4 sm:py-3.5">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"
+        >
+          <ChartLineIcon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-balance">
+            Procurando os números?
+          </p>
+          <p className="text-sm text-pretty text-muted-foreground">
+            Faturamento, despesas e recebimentos ficam em Relatórios.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          onClick={dismiss}
+          aria-label="Dispensar aviso sobre relatórios"
+          className="-mt-2 -mr-2 shrink-0 text-muted-foreground sm:hidden"
+        >
+          <XIcon />
+        </Button>
       </div>
-      <Button
-        size="sm"
-        variant="outline"
-        nativeButton={false}
-        className="shrink-0"
-        render={<Link href="/reports" />}
-      >
-        Ver relatórios
-        <ArrowRightIcon data-icon="inline-end" />
-      </Button>
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        onClick={dismiss}
-        aria-label="Dispensar aviso sobre relatórios"
-        className="shrink-0 text-muted-foreground"
-      >
-        <XIcon />
-      </Button>
+      <div className="flex items-center gap-1 pl-13 sm:pl-0">
+        <Link
+          href="/reports"
+          className="inline-flex items-center gap-1 rounded-md py-1 text-sm font-medium text-foreground outline-none hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Ver relatórios
+          <ArrowRightIcon className="size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          onClick={dismiss}
+          aria-label="Dispensar aviso sobre relatórios"
+          className="hidden shrink-0 text-muted-foreground hover:text-foreground sm:inline-flex"
+        >
+          <XIcon />
+        </Button>
+      </div>
     </div>
   )
 }
