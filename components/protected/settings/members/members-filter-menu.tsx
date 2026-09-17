@@ -63,11 +63,15 @@ export function MembersFilterMenu({
   const isFiltering = roles.length !== memberRoleFilters.length
 
   function handleRoleCheckedChange(role: MemberRoleFilter, checked: boolean) {
-    onRolesChange(
-      memberRoleFilters.filter((item) =>
-        item === role ? checked : roles.includes(item)
-      )
+    const next = memberRoleFilters.filter((item) =>
+      item === role ? checked : roles.includes(item)
     )
+
+    // No roles would read as every role once it hits the URL; keep the
+    // last one checked instead of flipping the list back to "all".
+    if (next.length === 0) return
+
+    onRolesChange(next)
   }
 
   return (

@@ -228,6 +228,10 @@ export function MembersSettings() {
           )
         },
         onError: (error) => {
+          // Some of the batch may already be gone; the list refetches, so a
+          // fresh selection beats retrying ids that no longer exist.
+          setIsDeleteOpen(false)
+          setRowSelection({})
           toast.error(
             getErrorMessage(error, "Não foi possível remover os membros")
           )
