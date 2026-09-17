@@ -220,6 +220,20 @@ export function StorageSettings() {
           id: document.id,
           customerId: document.customerId,
         })
+        // The row menu skips the batch dialog, so drop the id here or a
+        // stale selection would send it to the server again.
+        setRowSelection((current) => {
+          if (!current[documentId]) return current
+          const next = { ...current }
+          delete next[documentId]
+          return next
+        })
+        setDocumentsById((current) => {
+          if (!current.has(documentId)) return current
+          const next = new Map(current)
+          next.delete(documentId)
+          return next
+        })
         toast.success("Documento excluído")
       } catch (deleteError) {
         toast.error(
