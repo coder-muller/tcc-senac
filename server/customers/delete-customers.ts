@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { customerDocuments, customers } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireCustomerAccess } from "./customer-access"
 import { deleteCustomersSchema } from "./customer-schema"
@@ -108,6 +109,13 @@ export async function deleteCustomers(input: {
       })
     )
   )
+
+  // Events and transactions lose their customer with the row (`set null`),
+  // so the calendar and finances in other tabs need to hear about it.
+  publishRealtime({
+    organizationId,
+    topics: ["events", "transactions"],
+  })
 
   return { data: { deleted: outcome.customers.length } }
 }
