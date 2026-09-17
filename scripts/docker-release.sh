@@ -149,15 +149,22 @@ if docker ps --format '{{.Names}}' | grep -qx "$IMAGE"; then
 
   health_cmd="test ! -e /tmp/drain && node -e \"fetch('http://127.0.0.1:${port}/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
 
+  # `docker run --env-file` keeps the quotes compose strips, so hand it an
+  # unquoted copy that lives only for this call.
+  green_env="$(mktemp)"
+  chmod 600 "$green_env"
+  sed -E "s/^([A-Za-z_][A-Za-z0-9_]*)=\"(.*)\"$/\1=\2/; s/^([A-Za-z_][A-Za-z0-9_]*)='(.*)'$/\1=\2/" .env > "$green_env"
+
   echo "Starting ${green} beside ${IMAGE}..."
   docker run -d --name "$green" \
     --network traefik-public \
-    --env-file .env \
+    --env-file "$green_env" \
     --memory 512m \
     --health-cmd "$health_cmd" \
     --health-interval 5s --health-timeout 5s --health-retries 2 --health-start-period 60s \
     "${label_args[@]}" \
     "${IMAGE}:latest" >/dev/null
+  rm -f "$green_env"
 
   if ! wait_health "$green" healthy; then
     docker rm -f "$green" >/dev/null 2>&1 || true
