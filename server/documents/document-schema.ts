@@ -57,6 +57,9 @@ export type CustomerDocumentFilter = (typeof customerDocumentFilters)[number]
 export const customerDocumentSorts = ["recent", "oldest", "name"] as const
 export type CustomerDocumentSort = (typeof customerDocumentSorts)[number]
 
+export const organizationStorageSorts = ["size", "recent", "name"] as const
+export type OrganizationStorageSort = (typeof organizationStorageSorts)[number]
+
 export const getCustomerDocumentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
   type: z.enum(customerDocumentFilters, "Tipo inválido").default("all"),
@@ -118,6 +121,14 @@ export type CustomerDocumentListItem = {
 }
 
 export const getOrganizationStorageSchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(128, "A busca deve ter no máximo 128 caracteres")
+    .optional()
+    .transform((value) => value || undefined),
+  type: z.enum(customerDocumentFilters, "Tipo inválido").default("all"),
+  sort: z.enum(organizationStorageSorts, "Ordenação inválida").default("size"),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")
@@ -135,6 +146,19 @@ export type GetOrganizationStorageInput = z.input<
   typeof getOrganizationStorageSchema
 >
 
+export const DELETE_DOCUMENTS_MAX = 100
+
+export const deleteDocumentsSchema = z.object({
+  ids: z
+    .array(z.uuid("Documento inválido"))
+    .min(1, "Selecione ao menos um documento")
+    .max(
+      DELETE_DOCUMENTS_MAX,
+      `Selecione no máximo ${DELETE_DOCUMENTS_MAX} documentos`
+    ),
+})
+export type DeleteDocumentsInput = z.input<typeof deleteDocumentsSchema>
+
 export type PaginatedDocuments = {
   data: CustomerDocumentListItem[]
   total: number
@@ -146,6 +170,7 @@ export type OrganizationStorageDocument = CustomerDocumentListItem & {
 
 export type OrganizationStorage = {
   usedBytes: number
+  fileCount: number
   data: OrganizationStorageDocument[]
   total: number
 }
