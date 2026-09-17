@@ -58,6 +58,10 @@ export function AppShell({
                 owes it clearance; the calendar pays it inside its own scroller
                 instead, because the grid is what scrolls there, not the page. */}
               <div
+                // A page keeps its client state through the refresh an org
+                // switch triggers, so a selection made in one organization
+                // would outlive it. Another tenant is another page.
+                key={activeOrganizationId}
                 className={cn(
                   "flex min-h-0 min-w-0 flex-1 flex-col",
                   isCalendar && "overflow-hidden",
