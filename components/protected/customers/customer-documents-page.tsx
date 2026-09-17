@@ -331,6 +331,14 @@ export function CustomerDocumentsPage() {
     async (documentId: string) => {
       try {
         await deleteDocument(documentId)
+        // The row menu skips the batch dialog, so drop the id here or a
+        // stale selection would send it to the server again.
+        setRowSelection((current) => {
+          if (!current[documentId]) return current
+          const next = { ...current }
+          delete next[documentId]
+          return next
+        })
         toast.success("Documento excluído")
       } catch (deleteError) {
         toast.error(
@@ -385,7 +393,11 @@ export function CustomerDocumentsPage() {
       await deleteManyMutation.mutateAsync(
         deleteTarget.map((document) => document.id)
       )
-      toast.success(`${deleteTarget.length} documentos excluídos`)
+      toast.success(
+        deleteTarget.length === 1
+          ? "Documento excluído"
+          : `${deleteTarget.length} documentos excluídos`
+      )
       setIsDeleteOpen(false)
       setRowSelection({})
     } catch (mutationError) {
