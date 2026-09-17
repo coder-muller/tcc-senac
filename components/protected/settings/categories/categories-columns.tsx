@@ -1,10 +1,11 @@
 "use client"
 
 import { createColumnHelper } from "@tanstack/react-table"
-import { StarIcon } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import type { CategoryListItem } from "@/server/categories/category-schema"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
 
@@ -19,6 +20,7 @@ const SKELETON_ROWS = 5
 
 export const categoriesColumnClassName: Record<string, string> = {
   name: "min-w-48 md:w-[64%]",
+  transactions: "w-[24%] whitespace-nowrap text-right",
   actions: "w-14 pr-3 text-right",
 }
 
@@ -51,12 +53,29 @@ export function buildCategoriesColumns({
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate font-medium">{category.name}</span>
             {category.isDefault ? (
-              <StarIcon
-                aria-label="Padrão"
-                className="size-3.5 shrink-0 fill-current text-muted-foreground"
-              />
+              <Badge variant="secondary" className="shrink-0">
+                Padrão
+              </Badge>
             ) : null}
           </div>
+        )
+      },
+    }),
+    columnHelper.accessor("transactionCount", {
+      id: "transactions",
+      header: "Transações",
+      cell: ({ getValue }) => {
+        const count = getValue()
+
+        return (
+          <span
+            className={cn(
+              "tabular-nums",
+              count === 0 && "text-muted-foreground"
+            )}
+          >
+            {count}
+          </span>
         )
       },
     }),
@@ -99,6 +118,9 @@ export function CategoriesSkeletonRows({
     <TableRow key={index} className="hover:bg-transparent">
       <TableCell className={categoriesColumnClassName.name}>
         <Skeleton className="h-3.5 w-36" />
+      </TableCell>
+      <TableCell className={categoriesColumnClassName.transactions}>
+        <Skeleton className="ml-auto h-3.5 w-8" />
       </TableCell>
       {showActions ? (
         <TableCell className={categoriesColumnClassName.actions} />
