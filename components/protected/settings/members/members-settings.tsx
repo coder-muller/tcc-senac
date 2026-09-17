@@ -1,205 +1,465 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import type { CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import type { RowSelectionState } from "@tanstack/react-table"
+import { FilterXIcon, MailIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useInvitations, useMembers } from "@/hooks/use-members"
 import { useOrganizationPermissions } from "@/hooks/use-organization-settings"
-import { Card, CardContent } from "@/components/ui/card"
+import {
+  memberRoleFilters,
+  type OrganizationMember,
+  type UpdateMemberRoleInput,
+} from "@/server/organizations/organization-schema"
+import { ListCard } from "@/components/protected/list/list-card"
+import { ListPagination } from "@/components/protected/list/list-pagination"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { SettingsPageHeader } from "../settings-page-header"
 import { ListErrorState } from "../shared/list-error-state"
 import { InvitationsList } from "./invitations-list"
-import { InviteMemberForm } from "./invite-member-form"
-import { MembersList } from "./members-list"
-import { MembersTabs, type MembersTab } from "./members-tabs"
+import { InviteMemberDialog } from "./invite-member-dialog"
+import { MembersTable } from "./members-table"
+import { MembersToolbar } from "./members-toolbar"
+import { RemoveMembersDialog } from "./remove-members-dialog"
 import { getRoleLabel } from "./utils"
+
+const NO_BUSY_MEMBERS: ReadonlySet<string> = new Set()
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
 export function MembersSettings() {
   const router = useRouter()
-  const [tab, setTab] = useState<MembersTab>("members")
   const {
     data: permissions,
     isLoading: isLoadingPermissions,
     error: permissionsError,
     refetch: refetchPermissions,
   } = useOrganizationPermissions()
-  const canInvite = permissions?.canInvite ?? false
 
-  const membersState = useMembers()
+  const canInvite = permissions?.canInvite ?? false
+  const canUpdateRole = permissions?.canUpdateRole ?? false
+  const canRemove = permissions?.canRemoveMember ?? false
+  const currentMemberId = permissions?.currentMemberId ?? ""
+  const currentRole = permissions?.currentRole ?? ""
+
+  const {
+    members,
+    isLoadingMembers,
+    isFetchingMembers,
+    isPlaceholderMembers,
+    errorMembers,
+    refetchMembers,
+    page,
+    limit,
+    hasNextPage,
+    hasPreviousPage,
+    handlePageChange,
+    search,
+    searchInput,
+    roles,
+    sort,
+    handleSearchChange,
+    handleRolesChange,
+    handleSortChange,
+    clearListFilters,
+    updateMemberRoleMutation,
+    removeMembersMutation,
+    leaveOrganizationMutation,
+  } = useMembers()
+
   const invitationsState = useInvitations({ enabled: canInvite })
 
-  function handleMutationError(error: Error) {
-    toast.error(error.message)
+  const [deleteTarget, setDeleteTarget] = useState<OrganizationMember[]>([])
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  const filtersKey = JSON.stringify([search, roles, sort])
+  const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
+
+  if (filtersKey !== previousFiltersKey) {
+    setPreviousFiltersKey(filtersKey)
+    setRowSelection({})
   }
 
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <SettingsPageHeader
-        title="Membros"
-        description="Quem tem acesso a esta organização."
+  const [membersById, setMembersById] = useState<
+    ReadonlyMap<string, OrganizationMember>
+  >(() => new Map())
+
+  const unseenMembers =
+    members?.data.filter((member) => membersById.get(member.id) !== member) ??
+    []
+
+  if (unseenMembers.length > 0) {
+    const next = new Map(membersById)
+
+    for (const member of unseenMembers) {
+      next.set(member.id, member)
+    }
+
+    setMembersById(next)
+  }
+
+  const selectedMembers = useMemo(
+    () =>
+      Object.keys(rowSelection)
+        .filter((id) => rowSelection[id])
+        .map((id) => membersById.get(id))
+        .filter((member) => member !== undefined),
+    [membersById, rowSelection]
+  )
+
+  const busyMemberIds = useMemo<ReadonlySet<string>>(() => {
+    const ids = new Set<string>()
+
+    if (
+      updateMemberRoleMutation.isPending &&
+      updateMemberRoleMutation.variables
+    ) {
+      ids.add(updateMemberRoleMutation.variables.memberId)
+    }
+
+    if (removeMembersMutation.isPending && removeMembersMutation.variables) {
+      for (const id of removeMembersMutation.variables) {
+        ids.add(id)
+      }
+    }
+
+    return ids.size > 0 ? ids : NO_BUSY_MEMBERS
+  }, [
+    removeMembersMutation.isPending,
+    removeMembersMutation.variables,
+    updateMemberRoleMutation.isPending,
+    updateMemberRoleMutation.variables,
+  ])
+
+  const handleRequestDelete = useCallback((targets: OrganizationMember[]) => {
+    if (targets.length > 0) {
+      setDeleteTarget(targets)
+      setIsDeleteOpen(true)
+    }
+  }, [])
+
+  const handleChangeRole = useCallback(
+    (member: OrganizationMember, role: UpdateMemberRoleInput["role"]) => {
+      updateMemberRoleMutation.mutate(
+        { memberId: member.id, role },
+        {
+          onSuccess: () => {
+            toast.success(
+              `${member.user.name} agora é ${getRoleLabel(role).toLowerCase()}`
+            )
+          },
+          onError: (error) => {
+            toast.error(
+              getErrorMessage(error, "Não foi possível atualizar o papel")
+            )
+          },
+        }
+      )
+    },
+    [updateMemberRoleMutation]
+  )
+
+  const handleLeave = useCallback(() => {
+    leaveOrganizationMutation.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Você saiu da organização")
+        router.push("/dashboard")
+        router.refresh()
+      },
+      onError: (error) => {
+        toast.error(
+          getErrorMessage(error, "Não foi possível sair da organização")
+        )
+      },
+    })
+  }, [leaveOrganizationMutation, router])
+
+  useEffect(() => {
+    if (!errorMembers || !members) return
+
+    toast.error("Não foi possível atualizar a lista", {
+      id: "members-refetch-error",
+      description: getErrorMessage(errorMembers, ""),
+      action: {
+        label: "Tentar de novo",
+        onClick: () => void refetchMembers(),
+      },
+    })
+  }, [errorMembers, members, refetchMembers])
+
+  function handleConfirmDelete() {
+    const count = deleteTarget.length
+
+    if (count === 0) {
+      return
+    }
+
+    removeMembersMutation.mutate(
+      deleteTarget.map((member) => member.id),
+      {
+        onSuccess: () => {
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.success(
+            count === 1
+              ? `${deleteTarget[0].user.name} foi removido da organização`
+              : `${count} membros foram removidos`
+          )
+        },
+        onError: (error) => {
+          toast.error(
+            getErrorMessage(error, "Não foi possível remover os membros")
+          )
+        },
+      }
+    )
+  }
+
+  const isFiltering = search !== "" || roles.length !== memberRoleFilters.length
+  const isOverlayOpen = isDeleteOpen
+
+  const emptyState = (
+    <Empty className="border-0 py-12">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {isFiltering ? <FilterXIcon /> : <UsersIcon />}
+        </EmptyMedia>
+        <EmptyTitle className="text-base">
+          {isFiltering ? "Nenhum membro encontrado" : "Nenhum membro"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isFiltering
+            ? "Nenhum membro corresponde à busca ou aos filtros aplicados."
+            : "As pessoas com acesso à organização aparecem aqui."}
+        </EmptyDescription>
+      </EmptyHeader>
+      {isFiltering ? (
+        <EmptyContent>
+          <Button variant="outline" size="sm" onClick={clearListFilters}>
+            Limpar filtros
+          </Button>
+        </EmptyContent>
+      ) : null}
+    </Empty>
+  )
+
+  const membersPanel = (
+    <>
+      <MembersToolbar
+        search={searchInput}
+        onSearchChange={handleSearchChange}
+        roles={roles}
+        sort={sort}
+        onRolesChange={handleRolesChange}
+        onSortChange={handleSortChange}
+        selectedCount={selectedMembers.length}
+        onDeleteSelected={() => handleRequestDelete(selectedMembers)}
+        onClearSelection={() => setRowSelection({})}
+        hotkeysEnabled={!isOverlayOpen}
       />
 
-      {permissionsError ? (
-        <div className="list-enter" style={enterStyle(2)}>
-          <Card size="sm">
-            <CardContent>
-              <ListErrorState
-                title="Ocorreu um erro ao carregar as permissões"
-                onRetry={() => void refetchPermissions()}
-              />
-            </CardContent>
-          </Card>
-        </div>
+      {errorMembers && !members ? (
+        <ListErrorState
+          title="Ocorreu um erro ao carregar os membros"
+          onRetry={() => void refetchMembers()}
+        />
       ) : (
-        <>
-          {isLoadingPermissions ? (
-            <div className="list-enter" style={enterStyle(2)}>
-              <Skeleton className="h-24 w-full rounded-xl" />
-            </div>
-          ) : canInvite ? (
-            <div className="list-enter" style={enterStyle(2)}>
-              <InviteMemberForm
-                onInvite={(input, onSuccess) =>
-                  invitationsState.inviteMemberMutation.mutate(input, {
-                    onSuccess: () => {
-                      onSuccess()
-                      setTab("invitations")
-                    },
-                    onError: handleMutationError,
-                  })
-                }
-                isPending={invitationsState.inviteMemberMutation.isPending}
-              />
-            </div>
+        <ListCard>
+          <MembersTable
+            members={members?.data}
+            isLoading={isLoadingPermissions || isLoadingMembers}
+            isFetching={isFetchingMembers}
+            currentMemberId={currentMemberId}
+            currentRole={currentRole}
+            canUpdateRole={canUpdateRole}
+            canRemove={canRemove}
+            busyMemberIds={busyMemberIds}
+            isLeaving={leaveOrganizationMutation.isPending}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            onChangeRole={handleChangeRole}
+            onRemove={(member) => handleRequestDelete([member])}
+            onLeave={handleLeave}
+            emptyState={emptyState}
+          />
+
+          {members && members.total > 0 ? (
+            <ListPagination
+              page={page}
+              limit={limit}
+              total={members.total}
+              onPageChange={handlePageChange}
+              hasPreviousPage={hasPreviousPage}
+              hasNextPage={hasNextPage}
+              isPlaceholder={isPlaceholderMembers}
+              itemLabel="membros"
+            />
           ) : null}
-
-          <div
-            className="flex list-enter flex-col gap-4"
-            style={enterStyle(isLoadingPermissions || canInvite ? 3 : 2)}
-          >
-            {isLoadingPermissions ? (
-              <Skeleton className="h-9 w-72" />
-            ) : canInvite ? (
-              <MembersTabs
-                value={tab}
-                onValueChange={setTab}
-                invitationCount={invitationsState.invitations?.total}
-              />
-            ) : null}
-
-            {tab === "members" || !canInvite ? (
-              <div
-                role={canInvite ? "tabpanel" : undefined}
-                id={canInvite ? "members-panel-members" : undefined}
-                aria-labelledby={canInvite ? "members-tab-members" : undefined}
-              >
-                <MembersList
-                  members={membersState.members}
-                  permissions={permissions}
-                  isLoading={membersState.isLoadingMembers}
-                  isFetching={membersState.isFetchingMembers}
-                  isFetchingNextPage={membersState.isFetchingNextMembersPage}
-                  error={membersState.errorMembers}
-                  hasNextPage={membersState.hasNextMembersPage}
-                  onLoadMore={() => {
-                    void membersState.fetchNextMembersPage().then((result) => {
-                      if (result.error) {
-                        toast.error(result.error.message)
-                      }
-                    })
-                  }}
-                  onRetry={() => void membersState.refetchMembers()}
-                  onChangeRole={(memberId, role) => {
-                    const member = membersState.members?.data.find(
-                      (item) => item.id === memberId
-                    )
-
-                    membersState.updateMemberRoleMutation.mutate(
-                      { memberId, role },
-                      {
-                        onSuccess: () => {
-                          toast.success(
-                            member
-                              ? `Papel de ${member.user.name} alterado para ${getRoleLabel(role)}`
-                              : "Papel atualizado"
-                          )
-                        },
-                        onError: handleMutationError,
-                      }
-                    )
-                  }}
-                  onRemove={(memberId, onSuccess) =>
-                    membersState.removeMemberMutation.mutate(
-                      { memberId },
-                      { onSuccess, onError: handleMutationError }
-                    )
-                  }
-                  onLeave={(onSuccess) =>
-                    membersState.leaveOrganizationMutation.mutate(undefined, {
-                      onSuccess: () => {
-                        onSuccess()
-                        toast.success("Você saiu da organização")
-                        router.push("/dashboard")
-                        router.refresh()
-                      },
-                      onError: handleMutationError,
-                    })
-                  }
-                  isUpdatingRole={
-                    membersState.updateMemberRoleMutation.isPending
-                  }
-                  isRemoving={membersState.removeMemberMutation.isPending}
-                  isLeaving={membersState.leaveOrganizationMutation.isPending}
-                />
-              </div>
-            ) : (
-              <div
-                role="tabpanel"
-                id="members-panel-invitations"
-                aria-labelledby="members-tab-invitations"
-              >
-                <InvitationsList
-                  invitations={invitationsState.invitations}
-                  isLoading={invitationsState.isLoadingInvitations}
-                  isFetching={invitationsState.isFetchingInvitations}
-                  isFetchingNextPage={
-                    invitationsState.isFetchingNextInvitationsPage
-                  }
-                  error={invitationsState.errorInvitations}
-                  hasNextPage={invitationsState.hasNextInvitationsPage}
-                  onLoadMore={() => {
-                    void invitationsState
-                      .fetchNextInvitationsPage()
-                      .then((result) => {
-                        if (result.error) {
-                          toast.error(result.error.message)
-                        }
-                      })
-                  }}
-                  onRetry={() => void invitationsState.refetchInvitations()}
-                  canCancel={canInvite}
-                  onCancel={(invitationId, onSuccess) =>
-                    invitationsState.cancelInvitationMutation.mutate(
-                      { invitationId },
-                      { onSuccess, onError: handleMutationError }
-                    )
-                  }
-                  isCancelling={
-                    invitationsState.cancelInvitationMutation.isPending
-                  }
-                />
-              </div>
-            )}
-          </div>
-        </>
+        </ListCard>
       )}
-    </div>
+    </>
+  )
+
+  return (
+    <>
+      <div className="flex w-full flex-col gap-6">
+        <SettingsPageHeader
+          title="Membros"
+          description="Quem tem acesso a esta organização e o que cada pessoa pode fazer."
+          actions={
+            isLoadingPermissions ? (
+              <Skeleton className="h-9 w-44" />
+            ) : canInvite ? (
+              <InviteMemberDialog
+                onInvite={async (input) => {
+                  await invitationsState.inviteMemberMutation.mutateAsync(input)
+                }}
+                isPending={invitationsState.inviteMemberMutation.isPending}
+                hotkeysEnabled={!isOverlayOpen}
+              />
+            ) : undefined
+          }
+        />
+
+        {permissionsError ? (
+          <div className="list-enter" style={enterStyle(2)}>
+            <ListErrorState
+              title="Ocorreu um erro ao carregar as permissões"
+              onRetry={() => void refetchPermissions()}
+            />
+          </div>
+        ) : (
+          <>
+            <p role="status" className="sr-only">
+              {isFetchingMembers && members ? "Atualizando membros…" : ""}
+            </p>
+
+            <div className="list-enter" style={enterStyle(2)}>
+              {canInvite ? (
+                <Tabs defaultValue="members" className="gap-6">
+                  <TabsList
+                    variant="line"
+                    className="h-auto w-full justify-start gap-6 rounded-none border-b p-0"
+                  >
+                    <TabsTrigger
+                      value="members"
+                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                    >
+                      <UsersIcon />
+                      Membros
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="invitations"
+                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                    >
+                      <MailIcon />
+                      Convites
+                      {invitationsState.invitations != null
+                        ? ` (${invitationsState.invitations.total})`
+                        : null}
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent
+                    value="members"
+                    className="space-y-4 outline-none"
+                  >
+                    {membersPanel}
+                  </TabsContent>
+
+                  <TabsContent value="invitations" className="outline-none">
+                    <InvitationsList
+                      invitations={invitationsState.invitations}
+                      isLoading={invitationsState.isLoadingInvitations}
+                      isFetching={invitationsState.isFetchingInvitations}
+                      isFetchingNextPage={
+                        invitationsState.isFetchingNextInvitationsPage
+                      }
+                      error={invitationsState.errorInvitations}
+                      hasNextPage={invitationsState.hasNextInvitationsPage}
+                      onLoadMore={() => {
+                        void invitationsState
+                          .fetchNextInvitationsPage()
+                          .then((result) => {
+                            if (result.error) {
+                              toast.error(result.error.message)
+                            }
+                          })
+                      }}
+                      onRetry={() => void invitationsState.refetchInvitations()}
+                      canCancel={canInvite}
+                      onCancel={(invitationId) => {
+                        const invitation =
+                          invitationsState.invitations?.data.find(
+                            (item) => item.id === invitationId
+                          )
+
+                        invitationsState.cancelInvitationMutation.mutate(
+                          { invitationId },
+                          {
+                            onSuccess: () => {
+                              toast.success(
+                                invitation
+                                  ? `Convite de ${invitation.email} cancelado`
+                                  : "Convite cancelado"
+                              )
+                            },
+                            onError: (error) => {
+                              toast.error(
+                                getErrorMessage(
+                                  error,
+                                  "Não foi possível cancelar o convite"
+                                )
+                              )
+                            },
+                          }
+                        )
+                      }}
+                      cancellingInvitationId={
+                        invitationsState.cancelInvitationMutation.isPending
+                          ? invitationsState.cancelInvitationMutation.variables
+                              ?.invitationId
+                          : undefined
+                      }
+                    />
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                <div className="space-y-4">{membersPanel}</div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <RemoveMembersDialog
+        members={deleteTarget}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={handleConfirmDelete}
+        isPending={removeMembersMutation.isPending}
+      />
+    </>
   )
 }

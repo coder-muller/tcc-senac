@@ -1,25 +1,37 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import { differenceInCalendarDays } from "date-fns"
 import { MailIcon, XIcon } from "lucide-react"
-import { toast } from "sonner"
 
+import { cn } from "@/lib/utils"
 import type {
   OrganizationInvitation,
   PaginatedResult,
 } from "@/server/organizations/organization-schema"
+import { ListCard } from "@/components/protected/list/list-card"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter } from "@/components/ui/card"
-import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { cn } from "@/lib/utils"
 
-import { ListEmptyState } from "../shared/list-empty-state"
 import { ListErrorState } from "../shared/list-error-state"
 import { getRoleLabel } from "./utils"
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" })
+function formatInvitationExpiry(expiresAt: Date | string) {
+  const date = expiresAt instanceof Date ? expiresAt : new Date(expiresAt)
+  const days = differenceInCalendarDays(date, new Date())
+
+  if (days <= 0) return "expira hoje"
+  if (days === 1) return "expira amanhã"
+  return `expira em ${days} dias`
+}
 
 type InvitationsListProps = {
   invitations: PaginatedResult<OrganizationInvitation> | undefined
@@ -31,8 +43,8 @@ type InvitationsListProps = {
   onLoadMore: () => void
   onRetry: () => void
   canCancel: boolean
-  onCancel: (invitationId: string, onSuccess: () => void) => void
-  isCancelling: boolean
+  onCancel: (invitationId: string) => void
+  cancellingInvitationId?: string
 }
 
 export function InvitationsList({
@@ -46,127 +58,127 @@ export function InvitationsList({
   onRetry,
   canCancel,
   onCancel,
-  isCancelling,
+  cancellingInvitationId,
 }: InvitationsListProps) {
-  const [invitationToCancel, setInvitationToCancel] =
-    useState<OrganizationInvitation | null>(null)
-
   const isRefetching = isFetching && !isLoading && !isFetchingNextPage
+  const total = invitations?.total ?? 0
 
   return (
-    <Card size="sm">
-      <CardContent>
-        <div
-          className={cn(
-            "transition-opacity duration-150",
-            isRefetching && "opacity-60"
-          )}
-        >
-          {isLoading ? (
-            <InvitationsListSkeleton />
-          ) : error ? (
-            <ListErrorState
-              title="Ocorreu um erro ao carregar os convites"
-              onRetry={onRetry}
-            />
-          ) : !invitations || invitations.data.length === 0 ? (
-            <ListEmptyState
-              icon={MailIcon}
-              title="Nenhum convite pendente"
-              description="O convite aparece aqui até a pessoa entrar."
-            />
-          ) : (
-            <ul className="flex flex-col">
-              {invitations.data.map((invitation, index) => (
+    <ListCard>
+      <div
+        className={cn(
+          "transition-opacity duration-150",
+          isRefetching && "opacity-60 motion-safe:animate-pulse"
+        )}
+      >
+        {isLoading ? (
+          <InvitationsListSkeleton />
+        ) : error && !invitations ? (
+          <ListErrorState
+            title="Ocorreu um erro ao carregar os convites"
+            onRetry={onRetry}
+          />
+        ) : !invitations || invitations.data.length === 0 ? (
+          <Empty className="border-0 py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <MailIcon />
+              </EmptyMedia>
+              <EmptyTitle className="text-base">
+                Nenhum convite pendente
+              </EmptyTitle>
+              <EmptyDescription>
+                Convites aguardando aceite aparecem aqui. A pessoa vê o convite
+                ao entrar com o e-mail convidado.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="divide-y">
+            {invitations.data.map((invitation) => {
+              const isCancelling = cancellingInvitationId === invitation.id
+
+              return (
                 <li
                   key={invitation.id}
-                  className="flex list-enter items-center gap-3 border-b py-3 first:pt-0 last:border-b-0 last:pb-0"
-                  style={{ "--enter-index": index } as CSSProperties}
+                  className="flex items-center gap-3 px-4 py-3"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {invitation.email}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      Expira em{" "}
-                      {dateFormatter.format(new Date(invitation.expiresAt))}
-                    </p>
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground">
+                    <MailIcon className="size-4" />
                   </div>
-
-                  <span className="shrink-0 text-sm text-muted-foreground">
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {invitation.email}
+                    </span>
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      suppressHydrationWarning
+                    >
+                      Convidado por {invitation.inviterName} ·{" "}
+                      {formatInvitationExpiry(invitation.expiresAt)}
+                    </span>
+                  </div>
+                  <Badge variant="outline">
                     {getRoleLabel(invitation.role)}
-                  </span>
-
+                  </Badge>
                   {canCancel ? (
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Cancelar convite de ${invitation.email}`}
-                      className="text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out-strong hover:text-destructive active:scale-[0.96] motion-reduce:active:scale-100"
-                      onClick={() => setInvitationToCancel(invitation)}
+                      aria-label={`Cancelar convite para ${invitation.email}`}
+                      aria-busy={isCancelling}
+                      disabled={isCancelling}
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => onCancel(invitation.id)}
                     >
-                      <XIcon />
+                      {isCancelling ? <Spinner /> : <XIcon />}
                     </Button>
-                  ) : (
-                    <div className="size-8 shrink-0" />
-                  )}
+                  ) : null}
                 </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </CardContent>
-      {hasNextPage ? (
-        <CardFooter className="w-full justify-center border-t">
-          <Button
-            variant="outline"
-            disabled={isFetchingNextPage}
-            onClick={onLoadMore}
-          >
-            {isFetchingNextPage ? <Spinner /> : null}
-            {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
-          </Button>
-        </CardFooter>
-      ) : null}
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
-      <CustomAlertDialog
-        open={invitationToCancel !== null}
-        onOpenChange={(open) => {
-          if (!open) setInvitationToCancel(null)
-        }}
-        title="Cancelar convite?"
-        description={
-          invitationToCancel
-            ? `O convite para ${invitationToCancel.email} deixará de ser válido.`
-            : undefined
-        }
-        confirmLabel="Cancelar convite"
-        pendingLabel="Cancelando..."
-        isPending={isCancelling}
-        onConfirm={() => {
-          if (!invitationToCancel) return
-          onCancel(invitationToCancel.id, () => {
-            toast.success(`Convite de ${invitationToCancel.email} cancelado`)
-            setInvitationToCancel(null)
-          })
-        }}
-      />
-    </Card>
+      {invitations && invitations.data.length > 0 ? (
+        <div className="flex h-12 items-center border-t px-4">
+          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">
+              {total}
+            </span>{" "}
+            {total === 1 ? "convite pendente" : "convites pendentes"}
+          </p>
+          {hasNextPage ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isFetchingNextPage}
+              onClick={onLoadMore}
+            >
+              {isFetchingNextPage ? <Spinner /> : null}
+              {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </ListCard>
   )
 }
 
 function InvitationsListSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
-      {[0, 1].map((index) => (
-        <div key={index} className="flex items-center gap-3">
-          <div className="flex flex-1 flex-col gap-1.5">
+    <ul className="divide-y">
+      {Array.from({ length: 3 }, (_, index) => (
+        <li key={index} className="flex items-center gap-3 px-4 py-3">
+          <Skeleton className="size-8 rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-40" />
           </div>
-          <Skeleton className="h-4 w-24" />
-        </div>
+          <Skeleton className="h-5 w-20 rounded-full" />
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
