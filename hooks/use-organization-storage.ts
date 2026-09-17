@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { searchKeys } from "@/hooks/use-global-search"
 import { customersKeys } from "@/hooks/use-customers"
 import { deleteDocument } from "@/server/documents/delete-document"
 import { deleteDocuments } from "@/server/documents/delete-documents"
@@ -311,6 +312,7 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
       void queryClient.invalidateQueries({
         queryKey: customersKeys.lists(),
       })
+      void queryClient.invalidateQueries({ queryKey: searchKeys.all })
 
       for (const customerId of customerIds) {
         void invalidateCustomerDocuments(customerId)

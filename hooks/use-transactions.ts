@@ -10,6 +10,7 @@ import {
   type DateOnlyRange,
 } from "@/lib/finances/period"
 import { createTransaction } from "@/server/transactions/create-transaction"
+import { searchKeys } from "@/hooks/use-global-search"
 import { deleteTransactions } from "@/server/transactions/delete-transactions"
 import { getTransactionMonthSummary } from "@/server/transactions/get-transaction-month-summary"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
@@ -228,6 +229,7 @@ export function useTransactions() {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
       queryClient.invalidateQueries({ queryKey: ["categories"] }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
     ])
   }
 

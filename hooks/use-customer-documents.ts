@@ -28,6 +28,7 @@ import {
 } from "@/server/documents/document-schema"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { searchKeys } from "@/hooks/use-global-search"
 import { customersKeys } from "./use-customers"
 import { useListSearchParams } from "./use-list-search-params"
 
@@ -106,6 +107,7 @@ export function useCustomerDocuments(customerId: string) {
       queryClient.invalidateQueries({
         queryKey: organizationStorageKeys.all,
       }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
     ])
   }
 
