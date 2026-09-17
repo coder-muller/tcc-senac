@@ -148,7 +148,10 @@ export function useCategoryTransactions({
 
   const total = transactions?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
-  const isPageOutOfRange = transactions != null && page > totalPages
+  // Placeholder rows carry the previous slice's total; clamping on it would
+  // rewrite a URL the user just restored with Back.
+  const isPageOutOfRange =
+    transactions != null && !isPlaceholderData && page > totalPages
 
   useEffect(() => {
     if (!enabled || isLoadingTransactions || !isPageOutOfRange) return
