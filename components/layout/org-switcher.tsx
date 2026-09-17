@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   CheckIcon,
@@ -119,12 +120,16 @@ export function OrgSwitcher({
           </PopoverTrigger>
         ) : (
           <div className="flex w-full items-center gap-1">
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
+            <Link
+              href="/dashboard"
+              aria-label="Ir para o painel"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
               <OrgAvatar org={active} />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {active.name}
               </span>
-            </div>
+            </Link>
 
             <PopoverTrigger
               aria-label="Trocar de organização"
