@@ -19,9 +19,9 @@ const columnHelper = createColumnHelper<
 const SKELETON_ROWS = 5
 
 export const categoryTransactionsColumnClassName: Record<string, string> = {
-  description: "min-w-48 md:w-[56%]",
+  description: "min-w-48 pl-4 md:w-[56%]",
   date: "hidden w-[22%] md:table-cell whitespace-nowrap",
-  amount: "w-[22%] whitespace-nowrap text-right",
+  amount: "w-[22%] pr-4 whitespace-nowrap text-right",
 }
 
 export type CategoryTransactionsColumnsProps = {

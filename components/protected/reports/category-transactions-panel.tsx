@@ -116,9 +116,9 @@ export function CategoryTransactionsPanel({
           onRetry={onRetry}
         />
       ) : (
-        // Card on card: the faint ring vanishes on white, so it needs to be
-        // a shade darker here.
-        <ListCard className="ring-foreground/15">
+        // Card on card: a ring sinks into the same white, so this one carries
+        // a real border instead.
+        <ListCard className="border border-border shadow-none ring-0">
           <CategoryTransactionsTable
             transactions={transactions}
             isLoading={isLoading}
