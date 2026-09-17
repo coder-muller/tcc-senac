@@ -19,7 +19,9 @@ import { getCustomerEvents } from "@/server/events/get-customer-events"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 
+import { paymentsKeys } from "./use-customer-payments"
 import { eventsKeys } from "./use-events"
+import { transactionsKeys } from "./use-transactions"
 import { useListSearchParams } from "./use-list-search-params"
 
 const AGENDA_STALE_TIME_MS = 30_000
@@ -100,8 +102,12 @@ export function useCustomerAgenda(customerId: string) {
     },
   })
 
+  // An event takes its installments and their transactions with it, so the
+  // payments section has to hear about it too.
   function invalidateEvents() {
     void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
+    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
+    void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
   }
 
   const restoreMutation = useMutation({
