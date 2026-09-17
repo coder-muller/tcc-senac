@@ -74,6 +74,7 @@ export function StorageSettings() {
   const {
     documents,
     usedBytes,
+    fileCount,
     total,
     page,
     limit,
@@ -379,7 +380,7 @@ export function StorageSettings() {
           {isLoading ? (
             <Skeleton className="h-28 w-full rounded-xl" />
           ) : (
-            <StorageUsageCard usedBytes={usedBytes} fileCount={total} />
+            <StorageUsageCard usedBytes={usedBytes} fileCount={fileCount} />
           )}
         </div>
 

@@ -119,6 +119,7 @@ export async function getOrganizationStorage(
       db
         .select({
           usedBytes: sum(customerDocuments.sizeBytes),
+          fileCount: count(),
         })
         .from(customerDocuments)
         .where(eq(customerDocuments.organizationId, organizationId)),
@@ -133,6 +134,8 @@ export async function getOrganizationStorage(
 
     return {
       usedBytes: toUsedBytes(usageRows[0]?.usedBytes),
+      // The usage card counts the whole organization; `total` is the filtered list.
+      fileCount: usageRows[0]?.fileCount ?? 0,
       data,
       total: totalRows[0]?.total ?? 0,
     }

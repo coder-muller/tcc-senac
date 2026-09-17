@@ -319,6 +319,7 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
   return {
     documents: query.data?.data,
     usedBytes: query.data?.usedBytes ?? 0,
+    fileCount: query.data?.fileCount ?? 0,
     total,
     page,
     limit,
