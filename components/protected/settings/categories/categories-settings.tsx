@@ -1,36 +1,36 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PlusIcon, SearchIcon } from "lucide-react"
+import { PlusIcon, SearchIcon, TagIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useCategories } from "@/hooks/use-categories"
 import { useHotkey } from "@/hooks/use-hotkey"
-import { cn } from "@/lib/utils"
 import {
   categoryFormSchema,
   type CategoryFormInput,
   type CategoryListItem,
 } from "@/server/categories/category-schema"
+import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { Button } from "@/components/ui/button"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
-import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 import { CategoriesDialog } from "./categories-dialog"
 import { CategoriesTable } from "./categories-table"
-import { CategoriesEmptyState } from "./empty-state"
 import { CategoriesErrorState } from "./error-state"
-import { CategoriesLoadingState } from "./loading-state"
-import { CategoriesNoResultState } from "./no-result-state"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -54,7 +54,6 @@ export function CategoriesSettings() {
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryListItem | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const {
     categories,
@@ -69,7 +68,6 @@ export function CategoriesSettings() {
     setDefaultCategoryMutation,
     handlePageChange,
     handleSearchChange,
-    hasCategories,
     hasNextPage,
     hasPreviousPage,
     page,
@@ -93,28 +91,24 @@ export function CategoriesSettings() {
     setIsDialogOpen(true)
   }, [form])
 
-  const handleFocusSearch = useCallback(() => {
-    const input = searchInputRef.current
-
-    if (!input) {
-      return
-    }
-
-    input.focus()
-    input.select()
-  }, [])
-
-  useHotkey({
-    key: "/",
-    handler: handleFocusSearch,
-    enabled: !isDialogOpen,
-  })
-
   useHotkey({
     key: "n",
     handler: handleOpenCreateDialog,
     enabled: canCreate && !isDialogOpen,
   })
+
+  useEffect(() => {
+    if (!errorCategories || !categories) return
+
+    toast.error("Não foi possível atualizar a lista", {
+      id: "categories-refetch-error",
+      description: getErrorMessage(errorCategories, ""),
+      action: {
+        label: "Tentar de novo",
+        onClick: () => void refetchCategories(),
+      },
+    })
+  }, [categories, errorCategories, refetchCategories])
 
   function handleOpenEditDialog(category: CategoryListItem) {
     setSelectedCategory(category)
@@ -194,63 +188,43 @@ export function CategoriesSettings() {
     createCategoryMutation.isPending ||
     updateCategoryMutation.isPending
 
-  const content = (() => {
-    if (isLoadingCategories) {
-      return <CategoriesLoadingState />
-    }
+  const isSearching = search !== ""
 
-    if (errorCategories) {
-      return <CategoriesErrorState onRetry={() => refetchCategories()} />
-    }
-
-    if (!hasCategories && search) {
-      return (
-        <CategoriesNoResultState
-          search={search}
-          onClearSearch={() => handleSearchChange("")}
-        />
-      )
-    }
-
-    if (!hasCategories) {
-      return (
-        <CategoriesEmptyState
-          onCreate={handleOpenCreateDialog}
-          canCreate={canCreate}
-        />
-      )
-    }
-
-    return (
-      <div
-        className={cn(
-          "overflow-hidden rounded-lg border",
-          isFetchingCategories && "animate-pulse"
-        )}
-      >
-        <CategoriesTable
-          categories={categories?.data ?? []}
-          canUpdate={canUpdate}
-          canDelete={canDelete}
-          onEdit={handleOpenEditDialog}
-          onSetDefault={handleSetDefaultCategory}
-          onDelete={handleDeleteCategory}
-          deletingCategoryId={deletingCategoryId}
-          settingDefaultCategoryId={settingDefaultCategoryId}
-        />
-
-        <ListPagination
-          page={page}
-          limit={limit}
-          total={categories?.total || 0}
-          onPageChange={handlePageChange}
-          hasPreviousPage={hasPreviousPage}
-          hasNextPage={hasNextPage}
-          itemLabel="categorias"
-        />
-      </div>
-    )
-  })()
+  const emptyState = (
+    <Empty className="border-0 py-12">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {isSearching ? <SearchIcon /> : <TagIcon />}
+        </EmptyMedia>
+        <EmptyTitle className="text-base">
+          {isSearching
+            ? "Nenhuma categoria encontrada"
+            : "Nenhuma categoria cadastrada"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isSearching
+            ? "Nenhuma categoria corresponde à busca."
+            : "Crie categorias para organizar receitas e despesas."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {isSearching ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleSearchChange("")}
+          >
+            Limpar busca
+          </Button>
+        ) : canCreate ? (
+          <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
+            <PlusIcon data-icon="inline-start" />
+            Nova categoria
+          </Button>
+        ) : null}
+      </EmptyContent>
+    </Empty>
+  )
 
   return (
     <>
@@ -260,38 +234,58 @@ export function CategoriesSettings() {
           description="Organize as transações da organização."
         />
 
-        <div
-          className="flex list-enter items-center justify-between gap-2"
-          style={enterStyle(2)}
-        >
-          <InputGroup className="w-full max-w-sm">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={searchInputRef}
-              placeholder="Buscar categoria"
-              value={searchInput}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              aria-label="Buscar categoria"
-              aria-keyshortcuts="/"
-            />
-            <InputGroupAddon align="inline-end" className="hidden md:flex">
-              <ShortcutKbd keys={["/"]} grouped={false} />
-            </InputGroupAddon>
-          </InputGroup>
-          {canCreate ? (
-            <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
-              <PlusIcon data-icon="inline-start" />
-              <span className="hidden md:inline">Nova categoria</span>
-              <span className="md:hidden">Categoria</span>
-              <ShortcutKbd keys={["n"]} data-icon="inline-end" />
-            </Button>
-          ) : null}
-        </div>
+        <p role="status" className="sr-only">
+          {isFetchingCategories && categories ? "Atualizando categorias…" : ""}
+        </p>
 
-        <div className="list-enter" style={enterStyle(3)}>
-          {content}
+        <div className="flex flex-col gap-4">
+          <div className="list-enter" style={enterStyle(2)}>
+            <ListToolbar
+              search={searchInput}
+              onSearchChange={handleSearchChange}
+              placeholder="Buscar categorias"
+              searchLabel="Buscar categorias por nome"
+              selectedCount={0}
+              selectionLabel=""
+              onDeleteSelected={() => {}}
+              onClearSelection={() => {}}
+              hotkeysEnabled={!isDialogOpen}
+            />
+          </div>
+
+          <div className="list-enter" style={enterStyle(3)}>
+            {errorCategories && !categories ? (
+              <CategoriesErrorState onRetry={() => void refetchCategories()} />
+            ) : (
+              <ListCard>
+                <CategoriesTable
+                  categories={categories?.data}
+                  isLoading={isLoadingCategories}
+                  isFetching={isFetchingCategories}
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  deletingCategoryId={deletingCategoryId}
+                  settingDefaultCategoryId={settingDefaultCategoryId}
+                  onEdit={handleOpenEditDialog}
+                  onSetDefault={handleSetDefaultCategory}
+                  onDelete={handleDeleteCategory}
+                  emptyState={emptyState}
+                />
+
+                {categories ? (
+                  <ListPagination
+                    page={page}
+                    limit={limit}
+                    total={categories.total}
+                    onPageChange={handlePageChange}
+                    hasPreviousPage={hasPreviousPage}
+                    hasNextPage={hasNextPage}
+                    itemLabel="categorias"
+                  />
+                ) : null}
+              </ListCard>
+            )}
+          </div>
         </div>
       </div>
 
