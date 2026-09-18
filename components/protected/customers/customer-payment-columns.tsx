@@ -51,6 +51,15 @@ function formatPaymentDay(value: string) {
   return format(date, pattern, { locale: ptBR }).replace(".", "")
 }
 
+/** Every session of a package shares the title; the day tells them apart. */
+function formatSessionDay(date: Date) {
+  const pattern = isSameYear(date, new Date())
+    ? "EEE, d MMM 'às' HH:mm"
+    : "d MMM yyyy 'às' HH:mm"
+
+  return format(date, pattern, { locale: ptBR }).replaceAll(".", "")
+}
+
 /**
  * Deliberately uncolored: red is reserved for what is overdue. The method
  * and the day it landed live in the tooltip.
@@ -148,6 +157,14 @@ export function buildCustomerPaymentColumns({
       cell: ({ row }) => {
         const payment = row.original
         const isPaid = payment.status === "paid"
+        const sessionDay =
+          payment.seriesId && payment.eventStart
+            ? formatSessionDay(payment.eventStart)
+            : null
+        const canceled = Boolean(payment.seriesId && payment.eventCanceledAt)
+        const detail = [sessionDay, canceled ? "cancelada" : null]
+          .filter(Boolean)
+          .join(" · ")
 
         return (
           <div className="flex h-9 min-w-0 flex-col justify-center">
@@ -162,13 +179,11 @@ export function buildCustomerPaymentColumns({
             </span>
             <span className="truncate text-xs text-muted-foreground md:hidden">
               {paymentKindLabel(payment)}
-              {payment.seriesId && payment.eventCanceledAt
-                ? " · cancelada"
-                : null}
+              {detail ? ` · ${detail}` : null}
             </span>
-            {payment.seriesId && payment.eventCanceledAt ? (
+            {detail ? (
               <span className="hidden truncate text-xs text-muted-foreground md:inline">
-                Sessão cancelada
+                {detail}
               </span>
             ) : null}
           </div>
