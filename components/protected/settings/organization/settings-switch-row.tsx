@@ -18,7 +18,7 @@ export function SettingsSwitchRow({
   onCheckedChange,
 }: SettingsSwitchRowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 px-(--card-spacing) py-4">
+    <div className="flex items-center justify-between gap-6 px-(--card-spacing) py-5">
       <div className="min-w-0">
         <p className="text-sm font-medium text-foreground">{title}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
