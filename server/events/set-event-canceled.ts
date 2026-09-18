@@ -126,9 +126,10 @@ export async function setEventCanceled(
     next: outcome.data,
   })
 
+  // A session stays owed after it changes, so the payment views follow.
   publishRealtime({
     organizationId: context.data.organizationId,
-    topics: ["events"],
+    topics: outcome.data.seriesId ? ["events", "transactions"] : ["events"],
   })
 
   let customerName: string | null = null

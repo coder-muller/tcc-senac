@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import type { CalendarEvent } from "@/lib/calendar"
+import { paymentsKeys } from "@/hooks/payments-keys"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { useRealtimeConnected } from "@/components/providers/realtime-provider"
 import { createEvent } from "@/server/events/create-event"
@@ -88,6 +89,7 @@ export function useEvents(range: { from: Date; to: Date }) {
   function invalidateEventsAndTransactions() {
     invalidateEvents()
     queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
+    queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
   }
 
   const {
@@ -159,7 +161,7 @@ export function useEvents(range: { from: Date; to: Date }) {
 
       return reviveCalendarEvent(response.data)
     },
-    onSuccess: invalidateEvents,
+    onSuccess: invalidateEventsAndTransactions,
   })
 
   const deleteEventMutation = useMutation({
@@ -217,7 +219,7 @@ export function useEvents(range: { from: Date; to: Date }) {
 
       return reviveCalendarEvent(response.data)
     },
-    onSuccess: invalidateEvents,
+    onSuccess: invalidateEventsAndTransactions,
   })
 
   const createEventPaymentMutation = useMutation({

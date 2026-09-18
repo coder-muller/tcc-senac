@@ -31,19 +31,10 @@ import { CUSTOMER_PAYMENTS_PAGE_SIZE } from "@/server/payments/payment-schema"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
 import type { CreateCustomerPaymentInput } from "@/server/payments/customer-payment-schema"
 
+import { paymentsKeys } from "./payments-keys"
 import { useListSearchParams } from "./use-list-search-params"
 
-export const paymentsKeys = {
-  all: ["payments"] as const,
-  customer: (customerId: string) =>
-    ["payments", "customer", customerId] as const,
-  list: (
-    customerId: string,
-    params: { search: string; status: string; sort: string; page: number }
-  ) => ["payments", "customer", customerId, "list", params] as const,
-  totals: (customerId: string, search: string) =>
-    ["payments", "customer", customerId, "totals", search] as const,
-}
+export { paymentsKeys }
 
 const PAYMENTS_STALE_TIME_MS = 30_000
 
