@@ -28,7 +28,8 @@ type ListToolbarProps = {
   children?: ReactNode
   selectedCount: number
   selectionLabel: string
-  onDeleteSelected: () => void
+  /** Absent when nothing in the selection can be removed by the viewer. */
+  onDeleteSelected?: () => void
   onClearSelection: () => void
   hotkeysEnabled: boolean
   deleteLabel?: string
@@ -151,9 +152,11 @@ export function ListToolbar({
           {selectedCount === 1 ? "selecionado" : "selecionados"}
         </span>
         {selectionActions}
-        <Button variant="destructive" size="sm" onClick={onDeleteSelected}>
-          {deleteLabel}
-        </Button>
+        {onDeleteSelected ? (
+          <Button variant="destructive" size="sm" onClick={onDeleteSelected}>
+            {deleteLabel}
+          </Button>
+        ) : null}
       </div>
     </div>
   )

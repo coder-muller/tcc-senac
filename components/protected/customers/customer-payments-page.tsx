@@ -663,7 +663,11 @@ export function CustomerPaymentsPage() {
             searchLabel="Buscar pagamento por evento ou descrição"
             selectedCount={selectedPayments.length}
             selectionLabel="Ações para os pagamentos selecionados"
-            onDeleteSelected={() => handleRequestDelete(removableSelected)}
+            onDeleteSelected={
+              removableSelected.length > 0
+                ? () => handleRequestDelete(removableSelected)
+                : undefined
+            }
             onClearSelection={() => setRowSelection({})}
             hotkeysEnabled={!isOverlayOpen}
             selectionActions={
