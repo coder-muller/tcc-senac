@@ -386,16 +386,20 @@ export function CalendarEventChrome({
         <CustomAlertDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Excluir evento?"
+          title={isSession ? "Excluir esta sessão?" : "Excluir evento?"}
           description={
             <>
               Essa ação remove{" "}
               <span className="font-medium text-foreground">{event.title}</span>{" "}
               do calendário.
-              {isPaid ? " O pagamento lançado também será excluído." : null}
+              {isSession
+                ? " As demais sessões do pacote serão renumeradas. Uma sessão paga não pode ser excluída."
+                : isPaid
+                  ? " O pagamento lançado também será excluído."
+                  : null}
             </>
           }
-          confirmLabel="Excluir evento"
+          confirmLabel={isSession ? "Excluir sessão" : "Excluir evento"}
           isPending={isDeleting}
           pendingLabel="Excluindo..."
           onConfirm={() => {
