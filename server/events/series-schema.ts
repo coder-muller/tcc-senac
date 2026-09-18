@@ -1,8 +1,13 @@
-import { differenceInCalendarDays } from "date-fns"
+import { differenceInCalendarDays, differenceInMinutes } from "date-fns"
 import { z } from "zod"
 
 import { MAX_SERIES_RANGE_DAYS, MAX_SERIES_SESSIONS } from "@/lib/calendar"
+import {
+  MAX_EVENT_DURATION_MINUTES,
+  MIN_EVENT_DURATION_MINUTES,
+} from "@/lib/calendar/event-schema"
 import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
+import { toWallClock } from "@/lib/timezone"
 import { optionalPaymentMethodSchema } from "@/server/transactions/transaction-schema"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -34,6 +39,18 @@ const sessionSchema = z
     path: ["end"],
     message: "O término deve ser posterior ao início",
   })
+  .refine(
+    (session) =>
+      differenceInMinutes(session.end, session.start) >=
+      MIN_EVENT_DURATION_MINUTES,
+    { path: ["end"], message: "A duração mínima é de 15 minutos" }
+  )
+  .refine(
+    (session) =>
+      differenceInMinutes(session.end, session.start) <=
+      MAX_EVENT_DURATION_MINUTES,
+    { path: ["end"], message: "A duração máxima é de 12 horas" }
+  )
 
 export const createEventSeriesSchema = z
   .object({
@@ -61,10 +78,14 @@ export const createEventSeriesSchema = z
     const first = sorted[0]
     const last = sorted[sorted.length - 1]
 
+    // Measured on the day the user saw, not on the UTC day of the instant.
     if (
       first &&
       last &&
-      differenceInCalendarDays(last.start, first.start) > MAX_SERIES_RANGE_DAYS
+      differenceInCalendarDays(
+        toWallClock(last.start),
+        toWallClock(first.start)
+      ) > MAX_SERIES_RANGE_DAYS
     ) {
       ctx.addIssue({
         code: "custom",
@@ -73,13 +94,16 @@ export const createEventSeriesSchema = z
       })
     }
 
-    const starts = new Set(sorted.map((session) => session.start.getTime()))
+    // Sorted by start, so a session only needs to clear the one before it.
+    const overlapping = sorted.some(
+      (session, index) => index > 0 && session.start < sorted[index - 1]!.end
+    )
 
-    if (starts.size !== sorted.length) {
+    if (overlapping) {
       ctx.addIssue({
         code: "custom",
         path: ["sessions"],
-        message: "Há sessões no mesmo horário",
+        message: "Há sessões do pacote que se sobrepõem",
       })
     }
   })
