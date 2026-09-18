@@ -10,7 +10,12 @@ import {
 } from "react"
 import { format, isSameDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { CornerUpLeftIcon, LocateFixedIcon, PlusIcon } from "lucide-react"
+import {
+  CalendarDaysIcon,
+  CornerUpLeftIcon,
+  LocateFixedIcon,
+  PlusIcon,
+} from "lucide-react"
 
 import {
   ALL_DAY_ROW_HEIGHT,
@@ -38,6 +43,14 @@ import {
 } from "@/lib/dashboard/timeline"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 import {
   DashboardTimelineAllDayBlock,
@@ -705,25 +718,34 @@ export function DashboardTimeline({
           className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center"
           style={{ top: headerHeight }}
         >
-          <div className="pointer-events-auto flex items-center gap-3 rounded-xl border bg-background/85 px-3 py-2 shadow-sm backdrop-blur-sm">
-            <p className="text-sm text-muted-foreground">
-              Semana livre.{" "}
-              {canCreate ? "Clique num horário para marcar." : null}
-            </p>
+          <Empty className="pointer-events-auto w-auto max-w-xs flex-none gap-3 rounded-2xl border-0 bg-background/80 p-8 backdrop-blur-sm">
+            <EmptyHeader className="gap-1">
+              <EmptyMedia variant="icon">
+                <CalendarDaysIcon />
+              </EmptyMedia>
+              <EmptyTitle>Semana livre</EmptyTitle>
+              <EmptyDescription>
+                {canCreate
+                  ? "Clique num horário da grade para marcar."
+                  : "Nada marcado para estes dias."}
+              </EmptyDescription>
+            </EmptyHeader>
             {canCreate ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  onCreateAt(timelineDayAnchor(events, today, now))
-                }
-              >
-                <PlusIcon data-icon="inline-start" />
-                Novo evento
-              </Button>
+              <EmptyContent>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onCreateAt(timelineDayAnchor(events, today, now))
+                  }
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  Novo evento
+                </Button>
+              </EmptyContent>
             ) : null}
-          </div>
+          </Empty>
         </div>
       ) : null}
 
