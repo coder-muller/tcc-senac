@@ -222,7 +222,7 @@ export function CalendarSeriesDialog({
   // Forward slides the new step in from the right, back from the left, so
   // the motion says which way the form moved.
   const [direction, setDirection] = useState<"forward" | "back">("forward")
-  const [perDayTimes, setPerDayTimes] = useState(false)
+  const [perDayTimesEnabled, setPerDayTimesEnabled] = useState(false)
   const [wasOpen, setWasOpen] = useState(isOpen)
 
   // The parent closes the dialog after a save, which never reaches
@@ -233,7 +233,7 @@ export function CalendarSeriesDialog({
     if (isOpen) {
       setStep("schedule")
       setDirection("forward")
-      setPerDayTimes(false)
+      setPerDayTimesEnabled(false)
     }
   }
 
@@ -261,6 +261,8 @@ export function CalendarSeriesDialog({
       ? formatBRL(toBRLAmountString(amountCents * count))
       : null
   const sharedTime = days[0]?.time ?? "09:00"
+  // Own times only mean something with two or more days.
+  const perDayTimes = perDayTimesEnabled && days.length > 1
   const stepIndex = STEPS.findIndex((item) => item.key === step)
   const isLast = step === "review"
   const fromLabel = formatDay(fromDate, "d MMM")
@@ -369,6 +371,13 @@ export function CalendarSeriesDialog({
       form.getValues("days").map((day) => ({ ...day, time })),
       { shouldValidate: true, shouldDirty: true }
     )
+  }
+
+  /** Leaving per-day mode puts every day back on the shared time. */
+  function setPerDayTimes(value: boolean) {
+    setPerDayTimesEnabled(value)
+
+    if (!value) setSharedTime(sharedTime)
   }
 
   const selectedWeekdays = days.map((day) => String(day.weekday))
