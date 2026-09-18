@@ -122,7 +122,9 @@ export function CalendarEventChrome({
   const installmentsLabel = installments
     ? `${installments.paid}/${installments.total} pagas`
     : null
-  const ariaLabel = `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
+  const ariaLabel = series
+    ? `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}, ${formatSessionPosition(series.number, series.total).toLowerCase()}, ${isPaid ? "paga" : "em aberto"}`
+    : `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
 
   const popoverContent = (
     <PopoverContent
