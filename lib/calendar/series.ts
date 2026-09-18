@@ -125,14 +125,17 @@ export function formatSessionPosition(number: number, total: number) {
   return `Sessão ${number}/${total}`
 }
 
-/** A fresh package form: this month from today, one weekday at 09:00. */
+/**
+ * A fresh package form: the rest of `day`'s month from that day, one weekday
+ * at 09:00. The payment date is always today, whatever day is on screen.
+ */
 export function getSeriesFormDefaults(
-  today: Date,
+  day: Date,
   customer: { id: string; name: string } | null = null
 ) {
-  const from = new Date(today)
-  const to = new Date(today.getFullYear(), today.getMonth() + 1, 0)
-  const weekday = isSeriesWeekday(today.getDay()) ? today.getDay() : 1
+  const from = new Date(day)
+  const to = new Date(day.getFullYear(), day.getMonth() + 1, 0)
+  const weekday = isSeriesWeekday(day.getDay()) ? day.getDay() : 1
 
   return {
     customer,
@@ -144,7 +147,7 @@ export function getSeriesFormDefaults(
     dueMode: "session" as const,
     dueDate: toDateValue(from),
     paid: false,
-    occurredOn: toDateValue(today),
+    occurredOn: toDateValue(new Date()),
     paymentMethod: null,
   }
 }
