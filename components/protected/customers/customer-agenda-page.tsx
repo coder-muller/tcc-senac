@@ -139,6 +139,7 @@ export function CustomerAgendaPage() {
     defaultValues: getSeriesFormDefaults(startOfLocalDay(new Date())),
   })
 
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const openCreateSeries = useCallback(() => {
     if (!canCreateSeries || !customer) return
 
@@ -154,7 +155,7 @@ export function CustomerAgendaPage() {
   useHotkey({
     key: "p",
     handler: openCreateSeries,
-    enabled: canCreateSeries && !isSeriesDialogOpen,
+    enabled: canCreateSeries && !isSeriesDialogOpen && !isDeleteOpen,
   })
 
   async function handleSubmitSeries(data: SeriesFormValues) {
@@ -192,7 +193,6 @@ export function CustomerAgendaPage() {
     setRowSelection({})
   }
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent[]>([])
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   useEffect(() => {
     if (!errorPermissions) return
