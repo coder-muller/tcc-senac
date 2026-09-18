@@ -14,6 +14,7 @@ import {
 import { unionAll, type PgColumn } from "drizzle-orm/pg-core"
 
 import { formatSeriesLabel } from "@/lib/calendar/series"
+import { toWallClock } from "@/lib/timezone"
 import { db } from "@/lib/db"
 import {
   eventInstallments,
@@ -253,8 +254,6 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
     filters.push(ilikeContains(events.title, params.search))
   }
 
-  const seriesStarts = seriesStartsSubquery(params.organizationId)
-
   return db
     .select({
       id: sql<string>`${transactions.id}`.as("id"),
@@ -279,10 +278,10 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
           "paymentMethod"
         ),
       sortDate: sql<string>`${transactions.occurredOn}::date`.as("sortDate"),
-      seriesId: sql<string | null>`${events.seriesId}`.as("seriesId"),
-      seriesStart: sql<Date | null>`${seriesStarts.seriesStart}`.as(
-        "seriesStart"
-      ),
+      // A payment booked straight on the event is not one of the package's
+      // sessions, so it is not named after it.
+      seriesId: sql<string | null>`null::text`.as("seriesId"),
+      seriesStart: sql<Date | null>`null::timestamptz`.as("seriesStart"),
     })
     .from(transactions)
     .innerJoin(
@@ -292,7 +291,6 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
         eq(events.organizationId, transactions.organizationId)
       )
     )
-    .leftJoin(seriesStarts, eq(seriesStarts.seriesId, events.seriesId))
     .where(and(...filters))
 }
 
@@ -365,7 +363,9 @@ export function mapCustomerPayment(row: CustomerPaymentRow): CustomerPayment {
     // On the customer's own tab the event title is their name; a session is
     // better named after its package.
     title:
-      row.seriesId && seriesStart ? formatSeriesLabel(seriesStart) : row.title,
+      row.seriesId && seriesStart
+        ? formatSeriesLabel(toWallClock(seriesStart))
+        : row.title,
     eventId: row.eventId,
     eventStart: toDateOrNull(row.eventStart),
     eventCanceledAt: toDateOrNull(row.eventCanceledAt),
