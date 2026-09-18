@@ -8,6 +8,7 @@ import {
   exists,
   eq,
   getTableColumns,
+  isNotNull,
   isNull,
   lt,
   notExists,
@@ -61,7 +62,8 @@ function unpaidInstallmentExists(args: {
         and(
           eq(eventInstallments.organizationId, args.organizationId),
           eq(eventInstallments.customerId, customers.id),
-          isNull(events.canceledAt),
+          // A canceled session of a package is still owed.
+          or(isNull(events.canceledAt), isNotNull(events.seriesId)),
           notExists(
             db
               .select({ id: transactions.id })
