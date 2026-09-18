@@ -228,7 +228,9 @@ export function useCustomerPayments(
 
       return response.data
     },
-    onSuccess: invalidateAll,
+    // A refused batch names a row that changed under the viewer; the list
+    // refreshes either way so the next try starts from what the server has.
+    onSettled: invalidateAll,
   })
 
   const unpayMutation = useMutation({
