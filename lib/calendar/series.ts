@@ -54,6 +54,18 @@ export type SeriesSession = {
  * start. Runs on the client so the dates carry the viewer's own timezone, the
  * way a single event does.
  */
+/** True when the period is longer than a package may be. */
+export function isSeriesRangeTooLong(fromDate: string, toDate: string) {
+  const start = parseDateValue(fromDate)
+  const end = parseDateValue(toDate)
+
+  return (
+    start !== null &&
+    end !== null &&
+    differenceInCalendarDays(end, start) > MAX_SERIES_RANGE_DAYS
+  )
+}
+
 export function buildSeriesSessions({
   fromDate,
   toDate,
@@ -70,7 +82,7 @@ export function buildSeriesSessions({
 
   if (!start || !end || end < start || days.length === 0) return []
 
-  if (differenceInCalendarDays(end, start) > MAX_SERIES_RANGE_DAYS) return []
+  if (isSeriesRangeTooLong(fromDate, toDate)) return []
 
   const byWeekday = new Map<number, { hours: number; minutes: number }[]>()
 
@@ -114,6 +126,13 @@ export function buildSeriesSessions({
   }
 
   return sessions.sort((a, b) => a.start.getTime() - b.start.getTime())
+}
+
+/** Sorted by start, so a session only needs to clear the one before it. */
+export function hasOverlappingSessions(sessions: readonly SeriesSession[]) {
+  return sessions.some(
+    (session, index) => index > 0 && session.start < sessions[index - 1]!.end
+  )
 }
 
 /** "Pacote set/2026", named after the month the package starts in. */

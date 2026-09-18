@@ -2,13 +2,20 @@ import { z } from "zod"
 
 import type { PaymentMethod } from "@/lib/db/schema"
 import { parseDateValue, parseTimeValue } from "@/lib/formatters"
+import { unmaskBRL } from "@/lib/masks"
 import { paymentMethodSchema } from "@/server/transactions/transaction-schema"
 
 import {
   MAX_EVENT_DURATION_MINUTES,
   MIN_EVENT_DURATION_MINUTES,
 } from "./event-schema"
-import { isSeriesWeekday, type SeriesWeekday } from "./series"
+import {
+  isSeriesRangeTooLong,
+  isSeriesWeekday,
+  type SeriesWeekday,
+} from "./series"
+
+export const SERIES_RANGE_ERROR = "O período do pacote é de no máximo 3 meses"
 
 const dateField = z
   .string()
@@ -54,7 +61,14 @@ export const seriesFormSchema = z
       .int("A duração deve ser um número inteiro")
       .min(MIN_EVENT_DURATION_MINUTES, "A duração mínima é de 15 minutos")
       .max(MAX_EVENT_DURATION_MINUTES, "A duração máxima é de 12 horas"),
-    amount: z.string().trim().min(1, "Informe o valor da sessão"),
+    amount: z
+      .string()
+      .trim()
+      .min(1, "Informe o valor da sessão")
+      .refine((value) => {
+        const amount = unmaskBRL(value)
+        return amount !== "" && amount !== "0.00"
+      }, "O valor deve ser maior que zero"),
     dueMode: z.enum(seriesDueModes),
     dueDate: z.string(),
     paid: z.boolean(),
@@ -70,6 +84,12 @@ export const seriesFormSchema = z
         code: "custom",
         path: ["toDate"],
         message: "O fim deve ser igual ou posterior ao início",
+      })
+    } else if (isSeriesRangeTooLong(data.fromDate, data.toDate)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["toDate"],
+        message: SERIES_RANGE_ERROR,
       })
     }
 

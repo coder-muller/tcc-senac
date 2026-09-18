@@ -11,8 +11,11 @@ import {
   buildSeriesSessions,
   eventDurations,
   formatEndTime,
+  hasOverlappingSessions,
   isPresetDuration,
+  isSeriesRangeTooLong,
   MAX_SERIES_SESSIONS,
+  SERIES_RANGE_ERROR,
   seriesDueModes,
   seriesWeekdayLabels,
   seriesWeekdays,
@@ -254,6 +257,8 @@ export function CalendarSeriesDialog({
   const sessions = buildSeriesSessions({ fromDate, toDate, days, duration })
   const count = sessions.length
   const tooMany = count > MAX_SERIES_SESSIONS
+  const overlapping = hasOverlappingSessions(sessions)
+  const rangeTooLong = isSeriesRangeTooLong(fromDate, toDate)
   const amountCanonical = unmaskBRL(amount)
   const amountCents = canonicalAmountToCents(amountCanonical || "0.00")
   const totalLabel =
@@ -300,17 +305,27 @@ export function CalendarSeriesDialog({
     }
   }, [stepIndex])
 
-  const goNext = useCallback(async () => {
+  // Not memoized by hand: it reads values derived on every render, and the
+  // compiler keeps it stable on its own.
+  async function goNext() {
     if (isSubmitting || isLast) return
 
     const valid = await form.trigger(STEP_FIELDS[step])
 
     if (!valid) return
 
+    if (step === "schedule" && overlapping) {
+      form.setError("days", {
+        message: "Há horários do pacote que se sobrepõem",
+      })
+      return
+    }
+
     if (step === "schedule" && (count === 0 || tooMany)) {
       form.setError("toDate", {
-        message:
-          count === 0
+        message: rangeTooLong
+          ? SERIES_RANGE_ERROR
+          : count === 0
             ? "Nenhuma sessão no período"
             : `O pacote pode ter no máximo ${MAX_SERIES_SESSIONS} sessões`,
       })
@@ -323,9 +338,9 @@ export function CalendarSeriesDialog({
       setDirection("forward")
       setStep(next.key)
     }
-  }, [count, form, isLast, isSubmitting, step, stepIndex, tooMany])
+  }
 
-  const handlePrimary = useCallback(() => {
+  function handlePrimary() {
     if (isSubmitting) return
 
     if (isLast) {
@@ -334,7 +349,7 @@ export function CalendarSeriesDialog({
     }
 
     void goNext()
-  }, [form, goNext, isLast, isSubmitting, onSubmit])
+  }
 
   useHotkey({
     key: "Enter",

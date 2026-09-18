@@ -1,6 +1,8 @@
 import {
   buildSeriesSessions,
+  isSeriesRangeTooLong,
   MAX_SERIES_SESSIONS,
+  SERIES_RANGE_ERROR,
   type SeriesFormValues,
 } from "@/lib/calendar"
 import { unmaskBRL } from "@/lib/masks"
@@ -31,7 +33,12 @@ export function buildSeriesInput(data: SeriesFormValues): SeriesInputResult {
   })
 
   if (sessions.length === 0) {
-    return { error: "Nenhuma sessão no período", path: "toDate" }
+    return {
+      error: isSeriesRangeTooLong(data.fromDate, data.toDate)
+        ? SERIES_RANGE_ERROR
+        : "Nenhuma sessão no período",
+      path: "toDate",
+    }
   }
 
   if (sessions.length > MAX_SERIES_SESSIONS) {
