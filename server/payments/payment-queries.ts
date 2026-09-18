@@ -8,13 +8,14 @@ import {
   eq,
   isNotNull,
   isNull,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm"
 import { unionAll, type PgColumn } from "drizzle-orm/pg-core"
 
 import { formatSeriesLabel } from "@/lib/calendar/series"
-import { toWallClock } from "@/lib/timezone"
+import { APP_TIME_ZONE, toWallClock } from "@/lib/timezone"
 import { db } from "@/lib/db"
 import {
   eventInstallments,
@@ -32,7 +33,18 @@ import {
   type CustomerPaymentTotals,
 } from "@/lib/payments"
 
-function ilikeContains(column: PgColumn, value: string) {
+/**
+ * The label the tab shows for a package, built in SQL so it can be searched:
+ * "Pacote set/2026" from the first session's day in São Paulo.
+ */
+function seriesLabelSql(start: SQL.Aliased<Date>) {
+  const month = sql`extract(month from ${start} at time zone ${APP_TIME_ZONE})`
+  const year = sql`to_char(${start} at time zone ${APP_TIME_ZONE}, 'YYYY')`
+
+  return sql`'Pacote ' || (array['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'])[${month}::int] || '/' || ${year}`
+}
+
+function ilikeContains(column: PgColumn | SQL, value: string) {
   const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
   return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
 }
@@ -103,11 +115,17 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
     isNotNull(eventInstallments.eventId),
   ]
 
-  if (params.search) {
-    filters.push(ilikeContains(events.title, params.search))
-  }
-
   const seriesStarts = seriesStartsSubquery(params.organizationId)
+
+  // A session row reads as its package, so the search matches that too.
+  if (params.search) {
+    filters.push(
+      or(
+        ilikeContains(events.title, params.search),
+        ilikeContains(seriesLabelSql(seriesStarts.seriesStart), params.search)
+      )!
+    )
+  }
 
   return db
     .select({
