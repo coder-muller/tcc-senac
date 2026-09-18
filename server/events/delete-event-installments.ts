@@ -56,6 +56,14 @@ export async function deleteEventInstallments(
         return { ok: false as const, error: "Evento não encontrado" }
       }
 
+      // A session's charge is the package's; it leaves with the session.
+      if (event.seriesId) {
+        return {
+          ok: false as const,
+          error: "Exclua a sessão para remover a sua cobrança",
+        }
+      }
+
       const installments = await tx
         .select()
         .from(eventInstallments)

@@ -791,11 +791,16 @@ export function CustomerPaymentsPage() {
         }))}
         noun={["pagamento", "pagamentos"]}
         description={
-          deleteTarget.length === 1 && deleteTarget[0]!.source === "installment"
-            ? "A parcela será removida e as demais do plano serão renumeradas."
-            : deleteTarget.length === 1
-              ? "O pagamento será removido do financeiro de forma permanente."
-              : "Os pagamentos serão removidos do financeiro; parcelas restantes de cada plano serão renumeradas."
+          deleteTarget.length === 1 && deleteTarget[0]!.seriesId !== null
+            ? "A sessão sai do pacote e da agenda, e as demais serão renumeradas."
+            : deleteTarget.length === 1 &&
+                deleteTarget[0]!.source === "installment"
+              ? "A parcela será removida e as demais do plano serão renumeradas."
+              : deleteTarget.length === 1
+                ? "O pagamento será removido do financeiro de forma permanente."
+                : deleteTarget.some((payment) => payment.seriesId !== null)
+                  ? "Os pagamentos serão removidos do financeiro; sessões de pacote saem também da agenda e as restantes serão renumeradas."
+                  : "Os pagamentos serão removidos do financeiro; parcelas restantes de cada plano serão renumeradas."
         }
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}

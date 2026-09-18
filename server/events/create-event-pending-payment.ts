@@ -70,6 +70,13 @@ export async function createEventPendingPayment(
         }
       }
 
+      if (event.seriesId) {
+        return {
+          ok: false as const,
+          error: "Uma sessão de pacote já tem a sua cobrança",
+        }
+      }
+
       const customerId = event.customerId
 
       if (!customerId) {
