@@ -161,10 +161,12 @@ export function CalendarEventChrome({
             <LayersIcon className="size-3.5 shrink-0" />
             <span className="tabular-nums">
               {formatSessionPosition(series.number, series.total)}
+              {" · "}
+              {isPaid ? "Paga" : "Em aberto"}
             </span>
           </div>
         ) : null}
-        {isPaid || isPartial ? (
+        {!series && (isPaid || isPartial) ? (
           <div className="flex items-center gap-2">
             <BanknoteIcon className="size-3.5 shrink-0" />
             {installments ? (
