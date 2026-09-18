@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { events, transactions } from "@/lib/db/schema"
+import { eventInstallments, events, transactions } from "@/lib/db/schema"
+import { toWallClockDateValue } from "@/lib/timezone"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
@@ -14,6 +15,7 @@ import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
 import { resolveEventCustomer } from "./resolve-event-customer"
+import { renumberSeries } from "./series-sessions"
 
 export async function updateEvent(
   input: UpdateEventInput
@@ -85,6 +87,18 @@ export async function updateEvent(
       }
     }
 
+    // A session was sold as part of the customer's package; the charge stays
+    // with them, so the session cannot move to somebody else.
+    if (
+      existing.seriesId &&
+      (customer.data?.id ?? null) !== existing.customerId
+    ) {
+      return {
+        ok: false as const,
+        error: "Uma sessão de pacote não pode mudar de cliente",
+      }
+    }
+
     const overlap = await assertEventDoesNotOverlap(tx, {
       organizationId: context.data.organizationId,
       start: result.data.start,
@@ -119,6 +133,33 @@ export async function updateEvent(
       }
     }
 
+    if (existing.seriesId) {
+      // A charge due on the session's own day follows it; a single due date
+      // set for the whole package stays put.
+      const previousDay = toWallClockDateValue(existing.start)
+      const nextDay = toWallClockDateValue(row.start)
+
+      if (previousDay !== nextDay) {
+        await tx
+          .update(eventInstallments)
+          .set({ dueDate: nextDay, updatedAt: new Date() })
+          .where(
+            and(
+              eq(eventInstallments.eventId, existing.id),
+              eq(eventInstallments.organizationId, context.data.organizationId),
+              eq(eventInstallments.dueDate, previousDay)
+            )
+          )
+      }
+
+      // Positions follow the order of the sessions, so a moved one takes
+      // its new place.
+      await renumberSeries(tx, {
+        organizationId: context.data.organizationId,
+        seriesId: existing.seriesId,
+      })
+    }
+
     return { ok: true as const, data: row, existing }
   })
 
@@ -137,9 +178,10 @@ export async function updateEvent(
     next: outcome.data,
   })
 
+  // A session stays owed after it changes, so the payment views follow.
   publishRealtime({
     organizationId: context.data.organizationId,
-    topics: ["events"],
+    topics: outcome.data.seriesId ? ["events", "transactions"] : ["events"],
   })
 
   return {
