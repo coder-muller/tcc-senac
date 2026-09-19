@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import type { CalendarEvent } from "@/lib/calendar"
+import type { CalendarEvent, SeriesSessionSummary } from "@/lib/calendar"
 import { paymentsKeys } from "@/hooks/payments-keys"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { useRealtimeConnected } from "@/components/providers/realtime-provider"
@@ -34,16 +34,21 @@ import { getEventPermissions } from "@/server/events/get-event-permissions"
 import type {
   CreateEventSeriesInput,
   DeleteEventSeriesInput,
+  UpdateEventSeriesInput,
 } from "@/server/events/series-schema"
+import { getEventSeriesSessions } from "@/server/events/get-event-series-sessions"
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
+import { updateEventSeries } from "@/server/events/update-event-series"
 
 export const eventsKeys = {
   all: ["events"] as const,
   list: (params: { from: string; to: string }) => ["events", params] as const,
   permissions: ["events", "permissions"] as const,
+  seriesSessions: (eventId: string) =>
+    ["events", "series", eventId, "sessions"] as const,
   customerAgenda: (
     customerId: string,
     params: { search: string; filter: string; sort: string; page: number }
@@ -287,6 +292,19 @@ export function useEvents(range: { from: Date; to: Date }) {
     onSuccess: invalidateEventsAndTransactions,
   })
 
+  const updateEventSeriesMutation = useMutation({
+    mutationFn: async (input: UpdateEventSeriesInput) => {
+      const response = await updateEventSeries(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEventsAndTransactions,
+  })
+
   const deleteEventSeriesMutation = useMutation({
     mutationFn: async (input: DeleteEventSeriesInput) => {
       const response = await deleteEventSeries(input)
@@ -335,6 +353,28 @@ export function useEvents(range: { from: Date; to: Date }) {
     createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
     createEventSeriesMutation,
+    updateEventSeriesMutation,
     deleteEventSeriesMutation,
   }
+}
+
+/** The sessions of the package an event belongs to, for the scope step. */
+export function useEventSeriesSessions(eventId: string | null) {
+  return useQuery({
+    queryKey: eventsKeys.seriesSessions(eventId ?? ""),
+    enabled: eventId !== null,
+    queryFn: async (): Promise<SeriesSessionSummary[]> => {
+      const response = await getEventSeriesSessions({ id: eventId! })
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data.map((session) => ({
+        ...session,
+        start: new Date(session.start),
+        end: new Date(session.end),
+      }))
+    },
+  })
 }

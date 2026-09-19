@@ -41,6 +41,9 @@ const fieldLabels: Record<string, string> = {
   transactions: "Transações",
   payment: "Pagamento",
   previousDefaultId: "Categoria padrão anterior",
+  scope: "Alcance",
+  sessions: "Sessões alteradas",
+  changes: "Mudanças",
 }
 
 export function getAuditFieldLabel(key: string): string {

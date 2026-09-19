@@ -10,6 +10,8 @@ import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 import { toWallClock } from "@/lib/timezone"
 import { optionalPaymentMethodSchema } from "@/server/transactions/transaction-schema"
 
+import { updateEventSchema } from "./event-schema"
+
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
 
 const dateSchema = z.coerce
@@ -130,3 +132,11 @@ export type DeleteEventSeriesInput = z.input<typeof deleteEventSeriesSchema>
 export type PayEventInstallmentsInput = z.input<
   typeof payEventInstallmentsSchema
 >
+
+/** The edit of one session plus how far it reaches; "one" stays with `updateEvent`. */
+export const updateEventSeriesSchema = updateEventSchema.extend({
+  scope: z.enum(["following", "all"], "Alcance inválido"),
+})
+
+export type UpdateEventSeriesInput = z.input<typeof updateEventSeriesSchema>
+export type UpdateEventSeriesData = z.output<typeof updateEventSeriesSchema>
