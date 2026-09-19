@@ -39,6 +39,21 @@ type ListFilterMenuProps = {
   groups: FilterGroup[]
 }
 
+/**
+ * The dot on the trigger saying something narrows the list. It stays mounted
+ * so it can shrink away the same way it grew in; unmounting would cut it.
+ * The ring cuts it out of the border so it reads as on top, not inside.
+ */
+export function ListFilterBadge({ active }: { active: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-active={active || undefined}
+      className="absolute -top-1 -right-1 size-2.5 scale-50 rounded-full bg-primary opacity-0 ring-2 ring-background transition-[opacity,scale] duration-200 ease-out-strong motion-reduce:scale-100 motion-reduce:transition-opacity data-active:scale-100 data-active:opacity-100"
+    />
+  )
+}
+
 /** One icon button holding every radio group a list filters and sorts by. */
 export function ListFilterMenu({ isFiltering, groups }: ListFilterMenuProps) {
   return (
@@ -52,14 +67,7 @@ export function ListFilterMenu({ isFiltering, groups }: ListFilterMenuProps) {
           )}
         >
           <SlidersHorizontalIcon />
-          {/* Sits on the corner like a notification badge; the ring cuts it
-              out of the border so it reads as on top, not inside. */}
-          {isFiltering ? (
-            <span
-              aria-hidden
-              className="absolute -top-1 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-background motion-safe:animate-in motion-safe:duration-200 motion-safe:zoom-in-50"
-            />
-          ) : null}
+          <ListFilterBadge active={isFiltering} />
           <span className="sr-only">Filtrar e ordenar</span>
         </TooltipTrigger>
         <TooltipContent>Filtrar e ordenar</TooltipContent>

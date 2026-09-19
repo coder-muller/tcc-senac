@@ -14,6 +14,7 @@ import {
   type MemberRoleFilter,
   type MemberSort,
 } from "@/server/organizations/organization-schema"
+import { ListFilterBadge } from "@/components/protected/list/list-filter-menu"
 import { buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -85,12 +86,7 @@ export function MembersFilterMenu({
           )}
         >
           <SlidersHorizontalIcon />
-          {isFiltering ? (
-            <span
-              aria-hidden
-              className="absolute -top-1 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-background motion-safe:animate-in motion-safe:duration-200 motion-safe:zoom-in-50"
-            />
-          ) : null}
+          <ListFilterBadge active={isFiltering} />
           <span className="sr-only">Filtrar e ordenar</span>
         </TooltipTrigger>
         <TooltipContent>Filtrar e ordenar</TooltipContent>
