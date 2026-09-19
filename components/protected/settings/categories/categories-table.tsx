@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 
 import type { CategoryListItem } from "@/server/categories/category-schema"
 import { ListTable } from "@/components/protected/list/list-table"
@@ -22,6 +23,8 @@ export type CategoriesTableProps = {
   onEdit: (category: CategoryListItem) => void
   onSetDefault: (categoryId: string) => Promise<void>
   onDelete: (categoryId: string) => Promise<void>
+  rowSelection: RowSelectionState
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
 }
 
@@ -36,6 +39,8 @@ export function CategoriesTable({
   onEdit,
   onSetDefault,
   onDelete,
+  rowSelection,
+  onRowSelectionChange,
   emptyState,
 }: CategoriesTableProps) {
   const columns = React.useMemo(
@@ -69,9 +74,11 @@ export function CategoriesTable({
       getRowId={(category) => category.id}
       isLoading={isLoading}
       isFetching={isFetching}
-      rowSelection={{}}
-      onRowSelectionChange={() => {}}
-      enableRowSelection={false}
+      rowSelection={rowSelection}
+      onRowSelectionChange={onRowSelectionChange}
+      // A category with money on it is refused by the server; keeping it
+      // out of the selection keeps the batch honest.
+      enableRowSelection={(row) => canDelete && !row.original.hasTransactions}
       columnClassName={categoriesColumnClassName}
       hiddenColumnIds={showActions ? [] : ["actions"]}
       skeletonRows={<CategoriesSkeletonRows showActions={showActions} />}

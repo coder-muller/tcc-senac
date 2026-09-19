@@ -46,11 +46,9 @@ export function buildCategoriesColumns({
   onDelete,
 }: CategoriesColumnsProps) {
   return columnHelper.columns([
-    // Nothing selects a category yet; the column keeps the list lined up
-    // with the others.
     columnHelper.display(
       selectColumnDef<CategoryListItem>({
-        canSelect: false,
+        canSelect: canDelete,
         allLabel: "Selecionar todas as categorias da página",
         rowLabel: (category) => `Selecionar ${category.name}`,
       })
