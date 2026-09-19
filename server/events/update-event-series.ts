@@ -140,8 +140,9 @@ function applyChanges(
       next.start = wallMidnight(session.start)
       next.end = addDays(next.start, 1)
     }
-  } else if (changes.time?.kind === "absolute") {
-    // Either side had no clock of its own, so the edited time is taken as is.
+  } else if (changes.time?.kind === "absolute" && session.allDay) {
+    // Neither side had a clock of its own, so the edited time is taken as
+    // is; a sibling that already had one keeps it.
     next.start = addMinutes(
       wallMidnight(session.start),
       changes.time.minutesOfDay

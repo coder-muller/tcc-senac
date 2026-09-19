@@ -659,9 +659,11 @@ function describeChanges(pending: PendingEdit, session: CalendarEvent) {
     }
 
     if (change === "allDay") {
+      // The clock only reaches the sessions that had none; the others keep
+      // their own.
       return pending.next.allDay
         ? "para dia inteiro"
-        : "de dia inteiro para um horário"
+        : `de dia inteiro para ${format(pending.next.start, "HH:mm")}`
     }
 
     return CHANGE_LABELS[change]
