@@ -3,6 +3,11 @@ import { z } from "zod"
 import type { AuditAction, AuditEntityType } from "@/lib/audit/actions"
 import type { AuditSnapshot } from "@/lib/audit/snapshot"
 
+/** Cumulative: `medium` keeps medium and high, `high` keeps only high. */
+export const auditLevelFilters = ["all", "medium", "high"] as const
+
+export type AuditLevelFilter = (typeof auditLevelFilters)[number]
+
 export const getAuditLogsSchema = z.object({
   search: z
     .string()
@@ -10,6 +15,7 @@ export const getAuditLogsSchema = z.object({
     .max(128, "A busca deve ter no máximo 128 caracteres")
     .optional()
     .transform((value) => value || undefined),
+  level: z.enum(auditLevelFilters).default("all"),
   page: z.coerce
     .number()
     .int("A página deve ser um número inteiro")

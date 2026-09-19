@@ -1,8 +1,9 @@
 "use server"
 
-import { and, count, desc, eq, or, sql } from "drizzle-orm"
+import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 
+import { getAuditActionsAtLevel } from "@/lib/audit/actions"
 import { db } from "@/lib/db"
 import { auditLogs } from "@/lib/db/schema"
 
@@ -36,9 +37,15 @@ export async function getAuditLogs(
     return { error: context.error }
   }
 
-  const { search, page, limit } = result.data
+  const { search, level, page, limit } = result.data
 
   const filters = [eq(auditLogs.organizationId, context.data.organizationId)]
+
+  // The level lives on the action, not on the row, so the filter is the
+  // closed list of actions at that level or above.
+  if (level !== "all") {
+    filters.push(inArray(auditLogs.action, getAuditActionsAtLevel(level)))
+  }
 
   if (search) {
     const match = or(
