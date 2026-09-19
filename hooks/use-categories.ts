@@ -192,6 +192,21 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     onSuccess: invalidateCategories,
   })
 
+  // One call per category, like the other lists: the batch stays small and
+  // a refused one stops the rest with its own message.
+  const deleteCategoriesMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const categoryId of ids) {
+        const response = await deleteCategory({ id: categoryId })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: invalidateCategories,
+  })
+
   const setDefaultCategoryMutation = useMutation({
     mutationFn: async (categoryId: string) => {
       const response = await setDefaultCategory({ id: categoryId })
@@ -231,6 +246,7 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     createCategoryMutation,
     updateCategoryMutation,
     deleteCategoryMutation,
+    deleteCategoriesMutation,
     setDefaultCategoryMutation,
 
     handlePageChange,

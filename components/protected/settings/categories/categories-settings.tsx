@@ -1,8 +1,9 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import type { RowSelectionState } from "@tanstack/react-table"
 import { PlusIcon, SearchIcon, TagIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -14,6 +15,7 @@ import {
   type CategoryFormInput,
   type CategoryListItem,
 } from "@/server/categories/category-schema"
+import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
@@ -56,6 +58,9 @@ export function CategoriesSettings() {
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryListItem | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [deleteTarget, setDeleteTarget] = useState<CategoryListItem[]>([])
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   const {
     categories,
@@ -68,6 +73,7 @@ export function CategoriesSettings() {
     createCategoryMutation,
     updateCategoryMutation,
     deleteCategoryMutation,
+    deleteCategoriesMutation,
     setDefaultCategoryMutation,
     handlePageChange,
     handleSearchChange,
@@ -83,6 +89,22 @@ export function CategoriesSettings() {
     resolver: zodResolver(categoryFormSchema),
     defaultValues: emptyFormValues,
   })
+
+  // The selection only ever names rows on the page in view, so it resets
+  // whenever the page or the search moves.
+  const listKey = JSON.stringify([search, page])
+  const [previousListKey, setPreviousListKey] = useState(listKey)
+
+  if (listKey !== previousListKey) {
+    setPreviousListKey(listKey)
+    setRowSelection({})
+  }
+
+  const selectedCategories = useMemo(
+    () =>
+      categories?.data.filter((category) => rowSelection[category.id]) ?? [],
+    [categories, rowSelection]
+  )
 
   const canCreate = permissions?.canCreate ?? false
   const canUpdate = permissions?.canUpdate ?? false
@@ -166,6 +188,43 @@ export function CategoriesSettings() {
     } finally {
       setDeletingCategoryId(null)
     }
+  }
+
+  function handleRequestDelete(targets: CategoryListItem[]) {
+    if (targets.length === 0) return
+
+    setDeleteTarget(targets)
+    setIsDeleteOpen(true)
+  }
+
+  function handleConfirmDelete() {
+    const count = deleteTarget.length
+
+    if (count === 0) return
+
+    deleteCategoriesMutation.mutate(
+      deleteTarget.map((category) => category.id),
+      {
+        onSuccess: () => {
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.success(
+            count === 1
+              ? "Categoria excluída"
+              : `${count} categorias foram excluídas`
+          )
+        },
+        onError: (error) => {
+          // Part of the batch may be gone already; the list refetches, so a
+          // fresh selection beats retrying ids that no longer exist.
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.error(
+            getErrorMessage(error, "Não foi possível excluir as categorias")
+          )
+        },
+      }
+    )
   }
 
   async function handleSetDefaultCategory(categoryId: string) {
@@ -259,11 +318,11 @@ export function CategoriesSettings() {
               onSearchChange={handleSearchChange}
               placeholder="Buscar categorias"
               searchLabel="Buscar categorias por nome"
-              selectedCount={0}
-              selectionLabel=""
-              onDeleteSelected={() => {}}
-              onClearSelection={() => {}}
-              hotkeysEnabled={!isDialogOpen}
+              selectedCount={selectedCategories.length}
+              selectionLabel="Ações para as categorias selecionadas"
+              onDeleteSelected={() => handleRequestDelete(selectedCategories)}
+              onClearSelection={() => setRowSelection({})}
+              hotkeysEnabled={!isDialogOpen && !isDeleteOpen}
             />
           </div>
 
@@ -283,6 +342,8 @@ export function CategoriesSettings() {
                   onEdit={handleOpenEditDialog}
                   onSetDefault={handleSetDefaultCategory}
                   onDelete={handleDeleteCategory}
+                  rowSelection={rowSelection}
+                  onRowSelectionChange={setRowSelection}
                   emptyState={emptyState}
                 />
 
@@ -302,6 +363,20 @@ export function CategoriesSettings() {
           </div>
         </div>
       </div>
+
+      <DeleteItemsDialog
+        items={deleteTarget.map((category) => ({
+          id: category.id,
+          title: category.name,
+          subtitle: category.isDefault ? "Padrão" : undefined,
+        }))}
+        noun={["categoria", "categorias"]}
+        description="As categorias são removidas de forma permanente. Se a padrão estiver entre elas, outra assume o lugar."
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={handleConfirmDelete}
+        isPending={deleteCategoriesMutation.isPending}
+      />
 
       <CategoriesDialog
         isOpen={isDialogOpen}

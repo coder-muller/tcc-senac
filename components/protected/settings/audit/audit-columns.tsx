@@ -7,6 +7,7 @@ import { ptBR } from "date-fns/locale"
 import { getAuditActionLabel } from "@/lib/audit/actions"
 import type { AuditLogListItem } from "@/server/audit/audit-schema"
 import { getInitials } from "@/components/protected/settings/members/utils"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -20,6 +21,7 @@ const columnHelper = createColumnHelper<
 const SKELETON_ROWS = 5
 
 export const auditColumnClassName: Record<string, string> = {
+  select: "w-10 pr-0 pl-4",
   when: "w-[22%] whitespace-nowrap",
   actor: "hidden w-[24%] md:table-cell",
   action: "min-w-40 md:w-[30%]",
@@ -40,6 +42,15 @@ export type AuditColumnsProps = {
 
 export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
   return columnHelper.columns([
+    // A log entry is never acted on in bulk; the column keeps the list
+    // lined up with the others.
+    columnHelper.display(
+      selectColumnDef<AuditLogListItem>({
+        canSelect: false,
+        allLabel: "Selecionar todos os registros da página",
+        rowLabel: (log) => `Selecionar ${getAuditActionLabel(log.action)}`,
+      })
+    ),
     columnHelper.accessor("createdAt", {
       id: "when",
       header: "Quando",
@@ -120,6 +131,9 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
 export function AuditSkeletonRows() {
   return Array.from({ length: SKELETON_ROWS }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
+      <TableCell className={auditColumnClassName.select}>
+        <Skeleton className="size-4 rounded-[4px]" />
+      </TableCell>
       <TableCell className={auditColumnClassName.when}>
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-3.5 w-20" />
