@@ -1,9 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 
+import {
+  auditLevelFilters,
+  type AuditLevelFilter,
+} from "@/server/audit/audit-schema"
 import { getAuditLog } from "@/server/audit/get-audit-log"
 import { getAuditLogs } from "@/server/audit/get-audit-logs"
 import { getAuditPermissions } from "@/server/audit/get-audit-permissions"
@@ -14,8 +18,12 @@ const SEARCH_DEBOUNCE_MS = 300
 export const auditLogsKeys = {
   all: ["audit-logs"] as const,
   lists: () => ["audit-logs", "list"] as const,
-  list: (params: { search: string; page: number; limit: number }) =>
-    ["audit-logs", "list", params] as const,
+  list: (params: {
+    search: string
+    level: AuditLevelFilter
+    page: number
+    limit: number
+  }) => ["audit-logs", "list", params] as const,
   details: () => ["audit-logs", "detail"] as const,
   detail: (id: string) => ["audit-logs", "detail", id] as const,
   permissions: ["audit-logs", "permissions"] as const,
@@ -23,6 +31,7 @@ export const auditLogsKeys = {
 
 export type UseAuditLogsOptions = {
   search?: string
+  level?: AuditLevelFilter
   page?: number
   limit?: number
 }
@@ -37,12 +46,18 @@ function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
 }
 
+function parseLevel(value: string | null): AuditLevelFilter {
+  const level = auditLevelFilters.find((filter) => filter === value)
+  return level ?? "all"
+}
+
 export function useAuditLogs(options: UseAuditLogsOptions = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const isSearchControlled = options.search !== undefined
+  const isLevelControlled = options.level !== undefined
   const isPageControlled = options.page !== undefined
 
   const limit = options.limit ?? DEFAULT_LIMIT
@@ -50,6 +65,10 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     options.search !== undefined
       ? options.search
       : parseSearch(searchParams.get("q"))
+  const level =
+    options.level !== undefined
+      ? options.level
+      : parseLevel(searchParams.get("level"))
   const page =
     options.page !== undefined
       ? options.page
@@ -64,14 +83,22 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: { q?: string; page?: number }) {
+  function replaceListParams(next: {
+    q?: string
+    level?: AuditLevelFilter
+    page?: number
+  }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
+    const nextLevel = next.level !== undefined ? next.level : level
     const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
+
+    if (nextLevel !== "all") params.set("level", nextLevel)
+    else params.delete("level")
 
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
@@ -79,6 +106,12 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
+
+  const replaceListParamsRef = useRef(replaceListParams)
+
+  useEffect(() => {
+    replaceListParamsRef.current = replaceListParams
+  })
 
   useEffect(() => {
     if (isSearchControlled || searchInput === search) return
@@ -89,7 +122,9 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      // Through the ref: a level picked while the timer ran must not be
+      // undone by the snapshot this effect closed over.
+      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -118,10 +153,10 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     error: errorLogs,
     refetch: refetchLogs,
   } = useQuery({
-    queryKey: auditLogsKeys.list({ search, page, limit }),
+    queryKey: auditLogsKeys.list({ search, level, page, limit }),
     enabled: canRead,
     queryFn: async () => {
-      const response = await getAuditLogs({ search, page, limit })
+      const response = await getAuditLogs({ search, level, page, limit })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -158,9 +193,19 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     setSearchInput(value)
   }
 
+  function handleLevelChange(value: AuditLevelFilter) {
+    if (isLevelControlled) return
+    replaceListParams({ level: value, page: 1 })
+  }
+
   function handlePageChange(nextPage: number) {
     if (isPageControlled) return
     replaceListParams({ page: nextPage })
+  }
+
+  function clearListFilters() {
+    if (isSearchControlled && isLevelControlled) return
+    replaceListParams({ q: "", level: "all", page: 1 })
   }
 
   const total = logs?.total ?? 0
@@ -194,11 +239,14 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
 
     handlePageChange,
     handleSearchChange,
+    handleLevelChange,
+    clearListFilters,
 
     page,
     limit,
     search,
     searchInput,
+    level,
     hasLogs,
     totalPages,
     hasNextPage: page < totalPages,

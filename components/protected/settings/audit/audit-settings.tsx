@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react"
 import { useEffect } from "react"
-import { LockIcon, ScrollTextIcon, SearchIcon } from "lucide-react"
+import { FilterXIcon, LockIcon, ScrollTextIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuditLogs } from "@/hooks/use-audit-logs"
@@ -22,6 +22,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 
+import { AuditFilterMenu } from "./audit-filter-menu"
 import { AuditLogSheet } from "./audit-log-sheet"
 import { AuditLogsTable } from "./audit-logs-table"
 import { AuditLogsErrorState } from "./error-state"
@@ -50,10 +51,13 @@ export function AuditSettings() {
     errorSelectedLog,
     handlePageChange,
     handleSearchChange,
+    handleLevelChange,
+    clearListFilters,
     page,
     limit,
     search,
     searchInput,
+    level,
     hasNextPage,
     hasPreviousPage,
   } = useAuditLogs()
@@ -116,31 +120,27 @@ export function AuditSettings() {
     )
   }
 
-  const isFiltering = search !== ""
+  const isFiltering = search !== "" || level !== "all"
 
   const emptyState = (
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <SearchIcon /> : <ScrollTextIcon />}
+          {isFiltering ? <FilterXIcon /> : <ScrollTextIcon />}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering ? "Nenhum registro encontrado" : "Nenhum registro ainda"}
         </EmptyTitle>
         <EmptyDescription>
           {isFiltering
-            ? "Nenhum registro corresponde à busca."
+            ? "Nenhum registro corresponde à busca ou ao filtro aplicado."
             : "As ações feitas nesta organização aparecem aqui."}
         </EmptyDescription>
       </EmptyHeader>
       {isFiltering ? (
         <EmptyContent>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleSearchChange("")}
-          >
-            Limpar busca
+          <Button variant="outline" size="sm" onClick={clearListFilters}>
+            Limpar filtros
           </Button>
         </EmptyContent>
       ) : null}
@@ -168,7 +168,12 @@ export function AuditSettings() {
               onDeleteSelected={() => {}}
               onClearSelection={() => {}}
               hotkeysEnabled={!selectedLogId}
-            />
+            >
+              <AuditFilterMenu
+                level={level}
+                onLevelChange={handleLevelChange}
+              />
+            </ListToolbar>
           </div>
 
           <div className="list-enter" style={enterStyle(3)}>

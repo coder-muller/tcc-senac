@@ -4,9 +4,14 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { ChevronDownIcon } from "lucide-react"
 
-import { getAuditActionLabel } from "@/lib/audit/actions"
+import {
+  auditLevelLabels,
+  getAuditActionLabel,
+  getAuditActionLevel,
+} from "@/lib/audit/actions"
 import { diffAuditSnapshots } from "@/lib/audit/diff"
 import { formatAuditValue } from "@/lib/audit/format"
+import { cn } from "@/lib/utils"
 import type { AuditLogDetails } from "@/server/audit/audit-schema"
 import {
   formatIpAddress,
@@ -31,6 +36,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+
+import { auditLevelDotClassName } from "./audit-columns"
 
 type AuditLogSheetProps = {
   open: boolean
@@ -131,6 +138,19 @@ export function AuditLogSheet({
               </div>
 
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">Impacto</dt>
+                  <dd className="flex items-center gap-1.5 text-sm">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        auditLevelDotClassName[getAuditActionLevel(log.action)]
+                      )}
+                    />
+                    {auditLevelLabels[getAuditActionLevel(log.action)]}
+                  </dd>
+                </div>
                 <MetaRow label="IP" value={ipAddress ?? "Não disponível"} />
                 <MetaRow
                   label="Dispositivo"

@@ -145,3 +145,97 @@ export function getAuditActionLabel(action: string): string {
 
   return action
 }
+
+/**
+ * How much an action can break. Derived from the action, never chosen by
+ * whoever performs it, so the level of an entry is a function of its
+ * `action` and no column is needed to filter on it.
+ */
+export const auditLevels = ["low", "medium", "high"] as const
+
+export type AuditLevel = (typeof auditLevels)[number]
+
+export const auditLevelLabels: Record<AuditLevel, string> = {
+  low: "Baixo",
+  medium: "Médio",
+  high: "Alto",
+}
+
+// low: ordinary creates and edits. medium: reversible, but changes state
+// or money. high: does not come back, or touches money, configuration
+// or membership.
+export const auditActionLevels: Record<AuditAction, AuditLevel> = {
+  "customer.create": "low",
+  "customer.update": "low",
+  "customer.delete": "high",
+  "customer.history.create": "low",
+  "customer.history.update": "low",
+  "customer.history.delete": "high",
+  "customer.document.create": "low",
+  "customer.document.update": "low",
+  "customer.document.delete": "high",
+  "customer.payment.create": "low",
+  "customer.payment.delete": "high",
+  "event.create": "low",
+  "event.update": "low",
+  "event.delete": "high",
+  "event.cancel": "medium",
+  "event.uncancel": "medium",
+  "event.payment.create": "low",
+  "event.payment.delete": "high",
+  "event.installments.create": "low",
+  "event.installment.pending.create": "low",
+  "event.installment.update": "medium",
+  "event.installment.delete": "high",
+  "event.installment.pay": "low",
+  "event.installment.unpay": "medium",
+  "event.series.create": "low",
+  "event.series.delete": "high",
+  "transaction.create": "low",
+  "transaction.update": "medium",
+  "transaction.delete": "high",
+  "category.create": "low",
+  "category.update": "low",
+  "category.delete": "high",
+  "category.set_default": "high",
+  "anamnesis.update": "low",
+  "anamnesis.section.create": "low",
+  "anamnesis.section.update": "low",
+  "anamnesis.section.archive": "medium",
+  "anamnesis.section.restore": "medium",
+  "anamnesis.section.delete": "high",
+  "anamnesis.section.reorder": "low",
+  "anamnesis.question.create": "low",
+  "anamnesis.question.update": "low",
+  "anamnesis.question.archive": "medium",
+  "anamnesis.question.restore": "medium",
+  "anamnesis.question.delete": "high",
+  "anamnesis.question.reorder": "low",
+  "anamnesis.term.update": "low",
+  "anamnesis.template.seed": "high",
+  "organization.update": "medium",
+  "organization.import": "high",
+  "member.role.update": "high",
+  "member.remove": "high",
+  "member.leave": "high",
+  "invitation.create": "low",
+  "invitation.cancel": "medium",
+}
+
+/** An action the map does not know is treated as ordinary. */
+export function getAuditActionLevel(action: string): AuditLevel {
+  if (action in auditActionLevels) {
+    return auditActionLevels[action as AuditAction]
+  }
+
+  return "low"
+}
+
+/** Every action at `level` or above, for a `where action in (...)`. */
+export function getAuditActionsAtLevel(level: AuditLevel): AuditAction[] {
+  const floor = auditLevels.indexOf(level)
+
+  return auditActions.filter(
+    (action) => auditLevels.indexOf(auditActionLevels[action]) >= floor
+  )
+}

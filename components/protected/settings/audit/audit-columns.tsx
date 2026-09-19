@@ -4,7 +4,13 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { format, formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
-import { getAuditActionLabel } from "@/lib/audit/actions"
+import {
+  auditLevelLabels,
+  getAuditActionLabel,
+  getAuditActionLevel,
+  type AuditLevel,
+} from "@/lib/audit/actions"
+import { cn } from "@/lib/utils"
 import type { AuditLogListItem } from "@/server/audit/audit-schema"
 import { getInitials } from "@/components/protected/settings/members/utils"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
@@ -26,6 +32,14 @@ export const auditColumnClassName: Record<string, string> = {
   actor: "hidden w-[24%] md:table-cell",
   action: "min-w-40 md:w-[30%]",
   target: "hidden w-[24%] sm:table-cell",
+}
+
+// The only hue the palette carries is `destructive`; amber comes from the
+// chart scale so dark mode is already covered.
+export const auditLevelDotClassName: Record<AuditLevel, string> = {
+  low: "bg-muted-foreground/60",
+  medium: "bg-chart-4",
+  high: "bg-destructive",
 }
 
 function toDate(value: Date | string) {
@@ -99,15 +113,28 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
       header: "Ação",
       cell: ({ row }) => {
         const log = row.original
+        const level = getAuditActionLevel(log.action)
 
         return (
           <div className="flex h-9 min-w-0 flex-col justify-center">
             <button
               type="button"
               onClick={() => onOpen(log)}
-              className="block truncate text-left font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
+              className="flex min-w-0 items-center gap-1.5 text-left font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
             >
-              {getAuditActionLabel(log.action)}
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  auditLevelDotClassName[level]
+                )}
+              />
+              <span className="sr-only">
+                Impacto {auditLevelLabels[level].toLowerCase()}:{" "}
+              </span>
+              <span className="truncate">
+                {getAuditActionLabel(log.action)}
+              </span>
             </button>
             <span className="block truncate text-xs text-muted-foreground md:hidden">
               {log.actorName}
