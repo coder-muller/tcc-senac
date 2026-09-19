@@ -4,7 +4,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { format, formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
-import { getAuditActionLabel } from "@/lib/audit/actions"
+import { getAuditActionLabel, getAuditActionLevel } from "@/lib/audit/actions"
 import type { AuditLogListItem } from "@/server/audit/audit-schema"
 import { getInitials } from "@/components/protected/settings/members/utils"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
@@ -99,15 +99,29 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
       header: "Ação",
       cell: ({ row }) => {
         const log = row.original
+        const isHighImpact = getAuditActionLevel(log.action) === "high"
 
         return (
           <div className="flex h-9 min-w-0 flex-col justify-center">
             <button
               type="button"
               onClick={() => onOpen(log)}
-              className="block truncate text-left font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
+              className="flex min-w-0 items-center gap-1.5 text-left font-medium outline-none focus-visible:underline focus-visible:underline-offset-2"
             >
-              {getAuditActionLabel(log.action)}
+              {/* Only the entries that can have done damage get the dot;
+                  marking every level would make the list noisy. */}
+              {isHighImpact ? (
+                <>
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 rounded-full bg-foreground"
+                  />
+                  <span className="sr-only">Impacto alto: </span>
+                </>
+              ) : null}
+              <span className="truncate">
+                {getAuditActionLabel(log.action)}
+              </span>
             </button>
             <span className="block truncate text-xs text-muted-foreground md:hidden">
               {log.actorName}

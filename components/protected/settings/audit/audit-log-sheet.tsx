@@ -4,7 +4,11 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { ChevronDownIcon } from "lucide-react"
 
-import { getAuditActionLabel } from "@/lib/audit/actions"
+import {
+  auditLevelLabels,
+  getAuditActionLabel,
+  getAuditActionLevel,
+} from "@/lib/audit/actions"
 import { diffAuditSnapshots } from "@/lib/audit/diff"
 import { formatAuditValue } from "@/lib/audit/format"
 import type { AuditLogDetails } from "@/server/audit/audit-schema"
@@ -131,6 +135,10 @@ export function AuditLogSheet({
               </div>
 
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <MetaRow
+                  label="Impacto"
+                  value={auditLevelLabels[getAuditActionLevel(log.action)]}
+                />
                 <MetaRow label="IP" value={ipAddress ?? "Não disponível"} />
                 <MetaRow
                   label="Dispositivo"
