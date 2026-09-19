@@ -10,6 +10,7 @@ import {
 } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { normalizeMinutesShift } from "@/lib/calendar/series-scope"
 import { toWallClock, toWallClockDateValue } from "@/lib/timezone"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
@@ -95,8 +96,11 @@ function diffChanges(
     return changes
   }
 
-  const startMinutes =
+  // Measured on the clock, so a session pushed from 23:00 to 00:15 of the
+  // next day reads as +75 min, not as a day back.
+  const startMinutes = normalizeMinutesShift(
     wallMinutesOfDay(next.start) - wallMinutesOfDay(previous.start)
+  )
   const durationShift =
     durationMinutes - differenceInMinutes(previous.end, previous.start)
 

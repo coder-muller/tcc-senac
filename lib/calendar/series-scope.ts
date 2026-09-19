@@ -76,6 +76,17 @@ export function getSeriesPropagatedChanges(
   return changes
 }
 
+/**
+ * A clock difference folded into (-12 h, +12 h], so a session pushed from
+ * 23:00 to 00:15 of the next day reads as +75 min rather than a day back.
+ */
+export function normalizeMinutesShift(minutes: number) {
+  const day = 24 * 60
+  const folded = ((minutes % day) + day) % day
+
+  return folded > day / 2 ? folded - day : folded
+}
+
 /** "+1 h", "-30 min", "+1 h 15" — how far the time moved. */
 export function formatMinutesShift(minutes: number) {
   const sign = minutes < 0 ? "-" : "+"

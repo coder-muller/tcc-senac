@@ -19,6 +19,7 @@ import {
   formatMinutesShift,
   formatSessionPosition,
   getSeriesPropagatedChanges,
+  normalizeMinutesShift,
   hasEventPayment,
   isPresetDuration,
   seriesEditScopeLabels,
@@ -642,10 +643,11 @@ const CHANGE_LABELS: Record<SeriesPropagatedChange, string> = {
 function describeChanges(pending: PendingEdit, session: CalendarEvent) {
   const parts = pending.changes.map((change) => {
     if (change === "time") {
-      const shift =
+      const shift = normalizeMinutesShift(
         pending.next.start.getHours() * 60 +
-        pending.next.start.getMinutes() -
-        (session.start.getHours() * 60 + session.start.getMinutes())
+          pending.next.start.getMinutes() -
+          (session.start.getHours() * 60 + session.start.getMinutes())
+      )
       return `${CHANGE_LABELS.time} (${formatMinutesShift(shift)})`
     }
 
