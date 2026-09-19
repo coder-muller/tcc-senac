@@ -242,7 +242,9 @@ export async function updateEventSeries(
   let outcome: {
     seriesId: string
     title: string
-    count: number
+    previous: SessionRow
+    next: SessionRow
+    touchedIds: string[]
     changes: PropagatedChanges
   }
 
@@ -300,7 +302,7 @@ export async function updateEventSeries(
         []
 
       // The edited session takes the form as a whole, date included.
-      await tx
+      const [updated] = await tx
         .update(events)
         .set({
           title,
@@ -312,6 +314,11 @@ export async function updateEventSeries(
           updatedAt: now,
         })
         .where(eq(events.id, existing.id))
+        .returning()
+
+      if (!updated) {
+        throw new SeriesUpdateError("Evento não encontrado")
+      }
 
       await followSessionDueDate(tx, {
         organizationId,
@@ -376,7 +383,9 @@ export async function updateEventSeries(
       return {
         seriesId: existing.seriesId,
         title,
-        count: touched.length,
+        previous: existing,
+        next: updated,
+        touchedIds: touched.map((session) => session.id),
         changes,
       }
     })
@@ -395,11 +404,13 @@ export async function updateEventSeries(
     entityType: "event",
     entityId: result.data.id,
     entityLabel: outcome.title,
-    previous: { seriesId: outcome.seriesId, scope },
+    // The edited row before and after, like `event.update`; the rest of the
+    // package is listed by id with what travelled to it.
+    previous: outcome.previous,
     next: {
-      seriesId: outcome.seriesId,
+      ...outcome.next,
       scope,
-      sessions: outcome.count,
+      sessions: outcome.touchedIds,
       changes: outcome.changes,
     },
   })
@@ -410,5 +421,5 @@ export async function updateEventSeries(
     topics: ["events", "transactions"],
   })
 
-  return { data: { count: outcome.count } }
+  return { data: { count: outcome.touchedIds.length } }
 }
