@@ -4,6 +4,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
 import type { CategoryListItem } from "@/server/categories/category-schema"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,6 +20,7 @@ const columnHelper = createColumnHelper<
 const SKELETON_ROWS = 5
 
 export const categoriesColumnClassName: Record<string, string> = {
+  select: "w-10 pr-0 pl-4",
   name: "min-w-48 md:w-[64%]",
   transactions: "w-[24%] whitespace-nowrap text-right",
   actions: "w-14 pr-3 text-right",
@@ -44,6 +46,15 @@ export function buildCategoriesColumns({
   onDelete,
 }: CategoriesColumnsProps) {
   return columnHelper.columns([
+    // Nothing selects a category yet; the column keeps the list lined up
+    // with the others.
+    columnHelper.display(
+      selectColumnDef<CategoryListItem>({
+        canSelect: false,
+        allLabel: "Selecionar todas as categorias da página",
+        rowLabel: (category) => `Selecionar ${category.name}`,
+      })
+    ),
     columnHelper.accessor("name", {
       header: "Nome",
       cell: ({ row }) => {
@@ -116,6 +127,9 @@ export function CategoriesSkeletonRows({
 }) {
   return Array.from({ length: SKELETON_ROWS }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
+      <TableCell className={categoriesColumnClassName.select}>
+        <Skeleton className="size-4 rounded-[4px]" />
+      </TableCell>
       <TableCell className={categoriesColumnClassName.name}>
         <Skeleton className="h-3.5 w-36" />
       </TableCell>
