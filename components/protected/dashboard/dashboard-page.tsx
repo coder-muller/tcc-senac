@@ -23,6 +23,7 @@ import {
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
+  type SeriesEditScope,
   type EventPaymentFormValues,
 } from "@/lib/calendar"
 import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
@@ -115,6 +116,7 @@ export function DashboardPage({
     refetchPermissions,
     createEventMutation,
     updateEventMutation,
+    updateEventSeriesMutation,
     deleteEventMutation,
     setEventWaitingMutation,
     setEventCanceledMutation,
@@ -403,18 +405,34 @@ export function DashboardPage({
     }
   }
 
-  async function handleSubmit(data: CreateEventFormInput) {
+  async function handleSubmit(
+    data: CreateEventFormInput,
+    scope: SeriesEditScope
+  ) {
     const parsed = createEventFormSchema.parse(data)
     const event = createEventFromForm(parsed, selectedEvent?.id)
     const input = toWriteInput(event)
 
     try {
-      if (selectedEvent) {
+      if (selectedEvent && scope !== "one") {
+        const result = await updateEventSeriesMutation.mutateAsync({
+          id: selectedEvent.id,
+          scope,
+          ...input,
+        })
+        toast.success(
+          result.count === 1
+            ? "Sessão atualizada"
+            : `Pacote atualizado · ${result.count} sessões`
+        )
+      } else if (selectedEvent) {
         await updateEventMutation.mutateAsync({
           id: selectedEvent.id,
           ...input,
         })
-        toast.success("Evento atualizado")
+        toast.success(
+          selectedEvent.series ? "Sessão atualizada" : "Evento atualizado"
+        )
       } else {
         await createEventMutation.mutateAsync(input)
         toast.success("Evento criado")
