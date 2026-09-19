@@ -502,7 +502,8 @@ export function DashboardPage({
   const isSubmitting =
     form.formState.isSubmitting ||
     createEventMutation.isPending ||
-    updateEventMutation.isPending
+    updateEventMutation.isPending ||
+    updateEventSeriesMutation.isPending
 
   return (
     <div className="flex min-w-0 flex-col gap-8">

@@ -509,7 +509,8 @@ export function CalendarPage() {
   const isSubmitting =
     form.formState.isSubmitting ||
     createEventMutation.isPending ||
-    updateEventMutation.isPending
+    updateEventMutation.isPending ||
+    updateEventSeriesMutation.isPending
 
   return (
     <section
