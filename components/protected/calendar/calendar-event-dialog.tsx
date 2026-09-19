@@ -816,13 +816,12 @@ function ScopeStep({
                   </span>
                 ) : isLoadingSessions ? (
                   <Skeleton className="mt-1 h-3 w-40" aria-hidden />
-                ) : (
+                ) : option === "one" ? (
+                  // Without the package, the other counts would be guesses.
                   <span className="text-xs text-muted-foreground">
-                    {option === "one"
-                      ? formatSessionPosition(series.number, series.total)
-                      : `${series.total} sessões no pacote`}
+                    {formatSessionPosition(series.number, series.total)}
                   </span>
-                )}
+                ) : null}
               </span>
             </label>
           )
