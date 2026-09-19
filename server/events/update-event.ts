@@ -80,10 +80,24 @@ export async function updateEvent(
       )
       .limit(1)
 
+    // Money already in carries the customer's name (or the title) on its
+    // transaction, so those two stay; the event itself can still be moved
+    // to another day or time, which is what people ask for.
     if (linkedPayment) {
-      return {
-        ok: false as const,
-        error: "Não é possível editar um evento que possui pagamento",
+      const nextCustomerId = customer.data?.id ?? null
+
+      if (nextCustomerId !== existing.customerId) {
+        return {
+          ok: false as const,
+          error: "O cliente de um evento pago não pode mudar",
+        }
+      }
+
+      if (nextCustomerId === null && title !== existing.title) {
+        return {
+          ok: false as const,
+          error: "O título de um evento pago não pode mudar",
+        }
       }
     }
 
