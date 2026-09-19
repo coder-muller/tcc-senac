@@ -49,6 +49,11 @@ export type EventInstallmentSummary = {
 
 export type EventPaymentState = "unpaid" | "partial" | "paid"
 
+/** Whether any money has come in for the event, in full or as an installment. */
+export function hasEventPayment(event: CalendarEvent): boolean {
+  return Boolean(event.paymentId) || (event.installments?.paid ?? 0) > 0
+}
+
 export function getEventPaymentState(event: CalendarEvent): EventPaymentState {
   if (event.installments) {
     if (event.installments.total === 0) return "unpaid"

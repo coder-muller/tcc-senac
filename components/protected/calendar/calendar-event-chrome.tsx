@@ -265,30 +265,28 @@ export function CalendarEventChrome({
         <ContextMenu>
           {surface}
           <ContextMenuContent>
-            {canUpdate && !isPaid ? (
+            {canUpdate && !isPaid && !hasInstallments ? (
               <>
-                {hasInstallments ? null : (
-                  <>
-                    <ContextMenuGroup>
-                      <ContextMenuItem onClick={() => onAddPayment(event)}>
-                        <BanknoteIcon />
-                        Adicionar pagamento
-                      </ContextMenuItem>
-                    </ContextMenuGroup>
-                    <ContextMenuSeparator />
-                  </>
-                )}
                 <ContextMenuGroup>
-                  <ContextMenuItem onClick={() => onEdit(event)}>
-                    <PencilIcon />
-                    Editar
+                  <ContextMenuItem onClick={() => onAddPayment(event)}>
+                    <BanknoteIcon />
+                    Adicionar pagamento
                   </ContextMenuItem>
                 </ContextMenuGroup>
+                <ContextMenuSeparator />
               </>
+            ) : null}
+            {canUpdate ? (
+              <ContextMenuGroup>
+                <ContextMenuItem onClick={() => onEdit(event)}>
+                  <PencilIcon />
+                  Editar
+                </ContextMenuItem>
+              </ContextMenuGroup>
             ) : null}
             {canCancel ? (
               <>
-                {!isPaid ? <ContextMenuSeparator /> : null}
+                <ContextMenuSeparator />
                 <ContextMenuGroup>
                   <ContextMenuItem
                     variant="destructive"
