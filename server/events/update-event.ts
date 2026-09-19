@@ -4,8 +4,7 @@ import { and, eq } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import { eventInstallments, events, transactions } from "@/lib/db/schema"
-import { toWallClockDateValue } from "@/lib/timezone"
+import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
@@ -15,7 +14,7 @@ import { requireEventAccess } from "./event-access"
 import { updateEventSchema, type UpdateEventInput } from "./event-schema"
 import { mapCalendarEvent } from "./map-event"
 import { resolveEventCustomer } from "./resolve-event-customer"
-import { renumberSeries } from "./series-sessions"
+import { followSessionDueDate, renumberSeries } from "./series-sessions"
 
 export async function updateEvent(
   input: UpdateEventInput
@@ -148,23 +147,12 @@ export async function updateEvent(
     }
 
     if (existing.seriesId) {
-      // A charge due on the session's own day follows it; a single due date
-      // set for the whole package stays put.
-      const previousDay = toWallClockDateValue(existing.start)
-      const nextDay = toWallClockDateValue(row.start)
-
-      if (previousDay !== nextDay) {
-        await tx
-          .update(eventInstallments)
-          .set({ dueDate: nextDay, updatedAt: new Date() })
-          .where(
-            and(
-              eq(eventInstallments.eventId, existing.id),
-              eq(eventInstallments.organizationId, context.data.organizationId),
-              eq(eventInstallments.dueDate, previousDay)
-            )
-          )
-      }
+      await followSessionDueDate(tx, {
+        organizationId: context.data.organizationId,
+        eventId: existing.id,
+        previousStart: existing.start,
+        nextStart: row.start,
+      })
 
       // Positions follow the order of the sessions, so a moved one takes
       // its new place.

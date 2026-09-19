@@ -5,6 +5,7 @@ import { and, asc, eq, inArray } from "drizzle-orm"
 
 import type { db } from "@/lib/db"
 import { eventInstallments, events, transactions } from "@/lib/db/schema"
+import { toWallClockDateValue } from "@/lib/timezone"
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -26,6 +27,36 @@ function renumberSessionDescription(
   if (!description.startsWith(prefix)) return description
 
   return `${sessionPrefix(next.number, next.totalCount)}${description.slice(prefix.length)}`
+}
+
+/**
+ * A charge due on the session's own day follows the session to its new day;
+ * a single due date set for the whole package stays put.
+ */
+export async function followSessionDueDate(
+  tx: Transaction,
+  input: {
+    organizationId: string
+    eventId: string
+    previousStart: Date
+    nextStart: Date
+  }
+) {
+  const previousDay = toWallClockDateValue(input.previousStart)
+  const nextDay = toWallClockDateValue(input.nextStart)
+
+  if (previousDay === nextDay) return
+
+  await tx
+    .update(eventInstallments)
+    .set({ dueDate: nextDay, updatedAt: new Date() })
+    .where(
+      and(
+        eq(eventInstallments.eventId, input.eventId),
+        eq(eventInstallments.organizationId, input.organizationId),
+        eq(eventInstallments.dueDate, previousDay)
+      )
+    )
 }
 
 /**
