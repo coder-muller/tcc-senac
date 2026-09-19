@@ -32,8 +32,10 @@ import {
 } from "@/lib/calendar"
 import { CalendarSeriesDialog } from "@/components/protected/calendar/calendar-series-dialog"
 import { buildSeriesInput } from "@/components/protected/calendar/series-submit"
+import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { formatEventCount } from "@/lib/customers/agenda"
+import { cn } from "@/lib/utils"
 import type {
   CustomerAgendaFilter,
   CustomerAgendaSort,
@@ -182,6 +184,7 @@ export function CustomerAgendaPage() {
   }
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const now = useCalendarNow()
 
   // The rows on screen are the only ones the toolbar can count and the
   // dialog can name, so the selection lives on one page under one filter.
@@ -431,8 +434,13 @@ export function CustomerAgendaPage() {
                 onRowClick={(event) =>
                   router.push(`/calendar?date=${toISODate(event.start)}`)
                 }
+                // The list opens on everything, so what already happened
+                // steps back and what is still to come reads first.
                 rowClassName={(event) =>
-                  isEventCanceled(event) ? "text-muted-foreground" : undefined
+                  cn(
+                    now !== null && event.end <= now && "opacity-60",
+                    isEventCanceled(event) && "text-muted-foreground"
+                  )
                 }
               />
 
