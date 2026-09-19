@@ -32,7 +32,12 @@ export function selectColumnDef<TData extends RowData>({
         indeterminate={
           table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
         }
-        disabled={!canSelect}
+        // A page where no row may be selected would leave an enabled box
+        // that does nothing.
+        disabled={
+          !canSelect ||
+          !table.getRowModel().rows.some((row) => row.getCanSelect())
+        }
         onCheckedChange={(checked) =>
           table.toggleAllRowsSelected(checked === true)
         }
