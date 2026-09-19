@@ -68,17 +68,17 @@ import { ListErrorState } from "@/components/protected/settings/shared/list-erro
 const NO_BUSY_EVENTS: ReadonlySet<string> = new Set()
 
 const filterOptions: FilterOption<CustomerAgendaFilter>[] = [
+  { value: "all", label: "Todos" },
   { value: "upcoming", label: "Próximos" },
   { value: "past", label: "Anteriores" },
   { value: "canceled", label: "Cancelados" },
-  { value: "all", label: "Todos" },
 ]
 
 const filterSummaryLabels: Record<CustomerAgendaFilter, string> = {
+  all: "no total",
   upcoming: "próximos",
   past: "anteriores",
   canceled: "cancelados",
-  all: "no total",
 }
 
 const sortOptions: FilterOption<CustomerAgendaSort>[] = [
@@ -303,7 +303,7 @@ export function CustomerAgendaPage() {
   const isDeleting = deleteMutation.isPending || deleteManyMutation.isPending
 
   const emptyState =
-    isFiltering || filter !== "upcoming" ? (
+    isFiltering || filter !== "all" ? (
       <ListNoResults
         search={search}
         description="Nenhum evento corresponde aos filtros."
@@ -315,10 +315,9 @@ export function CustomerAgendaPage() {
           <EmptyMedia variant="icon">
             <CalendarDaysIcon />
           </EmptyMedia>
-          <EmptyTitle>Nenhum evento próximo</EmptyTitle>
+          <EmptyTitle>Nenhum evento</EmptyTitle>
           <EmptyDescription>
-            O que for marcado no calendário para este cliente aparece aqui. Os
-            anteriores ficam no filtro.
+            O que for marcado no calendário para este cliente aparece aqui.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -385,7 +384,7 @@ export function CustomerAgendaPage() {
             hotkeysEnabled={!isDeleteOpen && !isSeriesDialogOpen}
           >
             <ListFilterMenu
-              isFiltering={filter !== "upcoming"}
+              isFiltering={filter !== "all"}
               groups={[
                 {
                   label: "Mostrar",

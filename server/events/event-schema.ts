@@ -130,10 +130,10 @@ export const getEventsSchema = z
 export const CUSTOMER_AGENDA_PAGE_SIZE = 20
 
 export const customerAgendaFilters = [
+  "all",
   "upcoming",
   "past",
   "canceled",
-  "all",
 ] as const
 export type CustomerAgendaFilter = (typeof customerAgendaFilters)[number]
 
@@ -142,7 +142,7 @@ export type CustomerAgendaSort = (typeof customerAgendaSorts)[number]
 
 export const getCustomerAgendaSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
-  filter: z.enum(customerAgendaFilters, "Filtro inválido").default("upcoming"),
+  filter: z.enum(customerAgendaFilters, "Filtro inválido").default("all"),
   sort: z.enum(customerAgendaSorts, "Ordenação inválida").default("date"),
   search: z
     .string()

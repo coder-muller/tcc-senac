@@ -42,7 +42,7 @@ export function useCustomerAgenda(customerId: string) {
   const queryClient = useQueryClient()
   const list = useListSearchParams({
     filters: customerAgendaFilters,
-    defaultFilter: "upcoming",
+    defaultFilter: "all",
     sorts: customerAgendaSorts,
     defaultSort: "date",
   })
