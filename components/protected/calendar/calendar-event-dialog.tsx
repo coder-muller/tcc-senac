@@ -1,22 +1,35 @@
 "use client"
 
-import { useCallback } from "react"
-import { CheckIcon } from "lucide-react"
+import { useCallback, useId, useMemo, useState } from "react"
+import { differenceInMinutes, format } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { ArrowLeftIcon, CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useEventSeriesSessions } from "@/hooks/use-events"
 import { useHotkey } from "@/hooks/use-hotkey"
 
 import {
+  createEventFormSchema,
+  createEventFromForm,
   durationFromTimes,
   eventDurations,
   eventTones,
   formatEndTime,
+  formatMinutesShift,
+  formatSessionPosition,
+  getSeriesPropagatedChanges,
   hasEventPayment,
   isPresetDuration,
+  seriesEditScopeLabels,
+  seriesEditScopes,
   TONE_COLOR_LABELS,
   type CalendarEvent,
   type CreateEventFormInput,
   type EventDuration,
+  type SeriesEditScope,
+  type SeriesPropagatedChange,
+  type SeriesSessionSummary,
 } from "@/lib/calendar"
 import { parseDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -40,7 +53,9 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -57,10 +72,23 @@ const DURATION_LABELS: Record<EventDuration, string> = {
 type CalendarEventDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: CreateEventFormInput) => void | Promise<void>
+  /** `scope` is "one" unless the edit reaches other sessions of a package. */
+  onSubmit: (
+    data: CreateEventFormInput,
+    scope: SeriesEditScope
+  ) => void | Promise<void>
   isSubmitting: boolean
   selectedEvent: CalendarEvent | null
   form: UseFormReturn<CreateEventFormInput>
+}
+
+type Step = "form" | "scope"
+
+/** The edit kept aside while the scope step asks how far it reaches. */
+type PendingEdit = {
+  data: CreateEventFormInput
+  next: CalendarEvent
+  changes: SeriesPropagatedChange[]
 }
 
 export function CalendarEventDialog({
@@ -80,14 +108,78 @@ export function CalendarEventDialog({
   const paid = selectedEvent !== null && hasEventPayment(selectedEvent)
   const titleLocked = customer != null || paid
   const startDate = parseDateValue(date)
+  const session = selectedEvent?.series ? selectedEvent : null
+
+  const [step, setStep] = useState<Step>("form")
+  // Forward slides the scope step in from the right, back from the left, so
+  // the motion says which way the dialog moved.
+  const [direction, setDirection] = useState<"forward" | "back">("forward")
+  const [pending, setPending] = useState<PendingEdit | null>(null)
+  const [scope, setScope] = useState<SeriesEditScope>("one")
+
+  // Fetched as soon as a session opens, so the scope step has its counts
+  // ready by the time anyone reaches it.
+  const sessionsQuery = useEventSeriesSessions(
+    isOpen && session ? session.id : null
+  )
+
+  const [wasOpen, setWasOpen] = useState(isOpen)
+
+  // The parent closes the dialog after a save, which never reaches
+  // `onOpenChange`; resetting on the prop change covers both paths.
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen)
+
+    if (isOpen) {
+      setStep("form")
+      setDirection("forward")
+      setPending(null)
+      setScope("one")
+    }
+  }
+
+  const goBack = useCallback(() => {
+    setDirection("back")
+    setStep("form")
+  }, [])
+
+  const submitForm = useCallback(
+    (data: CreateEventFormInput) => {
+      if (session) {
+        const next = createEventFromForm(
+          createEventFormSchema.parse(data),
+          session.id
+        )
+        const changes = getSeriesPropagatedChanges(session, next)
+
+        // Only an edit that could reach the other sessions is worth asking
+        // about; moving the day or fixing a typo saves straight away.
+        if (changes.length > 0) {
+          setPending({ data, next, changes })
+          setScope("one")
+          setDirection("forward")
+          setStep("scope")
+          return
+        }
+      }
+
+      return onSubmit(data, "one")
+    },
+    [onSubmit, session]
+  )
 
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
     }
 
-    void form.handleSubmit(onSubmit)()
-  }, [form, isSubmitting, onSubmit])
+    if (step === "scope" && pending) {
+      void onSubmit(pending.data, scope)
+      return
+    }
+
+    void form.handleSubmit(submitForm)()
+  }, [form, isSubmitting, onSubmit, pending, scope, step, submitForm])
 
   useHotkey({
     key: "Enter",
@@ -107,380 +199,655 @@ export function CalendarEventDialog({
           return
         }
 
+        // Escape on the scope step steps back to the form, edits intact.
+        if (!open && step === "scope" && eventDetails.reason === "escape-key") {
+          eventDetails.cancel()
+          goBack()
+          return
+        }
+
         if (!open) onClose()
       }}
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {selectedEvent ? "Editar evento" : "Novo evento"}
-          </DialogTitle>
-          <DialogDescription>
-            {selectedEvent
-              ? "Atualize as informações do evento."
-              : "Preencha os dados para adicionar um evento ao calendário."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup>
-            <Controller
-              control={form.control}
-              name="customer"
-              render={({ field, fieldState }) => (
-                <Field
-                  data-invalid={fieldState.invalid}
-                  data-disabled={paid || undefined}
-                >
-                  <FieldLabel htmlFor="customer">Cliente</FieldLabel>
-                  <FieldContent>
-                    <CustomerCombobox
-                      id="customer"
-                      value={field.value}
-                      disabled={isSubmitting || paid}
-                      aria-invalid={fieldState.invalid}
-                      onChange={(next) => {
-                        field.onChange(next)
-                        if (next) {
-                          form.setValue("title", next.name, {
-                            shouldValidate: true,
-                          })
-                        }
-                      }}
-                    />
-                    {paid ? (
-                      <FieldDescription>
-                        Já pago, o cliente e o título ficam como estão.
-                      </FieldDescription>
-                    ) : null}
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="title"
-              render={({ field, fieldState }) => (
-                <Field
-                  data-invalid={fieldState.invalid}
-                  data-disabled={titleLocked || undefined}
-                >
-                  <FieldLabel htmlFor={field.name}>Título</FieldLabel>
-                  <FieldContent>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                      placeholder="Nome do evento"
-                      disabled={isSubmitting || titleLocked}
-                      autoFocus={!titleLocked}
-                      value={typeof field.value === "string" ? field.value : ""}
-                    />
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="description"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Descrição</FieldLabel>
-                  <FieldContent>
-                    <Textarea
-                      id={field.name}
-                      name={field.name}
-                      aria-invalid={fieldState.invalid}
-                      placeholder="Notas internas, pauta ou observações"
-                      disabled={isSubmitting}
-                      value={typeof field.value === "string" ? field.value : ""}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      ref={field.ref}
-                      maxLength={500}
-                      rows={3}
-                    />
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="allDay"
-              render={({ field }) => (
-                <Field orientation="horizontal" className="justify-between">
-                  <FieldLabel htmlFor="allDay">Dia inteiro</FieldLabel>
-                  <Switch
-                    id="allDay"
-                    checked={field.value}
-                    disabled={isSubmitting}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked)
-                      if (!checked) return
-
-                      const start = form.getValues("date")
-                      const end = parseDateValue(form.getValues("endDate"))
-                      const startDate = parseDateValue(start)
-
-                      if (!end || (startDate && end < startDate)) {
-                        form.setValue("endDate", start)
-                      }
-                    }}
-                  />
-                </Field>
-              )}
-            />
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <Controller
-                control={form.control}
-                name="date"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>
-                      {allDay ? "Data inicial" : "Data"}
-                    </FieldLabel>
-                    <FieldContent>
-                      <DatePickerInput
-                        id={field.name}
-                        name={field.name}
-                        value={field.value}
-                        onChange={(next) => {
-                          field.onChange(next)
-                          if (!allDay) return
-
-                          const start = parseDateValue(next)
-                          const end = parseDateValue(form.getValues("endDate"))
-                          if (start && end && end < start) {
-                            form.setValue("endDate", next, {
-                              shouldValidate: true,
-                            })
-                          }
-                        }}
-                        onBlur={field.onBlur}
-                        disabled={isSubmitting}
-                        aria-invalid={fieldState.invalid}
-                      />
-                    </FieldContent>
-                    {fieldState.error ? (
-                      <FieldError>{fieldState.error.message}</FieldError>
-                    ) : null}
-                  </Field>
-                )}
-              />
-
-              {allDay ? (
+        {step === "scope" && pending && session ? (
+          <ScopeStep
+            key="scope"
+            session={session}
+            pending={pending}
+            sessions={sessionsQuery.data}
+            isLoadingSessions={sessionsQuery.isPending}
+            scope={scope}
+            onScopeChange={setScope}
+            isSubmitting={isSubmitting}
+            onBack={goBack}
+            onConfirm={handleSave}
+            direction={direction}
+          />
+        ) : (
+          <div
+            key="form"
+            className={cn(
+              "flex flex-col gap-6 motion-reduce:animate-step-fade",
+              direction === "forward"
+                ? "animate-step-forward"
+                : "animate-step-back"
+            )}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {session
+                  ? "Editar sessão"
+                  : selectedEvent
+                    ? "Editar evento"
+                    : "Novo evento"}
+              </DialogTitle>
+              <DialogDescription>
+                {session
+                  ? "Atualize as informações da sessão. Ao salvar, você escolhe se a mudança vale para as outras sessões do pacote."
+                  : selectedEvent
+                    ? "Atualize as informações do evento."
+                    : "Preencha os dados para adicionar um evento ao calendário."}
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={form.handleSubmit(submitForm)}>
+              <FieldGroup>
                 <Controller
                   control={form.control}
-                  name="endDate"
+                  name="customer"
                   render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor={field.name}>Data final</FieldLabel>
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      data-disabled={paid || undefined}
+                    >
+                      <FieldLabel htmlFor="customer">Cliente</FieldLabel>
                       <FieldContent>
-                        <DatePickerInput
-                          id={field.name}
-                          name={field.name}
+                        <CustomerCombobox
+                          id="customer"
                           value={field.value}
-                          fromDate={startDate ?? undefined}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          disabled={isSubmitting}
+                          disabled={isSubmitting || paid}
                           aria-invalid={fieldState.invalid}
-                        />
-                      </FieldContent>
-                      {fieldState.error ? (
-                        <FieldError>{fieldState.error.message}</FieldError>
-                      ) : null}
-                    </Field>
-                  )}
-                />
-              ) : (
-                <Controller
-                  control={form.control}
-                  name="startTime"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor={field.name}>Início</FieldLabel>
-                      <FieldContent>
-                        <TimePickerInput
-                          id={field.name}
-                          name={field.name}
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          disabled={isSubmitting}
-                          aria-invalid={fieldState.invalid}
-                        />
-                      </FieldContent>
-                      {fieldState.error ? (
-                        <FieldError>{fieldState.error.message}</FieldError>
-                      ) : null}
-                    </Field>
-                  )}
-                />
-              )}
-            </div>
-
-            {allDay ? null : (
-              <Controller
-                control={form.control}
-                name="duration"
-                render={({ field, fieldState }) => {
-                  const preset = isPresetDuration(field.value)
-                  const endTime = formatEndTime(String(startTime), field.value)
-
-                  return (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Duração</FieldLabel>
-                      <FieldContent>
-                        <ToggleGroup
-                          value={[preset ? String(field.value) : "custom"]}
-                          variant="outline"
-                          size="sm"
-                          spacing={0}
-                          className="w-full"
-                          aria-label="Duração do evento"
-                          onValueChange={(next) => {
-                            const selected = next[0]
-                            if (selected === "custom") {
-                              if (preset) field.onChange(120)
-                              return
-                            }
-                            const parsed = Number(selected)
-                            if (isPresetDuration(parsed)) {
-                              field.onChange(parsed)
+                          onChange={(next) => {
+                            field.onChange(next)
+                            if (next) {
+                              form.setValue("title", next.name, {
+                                shouldValidate: true,
+                              })
                             }
                           }}
-                        >
-                          {eventDurations.map((value) => (
-                            <ToggleGroupItem
-                              key={value}
-                              value={String(value)}
-                              className="flex-1 px-1.5 sm:px-2"
-                              disabled={isSubmitting}
-                            >
-                              {DURATION_LABELS[value]}
-                            </ToggleGroupItem>
-                          ))}
-                          <ToggleGroupItem
-                            value="custom"
-                            className="flex-1 px-1.5 sm:px-2"
-                            disabled={isSubmitting}
-                          >
-                            Outro
-                          </ToggleGroupItem>
-                        </ToggleGroup>
-                        {preset ? (
-                          endTime ? (
-                            <p className="text-xs text-muted-foreground">
-                              Termina às {endTime}
-                            </p>
-                          ) : null
-                        ) : (
-                          <div className="grid gap-1.5">
-                            <p className="text-xs text-muted-foreground">
-                              Término
-                            </p>
-                            <TimePickerInput
-                              id="endTime"
-                              name="endTime"
-                              value={endTime ?? ""}
-                              disabled={isSubmitting}
-                              aria-invalid={fieldState.invalid}
-                              onChange={(next) => {
-                                const minutes = durationFromTimes(
-                                  String(startTime),
-                                  next
-                                )
-                                if (minutes != null) {
-                                  field.onChange(minutes)
-                                }
-                              }}
-                            />
-                          </div>
-                        )}
+                        />
+                        {paid ? (
+                          <FieldDescription>
+                            Já pago, o cliente e o título ficam como estão.
+                          </FieldDescription>
+                        ) : null}
                       </FieldContent>
                       {fieldState.error ? (
                         <FieldError>{fieldState.error.message}</FieldError>
                       ) : null}
                     </Field>
-                  )
-                }}
-              />
-            )}
+                  )}
+                />
 
-            <Controller
-              control={form.control}
-              name="tone"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Cor</FieldLabel>
-                  <FieldContent>
-                    <div className="flex items-center gap-2">
-                      {eventTones.map((tone) => {
-                        const selected = field.value === tone
+                <Controller
+                  control={form.control}
+                  name="title"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      data-disabled={titleLocked || undefined}
+                    >
+                      <FieldLabel htmlFor={field.name}>Título</FieldLabel>
+                      <FieldContent>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          aria-invalid={fieldState.invalid}
+                          placeholder="Nome do evento"
+                          disabled={isSubmitting || titleLocked}
+                          autoFocus={!titleLocked}
+                          value={
+                            typeof field.value === "string" ? field.value : ""
+                          }
+                        />
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
+                      ) : null}
+                    </Field>
+                  )}
+                />
 
-                        return (
-                          <button
-                            key={tone}
-                            type="button"
-                            data-event-tone={tone}
-                            aria-label={TONE_COLOR_LABELS[tone]}
-                            aria-pressed={selected}
+                <Controller
+                  control={form.control}
+                  name="description"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor={field.name}>Descrição</FieldLabel>
+                      <FieldContent>
+                        <Textarea
+                          id={field.name}
+                          name={field.name}
+                          aria-invalid={fieldState.invalid}
+                          placeholder="Notas internas, pauta ou observações"
+                          disabled={isSubmitting}
+                          value={
+                            typeof field.value === "string" ? field.value : ""
+                          }
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          maxLength={500}
+                          rows={3}
+                        />
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+
+                <Controller
+                  control={form.control}
+                  name="allDay"
+                  render={({ field }) => (
+                    <Field orientation="horizontal" className="justify-between">
+                      <FieldLabel htmlFor="allDay">Dia inteiro</FieldLabel>
+                      <Switch
+                        id="allDay"
+                        checked={field.value}
+                        disabled={isSubmitting}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked)
+                          if (!checked) return
+
+                          const start = form.getValues("date")
+                          const end = parseDateValue(form.getValues("endDate"))
+                          const startDate = parseDateValue(start)
+
+                          if (!end || (startDate && end < startDate)) {
+                            form.setValue("endDate", start)
+                          }
+                        }}
+                      />
+                    </Field>
+                  )}
+                />
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Controller
+                    control={form.control}
+                    name="date"
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={field.name}>
+                          {allDay ? "Data inicial" : "Data"}
+                        </FieldLabel>
+                        <FieldContent>
+                          <DatePickerInput
+                            id={field.name}
+                            name={field.name}
+                            value={field.value}
+                            onChange={(next) => {
+                              field.onChange(next)
+                              if (!allDay) return
+
+                              const start = parseDateValue(next)
+                              const end = parseDateValue(
+                                form.getValues("endDate")
+                              )
+                              if (start && end && end < start) {
+                                form.setValue("endDate", next, {
+                                  shouldValidate: true,
+                                })
+                              }
+                            }}
+                            onBlur={field.onBlur}
                             disabled={isSubmitting}
-                            onClick={() => field.onChange(tone)}
-                            className={cn(
-                              "size-7 rounded-full bg-(--event-accent) outline-none",
-                              "transition-[box-shadow] duration-150",
-                              "focus-visible:ring-2 focus-visible:ring-ring/50",
-                              "disabled:opacity-50",
-                              selected
-                                ? "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
-                                : "hover:ring-2 hover:ring-foreground/20"
-                            )}
+                            aria-invalid={fieldState.invalid}
                           />
-                        )
-                      })}
-                    </div>
-                  </FieldContent>
-                  {fieldState.error ? (
-                    <FieldError>{fieldState.error.message}</FieldError>
-                  ) : null}
-                </Field>
-              )}
-            />
+                        </FieldContent>
+                        {fieldState.error ? (
+                          <FieldError>{fieldState.error.message}</FieldError>
+                        ) : null}
+                      </Field>
+                    )}
+                  />
 
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                aria-keyshortcuts="Meta+Enter Control+Enter"
-              >
-                {isSubmitting ? (
-                  <Spinner />
-                ) : (
-                  <CheckIcon data-icon="inline-start" />
+                  {allDay ? (
+                    <Controller
+                      control={form.control}
+                      name="endDate"
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor={field.name}>
+                            Data final
+                          </FieldLabel>
+                          <FieldContent>
+                            <DatePickerInput
+                              id={field.name}
+                              name={field.name}
+                              value={field.value}
+                              fromDate={startDate ?? undefined}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              disabled={isSubmitting}
+                              aria-invalid={fieldState.invalid}
+                            />
+                          </FieldContent>
+                          {fieldState.error ? (
+                            <FieldError>{fieldState.error.message}</FieldError>
+                          ) : null}
+                        </Field>
+                      )}
+                    />
+                  ) : (
+                    <Controller
+                      control={form.control}
+                      name="startTime"
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor={field.name}>Início</FieldLabel>
+                          <FieldContent>
+                            <TimePickerInput
+                              id={field.name}
+                              name={field.name}
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              disabled={isSubmitting}
+                              aria-invalid={fieldState.invalid}
+                            />
+                          </FieldContent>
+                          {fieldState.error ? (
+                            <FieldError>{fieldState.error.message}</FieldError>
+                          ) : null}
+                        </Field>
+                      )}
+                    />
+                  )}
+                </div>
+
+                {allDay ? null : (
+                  <Controller
+                    control={form.control}
+                    name="duration"
+                    render={({ field, fieldState }) => {
+                      const preset = isPresetDuration(field.value)
+                      const endTime = formatEndTime(
+                        String(startTime),
+                        field.value
+                      )
+
+                      return (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel>Duração</FieldLabel>
+                          <FieldContent>
+                            <ToggleGroup
+                              value={[preset ? String(field.value) : "custom"]}
+                              variant="outline"
+                              size="sm"
+                              spacing={0}
+                              className="w-full"
+                              aria-label="Duração do evento"
+                              onValueChange={(next) => {
+                                const selected = next[0]
+                                if (selected === "custom") {
+                                  if (preset) field.onChange(120)
+                                  return
+                                }
+                                const parsed = Number(selected)
+                                if (isPresetDuration(parsed)) {
+                                  field.onChange(parsed)
+                                }
+                              }}
+                            >
+                              {eventDurations.map((value) => (
+                                <ToggleGroupItem
+                                  key={value}
+                                  value={String(value)}
+                                  className="flex-1 px-1.5 sm:px-2"
+                                  disabled={isSubmitting}
+                                >
+                                  {DURATION_LABELS[value]}
+                                </ToggleGroupItem>
+                              ))}
+                              <ToggleGroupItem
+                                value="custom"
+                                className="flex-1 px-1.5 sm:px-2"
+                                disabled={isSubmitting}
+                              >
+                                Outro
+                              </ToggleGroupItem>
+                            </ToggleGroup>
+                            {preset ? (
+                              endTime ? (
+                                <p className="text-xs text-muted-foreground">
+                                  Termina às {endTime}
+                                </p>
+                              ) : null
+                            ) : (
+                              <div className="grid gap-1.5">
+                                <p className="text-xs text-muted-foreground">
+                                  Término
+                                </p>
+                                <TimePickerInput
+                                  id="endTime"
+                                  name="endTime"
+                                  value={endTime ?? ""}
+                                  disabled={isSubmitting}
+                                  aria-invalid={fieldState.invalid}
+                                  onChange={(next) => {
+                                    const minutes = durationFromTimes(
+                                      String(startTime),
+                                      next
+                                    )
+                                    if (minutes != null) {
+                                      field.onChange(minutes)
+                                    }
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </FieldContent>
+                          {fieldState.error ? (
+                            <FieldError>{fieldState.error.message}</FieldError>
+                          ) : null}
+                        </Field>
+                      )
+                    }}
+                  />
                 )}
-                {isSubmitting ? "Salvando..." : "Salvar"}
-                {isSubmitting ? null : (
-                  <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
-                )}
-              </Button>
-            </DialogFooter>
-          </FieldGroup>
-        </form>
+
+                <Controller
+                  control={form.control}
+                  name="tone"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel>Cor</FieldLabel>
+                      <FieldContent>
+                        <div className="flex items-center gap-2">
+                          {eventTones.map((tone) => {
+                            const selected = field.value === tone
+
+                            return (
+                              <button
+                                key={tone}
+                                type="button"
+                                data-event-tone={tone}
+                                aria-label={TONE_COLOR_LABELS[tone]}
+                                aria-pressed={selected}
+                                disabled={isSubmitting}
+                                onClick={() => field.onChange(tone)}
+                                className={cn(
+                                  "size-7 rounded-full bg-(--event-accent) outline-none",
+                                  "transition-[box-shadow] duration-150",
+                                  "focus-visible:ring-2 focus-visible:ring-ring/50",
+                                  "disabled:opacity-50",
+                                  selected
+                                    ? "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
+                                    : "hover:ring-2 hover:ring-foreground/20"
+                                )}
+                              />
+                            )
+                          })}
+                        </div>
+                      </FieldContent>
+                      {fieldState.error ? (
+                        <FieldError>{fieldState.error.message}</FieldError>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    aria-keyshortcuts="Meta+Enter Control+Enter"
+                  >
+                    {isSubmitting ? (
+                      <Spinner />
+                    ) : (
+                      <CheckIcon data-icon="inline-start" />
+                    )}
+                    {isSubmitting ? "Salvando..." : "Salvar"}
+                    {isSubmitting ? null : (
+                      <ShortcutKbd
+                        keys={["mod", "enter"]}
+                        data-icon="inline-end"
+                      />
+                    )}
+                  </Button>
+                </DialogFooter>
+              </FieldGroup>
+            </form>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+const CHANGE_LABELS: Record<SeriesPropagatedChange, string> = {
+  tone: "a cor",
+  description: "a descrição",
+  allDay: "dia inteiro",
+  time: "o horário",
+  duration: "a duração",
+}
+
+/** "a cor, o horário (+1 h) e a duração (-15 min)" */
+function describeChanges(pending: PendingEdit, session: CalendarEvent) {
+  const parts = pending.changes.map((change) => {
+    if (change === "time") {
+      const shift =
+        pending.next.start.getHours() * 60 +
+        pending.next.start.getMinutes() -
+        (session.start.getHours() * 60 + session.start.getMinutes())
+      return `${CHANGE_LABELS.time} (${formatMinutesShift(shift)})`
+    }
+
+    if (change === "duration") {
+      const shift =
+        differenceInMinutes(pending.next.end, pending.next.start) -
+        differenceInMinutes(session.end, session.start)
+      return `${CHANGE_LABELS.duration} (${formatMinutesShift(shift)})`
+    }
+
+    if (change === "allDay") {
+      return pending.next.allDay
+        ? "para dia inteiro"
+        : "de dia inteiro para um horário"
+    }
+
+    return CHANGE_LABELS[change]
+  })
+
+  if (parts.length === 1) return parts[0]!
+
+  return `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`
+}
+
+const formatDay = (date: Date) => format(date, "d MMM", { locale: ptBR })
+
+function formatSpan(sessions: SeriesSessionSummary[]) {
+  const first = sessions[0]
+  const last = sessions[sessions.length - 1]
+
+  if (!first || !last) return null
+  if (first === last) return formatDay(first.start)
+
+  return `de ${formatDay(first.start)} a ${formatDay(last.start)}`
+}
+
+function pluralSessions(count: number) {
+  return count === 1 ? "1 sessão" : `${count} sessões`
+}
+
+type ScopeStepProps = {
+  session: CalendarEvent
+  pending: PendingEdit
+  sessions: SeriesSessionSummary[] | undefined
+  isLoadingSessions: boolean
+  scope: SeriesEditScope
+  onScopeChange: (scope: SeriesEditScope) => void
+  isSubmitting: boolean
+  onBack: () => void
+  onConfirm: () => void
+  direction: "forward" | "back"
+}
+
+function ScopeStep({
+  session,
+  pending,
+  sessions,
+  isLoadingSessions,
+  scope,
+  onScopeChange,
+  isSubmitting,
+  onBack,
+  onConfirm,
+  direction,
+}: ScopeStepProps) {
+  const id = useId()
+  const series = session.series!
+
+  const summaries = useMemo(() => {
+    if (!sessions) return null
+
+    // A canceled session has nothing to move; "following" starts where the
+    // session was before this edit, which is the order the package keeps.
+    const live = sessions.filter((item) => !item.canceled)
+    const following = live.filter((item) => item.start >= session.start)
+    const now = new Date()
+    const past = live.filter((item) => item.end < now).length
+    const allSpan = formatSpan(live)
+    const followingSpan = formatSpan(following)
+
+    return {
+      one: `${formatSessionPosition(series.number, series.total)} · ${format(
+        session.start,
+        "EEE, d MMM",
+        { locale: ptBR }
+      )}`,
+      following: [pluralSessions(following.length), followingSpan]
+        .filter(Boolean)
+        .join(", "),
+      all: [
+        pluralSessions(live.length),
+        allSpan,
+        past > 0
+          ? `${past} já ${past === 1 ? "realizada" : "realizadas"}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    } satisfies Record<SeriesEditScope, string>
+  }, [series, session, sessions])
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-6 motion-reduce:animate-step-fade",
+        direction === "forward" ? "animate-step-forward" : "animate-step-back"
+      )}
+    >
+      <DialogHeader>
+        <DialogTitle>Aplicar a quais sessões?</DialogTitle>
+        <DialogDescription className="text-pretty">
+          Você mudou {describeChanges(pending, session)}. A data, o cliente e o
+          título ficam com cada sessão.
+        </DialogDescription>
+      </DialogHeader>
+
+      <RadioGroup
+        aria-label="Alcance da edição"
+        value={scope}
+        disabled={isSubmitting}
+        onValueChange={(value) => onScopeChange(value as SeriesEditScope)}
+        // A focused radio prevents Enter's default so it never clicks, which
+        // also hides the keydown from `useHotkey`; the save shortcut is
+        // answered here instead.
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) {
+            return
+          }
+
+          event.preventDefault()
+          onConfirm()
+        }}
+        className="gap-2"
+      >
+        {seriesEditScopes.map((option) => {
+          const itemId = `${id}-${option}`
+          const labelId = `${itemId}-label`
+
+          return (
+            <label
+              key={option}
+              htmlFor={itemId}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3",
+                "transition-colors duration-150 hover:bg-muted/40",
+                "has-data-checked:border-foreground/30 has-data-checked:bg-muted/40",
+                "has-focus-visible:ring-2 has-focus-visible:ring-ring/50",
+                "has-disabled:cursor-not-allowed has-disabled:opacity-60"
+              )}
+            >
+              <RadioGroupItem
+                id={itemId}
+                value={option}
+                aria-labelledby={labelId}
+                className="mt-0.5"
+              />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span id={labelId} className="text-sm font-medium">
+                  {seriesEditScopeLabels[option]}
+                </span>
+                {summaries ? (
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {summaries[option]}
+                  </span>
+                ) : isLoadingSessions ? (
+                  <Skeleton className="mt-1 h-3 w-40" aria-hidden />
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    {option === "one"
+                      ? formatSessionPosition(series.number, series.total)
+                      : `${series.total} sessões no pacote`}
+                  </span>
+                )}
+              </span>
+            </label>
+          )
+        })}
+      </RadioGroup>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isSubmitting}
+          onClick={onBack}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          Voltar
+        </Button>
+        <Button
+          type="button"
+          disabled={isSubmitting}
+          onClick={onConfirm}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
+          {isSubmitting ? <Spinner /> : <CheckIcon data-icon="inline-start" />}
+          {isSubmitting ? "Salvando..." : "Salvar"}
+          {isSubmitting ? null : (
+            <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
+          )}
+        </Button>
+      </DialogFooter>
+    </div>
   )
 }
