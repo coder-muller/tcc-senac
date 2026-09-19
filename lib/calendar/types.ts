@@ -27,6 +27,15 @@ export type CalendarEvent = {
   canceledAt?: Date
   paymentId?: string
   installments?: EventInstallmentSummary
+  /** Set when the event is one session of a package. */
+  series?: EventSeriesSummary
+}
+
+export type EventSeriesSummary = {
+  id: string
+  /** Position of this session inside the package, e.g. 3 of 8. */
+  number: number
+  total: number
 }
 
 /** Aggregated installment plan state, present only on events that have one. */
@@ -39,6 +48,11 @@ export type EventInstallmentSummary = {
 }
 
 export type EventPaymentState = "unpaid" | "partial" | "paid"
+
+/** Whether any money has come in for the event, in full or as an installment. */
+export function hasEventPayment(event: CalendarEvent): boolean {
+  return Boolean(event.paymentId) || (event.installments?.paid ?? 0) > 0
+}
 
 export function getEventPaymentState(event: CalendarEvent): EventPaymentState {
   if (event.installments) {

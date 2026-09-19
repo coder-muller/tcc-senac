@@ -2,6 +2,7 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { db } from "@/lib/db"
 import { eventInstallments, events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
@@ -10,6 +11,7 @@ import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import { requireInstallmentPermission } from "./require-installment-permission"
+import { deleteSessionInTransaction } from "./series-sessions"
 import {
   deleteEventInstallmentSchema,
   type DeleteEventInstallmentInput,
@@ -123,6 +125,28 @@ export async function deleteEventInstallment(
 
       if (installment.eventId && !event) {
         return { ok: false as const, error: "Parcela não encontrada" }
+      }
+
+      // A session's charge is the session: removing it from the payments tab
+      // removes the session from the package, the same way the calendar does.
+      if (event?.seriesId) {
+        if (!roleCan(context.data.member.role, { event: ["delete"] })) {
+          return {
+            ok: false as const,
+            error: "Você não tem permissão para excluir eventos",
+          }
+        }
+
+        const removed = await deleteSessionInTransaction(tx, {
+          organizationId: context.data.organizationId,
+          event: { id: event.id, seriesId: event.seriesId },
+        })
+
+        if (!removed.ok) {
+          return { ok: false as const, error: removed.error }
+        }
+
+        return { ok: true as const, event, deleted: installment }
       }
 
       if (event?.canceledAt) {

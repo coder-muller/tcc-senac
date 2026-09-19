@@ -4,6 +4,7 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  LayersIcon,
   PlusIcon,
 } from "lucide-react"
 
@@ -25,11 +26,14 @@ type CalendarToolbarProps = {
   date: Date
   view: CalendarView
   canCreate: boolean
+  /** Packages are a feature: hidden while the organization has it off. */
+  canCreateSeries: boolean
   onToday: () => void
   onPrevious: () => void
   onNext: () => void
   onViewChange: (view: CalendarView) => void
   onCreate: () => void
+  onCreateSeries: () => void
 }
 
 const VIEW_OPTIONS: { value: CalendarView; label: string }[] = [
@@ -42,11 +46,13 @@ export function CalendarToolbar({
   date,
   view,
   canCreate,
+  canCreateSeries,
   onToday,
   onPrevious,
   onNext,
   onViewChange,
   onCreate,
+  onCreateSeries,
 }: CalendarToolbarProps) {
   const title = formatToolbarTitle(date, view)
   const compactTitle = formatToolbarTitle(date, view, { compact: true })
@@ -159,6 +165,21 @@ export function CalendarToolbar({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      {canCreate && canCreateSeries ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="outline"
+          onClick={onCreateSeries}
+          className="shrink-0 md:w-auto md:gap-1 md:px-2.5 md:has-data-[icon=inline-start]:pl-1.5"
+          aria-label="Novo pacote"
+          aria-keyshortcuts="p"
+        >
+          <LayersIcon data-icon="inline-start" />
+          <span className="hidden md:inline">Novo pacote</span>
+          <ShortcutKbd keys={["p"]} data-icon="inline-end" />
+        </Button>
+      ) : null}
       {canCreate ? (
         <Button
           type="button"

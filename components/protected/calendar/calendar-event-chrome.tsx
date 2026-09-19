@@ -6,12 +6,14 @@ import {
   BanIcon,
   BanknoteIcon,
   ClockIcon,
+  LayersIcon,
   PencilIcon,
   TrashIcon,
   UserIcon,
 } from "lucide-react"
 
 import {
+  formatSessionPosition,
   formatTimeRange,
   getEventPaymentState,
   isEventWaiting,
@@ -46,6 +48,7 @@ export type CalendarEventChromeProps = {
   isTogglingWaiting?: boolean
   isRemovingPayment?: boolean
   isRemovingInstallments?: boolean
+  isDeletingSeries?: boolean
   triggerClassName?: string
   triggerStyle?: CSSProperties
   popoverSide?: "top" | "right" | "bottom" | "left"
@@ -65,6 +68,8 @@ export type CalendarEventChromeProps = {
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
+  /** Removes every session of the event's package. */
+  onDeleteSeries: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarEventChrome({
@@ -77,6 +82,7 @@ export function CalendarEventChrome({
   isTogglingWaiting = false,
   isRemovingPayment = false,
   isRemovingInstallments = false,
+  isDeletingSeries = false,
   triggerClassName,
   triggerStyle,
   popoverSide = "right",
@@ -91,8 +97,10 @@ export function CalendarEventChrome({
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
+  onDeleteSeries,
 }: CalendarEventChromeProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteSeriesOpen, setDeleteSeriesOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [removePaymentOpen, setRemovePaymentOpen] = useState(false)
   const [removeInstallmentsOpen, setRemoveInstallmentsOpen] = useState(false)
@@ -101,6 +109,11 @@ export function CalendarEventChrome({
   const isPaid = paymentState === "paid"
   const isPartial = paymentState === "partial"
   const hasInstallments = installments !== undefined
+  const series = event.series
+  const isSession = series !== undefined
+  // A session of a package stays owed after it is canceled, so canceling
+  // never waits on the money the way it does for a loose event.
+  const canCancel = canUpdate && (isSession || (!isPaid && !hasInstallments))
   /** A plan with money already in cannot be dropped from the calendar. */
   const canRemoveInstallments = hasInstallments && installments.paid === 0
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
@@ -109,7 +122,9 @@ export function CalendarEventChrome({
   const installmentsLabel = installments
     ? `${installments.paid}/${installments.total} pagas`
     : null
-  const ariaLabel = `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
+  const ariaLabel = series
+    ? `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}, ${formatSessionPosition(series.number, series.total).toLowerCase()}, ${isPaid ? "paga" : "em aberto"}`
+    : `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
 
   const popoverContent = (
     <PopoverContent
@@ -143,7 +158,17 @@ export function CalendarEventChrome({
             </div>
           )
         ) : null}
-        {isPaid || isPartial ? (
+        {series ? (
+          <div className="flex items-center gap-2">
+            <LayersIcon className="size-3.5 shrink-0" />
+            <span className="tabular-nums">
+              {formatSessionPosition(series.number, series.total)}
+              {" · "}
+              {isPaid ? "Paga" : "Em aberto"}
+            </span>
+          </div>
+        ) : null}
+        {!series && (isPaid || isPartial) ? (
           <div className="flex items-center gap-2">
             <BanknoteIcon className="size-3.5 shrink-0" />
             {installments ? (
@@ -240,30 +265,32 @@ export function CalendarEventChrome({
         <ContextMenu>
           {surface}
           <ContextMenuContent>
-            {canUpdate && !isPaid ? (
+            {canUpdate && !isPaid && !hasInstallments ? (
               <>
-                {hasInstallments ? null : (
-                  <>
-                    <ContextMenuGroup>
-                      <ContextMenuItem onClick={() => onAddPayment(event)}>
-                        <BanknoteIcon />
-                        Adicionar pagamento
-                      </ContextMenuItem>
-                    </ContextMenuGroup>
-                    <ContextMenuSeparator />
-                  </>
-                )}
                 <ContextMenuGroup>
-                  <ContextMenuItem onClick={() => onEdit(event)}>
-                    <PencilIcon />
-                    Editar
+                  <ContextMenuItem onClick={() => onAddPayment(event)}>
+                    <BanknoteIcon />
+                    Adicionar pagamento
                   </ContextMenuItem>
                 </ContextMenuGroup>
+                <ContextMenuSeparator />
+              </>
+            ) : null}
+            {canUpdate ? (
+              <ContextMenuGroup>
+                <ContextMenuItem onClick={() => onEdit(event)}>
+                  <PencilIcon />
+                  Editar
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            ) : null}
+            {canCancel ? (
+              <>
                 <ContextMenuSeparator />
                 <ContextMenuGroup>
                   <ContextMenuItem
                     variant="destructive"
-                    disabled={isCanceling || hasInstallments}
+                    disabled={isCanceling}
                     onClick={() => setCancelOpen(true)}
                   >
                     <BanIcon />
@@ -272,7 +299,7 @@ export function CalendarEventChrome({
                 </ContextMenuGroup>
               </>
             ) : null}
-            {canUpdate && hasInstallments ? (
+            {canUpdate && hasInstallments && !isSession ? (
               <ContextMenuGroup>
                 <ContextMenuItem
                   variant="destructive"
@@ -307,6 +334,16 @@ export function CalendarEventChrome({
                   {isDeleting ? <Spinner /> : <TrashIcon />}
                   Excluir
                 </ContextMenuItem>
+                {series ? (
+                  <ContextMenuItem
+                    variant="destructive"
+                    disabled={isDeletingSeries}
+                    onClick={() => setDeleteSeriesOpen(true)}
+                  >
+                    {isDeletingSeries ? <Spinner /> : <LayersIcon />}
+                    Excluir pacote ({series.total})
+                  </ContextMenuItem>
+                ) : null}
               </ContextMenuGroup>
             ) : null}
           </ContextMenuContent>
@@ -314,7 +351,7 @@ export function CalendarEventChrome({
       ) : (
         surface
       )}
-      {canUpdate && !isPaid ? (
+      {canCancel ? (
         <CustomAlertDialog
           open={cancelOpen}
           onOpenChange={setCancelOpen}
@@ -324,6 +361,9 @@ export function CalendarEventChrome({
               <span className="font-medium text-foreground">{event.title}</span>{" "}
               sai do calendário
               {event.customerId ? " e permanece na agenda do cliente" : ""}.
+              {isSession && !isPaid
+                ? " A sessão continua devida até ser paga ou excluída da aba Pagamentos."
+                : ""}
             </>
           }
           confirmLabel="Cancelar evento"
@@ -346,16 +386,20 @@ export function CalendarEventChrome({
         <CustomAlertDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title="Excluir evento?"
+          title={isSession ? "Excluir esta sessão?" : "Excluir evento?"}
           description={
             <>
               Essa ação remove{" "}
               <span className="font-medium text-foreground">{event.title}</span>{" "}
               do calendário.
-              {isPaid ? " O pagamento lançado também será excluído." : null}
+              {isSession
+                ? " As demais sessões do pacote serão renumeradas. Uma sessão paga não pode ser excluída."
+                : isPaid
+                  ? " O pagamento lançado também será excluído."
+                  : null}
             </>
           }
-          confirmLabel="Excluir evento"
+          confirmLabel={isSession ? "Excluir sessão" : "Excluir evento"}
           isPending={isDeleting}
           pendingLabel="Excluindo..."
           onConfirm={() => {
@@ -370,7 +414,34 @@ export function CalendarEventChrome({
           }}
         />
       ) : null}
-      {canUpdate && hasInstallments ? (
+      {canDelete && series ? (
+        <CustomAlertDialog
+          open={deleteSeriesOpen}
+          onOpenChange={setDeleteSeriesOpen}
+          title="Excluir o pacote inteiro?"
+          description={
+            <>
+              Essa ação remove as {series.total} sessões do pacote de{" "}
+              <span className="font-medium text-foreground">{event.title}</span>
+              . Um pacote com sessão paga não pode ser excluído.
+            </>
+          }
+          confirmLabel="Excluir pacote"
+          isPending={isDeletingSeries}
+          pendingLabel="Excluindo..."
+          onConfirm={() => {
+            void (async () => {
+              try {
+                await onDeleteSeries(event)
+                setDeleteSeriesOpen(false)
+              } catch {
+                // Keep the dialog open so the user can retry.
+              }
+            })()
+          }}
+        />
+      ) : null}
+      {canUpdate && hasInstallments && !isSession ? (
         <CustomAlertDialog
           open={removeInstallmentsOpen}
           onOpenChange={setRemoveInstallmentsOpen}

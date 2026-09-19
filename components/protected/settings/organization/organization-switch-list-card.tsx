@@ -25,7 +25,7 @@ export function OrganizationSwitchListCard({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="divide-y p-0">{children}</CardContent>
+      <CardContent className="gap-0 divide-y p-0">{children}</CardContent>
     </Card>
   )
 }

@@ -40,6 +40,7 @@ type CalendarTimeGridProps = {
   waitingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
+  deletingSeriesId: string | null
   onDayClick: (day: Date) => void
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
@@ -48,6 +49,7 @@ type CalendarTimeGridProps = {
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
+  onDeleteSeries: (event: CalendarEvent) => Promise<void>
 }
 
 export function CalendarTimeGrid({
@@ -62,6 +64,7 @@ export function CalendarTimeGrid({
   waitingEventId,
   removingPaymentEventId,
   removingInstallmentsEventId,
+  deletingSeriesId,
   onDayClick,
   onEdit,
   onDelete,
@@ -70,6 +73,7 @@ export function CalendarTimeGrid({
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
+  onDeleteSeries,
 }: CalendarTimeGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const datesKey = dates.map(toISODate).join()
@@ -245,6 +249,7 @@ export function CalendarTimeGrid({
                       isRemovingInstallments={
                         removingInstallmentsEventId === item.event.id
                       }
+                      isDeletingSeries={deletingSeriesId === item.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onCancel={onCancel}
@@ -252,6 +257,7 @@ export function CalendarTimeGrid({
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
                       onRemoveInstallments={onRemoveInstallments}
+                      onDeleteSeries={onDeleteSeries}
                     />
                   </div>
                 ))}
@@ -338,6 +344,7 @@ export function CalendarTimeGrid({
                       isRemovingInstallments={
                         removingInstallmentsEventId === laid.event.id
                       }
+                      isDeletingSeries={deletingSeriesId === laid.event.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onCancel={onCancel}
@@ -345,6 +352,7 @@ export function CalendarTimeGrid({
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
                       onRemoveInstallments={onRemoveInstallments}
+                      onDeleteSeries={onDeleteSeries}
                     />
                   ))}
                 </div>

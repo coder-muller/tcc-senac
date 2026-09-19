@@ -9,6 +9,7 @@ export const organizationSettings = pgTable("organization_settings", {
     .references(() => organizations.id, { onDelete: "cascade" }),
   waitingEnabled: boolean("waiting_enabled").default(false).notNull(),
   anamnesisEnabled: boolean("anamnesis_enabled").default(false).notNull(),
+  sessionsEnabled: boolean("sessions_enabled").default(false).notNull(),
   eventOverlapAllowed: boolean("event_overlap_allowed")
     .default(false)
     .notNull(),

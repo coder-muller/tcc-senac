@@ -51,6 +51,10 @@ export type CustomerPayment = {
   paymentMethod: PaymentMethod | null
   /** `paidOn` when paid, `dueDate` otherwise. Drives ordering and paging. */
   sortDate: string
+  /** Set when the row is one session of a package. */
+  seriesId: string | null
+  /** When the package starts; names it, e.g. "Pacote set/2026". */
+  seriesStart: Date | null
 }
 
 export const customerPaymentFilters = [

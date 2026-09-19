@@ -7,6 +7,7 @@ import type { CustomerPayment } from "./types"
  * plan after deletions, so the label follows the state instead of the origin.
  */
 export function paymentKindLabel(payment: CustomerPayment) {
+  if (payment.seriesId) return `Sessão ${payment.number}/${payment.totalCount}`
   if (payment.source === "direct") return "À vista"
   if (payment.totalCount > 1) return `${payment.number}/${payment.totalCount}`
 
@@ -16,6 +17,10 @@ export function paymentKindLabel(payment: CustomerPayment) {
 /** Sentence-case description used in dialog copy, e.g. "Parcela 2/3 de R$ 90,00". */
 export function describePayment(payment: CustomerPayment) {
   const amount = formatBRL(payment.paidAmount ?? payment.amount)
+
+  if (payment.seriesId) {
+    return `Sessão ${payment.number}/${payment.totalCount} de ${amount}`
+  }
 
   if (payment.source === "direct") return `Pagamento à vista de ${amount}`
 

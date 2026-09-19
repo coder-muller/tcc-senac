@@ -11,6 +11,7 @@ import {
   eventDurations,
   eventTones,
   formatEndTime,
+  hasEventPayment,
   isPresetDuration,
   TONE_COLOR_LABELS,
   type CalendarEvent,
@@ -33,6 +34,7 @@ import {
 import {
   Field,
   FieldContent,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -73,7 +75,10 @@ export function CalendarEventDialog({
   const allDay = form.watch("allDay")
   const date = form.watch("date")
   const startTime = form.watch("startTime")
-  const titleLocked = customer != null
+  // Money already in carries the customer's name (or the title), so a paid
+  // event can move but cannot change who it is for.
+  const paid = selectedEvent !== null && hasEventPayment(selectedEvent)
+  const titleLocked = customer != null || paid
   const startDate = parseDateValue(date)
 
   const handleSave = useCallback(() => {
@@ -122,13 +127,16 @@ export function CalendarEventDialog({
               control={form.control}
               name="customer"
               render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
+                <Field
+                  data-invalid={fieldState.invalid}
+                  data-disabled={paid || undefined}
+                >
                   <FieldLabel htmlFor="customer">Cliente</FieldLabel>
                   <FieldContent>
                     <CustomerCombobox
                       id="customer"
                       value={field.value}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || paid}
                       aria-invalid={fieldState.invalid}
                       onChange={(next) => {
                         field.onChange(next)
@@ -139,6 +147,11 @@ export function CalendarEventDialog({
                         }
                       }}
                     />
+                    {paid ? (
+                      <FieldDescription>
+                        Já pago, o cliente e o título ficam como estão.
+                      </FieldDescription>
+                    ) : null}
                   </FieldContent>
                   {fieldState.error ? (
                     <FieldError>{fieldState.error.message}</FieldError>

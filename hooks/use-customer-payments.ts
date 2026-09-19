@@ -20,6 +20,7 @@ import { deleteEventInstallment } from "@/server/events/delete-event-installment
 import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { payEventInstallment } from "@/server/events/pay-event-installment"
+import { payEventInstallments } from "@/server/events/pay-event-installments"
 import { unpayEventInstallment } from "@/server/events/unpay-event-installment"
 import { updateEventInstallment } from "@/server/events/update-event-installment"
 import { createCustomerPayment } from "@/server/payments/create-customer-payment"
@@ -30,19 +31,10 @@ import { CUSTOMER_PAYMENTS_PAGE_SIZE } from "@/server/payments/payment-schema"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
 import type { CreateCustomerPaymentInput } from "@/server/payments/customer-payment-schema"
 
+import { paymentsKeys } from "./payments-keys"
 import { useListSearchParams } from "./use-list-search-params"
 
-export const paymentsKeys = {
-  all: ["payments"] as const,
-  customer: (customerId: string) =>
-    ["payments", "customer", customerId] as const,
-  list: (
-    customerId: string,
-    params: { search: string; status: string; sort: string; page: number }
-  ) => ["payments", "customer", customerId, "list", params] as const,
-  totals: (customerId: string, search: string) =>
-    ["payments", "customer", customerId, "totals", search] as const,
-}
+export { paymentsKeys }
 
 const PAYMENTS_STALE_TIME_MS = 30_000
 
@@ -59,6 +51,7 @@ function revivePayment(payment: CustomerPayment): CustomerPayment {
     eventCanceledAt: payment.eventCanceledAt
       ? new Date(payment.eventCanceledAt)
       : null,
+    seriesStart: payment.seriesStart ? new Date(payment.seriesStart) : null,
   }
 }
 
@@ -66,6 +59,12 @@ export type PayPaymentVariables = {
   id: string
   occurredOn: string
   amount: string
+  paymentMethod: CustomerPayment["paymentMethod"]
+}
+
+export type PayManyPaymentsVariables = {
+  ids: string[]
+  occurredOn: string
   paymentMethod: CustomerPayment["paymentMethod"]
 }
 
@@ -218,6 +217,22 @@ export function useCustomerPayments(
     onSuccess: invalidateAll,
   })
 
+  /** One transaction per installment, all or nothing on the server. */
+  const payManyMutation = useMutation({
+    mutationFn: async (variables: PayManyPaymentsVariables) => {
+      const response = await payEventInstallments(variables)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    // A refused batch names a row that changed under the viewer; the list
+    // refreshes either way so the next try starts from what the server has.
+    onSettled: invalidateAll,
+  })
+
   const unpayMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await unpayEventInstallment({ id })
@@ -351,6 +366,7 @@ export function useCustomerPayments(
     errorPermissions,
     createMutation,
     payMutation,
+    payManyMutation,
     unpayMutation,
     updateMutation,
     deleteMutation,

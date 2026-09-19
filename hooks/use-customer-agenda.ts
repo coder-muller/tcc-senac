@@ -15,7 +15,9 @@ import {
   customerAgendaFilters,
   customerAgendaSorts,
 } from "@/server/events/event-schema"
+import { createEventSeries } from "@/server/events/create-event-series"
 import { getCustomerEvents } from "@/server/events/get-customer-events"
+import type { CreateEventSeriesInput } from "@/server/events/series-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 
@@ -40,7 +42,7 @@ export function useCustomerAgenda(customerId: string) {
   const queryClient = useQueryClient()
   const list = useListSearchParams({
     filters: customerAgendaFilters,
-    defaultFilter: "upcoming",
+    defaultFilter: "all",
     sorts: customerAgendaSorts,
     defaultSort: "date",
   })
@@ -110,6 +112,19 @@ export function useCustomerAgenda(customerId: string) {
     void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
   }
 
+  const createSeriesMutation = useMutation({
+    mutationFn: async (input: CreateEventSeriesInput) => {
+      const response = await createEventSeries(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidateEvents,
+  })
+
   const restoreMutation = useMutation({
     mutationFn: async (eventId: string) => {
       const response = await setEventCanceled({ id: eventId, canceled: false })
@@ -164,10 +179,13 @@ export function useCustomerAgenda(customerId: string) {
     error: query.error,
     refetch: () => void query.refetch(),
     permissions: {
+      canCreate: permissions?.canCreate ?? false,
       canUpdate: permissions?.canUpdate ?? false,
       canDelete: permissions?.canDelete ?? false,
+      sessionsEnabled: permissions?.sessionsEnabled ?? false,
     },
     errorPermissions,
+    createSeriesMutation,
     restoreMutation,
     deleteMutation,
     deleteManyMutation,

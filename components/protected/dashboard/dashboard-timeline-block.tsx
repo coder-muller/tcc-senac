@@ -6,6 +6,7 @@ import { ArrowUpRightIcon, UserIcon } from "lucide-react"
 
 import {
   ALL_DAY_ROW_HEIGHT,
+  formatSessionPosition,
   formatTimeRange,
   formatWaitingWait,
   getEventPaymentState,
@@ -80,11 +81,15 @@ export function DashboardTimelineBlock({
   const showAvatar = Boolean(event.customer) && width >= SHOW_AVATAR_WIDTH
   const initial = event.customer?.trim().charAt(0).toLocaleUpperCase("pt-BR")
   const fullRange = formatTimeRange(event.start, event.end, event.allDay)
-  const paymentLabel = installments
-    ? `${installments.paid}/${installments.total} pagas`
-    : paymentState === "paid"
-      ? "Pago"
-      : null
+  // A session is one installment by construction; its place in the package
+  // says more than "0/1 pagas".
+  const paymentLabel = event.series
+    ? `${formatSessionPosition(event.series.number, event.series.total)} · ${paymentState === "paid" ? "Paga" : "Em aberto"}`
+    : installments
+      ? `${installments.paid}/${installments.total} pagas`
+      : paymentState === "paid"
+        ? "Pago"
+        : null
 
   /**
    * Most events are named after the customer, so repeating the name would just

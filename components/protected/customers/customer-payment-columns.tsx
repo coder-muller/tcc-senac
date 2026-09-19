@@ -51,6 +51,15 @@ function formatPaymentDay(value: string) {
   return format(date, pattern, { locale: ptBR }).replace(".", "")
 }
 
+/** Every session of a package shares the title; the day tells them apart. */
+function formatSessionDay(date: Date) {
+  const pattern = isSameYear(date, new Date())
+    ? "EEE, d MMM 'às' HH:mm"
+    : "d MMM yyyy 'às' HH:mm"
+
+  return format(date, pattern, { locale: ptBR }).replaceAll(".", "")
+}
+
 /**
  * Deliberately uncolored: red is reserved for what is overdue. The method
  * and the day it landed live in the tooltip.
@@ -87,7 +96,7 @@ function PaidMark({ payment }: { payment: CustomerPayment }) {
 }
 
 function PaymentStatus({ payment }: { payment: CustomerPayment }) {
-  if (payment.eventCanceledAt !== null) {
+  if (payment.eventCanceledAt !== null && payment.seriesId === null) {
     return (
       <span className="inline-flex h-5 items-center rounded-full bg-muted px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground">
         Evento cancelado
@@ -148,6 +157,14 @@ export function buildCustomerPaymentColumns({
       cell: ({ row }) => {
         const payment = row.original
         const isPaid = payment.status === "paid"
+        const sessionDay =
+          payment.seriesId && payment.eventStart
+            ? formatSessionDay(payment.eventStart)
+            : null
+        const canceled = Boolean(payment.seriesId && payment.eventCanceledAt)
+        const detail = [sessionDay, canceled ? "cancelada" : null]
+          .filter(Boolean)
+          .join(" · ")
 
         return (
           <div className="flex h-9 min-w-0 flex-col justify-center">
@@ -162,7 +179,13 @@ export function buildCustomerPaymentColumns({
             </span>
             <span className="truncate text-xs text-muted-foreground md:hidden">
               {paymentKindLabel(payment)}
+              {detail ? ` · ${detail}` : null}
             </span>
+            {detail ? (
+              <span className="hidden truncate text-xs text-muted-foreground md:inline">
+                {detail}
+              </span>
+            ) : null}
           </div>
         )
       },

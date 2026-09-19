@@ -53,6 +53,14 @@ export async function getEvents(
         sql<string>`coalesce(sum(${transactions.amount}), 0)`.as(
           "installment_paid_amount"
         ),
+      // A session carries exactly one installment, whose number is its
+      // position inside the package; read only when the event has a series.
+      sessionNumber: sql<number>`min(${eventInstallments.number})`
+        .mapWith(Number)
+        .as("session_number"),
+      sessionCount: sql<number>`min(${eventInstallments.totalCount})`
+        .mapWith(Number)
+        .as("session_count"),
     })
     .from(eventInstallments)
     .leftJoin(
@@ -81,6 +89,9 @@ export async function getEvents(
       installmentPaid: installmentStats.installmentPaid,
       installmentTotalAmount: installmentStats.installmentTotalAmount,
       installmentPaidAmount: installmentStats.installmentPaidAmount,
+      seriesId: events.seriesId,
+      sessionNumber: installmentStats.sessionNumber,
+      sessionCount: installmentStats.sessionCount,
     })
     .from(events)
     .leftJoin(

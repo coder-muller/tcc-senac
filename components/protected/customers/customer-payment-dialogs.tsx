@@ -8,9 +8,11 @@ import {
   type UseFormReturn,
 } from "react-hook-form"
 
+import { formatBRL } from "@/lib/formatters"
 import type {
   InstallmentEditFormValues,
   InstallmentPayFormValues,
+  InstallmentPayManyFormValues,
 } from "@/lib/installments"
 import { maskBRL } from "@/lib/masks"
 import { describePayment, type CustomerPayment } from "@/lib/payments"
@@ -203,6 +205,122 @@ export function CustomerPaymentPayDialog({
                 </Field>
               )}
             />
+
+            <DialogFooter>
+              <SubmitButton
+                isSubmitting={isSubmitting}
+                label="Registrar"
+                pendingLabel="Registrando..."
+              />
+            </DialogFooter>
+          </FieldGroup>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function sumAmounts(payments: CustomerPayment[]) {
+  return payments
+    .reduce((total, payment) => total + Number(payment.amount), 0)
+    .toFixed(2)
+}
+
+/** One date and method for every selected installment, each paid in full. */
+export function CustomerPaymentPayManyDialog({
+  payments,
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  form,
+}: {
+  payments: CustomerPayment[]
+  isOpen: boolean
+  onClose: () => void
+  onSubmit: (data: InstallmentPayManyFormValues) => void | Promise<void>
+  isSubmitting: boolean
+  form: UseFormReturn<InstallmentPayManyFormValues>
+}) {
+  const count = payments.length
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open, eventDetails) => {
+        if (!open && isSubmitting) {
+          eventDetails.cancel()
+          return
+        }
+
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {count === 1
+              ? "Registrar pagamento"
+              : `Registrar ${count} pagamentos`}
+          </DialogTitle>
+          <DialogDescription>
+            {count === 1
+              ? `${describePayment(payments[0]!)}, pelo valor em aberto.`
+              : `${formatBRL(sumAmounts(payments))} no total, cada parcela pelo seu valor. Ou tudo entra, ou nada.`}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <FieldGroup>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="occurredOn"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>Data</FieldLabel>
+                    <FieldContent>
+                      <DatePickerInput
+                        id={field.name}
+                        name={field.name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        disabled={isSubmitting}
+                        aria-invalid={fieldState.invalid}
+                        aria-label="Data do pagamento"
+                      />
+                    </FieldContent>
+                    {fieldState.error ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : null}
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={form.control}
+                name="paymentMethod"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="payManyMethodField">
+                      Método de pagamento
+                    </FieldLabel>
+                    <FieldContent>
+                      <PaymentMethodCombobox
+                        id="payManyMethodField"
+                        value={field.value}
+                        disabled={isSubmitting}
+                        aria-invalid={fieldState.invalid}
+                        onChange={field.onChange}
+                      />
+                    </FieldContent>
+                    {fieldState.error ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : null}
+                  </Field>
+                )}
+              />
+            </div>
 
             <DialogFooter>
               <SubmitButton

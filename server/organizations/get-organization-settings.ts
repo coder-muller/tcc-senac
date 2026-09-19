@@ -21,6 +21,7 @@ export async function getOrganizationSettings(): Promise<
     .select({
       waitingEnabled: organizationSettings.waitingEnabled,
       anamnesisEnabled: organizationSettings.anamnesisEnabled,
+      sessionsEnabled: organizationSettings.sessionsEnabled,
       eventOverlapAllowed: organizationSettings.eventOverlapAllowed,
     })
     .from(organizationSettings)
@@ -31,6 +32,7 @@ export async function getOrganizationSettings(): Promise<
     data: {
       waitingEnabled: settings?.waitingEnabled ?? false,
       anamnesisEnabled: settings?.anamnesisEnabled ?? false,
+      sessionsEnabled: settings?.sessionsEnabled ?? false,
       eventOverlapAllowed: settings?.eventOverlapAllowed ?? false,
     },
   }

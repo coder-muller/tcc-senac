@@ -10,6 +10,7 @@ import { publishRealtime } from "@/server/realtime/publish-realtime"
 
 import { requireEventAccess } from "./event-access"
 import { eventIdSchema } from "./event-schema"
+import { deleteSessionInTransaction } from "./series-sessions"
 
 export async function deleteEvent(input: {
   id: string
@@ -49,7 +50,22 @@ export async function deleteEvent(input: {
       .limit(1)
 
     if (!existing) {
-      return { ok: false as const }
+      return { ok: false as const, error: "Evento não encontrado" }
+    }
+
+    // A session leaves through the package helper: refused while paid, and
+    // the remaining sessions close the gap so "3/8" reads as "3/7".
+    if (existing.seriesId) {
+      const removed = await deleteSessionInTransaction(tx, {
+        organizationId: context.data.organizationId,
+        event: { id: existing.id, seriesId: existing.seriesId },
+      })
+
+      if (!removed.ok) {
+        return { ok: false as const, error: removed.error }
+      }
+
+      return { ok: true as const, existing }
     }
 
     const [deleted] = await tx
@@ -63,14 +79,14 @@ export async function deleteEvent(input: {
       .returning({ id: events.id })
 
     if (!deleted) {
-      return { ok: false as const }
+      return { ok: false as const, error: "Evento não encontrado" }
     }
 
     return { ok: true as const, existing }
   })
 
   if (!outcome.ok) {
-    return { error: "Evento não encontrado" }
+    return { error: outcome.error }
   }
 
   await tryRecordAuditLog({

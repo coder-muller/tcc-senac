@@ -17,6 +17,11 @@ export const installmentPayFormSchema = z.object({
   paymentMethod: paymentMethodSchema.nullable(),
 })
 
+export const installmentPayManyFormSchema = z.object({
+  occurredOn: dateField,
+  paymentMethod: paymentMethodSchema.nullable(),
+})
+
 export const installmentEditFormSchema = z.object({
   dueDate: dateField,
   amount: z.string().trim().min(1, "Informe o valor"),
@@ -25,6 +30,11 @@ export const installmentEditFormSchema = z.object({
 export type InstallmentPayFormValues = {
   occurredOn: string
   amount: string
+  paymentMethod: PaymentMethod | null
+}
+
+export type InstallmentPayManyFormValues = {
+  occurredOn: string
   paymentMethod: PaymentMethod | null
 }
 

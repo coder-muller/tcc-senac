@@ -72,6 +72,13 @@ export async function createEventPayment(
         }
       }
 
+      if (event.seriesId) {
+        return {
+          ok: false as const,
+          error: "Uma sessão de pacote já tem a sua cobrança",
+        }
+      }
+
       const [existingInstallment] = await tx
         .select({ id: eventInstallments.id })
         .from(eventInstallments)

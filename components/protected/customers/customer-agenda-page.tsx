@@ -9,15 +9,33 @@ import {
 } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { ArrowUpRightIcon, CalendarDaysIcon } from "lucide-react"
+import { ArrowUpRightIcon, CalendarDaysIcon, LayersIcon } from "lucide-react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { toast } from "sonner"
 
+import { useCustomer } from "@/hooks/use-customer"
 import { useCustomerAgenda } from "@/hooks/use-customer-agenda"
-import { isEventCanceled, toISODate, type CalendarEvent } from "@/lib/calendar"
+import { useHotkey } from "@/hooks/use-hotkey"
+import { useTransactionPermissions } from "@/hooks/use-transactions"
+import {
+  getSeriesFormDefaults,
+  isEventCanceled,
+  seriesFormSchema,
+  startOfLocalDay,
+  toISODate,
+  type CalendarEvent,
+  type SeriesFormValues,
+} from "@/lib/calendar"
+import { CalendarSeriesDialog } from "@/components/protected/calendar/calendar-series-dialog"
+import { buildSeriesInput } from "@/components/protected/calendar/series-submit"
+import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
+import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { formatEventCount } from "@/lib/customers/agenda"
+import { cn } from "@/lib/utils"
 import type {
   CustomerAgendaFilter,
   CustomerAgendaSort,
@@ -52,17 +70,17 @@ import { ListErrorState } from "@/components/protected/settings/shared/list-erro
 const NO_BUSY_EVENTS: ReadonlySet<string> = new Set()
 
 const filterOptions: FilterOption<CustomerAgendaFilter>[] = [
+  { value: "all", label: "Todos" },
   { value: "upcoming", label: "Próximos" },
   { value: "past", label: "Anteriores" },
   { value: "canceled", label: "Cancelados" },
-  { value: "all", label: "Todos" },
 ]
 
 const filterSummaryLabels: Record<CustomerAgendaFilter, string> = {
+  all: "no total",
   upcoming: "próximos",
   past: "anteriores",
   canceled: "cancelados",
-  all: "no total",
 }
 
 const sortOptions: FilterOption<CustomerAgendaSort>[] = [
@@ -107,12 +125,66 @@ export function CustomerAgendaPage() {
     clearFilters,
     permissions,
     errorPermissions,
+    createSeriesMutation,
     restoreMutation,
     deleteMutation,
     deleteManyMutation,
   } = useCustomerAgenda(customerId)
+  const { customer } = useCustomer(customerId)
+  const { data: transactionPermissions } = useTransactionPermissions()
+  const canCreateSeries =
+    permissions.canCreate && permissions.sessionsEnabled && customer != null
+  const [isSeriesDialogOpen, setIsSeriesDialogOpen] = useState(false)
+
+  const seriesForm = useForm<SeriesFormValues>({
+    resolver: zodResolver(seriesFormSchema),
+    defaultValues: getSeriesFormDefaults(startOfLocalDay(new Date())),
+  })
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const openCreateSeries = useCallback(() => {
+    if (!canCreateSeries || !customer) return
+
+    seriesForm.reset(
+      getSeriesFormDefaults(startOfLocalDay(new Date()), {
+        id: customer.id,
+        name: customer.name,
+      })
+    )
+    setIsSeriesDialogOpen(true)
+  }, [canCreateSeries, customer, seriesForm])
+
+  useHotkey({
+    key: "p",
+    handler: openCreateSeries,
+    enabled: canCreateSeries && !isSeriesDialogOpen && !isDeleteOpen,
+  })
+
+  async function handleSubmitSeries(data: SeriesFormValues) {
+    const input = buildSeriesInput(data)
+
+    if ("error" in input) {
+      seriesForm.setError(input.path, { message: input.error })
+      return
+    }
+
+    try {
+      const result = await createSeriesMutation.mutateAsync(input.data)
+      toast.success(
+        result.count === 1
+          ? "Pacote criado com 1 sessão"
+          : `Pacote criado com ${result.count} sessões`
+      )
+      setIsSeriesDialogOpen(false)
+    } catch (mutationError) {
+      toast.error(
+        getErrorMessage(mutationError, "Não foi possível criar o pacote")
+      )
+    }
+  }
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const now = useCalendarNow()
 
   // The rows on screen are the only ones the toolbar can count and the
   // dialog can name, so the selection lives on one page under one filter.
@@ -124,7 +196,6 @@ export function CustomerAgendaPage() {
     setRowSelection({})
   }
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent[]>([])
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   useEffect(() => {
     if (!errorPermissions) return
@@ -235,7 +306,7 @@ export function CustomerAgendaPage() {
   const isDeleting = deleteMutation.isPending || deleteManyMutation.isPending
 
   const emptyState =
-    isFiltering || filter !== "upcoming" ? (
+    isFiltering || filter !== "all" ? (
       <ListNoResults
         search={search}
         description="Nenhum evento corresponde aos filtros."
@@ -247,10 +318,9 @@ export function CustomerAgendaPage() {
           <EmptyMedia variant="icon">
             <CalendarDaysIcon />
           </EmptyMedia>
-          <EmptyTitle>Nenhum evento próximo</EmptyTitle>
+          <EmptyTitle>Nenhum evento</EmptyTitle>
           <EmptyDescription>
-            O que for marcado no calendário para este cliente aparece aqui. Os
-            anteriores ficam no filtro.
+            O que for marcado no calendário para este cliente aparece aqui.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -290,6 +360,17 @@ export function CustomerAgendaPage() {
               Abrir calendário
               <ArrowUpRightIcon data-icon="inline-end" />
             </Button>
+            {canCreateSeries ? (
+              <Button
+                size="sm"
+                onClick={openCreateSeries}
+                aria-keyshortcuts="p"
+              >
+                <LayersIcon data-icon="inline-start" />
+                Novo pacote
+                <ShortcutKbd keys={["p"]} data-icon="inline-end" />
+              </Button>
+            ) : null}
           </CustomerSectionHeader>
         </div>
 
@@ -303,10 +384,10 @@ export function CustomerAgendaPage() {
             selectionLabel="Ações para os eventos selecionados"
             onDeleteSelected={() => handleRequestDelete(selectedEvents)}
             onClearSelection={() => setRowSelection({})}
-            hotkeysEnabled={!isDeleteOpen}
+            hotkeysEnabled={!isDeleteOpen && !isSeriesDialogOpen}
           >
             <ListFilterMenu
-              isFiltering={filter !== "upcoming"}
+              isFiltering={filter !== "all"}
               groups={[
                 {
                   label: "Mostrar",
@@ -353,8 +434,13 @@ export function CustomerAgendaPage() {
                 onRowClick={(event) =>
                   router.push(`/calendar?date=${toISODate(event.start)}`)
                 }
+                // The list opens on everything, so what already happened
+                // steps back and what is still to come reads first.
                 rowClassName={(event) =>
-                  isEventCanceled(event) ? "text-muted-foreground" : undefined
+                  cn(
+                    now !== null && event.end <= now && "opacity-60",
+                    isEventCanceled(event) && "text-muted-foreground"
+                  )
                 }
               />
 
@@ -393,6 +479,18 @@ export function CustomerAgendaPage() {
         onOpenChange={setIsDeleteOpen}
         onConfirm={() => void handleConfirmDelete()}
         isPending={isDeleting}
+      />
+
+      <CalendarSeriesDialog
+        isOpen={isSeriesDialogOpen}
+        onClose={() => setIsSeriesDialogOpen(false)}
+        onSubmit={handleSubmitSeries}
+        isSubmitting={
+          seriesForm.formState.isSubmitting || createSeriesMutation.isPending
+        }
+        canPay={transactionPermissions?.canCreate ?? false}
+        lockedCustomer
+        form={seriesForm}
       />
     </>
   )
