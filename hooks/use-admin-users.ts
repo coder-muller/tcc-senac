@@ -11,6 +11,16 @@ import { revokeAdminUserSessions } from "@/server/admin/revoke-admin-user-sessio
 import { unbanAdminUser } from "@/server/admin/unban-admin-user"
 import type { AdminUserIdInput } from "@/server/admin/admin-schema"
 
+/** What the selection toolbar can do to many users at once. */
+export type AdminUsersBulkAction = "ban" | "unban" | "revoke" | "delete"
+
+const bulkActions = {
+  ban: banAdminUser,
+  unban: unbanAdminUser,
+  revoke: revokeAdminUserSessions,
+  delete: deleteAdminUser,
+} as const
+
 const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -156,6 +166,27 @@ export function useAdminUsers() {
     onSuccess: invalidate,
   })
 
+  // Every action is one server call per user, so the batch runs one at a
+  // time and stops at the first refusal.
+  const bulkUsersMutation = useMutation({
+    mutationFn: async ({
+      action,
+      userIds,
+    }: {
+      action: AdminUsersBulkAction
+      userIds: string[]
+    }) => {
+      for (const userId of userIds) {
+        const response = await bulkActions[action]({ userId })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: invalidate,
+  })
+
   const total = users?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const hasUsers = total > 0
@@ -178,6 +209,7 @@ export function useAdminUsers() {
     unbanUserMutation,
     revokeSessionsMutation,
     deleteUserMutation,
+    bulkUsersMutation,
 
     handlePageChange: (nextPage: number) =>
       replaceListParams({ page: nextPage }),
