@@ -5,6 +5,7 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
 import { OrgAvatar } from "@/components/layout/org-avatar"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
@@ -21,6 +22,7 @@ const SKELETON_ROWS = 5
 
 // Shared with the skeleton rows so they swap in place once data lands.
 export const organizationsColumnClassName: Record<string, string> = {
+  select: "w-10 pr-0 pl-4",
   organization: "min-w-56 md:w-[52%]",
   members: "w-[16%] whitespace-nowrap text-right",
   created: "hidden w-[18%] sm:table-cell whitespace-nowrap",
@@ -37,6 +39,13 @@ export function buildOrganizationsColumns({
   deletingOrganizationId,
 }: OrganizationsColumnsProps) {
   return columnHelper.columns([
+    columnHelper.display(
+      selectColumnDef<AdminOrganizationListItem>({
+        canSelect: true,
+        allLabel: "Selecionar todas as organizações da página",
+        rowLabel: (organization) => `Selecionar ${organization.name}`,
+      })
+    ),
     columnHelper.accessor("name", {
       id: "organization",
       header: "Organização",
@@ -114,6 +123,9 @@ export function buildOrganizationsColumns({
 export function OrganizationsSkeletonRows() {
   return Array.from({ length: SKELETON_ROWS }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
+      <TableCell className={organizationsColumnClassName.select}>
+        <Skeleton className="size-4 rounded-[4px]" />
+      </TableCell>
       <TableCell className={organizationsColumnClassName.organization}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-8 rounded-full" />
