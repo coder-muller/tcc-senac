@@ -351,3 +351,59 @@ export function ReportsFigure() {
     </Figure>
   )
 }
+
+/** Everything the guide just showed, side by side, in one small frame. */
+export function ReadyFigure() {
+  return (
+    <Figure>
+      <div className="absolute inset-0 flex">
+        <div
+          className={cn(
+            "flex w-[22%] flex-col gap-1.5 border-r bg-card p-2.5 fade-in-0 slide-in-from-left-3",
+            enter
+          )}
+          style={delay(120)}
+        >
+          <LogoIcon className="size-3.5 shrink-0" />
+          {[0, 1, 2].map((index) => (
+            <span key={index} className="h-1.5 rounded-full bg-foreground/10" />
+          ))}
+        </div>
+        <div className="flex flex-1 flex-col gap-2 p-2.5">
+          <span
+            className={cn(
+              "flex items-center gap-2 rounded-md bg-card p-1.5 ring-1 ring-border fade-in-0 slide-in-from-bottom-2",
+              enter
+            )}
+            style={delay(220)}
+          >
+            <span className="size-4 shrink-0 rounded-full bg-muted" />
+            <span className="h-1.5 w-1/2 rounded-full bg-foreground/20" />
+          </span>
+          <span
+            className={cn(
+              "flex flex-col gap-1 rounded-md bg-foreground p-1.5 fade-in-0 zoom-in-95",
+              enter
+            )}
+            style={delay(320)}
+          >
+            <span className="h-1.5 w-2/3 rounded-full bg-background/70" />
+            <span className="h-1.5 w-1/3 rounded-full bg-background/40" />
+          </span>
+          <div className="flex flex-1 items-end gap-1.5">
+            {[44, 70, 52, 86].map((height, index) => (
+              <span
+                key={height}
+                className={cn(
+                  "flex-1 rounded-t-xs bg-foreground/15 fade-in-0 slide-in-from-bottom-4",
+                  enter
+                )}
+                style={{ height: `${height}%`, ...delay(420 + index * 70) }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </Figure>
+  )
+}

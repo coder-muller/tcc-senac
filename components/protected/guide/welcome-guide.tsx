@@ -58,7 +58,7 @@ function StepDots({
 }
 
 /**
- * The first run of the app, in seven cards. It is opt-out on purpose: skipping
+ * The first run of the app, in eight cards. It is opt-out on purpose: skipping
  * is one click away and the escape key counts as skipping, because a guide
  * that gets in the way twice is a guide nobody reads once.
  */
