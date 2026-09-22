@@ -174,13 +174,44 @@ export function CustomersFigure() {
   )
 }
 
-/** A week with one block landing on it, straight after the empty columns. */
+/** A week already carrying a routine, with the new block landing on top. */
+const WEEK_COLUMNS: { top: number; height: number; filled?: boolean }[][] = [
+  [
+    { top: 6, height: 17 },
+    { top: 33, height: 13 },
+    { top: 60, height: 22 },
+  ],
+  [
+    { top: 3, height: 21 },
+    { top: 38, height: 15 },
+    { top: 68, height: 12 },
+  ],
+  [
+    { top: 12, height: 26, filled: true },
+    { top: 50, height: 14 },
+    { top: 74, height: 16 },
+  ],
+  [
+    { top: 5, height: 13 },
+    { top: 25, height: 19 },
+    { top: 56, height: 17 },
+    { top: 82, height: 11 },
+  ],
+  [
+    { top: 9, height: 15 },
+    { top: 36, height: 25 },
+    { top: 72, height: 18 },
+  ],
+]
+
 export function EventFigure() {
+  let order = 0
+
   return (
     <Figure className="p-3">
       <div className="flex h-full flex-col gap-2">
         <div className="flex items-center gap-1.5">
-          {[0, 1, 2, 3, 4].map((index) => (
+          {WEEK_COLUMNS.map((_, index) => (
             <span
               key={index}
               className={cn(
@@ -190,39 +221,33 @@ export function EventFigure() {
             />
           ))}
         </div>
-        <div className="relative flex flex-1 gap-1.5">
-          {[0, 1, 2, 3, 4].map((index) => (
+        <div className="flex flex-1 gap-1.5">
+          {WEEK_COLUMNS.map((blocks, column) => (
             <div
-              key={index}
-              className="flex flex-1 flex-col gap-1.5 rounded-sm bg-card/60 p-1 ring-1 ring-border/60"
+              key={column}
+              className="relative flex-1 rounded-sm bg-card/60 ring-1 ring-border/60"
             >
-              {index === 1 ? (
-                <span
-                  className={cn(
-                    "h-5 rounded-xs bg-foreground/15 fade-in-0 zoom-in-95",
-                    enter
-                  )}
-                  style={delay(200)}
-                />
-              ) : null}
-              {index === 2 ? (
-                <span
-                  className={cn(
-                    "mt-4 h-8 rounded-xs bg-foreground fade-in-0 zoom-in-95",
-                    enter
-                  )}
-                  style={delay(320)}
-                />
-              ) : null}
-              {index === 4 ? (
-                <span
-                  className={cn(
-                    "mt-8 h-4 rounded-xs bg-foreground/15 fade-in-0 zoom-in-95",
-                    enter
-                  )}
-                  style={delay(420)}
-                />
-              ) : null}
+              {blocks.map((block) => {
+                // The new block waits for the routine to settle before it
+                // lands, so the eye reads it as the one just marked.
+                const step = block.filled ? 480 : 140 + order++ * 45
+
+                return (
+                  <span
+                    key={block.top}
+                    className={cn(
+                      "absolute inset-x-1 rounded-xs fade-in-0 zoom-in-95",
+                      block.filled ? "bg-foreground" : "bg-foreground/15",
+                      enter
+                    )}
+                    style={{
+                      top: `${block.top}%`,
+                      height: `${block.height}%`,
+                      ...delay(step),
+                    }}
+                  />
+                )
+              })}
             </div>
           ))}
         </div>
