@@ -5,6 +5,7 @@ import { format } from "date-fns"
 
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { getInitials } from "@/components/protected/settings/members/utils"
+import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -22,6 +23,7 @@ const columnHelper = createColumnHelper<
 const SKELETON_ROWS = 5
 
 export const usersColumnClassName: Record<string, string> = {
+  select: "w-10 pr-0 pl-4",
   user: "min-w-56 md:w-[44%]",
   role: "hidden w-[16%] md:table-cell",
   status: "w-[16%] whitespace-nowrap",
@@ -49,6 +51,13 @@ export function buildUsersColumns({
   onDelete,
 }: UsersColumnsProps) {
   return columnHelper.columns([
+    columnHelper.display(
+      selectColumnDef<AdminUserListItem>({
+        canSelect: true,
+        allLabel: "Selecionar todos os usuários da página",
+        rowLabel: (user) => `Selecionar ${user.name}`,
+      })
+    ),
     columnHelper.accessor("name", {
       id: "user",
       header: "Usuário",
@@ -158,6 +167,9 @@ export function buildUsersColumns({
 export function UsersSkeletonRows() {
   return Array.from({ length: SKELETON_ROWS }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
+      <TableCell className={usersColumnClassName.select}>
+        <Skeleton className="size-4 rounded-[4px]" />
+      </TableCell>
       <TableCell className={usersColumnClassName.user}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-8 rounded-full" />

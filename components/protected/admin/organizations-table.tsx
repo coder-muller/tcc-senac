@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 
 import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
 
@@ -17,6 +18,8 @@ export type AdminOrganizationsTableProps = {
   isFetching: boolean
   onDelete: (organizationId: string, onSuccess: () => void) => void
   deletingOrganizationId: string | null
+  rowSelection: RowSelectionState
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
 }
 
@@ -26,6 +29,8 @@ export function AdminOrganizationsTable({
   isFetching,
   onDelete,
   deletingOrganizationId,
+  rowSelection,
+  onRowSelectionChange,
   emptyState,
 }: AdminOrganizationsTableProps) {
   const columns = React.useMemo(
@@ -44,9 +49,9 @@ export function AdminOrganizationsTable({
       getRowId={(organization) => organization.id}
       isLoading={isLoading}
       isFetching={isFetching}
-      rowSelection={{}}
-      onRowSelectionChange={() => {}}
-      enableRowSelection={false}
+      rowSelection={rowSelection}
+      onRowSelectionChange={onRowSelectionChange}
+      enableRowSelection
       columnClassName={organizationsColumnClassName}
       skeletonRows={<OrganizationsSkeletonRows />}
       emptyState={emptyState}

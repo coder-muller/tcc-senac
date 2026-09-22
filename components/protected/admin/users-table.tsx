@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { ListTable } from "@/components/protected/list/list-table"
@@ -22,6 +23,8 @@ export type AdminUsersTableProps = {
   onUnban: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
+  rowSelection: RowSelectionState
+  onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
 }
 
@@ -36,6 +39,8 @@ export function AdminUsersTable({
   onUnban,
   onRevokeSessions,
   onDelete,
+  rowSelection,
+  onRowSelectionChange,
   emptyState,
 }: AdminUsersTableProps) {
   const columns = React.useMemo(
@@ -67,9 +72,11 @@ export function AdminUsersTable({
       getRowId={(user) => user.id}
       isLoading={isLoading}
       isFetching={isFetching}
-      rowSelection={{}}
-      onRowSelectionChange={() => {}}
-      enableRowSelection={false}
+      rowSelection={rowSelection}
+      onRowSelectionChange={onRowSelectionChange}
+      // Nothing in the toolbar can act on the viewer, so their own row
+      // never takes a checkbox.
+      enableRowSelection={(row) => row.original.id !== viewerId}
       columnClassName={usersColumnClassName}
       skeletonRows={<UsersSkeletonRows />}
       emptyState={emptyState}
