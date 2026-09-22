@@ -10,6 +10,7 @@ import {
   EventFigure,
   ExpenseFigure,
   PaymentFigure,
+  ReadyFigure,
   ReportsFigure,
   SidebarFigure,
   WelcomeFigure,
@@ -76,8 +77,8 @@ export const GUIDE_STEPS: GuideStep[] = [
     body: (
       <>
         No Calendário, alterne entre dia, semana e mês e clique no horário para
-        abrir um evento. Quando o atendimento se repete, Novo pacote cria todas
-        as sessões de uma vez, já numeradas.
+        abrir um evento. Ligue o evento a um cliente e ele aparece também na
+        agenda da ficha, sem trabalho a mais.
       </>
     ),
     figure: () => <EventFigure />,
@@ -117,5 +118,17 @@ export const GUIDE_STEPS: GuideStep[] = [
       </>
     ),
     figure: () => <ReportsFigure />,
+  },
+  {
+    key: "ready",
+    title: "Pronto, é isso",
+    body: (
+      <>
+        Viu como é simples? Com clientes, agenda e dinheiro no mesmo lugar, já
+        dá para tocar a rotina da empresa por aqui. O resto você descobre
+        usando, e a busca encurta o caminho sempre que precisar.
+      </>
+    ),
+    figure: () => <ReadyFigure />,
   },
 ]
