@@ -102,6 +102,7 @@ export function useUpdateOrganizationSettings() {
                 waitingEnabled: input.waitingEnabled ?? false,
                 anamnesisEnabled: input.anamnesisEnabled ?? false,
                 sessionsEnabled: input.sessionsEnabled ?? false,
+                confirmationsEnabled: input.confirmationsEnabled ?? false,
                 eventOverlapAllowed: input.eventOverlapAllowed ?? false,
               }
       )
