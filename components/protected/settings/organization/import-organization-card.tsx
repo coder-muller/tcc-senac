@@ -136,21 +136,14 @@ export function ImportOrganizationCard({
         <CardTitle>Importar dados</CardTitle>
         <CardDescription>
           Importe clientes, eventos e transações a partir de um arquivo JSON no
-          formato de dump da organização. Só é possível importar em uma
-          organização sem clientes, eventos e transações.
+          formato de dump da empresa. Só é possível importar em uma empresa sem
+          clientes, eventos e transações.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {status.error ? (
           <p className="text-sm text-muted-foreground">
             {status.error.message}
-          </p>
-        ) : null}
-
-        {!status.isLoading && status.data && !isEmpty ? (
-          <p className="text-sm text-muted-foreground">
-            Esta organização já possui clientes, eventos ou transações. A
-            importação só é permitida em uma organização vazia.
           </p>
         ) : null}
 
@@ -202,7 +195,7 @@ export function ImportOrganizationCard({
             }
           }}
           title="Importar dados"
-          description="Esta ação cria os registros do arquivo nesta organização. Não é possível desfazer automaticamente."
+          description="Esta ação cria os registros do arquivo nesta empresa. Não é possível desfazer automaticamente."
           confirmLabel="Importar"
           pendingLabel="Importando..."
           confirmVariant="default"

@@ -22,7 +22,7 @@ export function CreateOrganizationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Criar organização</DialogTitle>
+          <DialogTitle>Criar empresa</DialogTitle>
           <DialogDescription>
             Um novo espaço de trabalho para sua equipe.
           </DialogDescription>

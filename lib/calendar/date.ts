@@ -219,6 +219,29 @@ export function isEventCanceled(event: { canceledAt?: Date | null }) {
   return event.canceledAt != null
 }
 
+export function isEventConfirmed(event: { confirmedAt?: Date | null }) {
+  return event.confirmedAt != null
+}
+
+export function needsConfirmation(
+  event: {
+    customerId?: string | null
+    canceledAt?: Date | null
+    confirmedAt?: Date | null
+    end: Date
+  },
+  now: Date
+) {
+  return (
+    Boolean(event.customerId) &&
+    !isEventCanceled(event) &&
+    !isEventConfirmed(event) &&
+    // Measured from the end, so an event still running today is marked like
+    // the day list marks it, and one that is over is left alone.
+    event.end > startOfDay(now)
+  )
+}
+
 export function formatWaitingWait(waitingAt: Date, now: Date): string {
   const minutes = Math.max(0, differenceInMinutes(now, waitingAt))
 

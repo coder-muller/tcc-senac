@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react"
 
+import { useOrganizationImportStatus } from "@/hooks/use-organization-import"
 import {
   useMyOrganization,
   useOrganizationFeatureSettings,
@@ -33,18 +34,26 @@ export function OrganizationSettings() {
     isLoading: isLoadingSettings,
     error: settingsError,
   } = useOrganizationFeatureSettings({ enabled: canUpdateOrg })
+  const { data: importStatus, isLoading: isLoadingImportStatus } =
+    useOrganizationImportStatus({ enabled: canUpdateOrg })
+
+  // Importing only ever works into an empty organization. Once we know this
+  // one has records, the card has nothing left to offer and leaves the page
+  // instead of sitting there disabled. While the status is unknown it stays,
+  // with its own button disabled.
+  const showImport = canUpdateOrg && importStatus?.isEmpty !== false
 
   const header = (
     <SettingsPageHeader
-      title="Organização"
-      description="Nome, preferências e exclusão desta organização."
+      title="Empresa"
+      description="Nome, preferências e exclusão desta empresa."
     />
   )
 
   if (
     isLoading ||
     isLoadingPermissions ||
-    (canUpdateOrg && isLoadingSettings)
+    (canUpdateOrg && (isLoadingSettings || isLoadingImportStatus))
   ) {
     return (
       <div className="flex w-full flex-col gap-4">
@@ -72,7 +81,7 @@ export function OrganizationSettings() {
           {error?.message ??
             permissionsError?.message ??
             settingsError?.message ??
-            "Não foi possível carregar a organização"}
+            "Não foi possível carregar a empresa"}
         </p>
       </div>
     )
@@ -103,14 +112,17 @@ export function OrganizationSettings() {
         </div>
       ) : null}
 
-      {canUpdateOrg ? (
+      {showImport ? (
         <div className="list-enter" style={enterStyle(5)}>
           <ImportOrganizationCard enabled={canUpdateOrg} />
         </div>
       ) : null}
 
       {permissions?.canDeleteOrg ? (
-        <div className="list-enter" style={enterStyle(canUpdateOrg ? 6 : 4)}>
+        <div
+          className="list-enter"
+          style={enterStyle(showImport ? 6 : canUpdateOrg ? 5 : 4)}
+        >
           <DeleteOrganizationCard
             organizationId={organization.id}
             organizationName={organization.name}

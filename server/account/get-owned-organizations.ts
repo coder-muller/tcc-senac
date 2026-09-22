@@ -35,6 +35,6 @@ export async function getOwnedOrganizations(): Promise<
 
     return { data }
   } catch {
-    return { error: "Não foi possível carregar as organizações" }
+    return { error: "Não foi possível carregar as empresas" }
   }
 }

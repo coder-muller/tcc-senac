@@ -50,7 +50,7 @@ export function AdminOrganizationRowActions({
               onClick={() => setDeleteOpen(true)}
             >
               <TrashIcon />
-              Excluir organização
+              Excluir empresa
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
@@ -59,9 +59,9 @@ export function AdminOrganizationRowActions({
       <CustomAlertDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Excluir organização?"
+        title="Excluir empresa?"
         description={`${organization.name} e todos os dados associados serão excluídos. Esta ação não pode ser desfeita.`}
-        confirmLabel="Excluir organização"
+        confirmLabel="Excluir empresa"
         pendingLabel="Excluindo..."
         isPending={isDeleting}
         onConfirm={() =>

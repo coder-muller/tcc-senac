@@ -38,7 +38,7 @@ export const updateOrganizationSchema = z.object({
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>
 
 export const deleteOrganizationSchema = z.object({
-  organizationId: z.string().trim().min(1, "Organização inválida"),
+  organizationId: z.string().trim().min(1, "Empresa inválida"),
   confirmation: z.string().trim().min(1, "Confirmação obrigatória"),
 })
 
@@ -57,6 +57,7 @@ export const updateOrganizationSettingsSchema = z
     waitingEnabled: z.boolean().optional(),
     anamnesisEnabled: z.boolean().optional(),
     sessionsEnabled: z.boolean().optional(),
+    confirmationsEnabled: z.boolean().optional(),
     eventOverlapAllowed: z.boolean().optional(),
   })
   .refine(
@@ -64,6 +65,7 @@ export const updateOrganizationSettingsSchema = z
       value.waitingEnabled !== undefined ||
       value.anamnesisEnabled !== undefined ||
       value.sessionsEnabled !== undefined ||
+      value.confirmationsEnabled !== undefined ||
       value.eventOverlapAllowed !== undefined,
     { message: "Nenhuma configuração informada" }
   )
@@ -76,6 +78,7 @@ export type OrganizationSettingsDetails = {
   waitingEnabled: boolean
   anamnesisEnabled: boolean
   sessionsEnabled: boolean
+  confirmationsEnabled: boolean
   eventOverlapAllowed: boolean
 }
 

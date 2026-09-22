@@ -25,7 +25,7 @@ export async function getActiveMemberContext(): Promise<
   const organizationId = session.session.activeOrganizationId
 
   if (!organizationId) {
-    return { error: "Nenhuma organização ativa" }
+    return { error: "Nenhuma empresa ativa" }
   }
 
   const [member] = await db
@@ -40,7 +40,7 @@ export async function getActiveMemberContext(): Promise<
     .limit(1)
 
   if (!member) {
-    return { error: "Você não é membro desta organização" }
+    return { error: "Você não é membro desta empresa" }
   }
 
   return {

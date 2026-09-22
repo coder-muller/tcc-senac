@@ -349,7 +349,7 @@ export function FinancesPage() {
           Finanças
         </h1>
         <p className="text-sm text-pretty text-muted-foreground">
-          Acompanhe receitas e despesas da organização.
+          Acompanhe receitas e despesas da empresa.
         </p>
       </div>
       {canCreate ? (

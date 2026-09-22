@@ -42,7 +42,7 @@ export async function createOrganization(
     })
 
     if (!organization) {
-      return { error: "Não foi possível criar a organização" }
+      return { error: "Não foi possível criar a empresa" }
     }
 
     await insertDefaultOrganizationSettings(organization.id)
@@ -71,6 +71,6 @@ export async function createOrganization(
       },
     }
   } catch {
-    return { error: "Não foi possível criar a organização" }
+    return { error: "Não foi possível criar a empresa" }
   }
 }

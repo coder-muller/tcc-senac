@@ -65,7 +65,7 @@ export function AuditSettings() {
   const header = (
     <SettingsPageHeader
       title="Auditoria"
-      description="Histórico das alterações feitas nesta organização."
+      description="Histórico das alterações feitas nesta empresa."
     />
   )
 
@@ -111,7 +111,7 @@ export function AuditSettings() {
               <ListEmptyState
                 icon={LockIcon}
                 title="Acesso restrito"
-                description="Somente administradores podem ver a auditoria desta organização."
+                description="Somente administradores podem ver a auditoria desta empresa."
               />
             </CardContent>
           </Card>
@@ -134,7 +134,7 @@ export function AuditSettings() {
         <EmptyDescription>
           {isFiltering
             ? "Nenhum registro corresponde à busca ou ao filtro aplicado."
-            : "As ações feitas nesta organização aparecem aqui."}
+            : "As ações feitas nesta empresa aparecem aqui."}
         </EmptyDescription>
       </EmptyHeader>
       {isFiltering ? (

@@ -22,6 +22,7 @@ export async function getOrganizationSettings(): Promise<
       waitingEnabled: organizationSettings.waitingEnabled,
       anamnesisEnabled: organizationSettings.anamnesisEnabled,
       sessionsEnabled: organizationSettings.sessionsEnabled,
+      confirmationsEnabled: organizationSettings.confirmationsEnabled,
       eventOverlapAllowed: organizationSettings.eventOverlapAllowed,
     })
     .from(organizationSettings)
@@ -33,6 +34,7 @@ export async function getOrganizationSettings(): Promise<
       waitingEnabled: settings?.waitingEnabled ?? false,
       anamnesisEnabled: settings?.anamnesisEnabled ?? false,
       sessionsEnabled: settings?.sessionsEnabled ?? false,
+      confirmationsEnabled: settings?.confirmationsEnabled ?? false,
       eventOverlapAllowed: settings?.eventOverlapAllowed ?? false,
     },
   }

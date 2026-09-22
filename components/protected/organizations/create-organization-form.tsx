@@ -61,7 +61,7 @@ export function CreateOrganizationForm({
           name="name"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Nome da organização</FieldLabel>
+              <FieldLabel htmlFor={field.name}>Nome da empresa</FieldLabel>
               <FieldContent>
                 <Input
                   id={field.name}
@@ -91,7 +91,7 @@ export function CreateOrganizationForm({
               Criando...
             </>
           ) : (
-            "Criar organização"
+            "Criar empresa"
           )}
         </Button>
       </FieldGroup>

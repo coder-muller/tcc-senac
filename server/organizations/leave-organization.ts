@@ -28,7 +28,7 @@ export async function leaveOrganization(): Promise<
   if (hasOwnerRole(context.data.member.role)) {
     return {
       error:
-        "O proprietário não pode sair da organização. Exclua a organização se quiser encerrá-la",
+        "O proprietário não pode sair da empresa. Exclua a empresa se quiser encerrá-la",
     }
   }
 
@@ -47,7 +47,7 @@ export async function leaveOrganization(): Promise<
       headers: requestHeaders,
     })
   } catch {
-    return { error: "Não foi possível sair da organização" }
+    return { error: "Não foi possível sair da empresa" }
   }
 
   await tryRecordAuditLog({

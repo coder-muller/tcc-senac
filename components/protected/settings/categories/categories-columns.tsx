@@ -9,6 +9,11 @@ import { listTableFeatures } from "@/components/protected/list/list-table-featur
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 import { CategoryRowActions } from "./category-row-actions"
 
@@ -18,6 +23,11 @@ const columnHelper = createColumnHelper<
 >()
 
 const SKELETON_ROWS = 5
+
+// The badge says which category is the default without saying what that
+// decides; the hover does.
+const DEFAULT_CATEGORY_HINT =
+  "Recebimentos de pagamentos entram nesta categoria quando nenhuma outra é escolhida."
 
 export const categoriesColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
@@ -62,9 +72,15 @@ export function buildCategoriesColumns({
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate font-medium">{category.name}</span>
             {category.isDefault ? (
-              <Badge variant="secondary" className="shrink-0">
-                Padrão
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger
+                  render={<Badge variant="secondary" className="shrink-0" />}
+                >
+                  Padrão
+                  <span className="sr-only">{DEFAULT_CATEGORY_HINT}</span>
+                </TooltipTrigger>
+                <TooltipContent>{DEFAULT_CATEGORY_HINT}</TooltipContent>
+              </Tooltip>
             ) : null}
           </div>
         )

@@ -39,6 +39,11 @@ import { getRoleLabel } from "./utils"
 
 const NO_BUSY_MEMBERS: ReadonlySet<string> = new Set()
 
+// Underline tabs sit on the list's own border, Vercel style: without
+// `after:bottom-0` the mark floats 5px below it, detached.
+const tabTriggerClassName =
+  "h-10 flex-none rounded-none px-1 pb-2.5 has-data-[icon=inline-start]:pl-1 group-data-horizontal/tabs:after:bottom-0"
+
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
@@ -183,14 +188,12 @@ export function MembersSettings() {
   const handleLeave = useCallback(() => {
     leaveOrganizationMutation.mutate(undefined, {
       onSuccess: () => {
-        toast.success("Você saiu da organização")
+        toast.success("Você saiu da empresa")
         router.push("/dashboard")
         router.refresh()
       },
       onError: (error) => {
-        toast.error(
-          getErrorMessage(error, "Não foi possível sair da organização")
-        )
+        toast.error(getErrorMessage(error, "Não foi possível sair da empresa"))
       },
     })
   }, [leaveOrganizationMutation, router])
@@ -223,7 +226,7 @@ export function MembersSettings() {
           setRowSelection({})
           toast.success(
             count === 1
-              ? `${deleteTarget[0].user.name} foi removido da organização`
+              ? `${deleteTarget[0].user.name} foi removido da empresa`
               : `${count} membros foram removidos`
           )
         },
@@ -255,7 +258,7 @@ export function MembersSettings() {
         <EmptyDescription>
           {isFiltering
             ? "Nenhum membro corresponde à busca ou aos filtros aplicados."
-            : "As pessoas com acesso à organização aparecem aqui."}
+            : "As pessoas com acesso à empresa aparecem aqui."}
         </EmptyDescription>
       </EmptyHeader>
       {isFiltering ? (
@@ -330,7 +333,7 @@ export function MembersSettings() {
       <div className="flex w-full flex-col gap-6">
         <SettingsPageHeader
           title="Membros"
-          description="Quem tem acesso a esta organização e o que cada pessoa pode fazer."
+          description="Quem tem acesso a esta empresa e o que cada pessoa pode fazer."
           actions={
             isLoadingPermissions ? (
               <Skeleton className="h-9 w-44" />
@@ -368,16 +371,16 @@ export function MembersSettings() {
                   >
                     <TabsTrigger
                       value="members"
-                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                      className={tabTriggerClassName}
                     >
-                      <UsersIcon />
+                      <UsersIcon data-icon="inline-start" />
                       Membros
                     </TabsTrigger>
                     <TabsTrigger
                       value="invitations"
-                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                      className={tabTriggerClassName}
                     >
-                      <MailIcon />
+                      <MailIcon data-icon="inline-start" />
                       Convites
                       {invitationsState.invitations != null
                         ? ` (${invitationsState.invitations.total})`

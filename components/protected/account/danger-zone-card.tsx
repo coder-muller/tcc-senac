@@ -91,7 +91,7 @@ export function DangerZoneCard({
               {hasOwnedOrganizations ? (
                 <>
                   {" "}
-                  As organizações abaixo, das quais você é dono, também serão
+                  As empresas abaixo, das quais você é dono, também serão
                   apagadas e os demais membros perderão o acesso.
                 </>
               ) : null}

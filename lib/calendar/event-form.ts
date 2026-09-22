@@ -112,6 +112,7 @@ export function createEventFromForm(
     description: data.description ?? undefined,
     customerId: data.customer?.id,
     customer: data.customer?.name,
+    confirmationToken: crypto.randomUUID().replaceAll("-", ""),
   }
 }
 

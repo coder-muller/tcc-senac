@@ -78,6 +78,28 @@ export function OrganizationPreferenceCards({
     )
   }
 
+  function updateConfirmations(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { confirmationsEnabled: checked },
+      {
+        onSuccess: () => {
+          toast.success(
+            checked
+              ? "Confirmação de eventos ativada"
+              : "Confirmação de eventos desativada"
+          )
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar a confirmação de eventos", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
   function updateOverlap(checked: boolean) {
     if (isPending) return
 
@@ -104,7 +126,7 @@ export function OrganizationPreferenceCards({
     <>
       <OrganizationSwitchListCard
         title="Configurações"
-        description="Regras da agenda desta organização."
+        description="Regras da agenda desta empresa."
       >
         <SettingsSwitchRow
           title="Permitir sobreposição"
@@ -118,7 +140,7 @@ export function OrganizationPreferenceCards({
 
       <OrganizationSwitchListCard
         title="Funcionalidades"
-        description="Recursos opcionais desta organização."
+        description="Recursos opcionais desta empresa."
       >
         <SettingsSwitchRow
           title="Fila de espera"
@@ -140,11 +162,22 @@ export function OrganizationPreferenceCards({
 
         <SettingsSwitchRow
           title="Pacotes de sessões"
+          badge="Beta"
           description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
           checked={settings.sessionsEnabled}
           disabled={isPending}
           ariaLabel="Ativar pacotes de sessões"
           onCheckedChange={updateSessions}
+        />
+
+        <SettingsSwitchRow
+          title="Confirmação de eventos"
+          badge="Beta"
+          description="Peça ao cliente que confirme o horário por um link no WhatsApp e veja quem já respondeu."
+          checked={settings.confirmationsEnabled}
+          disabled={isPending}
+          ariaLabel="Ativar confirmação de eventos"
+          onCheckedChange={updateConfirmations}
         />
       </OrganizationSwitchListCard>
     </>

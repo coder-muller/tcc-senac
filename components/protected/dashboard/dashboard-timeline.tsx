@@ -77,9 +77,11 @@ export type TimelineEventHandlers = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   deletingEventId: string | null
   cancelingEventId: string | null
   waitingEventId: string | null
+  confirmingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
   deletingSeriesId: string | null
@@ -87,6 +89,7 @@ export type TimelineEventHandlers = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -624,10 +627,14 @@ export function DashboardTimeline({
                     canUpdate={handlers.canUpdate}
                     canDelete={handlers.canDelete}
                     waitingEnabled={handlers.waitingEnabled}
+                    confirmationsEnabled={handlers.confirmationsEnabled}
                     isDeleting={handlers.deletingEventId === item.event.id}
                     isCanceling={handlers.cancelingEventId === item.event.id}
                     isTogglingWaiting={
                       handlers.waitingEventId === item.event.id
+                    }
+                    isTogglingConfirmed={
+                      handlers.confirmingEventId === item.event.id
                     }
                     isRemovingPayment={
                       handlers.removingPaymentEventId === item.event.id
@@ -642,6 +649,7 @@ export function DashboardTimeline({
                     onDelete={handlers.onDelete}
                     onCancel={handlers.onCancel}
                     onToggleWaiting={handlers.onToggleWaiting}
+                    onToggleConfirmed={handlers.onToggleConfirmed}
                     onAddPayment={handlers.onAddPayment}
                     onRemovePayment={handlers.onRemovePayment}
                     onRemoveInstallments={handlers.onRemoveInstallments}
@@ -688,9 +696,13 @@ export function DashboardTimeline({
                   canUpdate={handlers.canUpdate}
                   canDelete={handlers.canDelete}
                   waitingEnabled={handlers.waitingEnabled}
+                  confirmationsEnabled={handlers.confirmationsEnabled}
                   isDeleting={handlers.deletingEventId === item.event.id}
                   isCanceling={handlers.cancelingEventId === item.event.id}
                   isTogglingWaiting={handlers.waitingEventId === item.event.id}
+                  isTogglingConfirmed={
+                    handlers.confirmingEventId === item.event.id
+                  }
                   isRemovingPayment={
                     handlers.removingPaymentEventId === item.event.id
                   }
@@ -702,6 +714,7 @@ export function DashboardTimeline({
                   onDelete={handlers.onDelete}
                   onCancel={handlers.onCancel}
                   onToggleWaiting={handlers.onToggleWaiting}
+                  onToggleConfirmed={handlers.onToggleConfirmed}
                   onAddPayment={handlers.onAddPayment}
                   onRemovePayment={handlers.onRemovePayment}
                   onRemoveInstallments={handlers.onRemoveInstallments}

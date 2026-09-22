@@ -81,7 +81,7 @@ export function OrganizationInfoForm({
       { name: data.name, logo: data.logo },
       {
         onSuccess: (result) => {
-          toast.success("Informações da organização atualizadas com sucesso!")
+          toast.success("Informações da empresa atualizadas com sucesso!")
           form.reset({
             slug: result.slug,
             name: result.name,
@@ -90,7 +90,7 @@ export function OrganizationInfoForm({
           router.refresh()
         },
         onError: (error) => {
-          toast.error("Falha ao atualizar informações da organização", {
+          toast.error("Falha ao atualizar informações da empresa", {
             description: error.message,
           })
         },
@@ -105,9 +105,9 @@ export function OrganizationInfoForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Informações da organização</CardTitle>
+        <CardTitle>Informações da empresa</CardTitle>
         <CardDescription>
-          Atualize os dados da organização visíveis para todos os membros.
+          Atualize os dados da empresa visíveis para todos os membros.
         </CardDescription>
       </CardHeader>
       <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -132,7 +132,7 @@ export function OrganizationInfoForm({
                     <FieldError>{fieldState.error.message}</FieldError>
                   ) : (
                     <FieldDescription>
-                      O identificador da organização não pode ser alterado.
+                      O identificador da empresa não pode ser alterado.
                     </FieldDescription>
                   )}
                 </Field>

@@ -324,8 +324,8 @@ export function AnamnesisSettings() {
             </EmptyMedia>
             <EmptyTitle>Anamnese desativada</EmptyTitle>
             <EmptyDescription>
-              Ative a anamnese nas configurações da organização para montar o
-              modelo de perguntas.
+              Ative a anamnese nas configurações da empresa para montar o modelo
+              de perguntas.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -333,7 +333,7 @@ export function AnamnesisSettings() {
               variant="outline"
               nativeButton={false}
               render={
-                <Link href="/settings/organization">Ir para organização</Link>
+                <Link href="/settings/organization">Ir para empresa</Link>
               }
             />
           </EmptyContent>

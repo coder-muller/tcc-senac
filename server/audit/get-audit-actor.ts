@@ -3,12 +3,13 @@ import { headers } from "next/headers"
 import { requireApiSession } from "@/lib/auth/session"
 
 export type AuditActor = {
-  userId: string
+  /** Null when the action came from outside a session, e.g. a client link. */
+  userId: string | null
   name: string
   email: string
   role: string
   image: string | null
-  sessionId: string
+  sessionId: string | null
   ipAddress: string | null
   userAgent: string | null
 }

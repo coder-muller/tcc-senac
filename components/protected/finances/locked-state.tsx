@@ -19,7 +19,7 @@ export function FinancesLockedState() {
         </EmptyMedia>
         <EmptyTitle>Acesso restrito</EmptyTitle>
         <EmptyDescription>
-          Somente administradores podem ver as finanças desta organização.
+          Somente administradores podem ver as finanças desta empresa.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
