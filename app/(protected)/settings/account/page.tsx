@@ -4,6 +4,7 @@ import { DangerZoneCard } from "@/components/protected/account/danger-zone-card"
 import { ProfileCard } from "@/components/protected/account/profile-card"
 import { SessionsCard } from "@/components/protected/account/sessions-card"
 import { UserInfoForm } from "@/components/protected/account/user-info-form"
+import { WelcomeGuideCard } from "@/components/protected/account/welcome-guide-card"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { requireSession } from "@/lib/auth/session"
 import { getOwnedOrganizations } from "@/server/account/get-owned-organizations"
@@ -45,6 +46,10 @@ export default async function AccountSettingsPage() {
       </div>
 
       <div className="list-enter" style={enterStyle(5)}>
+        <WelcomeGuideCard />
+      </div>
+
+      <div className="list-enter" style={enterStyle(6)}>
         <DangerZoneCard
           userEmail={user.email}
           ownedOrganizations={ownedOrganizations}

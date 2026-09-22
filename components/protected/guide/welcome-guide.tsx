@@ -47,13 +47,18 @@ function StepDots({ current }: { current: number }) {
   )
 }
 
+type GuideDialogProps = {
+  open: boolean
+  onClose: () => void
+}
+
 /**
- * The first run of the app, in eight cards. It is opt-out on purpose: skipping
- * is one click away and the escape key counts as skipping, because a guide
- * that gets in the way twice is a guide nobody reads once.
+ * The guide itself, told in eight cards. It takes its open state from outside
+ * so the same dialog serves the first run and the replay from the account
+ * page; either way closing it is the only way out. It keeps the step it was
+ * left on, so whoever reopens it remounts it to start over.
  */
-export function WelcomeGuide() {
-  const { seen, markSeen } = useGuideSeen()
+export function GuideDialog({ open, onClose }: GuideDialogProps) {
   const [index, setIndex] = useState(0)
   // Forward slides the card in from the right, back from the left, so the
   // motion says which way the guide moved.
@@ -71,7 +76,7 @@ export function WelcomeGuide() {
 
   function goNext() {
     if (isLast) {
-      markSeen()
+      onClose()
       return
     }
 
@@ -80,9 +85,9 @@ export function WelcomeGuide() {
 
   return (
     <Dialog
-      open={!seen}
-      onOpenChange={(open) => {
-        if (!open) markSeen()
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
       }}
     >
       <DialogContent
@@ -99,7 +104,7 @@ export function WelcomeGuide() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={markSeen}
+            onClick={onClose}
             className="-my-1 -mr-2 text-muted-foreground"
           >
             Pular
@@ -154,4 +159,15 @@ export function WelcomeGuide() {
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * The first run of the app. It is opt-out on purpose: skipping is one click
+ * away and the escape key counts as skipping, because a guide that gets in the
+ * way twice is a guide nobody reads once.
+ */
+export function WelcomeGuide() {
+  const { seen, markSeen } = useGuideSeen()
+
+  return <GuideDialog open={!seen} onClose={markSeen} />
 }
