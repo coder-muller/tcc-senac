@@ -228,7 +228,7 @@ export function needsConfirmation(
     customerId?: string | null
     canceledAt?: Date | null
     confirmedAt?: Date | null
-    start: Date
+    end: Date
   },
   now: Date
 ) {
@@ -236,7 +236,9 @@ export function needsConfirmation(
     Boolean(event.customerId) &&
     !isEventCanceled(event) &&
     !isEventConfirmed(event) &&
-    event.start >= startOfDay(now)
+    // Measured from the end, so an event still running today is marked like
+    // the day list marks it, and one that is over is left alone.
+    event.end > startOfDay(now)
   )
 }
 

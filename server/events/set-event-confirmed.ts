@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
@@ -88,13 +88,16 @@ export async function setEventConfirmed(
     .where(
       and(
         eq(events.id, existing.id),
-        eq(events.organizationId, context.data.organizationId)
+        eq(events.organizationId, context.data.organizationId),
+        isNull(events.canceledAt)
       )
     )
     .returning()
 
+  // The event was read a moment ago, so an empty result means the write's
+  // own guard rejected it: it was canceled in between.
   if (!row) {
-    return { error: "Evento não encontrado" }
+    return { error: "Este evento está cancelado" }
   }
 
   await tryRecordAuditLog({

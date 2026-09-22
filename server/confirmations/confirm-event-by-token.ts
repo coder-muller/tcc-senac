@@ -99,18 +99,48 @@ export async function confirmEventByToken(
       confirmedBy: "customer",
       updatedAt: confirmedAt,
     })
-    .where(and(eq(events.id, event.id), isNull(events.confirmedAt)))
+    // Cancellation was read a moment ago; the write itself has to hold both
+    // conditions, or a cancel landing in between would be overwritten.
+    .where(
+      and(
+        eq(events.id, event.id),
+        isNull(events.confirmedAt),
+        isNull(events.canceledAt)
+      )
+    )
     .returning()
 
-  // Lost the race against another tab or a second tap: the event is confirmed
-  // either way, so answer with the confirmation that won.
+  // The write found the event already answered or already canceled, so read
+  // back which one it was instead of guessing.
   if (!row) {
+    const [current] = await db
+      .select({
+        start: events.start,
+        end: events.end,
+        allDay: events.allDay,
+        confirmedAt: events.confirmedAt,
+        canceledAt: events.canceledAt,
+      })
+      .from(events)
+      .where(eq(events.id, event.id))
+      .limit(1)
+
+    if (current?.canceledAt) {
+      return { error: "Este horário foi cancelado" }
+    }
+
+    if (!current?.confirmedAt) {
+      return { error: "Não foi possível confirmar o horário" }
+    }
+
+    // Another tab or a second tap got there first; its answer is the one
+    // on record.
     return {
       data: {
-        start: event.start,
-        end: event.end,
-        allDay: event.allDay,
-        confirmedAt,
+        start: current.start,
+        end: current.end,
+        allDay: current.allDay,
+        confirmedAt: current.confirmedAt,
       },
     }
   }
