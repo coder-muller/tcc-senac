@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { format } from "date-fns"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon, UndoIcon } from "lucide-react"
 
 import type { ConfirmationRow } from "@/hooks/use-confirmations"
 import { cn } from "@/lib/utils"
@@ -13,10 +13,18 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Spinner } from "@/components/ui/spinner"
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon"
 
 import { collapsiblePanelClassName } from "./dashboard-collapsible"
@@ -67,11 +75,23 @@ function pendingLabel(pending: number, total: number) {
   return pending === 1 ? "1 pendente" : `${pending} pendentes`
 }
 
-function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
+type ConfirmationRowItemProps = {
+  row: ConfirmationRow
+  canUpdate: boolean
+  isToggling: boolean
+  onToggleConfirmed: (eventId: string, confirmed: boolean) => Promise<void>
+}
+
+function ConfirmationRowItem({
+  row,
+  canUpdate,
+  isToggling,
+  onToggleConfirmed,
+}: ConfirmationRowItemProps) {
   const confirmed = row.confirmedAt !== null
   const timeLabel = row.allDay ? "Dia" : format(row.start, "HH:mm")
 
-  return (
+  const tile = (
     <li className="flex min-h-11 items-center gap-3 rounded-md bg-muted/50 px-3 py-2 transition-colors duration-150 ease-out-strong hover:bg-muted">
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
         {timeLabel}
@@ -130,9 +150,52 @@ function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
       )}
     </li>
   )
+
+  // The client who answers by phone instead of by link gets marked here,
+  // where the question is being asked.
+  if (!canUpdate) {
+    return tile
+  }
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger render={tile} />
+      <ContextMenuContent>
+        <ContextMenuGroup>
+          <ContextMenuItem
+            disabled={isToggling}
+            onClick={() => {
+              void onToggleConfirmed(row.eventId, !confirmed)
+            }}
+          >
+            {isToggling ? (
+              <Spinner />
+            ) : confirmed ? (
+              <UndoIcon />
+            ) : (
+              <CheckIcon />
+            )}
+            {confirmed ? "Desfazer confirmação" : "Marcar como confirmado"}
+          </ContextMenuItem>
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
+  )
 }
 
-export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
+type DashboardConfirmationsProps = {
+  rows: ConfirmationRow[]
+  canUpdate: boolean
+  confirmingEventId: string | null
+  onToggleConfirmed: (eventId: string, confirmed: boolean) => Promise<void>
+}
+
+export function DashboardConfirmations({
+  rows,
+  canUpdate,
+  confirmingEventId,
+  onToggleConfirmed,
+}: DashboardConfirmationsProps) {
   const pending = rows.filter((row) => row.confirmedAt === null).length
   const [open, setOpen] = useSectionOpen(pending > 0)
   const summary = pendingLabel(pending, rows.length)
@@ -177,7 +240,13 @@ export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
               divider that would have to move with the breakpoint. */}
           <ul className="grid grid-cols-1 gap-2 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((row) => (
-              <ConfirmationRowItem key={row.eventId} row={row} />
+              <ConfirmationRowItem
+                key={row.eventId}
+                row={row}
+                canUpdate={canUpdate}
+                isToggling={confirmingEventId === row.eventId}
+                onToggleConfirmed={onToggleConfirmed}
+              />
             ))}
           </ul>
         </CollapsibleContent>

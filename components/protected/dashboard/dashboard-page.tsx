@@ -402,13 +402,10 @@ export function DashboardPage({
     }
   }
 
-  async function handleToggleConfirmed(
-    event: CalendarEvent,
-    confirmed: boolean
-  ) {
+  async function confirmEventById(eventId: string, confirmed: boolean) {
     try {
       await setEventConfirmedMutation.mutateAsync({
-        id: event.id,
+        id: eventId,
         confirmed,
       })
       toast.success(confirmed ? "Evento confirmado" : "Confirmação desfeita")
@@ -423,6 +420,13 @@ export function DashboardPage({
       )
       throw error
     }
+  }
+
+  async function handleToggleConfirmed(
+    event: CalendarEvent,
+    confirmed: boolean
+  ) {
+    await confirmEventById(event.id, confirmed)
   }
 
   async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
@@ -671,7 +675,12 @@ export function DashboardPage({
 
           {confirmationsEnabled && confirmationRows.length > 0 ? (
             <div className={gutter}>
-              <DashboardConfirmations rows={confirmationRows} />
+              <DashboardConfirmations
+                rows={confirmationRows}
+                canUpdate={canUpdate}
+                confirmingEventId={confirmingEventId}
+                onToggleConfirmed={confirmEventById}
+              />
             </div>
           ) : null}
         </>
