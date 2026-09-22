@@ -15,45 +15,35 @@ import {
 import { GUIDE_STEPS } from "./guide-steps"
 import { useGuideSeen } from "./use-guide-seen"
 
-function StepDots({
-  current,
-  onSelect,
-}: {
-  current: number
-  onSelect: (index: number) => void
-}) {
+/**
+ * A reading of where the guide is, not a control. Eight dots inside a dialog
+ * this narrow cannot carry a touch target worth tapping, and the guide is
+ * linear anyway: the footer buttons and the arrow keys are the way through.
+ */
+function StepDots({ current }: { current: number }) {
   return (
-    <div
-      role="group"
-      aria-label="Etapas do guia"
-      className="flex items-center gap-1.5"
-    >
+    <ol aria-label="Etapas do guia" className="flex items-center gap-1.5">
       {GUIDE_STEPS.map((step, index) => {
         const active = index === current
 
         return (
-          <button
+          <li
             key={step.key}
-            type="button"
-            aria-label={`Etapa ${index + 1}: ${step.title}`}
             aria-current={active ? "step" : undefined}
-            onClick={() => onSelect(index)}
-            className="group -my-2 py-2 outline-none"
+            className={cn(
+              "h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out-strong motion-reduce:transition-[background-color]",
+              active
+                ? "w-5 bg-foreground"
+                : index < current
+                  ? "w-1.5 bg-foreground/40"
+                  : "w-1.5 bg-border"
+            )}
           >
-            <span
-              className={cn(
-                "block h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out-strong group-focus-visible:ring-2 group-focus-visible:ring-ring/50 motion-reduce:transition-[background-color]",
-                active
-                  ? "w-5 bg-foreground"
-                  : index < current
-                    ? "w-1.5 bg-foreground/40"
-                    : "w-1.5 bg-border"
-              )}
-            />
-          </button>
+            <span className="sr-only">{`Etapa ${index + 1}: ${step.title}`}</span>
+          </li>
         )
       })}
-    </div>
+    </ol>
   )
 }
 
@@ -104,7 +94,7 @@ export function WelcomeGuide() {
         className="gap-5 sm:max-w-md md:max-w-lg"
       >
         <div className="flex items-center justify-between gap-4">
-          <StepDots current={index} onSelect={goTo} />
+          <StepDots current={index} />
           <Button
             type="button"
             variant="ghost"
