@@ -119,7 +119,6 @@ export function OrganizationPreferenceCards({
       <OrganizationSwitchListCard
         title="Funcionalidades"
         description="Recursos opcionais desta empresa."
-        badge="Beta"
       >
         <SettingsSwitchRow
           title="Fila de espera"
@@ -141,6 +140,7 @@ export function OrganizationPreferenceCards({
 
         <SettingsSwitchRow
           title="Pacotes de sessões"
+          badge="Beta"
           description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
           checked={settings.sessionsEnabled}
           disabled={isPending}
