@@ -51,10 +51,10 @@ export const GUIDE_STEPS: GuideStep[] = [
     title: "O menu sai do caminho",
     body: (
       <>
-        A barra lateral abre e fecha no botão do canto, ou pelo atalho{" "}
-        <ModKey /> <Kbd>B</Kbd>. Fechada, a agenda fica com a tela inteira. A
-        busca, em <Kbd>F</Kbd>, encontra clientes, eventos e lançamentos sem que
-        você precise sair da página.
+        No computador, a barra lateral abre e fecha no botão do canto ou pelo
+        atalho <ModKey /> <Kbd>B</Kbd>. No telefone, o menu e a busca ficam no
+        botão flutuante do rodapé. A busca alcança clientes, eventos e
+        lançamentos de qualquer página, e responde à tecla <Kbd>F</Kbd>.
       </>
     ),
     figure: () => <SidebarFigure />,
