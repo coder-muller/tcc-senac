@@ -174,34 +174,38 @@ export function CustomersFigure() {
   )
 }
 
-/** A week already carrying a routine, with the new block landing on top. */
-const WEEK_COLUMNS: { top: number; height: number; filled?: boolean }[][] = [
+/**
+ * A week already carrying a routine, with the new block landing on top. The
+ * days are deliberately uneven: an even spread reads as a spreadsheet, and
+ * nobody's week looks like one. One day runs full and overlaps itself, one
+ * barely happens.
+ */
+type WeekBlock = {
+  top: number
+  height: number
+  left?: number
+  width?: number
+  filled?: boolean
+}
+
+const WEEK_COLUMNS: WeekBlock[][] = [
+  [{ top: 10, height: 14 }],
   [
-    { top: 6, height: 17 },
-    { top: 33, height: 13 },
-    { top: 60, height: 22 },
+    { top: 26, height: 22 },
+    { top: 62, height: 10 },
   ],
   [
-    { top: 3, height: 21 },
-    { top: 38, height: 15 },
-    { top: 68, height: 12 },
+    { top: 14, height: 30, filled: true },
+    { top: 56, height: 12 },
   ],
   [
-    { top: 12, height: 26, filled: true },
-    { top: 50, height: 14 },
-    { top: 74, height: 16 },
+    { top: 4, height: 12 },
+    { top: 20, height: 24, width: 54 },
+    { top: 26, height: 16, left: 58, width: 42 },
+    { top: 52, height: 9 },
+    { top: 66, height: 24 },
   ],
-  [
-    { top: 5, height: 13 },
-    { top: 25, height: 19 },
-    { top: 56, height: 17 },
-    { top: 82, height: 11 },
-  ],
-  [
-    { top: 9, height: 15 },
-    { top: 36, height: 25 },
-    { top: 72, height: 18 },
-  ],
+  [{ top: 34, height: 38 }],
 ]
 
 export function EventFigure() {
@@ -225,7 +229,7 @@ export function EventFigure() {
           {WEEK_COLUMNS.map((blocks, column) => (
             <div
               key={column}
-              className="relative flex-1 rounded-sm bg-card/60 ring-1 ring-border/60"
+              className="relative flex-1 rounded-sm bg-card/60 p-1 ring-1 ring-border/60"
             >
               {blocks.map((block) => {
                 // The new block waits for the routine to settle before it
@@ -234,15 +238,17 @@ export function EventFigure() {
 
                 return (
                   <span
-                    key={block.top}
+                    key={`${block.top}-${block.left ?? 0}`}
                     className={cn(
-                      "absolute inset-x-1 rounded-xs fade-in-0 zoom-in-95",
+                      "absolute rounded-xs fade-in-0 zoom-in-95",
                       block.filled ? "bg-foreground" : "bg-foreground/15",
                       enter
                     )}
                     style={{
                       top: `${block.top}%`,
                       height: `${block.height}%`,
+                      left: `${block.left ?? 0}%`,
+                      width: `${block.width ?? 100}%`,
                       ...delay(step),
                     }}
                   />
