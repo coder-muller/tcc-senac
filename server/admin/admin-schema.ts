@@ -25,7 +25,7 @@ export const adminUserIdSchema = z.object({
 })
 
 export const adminOrganizationIdSchema = z.object({
-  organizationId: z.string().min(1, "Organização inválida"),
+  organizationId: z.string().min(1, "Empresa inválida"),
 })
 
 export type GetAdminListInput = z.input<typeof getAdminListSchema>

@@ -163,7 +163,7 @@ export function StorageSettings() {
   const header = (
     <SettingsPageHeader
       title="Armazenamento"
-      description="Espaço usado pelos arquivos desta organização."
+      description="Espaço usado pelos arquivos desta empresa."
     />
   )
 
@@ -349,7 +349,7 @@ export function StorageSettings() {
               <ListEmptyState
                 icon={LockIcon}
                 title="Acesso restrito"
-                description="Somente administradores podem ver o armazenamento desta organização."
+                description="Somente administradores podem ver o armazenamento desta empresa."
               />
             </CardContent>
           </Card>

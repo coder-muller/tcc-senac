@@ -266,7 +266,7 @@ export function CustomerAnamnesisPage() {
               </EmptyMedia>
               <EmptyTitle>Anamnese desativada</EmptyTitle>
               <EmptyDescription>
-                Ative a ficha de anamnese nas configurações da organização para
+                Ative a ficha de anamnese nas configurações da empresa para
                 preencher a dos clientes.
               </EmptyDescription>
             </EmptyHeader>

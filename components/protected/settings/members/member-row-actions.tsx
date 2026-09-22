@@ -146,7 +146,7 @@ export function MemberRowActions({
                   onClick={() => setLeaveOpen(true)}
                 >
                   <LogOutIcon />
-                  Sair da organização
+                  Sair da empresa
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuGroup>
@@ -157,9 +157,9 @@ export function MemberRowActions({
       <CustomAlertDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
-        title="Sair da organização?"
-        description="Você perderá o acesso a esta organização. Para voltar, será necessário um novo convite."
-        confirmLabel="Sair da organização"
+        title="Sair da empresa?"
+        description="Você perderá o acesso a esta empresa. Para voltar, será necessário um novo convite."
+        confirmLabel="Sair da empresa"
         pendingLabel="Saindo..."
         isPending={isLeaving}
         onConfirm={onLeave}

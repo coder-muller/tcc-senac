@@ -26,7 +26,7 @@ export async function removeMember(input: {
   }
 
   if (input.memberId === context.data.member.id) {
-    return { error: "Use a opção de sair da organização para se remover" }
+    return { error: "Use a opção de sair da empresa para se remover" }
   }
 
   const requestHeaders = await headers()

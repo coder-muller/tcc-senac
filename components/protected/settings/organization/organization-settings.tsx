@@ -36,8 +36,8 @@ export function OrganizationSettings() {
 
   const header = (
     <SettingsPageHeader
-      title="Organização"
-      description="Nome, preferências e exclusão desta organização."
+      title="Empresa"
+      description="Nome, preferências e exclusão desta empresa."
     />
   )
 
@@ -72,7 +72,7 @@ export function OrganizationSettings() {
           {error?.message ??
             permissionsError?.message ??
             settingsError?.message ??
-            "Não foi possível carregar a organização"}
+            "Não foi possível carregar a empresa"}
         </p>
       </div>
     )

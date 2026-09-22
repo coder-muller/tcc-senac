@@ -293,7 +293,7 @@ export function CategoriesSettings() {
       <div className="flex w-full flex-col gap-4">
         <SettingsPageHeader
           title="Categorias"
-          description="Organize as transações da organização."
+          description="Organize as transações da empresa."
           actions={
             isLoadingPermissions ? (
               <Skeleton className="h-9 w-40" />

@@ -145,7 +145,7 @@ export function AdminUserRowActions({
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Excluir usuário?"
-        description={`${user.name} será removido da plataforma. Organizações das quais é proprietário também serão excluídas. Esta ação não pode ser desfeita.`}
+        description={`${user.name} será removido da plataforma. Empresas das quais é proprietário também serão excluídas. Esta ação não pode ser desfeita.`}
         confirmLabel="Excluir usuário"
         pendingLabel="Excluindo..."
         isPending={isDeleting}

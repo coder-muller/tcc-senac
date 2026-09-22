@@ -45,7 +45,7 @@ export type SettingsNavItem = {
 
 export const settingsNav: SettingsNavItem[] = [
   { title: "Conta", href: "/settings/account" },
-  { title: "Organização", href: "/settings/organization" },
+  { title: "Empresa", href: "/settings/organization" },
   { title: "Membros", href: "/settings/members" },
   { title: "Categorias", href: "/settings/categories" },
   { title: "Anamnese", href: "/settings/anamnesis", feature: "anamnesis" },
@@ -55,7 +55,7 @@ export const settingsNav: SettingsNavItem[] = [
 
 export const adminNav: SettingsNavItem[] = [
   { title: "Usuários", href: "/admin/users" },
-  { title: "Organizações", href: "/admin/organizations" },
+  { title: "Empresas", href: "/admin/organizations" },
 ]
 
 export type BreadcrumbSegment = {

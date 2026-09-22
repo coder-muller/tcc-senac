@@ -71,14 +71,14 @@ export function Onboarding({ user, invitations }: OnboardingProps) {
             >
               {hasInvitations
                 ? `Bem-vindo, ${user.name.split(" ")[0]}!`
-                : "Crie sua organização"}
+                : "Crie sua empresa"}
             </h1>
             <p
               className={`text-pretty text-muted-foreground ${enterClassName}`}
               style={{ animationDelay: "75ms" }}
             >
               {hasInvitations
-                ? "Entre em uma organização existente ou crie a sua."
+                ? "Entre em uma empresa existente ou crie a sua."
                 : "É onde sua equipe e seus agendamentos vão morar."}
             </p>
           </div>
@@ -101,7 +101,7 @@ export function Onboarding({ user, invitations }: OnboardingProps) {
               >
                 <div className="h-px flex-1 bg-border" />
                 <span className="text-xs text-muted-foreground">
-                  ou crie uma nova organização
+                  ou crie uma nova empresa
                 </span>
                 <div className="h-px flex-1 bg-border" />
               </div>

@@ -134,7 +134,7 @@ export function InvitationsInbox() {
         <PopoverHeader className="border-b px-3 py-2.5">
           <PopoverTitle>Convites</PopoverTitle>
           <PopoverDescription className="sr-only">
-            Aceite ou recuse convites para organizações
+            Aceite ou recuse convites para empresas
           </PopoverDescription>
         </PopoverHeader>
         <InvitationsInboxBody

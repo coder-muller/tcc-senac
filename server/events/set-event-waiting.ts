@@ -37,7 +37,7 @@ export async function setEventWaiting(
   const waitingEnabled = await isWaitingEnabled(context.data.organizationId)
 
   if (!waitingEnabled) {
-    return { error: "A fila de espera está desativada para esta organização" }
+    return { error: "A fila de espera está desativada para esta empresa" }
   }
 
   const waitingAt = result.data.waiting ? new Date() : null

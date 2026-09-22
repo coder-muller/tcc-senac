@@ -39,7 +39,7 @@ export function buildOrganizationsColumns({
   return columnHelper.columns([
     columnHelper.accessor("name", {
       id: "organization",
-      header: "Organização",
+      header: "Empresa",
       cell: ({ row }) => {
         const organization = row.original
 

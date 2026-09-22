@@ -38,7 +38,7 @@ export const updateOrganizationSchema = z.object({
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>
 
 export const deleteOrganizationSchema = z.object({
-  organizationId: z.string().trim().min(1, "Organização inválida"),
+  organizationId: z.string().trim().min(1, "Empresa inválida"),
   confirmation: z.string().trim().min(1, "Confirmação obrigatória"),
 })
 

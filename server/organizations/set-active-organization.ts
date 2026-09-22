@@ -22,6 +22,6 @@ export async function setActiveOrganization(input: {
 
     return { data: { organizationId: input.organizationId } }
   } catch {
-    return { error: "Não foi possível trocar de organização" }
+    return { error: "Não foi possível trocar de empresa" }
   }
 }
