@@ -124,9 +124,9 @@ export const GUIDE_STEPS: GuideStep[] = [
     title: "Você está pronto",
     body: (
       <>
-        Viu como é simples? Com clientes, agenda e dinheiro no mesmo lugar, já
-        dá para tocar a rotina da empresa por aqui. O resto você descobre
-        usando, e a busca encurta o caminho sempre que precisar.
+        Viu como é simples? Clientes, agenda e dinheiro ficam no mesmo lugar, e
+        o dia a dia da empresa passa a caber em uma tela só. O resto você
+        descobre usando, e a busca encurta o caminho sempre que precisar.
       </>
     ),
     figure: () => <ReadyFigure />,
