@@ -19,6 +19,8 @@ export type ConfirmationRow = {
   start: Date
   allDay: boolean
   confirmedAt: Date | null
+  /** Over already: the public link would only answer "já passou". */
+  ended: boolean
   whatsAppHref: string | null
 }
 
@@ -46,6 +48,7 @@ export function useDayConfirmations(
       return response.data.map((row) => ({
         ...row,
         start: new Date(row.start),
+        end: new Date(row.end),
         confirmedAt: row.confirmedAt ? new Date(row.confirmedAt) : null,
       }))
     },
@@ -57,18 +60,21 @@ export function useDayConfirmations(
     // The link points back at whichever host the user is on, so a preview
     // deploy never sends a client to production and back.
     const origin = typeof window === "undefined" ? "" : window.location.origin
+    const now = new Date()
 
     return data.map((row) => {
+      const ended = row.end < now
       const number = toWhatsAppNumber(row.customerPhone)
-      const message = number
-        ? buildConfirmationMessage({
-            eventId: row.eventId,
-            customerName: row.customerName,
-            start: row.start,
-            allDay: row.allDay,
-            link: buildConfirmationLink(origin, row.confirmationToken),
-          })
-        : null
+      const message =
+        number && !ended
+          ? buildConfirmationMessage({
+              eventId: row.eventId,
+              customerName: row.customerName,
+              start: row.start,
+              allDay: row.allDay,
+              link: buildConfirmationLink(origin, row.confirmationToken),
+            })
+          : null
 
       return {
         eventId: row.eventId,
@@ -77,6 +83,7 @@ export function useDayConfirmations(
         start: row.start,
         allDay: row.allDay,
         confirmedAt: row.confirmedAt,
+        ended,
         whatsAppHref:
           number && message ? buildWhatsAppHref(number, message) : null,
       }

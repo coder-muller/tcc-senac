@@ -125,9 +125,11 @@ function ConfirmationRowItem({
           <TooltipTrigger
             render={<span tabIndex={0} className="shrink-0" />}
             aria-label={
-              row.phone
-                ? "Telefone do cliente em formato inválido"
-                : "Cliente sem telefone cadastrado"
+              row.ended
+                ? "Este horário já passou"
+                : row.phone
+                  ? "Telefone do cliente em formato inválido"
+                  : "Cliente sem telefone cadastrado"
             }
           >
             <Button
@@ -142,9 +144,11 @@ function ConfirmationRowItem({
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            {row.phone
-              ? "O telefone deste cliente está em um formato que não dá para abrir no WhatsApp."
-              : "Este cliente não tem telefone para ser contactado."}
+            {row.ended
+              ? "Este horário já passou, e o link só diria isso ao cliente."
+              : row.phone
+                ? "O telefone deste cliente está em um formato que não dá para abrir no WhatsApp."
+                : "Este cliente não tem telefone para ser contactado."}
           </TooltipContent>
         </Tooltip>
       )}

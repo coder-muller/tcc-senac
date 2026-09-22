@@ -48,6 +48,7 @@ export type DayConfirmation = {
   customerName: string
   customerPhone: string | null
   start: Date
+  end: Date
   allDay: boolean
   confirmedAt: Date | null
   confirmationToken: string

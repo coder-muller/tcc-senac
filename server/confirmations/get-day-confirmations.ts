@@ -47,6 +47,7 @@ export async function getDayConfirmations(
       customerName: customers.name,
       customerPhone: customers.phone,
       start: events.start,
+      end: events.end,
       allDay: events.allDay,
       confirmedAt: events.confirmedAt,
       confirmationToken: events.confirmationToken,
