@@ -77,7 +77,9 @@ export async function updateOrganizationSettings(
           ...(waitingEnabled !== undefined ? { waitingEnabled } : {}),
           ...(anamnesisEnabled !== undefined ? { anamnesisEnabled } : {}),
           ...(sessionsEnabled !== undefined ? { sessionsEnabled } : {}),
-          ...(confirmationsEnabled !== undefined ? { confirmationsEnabled } : {}),
+          ...(confirmationsEnabled !== undefined
+            ? { confirmationsEnabled }
+            : {}),
           ...(eventOverlapAllowed !== undefined ? { eventOverlapAllowed } : {}),
           updatedAt: now,
         },

@@ -18,9 +18,11 @@ type CalendarMonthViewProps = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   deletingEventId: string | null
   cancelingEventId: string | null
   waitingEventId: string | null
+  confirmingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
   deletingSeriesId: string | null
@@ -29,6 +31,7 @@ type CalendarMonthViewProps = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -53,9 +56,11 @@ export function CalendarMonthView({
   canUpdate,
   canDelete,
   waitingEnabled,
+  confirmationsEnabled,
   deletingEventId,
   cancelingEventId,
   waitingEventId,
+  confirmingEventId,
   removingPaymentEventId,
   removingInstallmentsEventId,
   deletingSeriesId,
@@ -64,6 +69,7 @@ export function CalendarMonthView({
   onDelete,
   onCancel,
   onToggleWaiting,
+  onToggleConfirmed,
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
@@ -130,9 +136,11 @@ export function CalendarMonthView({
                     canUpdate={canUpdate}
                     canDelete={canDelete}
                     waitingEnabled={waitingEnabled}
+                    confirmationsEnabled={confirmationsEnabled}
                     isDeleting={deletingEventId === event.id}
                     isCanceling={cancelingEventId === event.id}
                     isTogglingWaiting={waitingEventId === event.id}
+                    isTogglingConfirmed={confirmingEventId === event.id}
                     isRemovingPayment={removingPaymentEventId === event.id}
                     isRemovingInstallments={
                       removingInstallmentsEventId === event.id
@@ -142,6 +150,7 @@ export function CalendarMonthView({
                     onDelete={onDelete}
                     onCancel={onCancel}
                     onToggleWaiting={onToggleWaiting}
+                    onToggleConfirmed={onToggleConfirmed}
                     onAddPayment={onAddPayment}
                     onRemovePayment={onRemovePayment}
                     onRemoveInstallments={onRemoveInstallments}

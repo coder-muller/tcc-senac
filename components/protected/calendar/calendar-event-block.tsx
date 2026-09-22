@@ -11,6 +11,10 @@ import {
   CalendarEventChrome,
   type CalendarEventChromeProps,
 } from "./calendar-event-chrome"
+import {
+  unconfirmedFenceClassName,
+  useEventUnconfirmed,
+} from "./use-event-unconfirmed"
 
 type TimedLayout = {
   top: number
@@ -36,6 +40,7 @@ export function CalendarEventBlock({
   layout,
   className,
   waitingEnabled,
+  confirmationsEnabled,
   ...chromeProps
 }: CalendarEventBlockProps) {
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
@@ -43,6 +48,7 @@ export function CalendarEventBlock({
   const compact = variant === "timed" && height < 24
   const showTime = variant === "timed" && height >= 40
   const waiting = waitingEnabled && isEventWaiting(event)
+  const unconfirmed = useEventUnconfirmed(event, confirmationsEnabled)
 
   const triggerClassName = cn(
     "relative isolate cursor-pointer overflow-hidden rounded-md text-left outline-none",
@@ -53,6 +59,7 @@ export function CalendarEventBlock({
     variant === "timed" && "absolute",
     variant === "all-day" && "h-[22px] min-w-0",
     variant === "month" && "h-5 w-full min-w-0",
+    unconfirmed && !waiting && unconfirmedFenceClassName,
     className
   )
   const triggerStyle =
@@ -70,6 +77,7 @@ export function CalendarEventBlock({
     <CalendarEventChrome
       event={event}
       waitingEnabled={waitingEnabled}
+      confirmationsEnabled={confirmationsEnabled}
       triggerClassName={triggerClassName}
       triggerStyle={triggerStyle}
       {...chromeProps}

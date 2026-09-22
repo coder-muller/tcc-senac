@@ -2,6 +2,7 @@
 
 import { roleCan } from "@/lib/auth/role-can"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
+import { isConfirmationsEnabled } from "@/server/organizations/is-confirmations-enabled"
 import { isSessionsEnabled } from "@/server/organizations/is-sessions-enabled"
 import { isWaitingEnabled } from "@/server/organizations/is-waiting-enabled"
 
@@ -17,10 +18,12 @@ export async function getEventPermissions(): Promise<
   }
 
   const { member, organizationId } = context.data
-  const [waitingEnabled, sessionsEnabled] = await Promise.all([
-    isWaitingEnabled(organizationId),
-    isSessionsEnabled(organizationId),
-  ])
+  const [waitingEnabled, sessionsEnabled, confirmationsEnabled] =
+    await Promise.all([
+      isWaitingEnabled(organizationId),
+      isSessionsEnabled(organizationId),
+      isConfirmationsEnabled(organizationId),
+    ])
 
   return {
     data: {
@@ -29,6 +32,7 @@ export async function getEventPermissions(): Promise<
       canDelete: roleCan(member.role, { event: ["delete"] }),
       waitingEnabled,
       sessionsEnabled,
+      confirmationsEnabled,
     },
   }
 }

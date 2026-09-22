@@ -35,9 +35,11 @@ type CalendarTimeGridProps = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   deletingEventId: string | null
   cancelingEventId: string | null
   waitingEventId: string | null
+  confirmingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
   deletingSeriesId: string | null
@@ -46,6 +48,7 @@ type CalendarTimeGridProps = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -59,9 +62,11 @@ export function CalendarTimeGrid({
   canUpdate,
   canDelete,
   waitingEnabled,
+  confirmationsEnabled,
   deletingEventId,
   cancelingEventId,
   waitingEventId,
+  confirmingEventId,
   removingPaymentEventId,
   removingInstallmentsEventId,
   deletingSeriesId,
@@ -70,6 +75,7 @@ export function CalendarTimeGrid({
   onDelete,
   onCancel,
   onToggleWaiting,
+  onToggleConfirmed,
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
@@ -240,9 +246,11 @@ export function CalendarTimeGrid({
                       canUpdate={canUpdate}
                       canDelete={canDelete}
                       waitingEnabled={waitingEnabled}
+                      confirmationsEnabled={confirmationsEnabled}
                       isDeleting={deletingEventId === item.event.id}
                       isCanceling={cancelingEventId === item.event.id}
                       isTogglingWaiting={waitingEventId === item.event.id}
+                      isTogglingConfirmed={confirmingEventId === item.event.id}
                       isRemovingPayment={
                         removingPaymentEventId === item.event.id
                       }
@@ -254,6 +262,7 @@ export function CalendarTimeGrid({
                       onDelete={onDelete}
                       onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
+                      onToggleConfirmed={onToggleConfirmed}
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
                       onRemoveInstallments={onRemoveInstallments}
@@ -335,9 +344,11 @@ export function CalendarTimeGrid({
                       canUpdate={canUpdate}
                       canDelete={canDelete}
                       waitingEnabled={waitingEnabled}
+                      confirmationsEnabled={confirmationsEnabled}
                       isDeleting={deletingEventId === laid.event.id}
                       isCanceling={cancelingEventId === laid.event.id}
                       isTogglingWaiting={waitingEventId === laid.event.id}
+                      isTogglingConfirmed={confirmingEventId === laid.event.id}
                       isRemovingPayment={
                         removingPaymentEventId === laid.event.id
                       }
@@ -349,6 +360,7 @@ export function CalendarTimeGrid({
                       onDelete={onDelete}
                       onCancel={onCancel}
                       onToggleWaiting={onToggleWaiting}
+                      onToggleConfirmed={onToggleConfirmed}
                       onAddPayment={onAddPayment}
                       onRemovePayment={onRemovePayment}
                       onRemoveInstallments={onRemoveInstallments}

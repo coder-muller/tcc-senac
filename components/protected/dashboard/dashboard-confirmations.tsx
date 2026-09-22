@@ -1,0 +1,178 @@
+"use client"
+
+import { useState } from "react"
+import { format } from "date-fns"
+import { CheckIcon, ChevronDownIcon } from "lucide-react"
+
+import type { ConfirmationRow } from "@/hooks/use-confirmations"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon"
+
+import {
+  collapsiblePanelClassName,
+  collapsibleTriggerClassName,
+} from "./dashboard-collapsible"
+
+const STORAGE_KEY = "moment:confirmations-open"
+
+/**
+ * The section opens on its own while someone still owes an answer, and the
+ * user's own choice outranks that for the rest of the browser.
+ */
+function useSectionOpen(hasPending: boolean) {
+  const [open, setOpen] = useState(() => {
+    if (typeof window === "undefined") return hasPending
+
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY)
+
+      if (stored === "open" || stored === "closed") {
+        return stored === "open"
+      }
+    } catch {
+      // Private mode or blocked storage: the default stands.
+    }
+
+    return hasPending
+  })
+
+  function change(next: boolean) {
+    setOpen(next)
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? "open" : "closed")
+    } catch {
+      // Best effort; the section still works without the memory.
+    }
+  }
+
+  return [open, change] as const
+}
+
+function pendingLabel(pending: number, total: number) {
+  if (total === 0) return null
+  if (pending === 0) return "Tudo confirmado"
+
+  return pending === 1 ? "1 pendente" : `${pending} pendentes`
+}
+
+function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
+  const confirmed = row.confirmedAt !== null
+  const timeLabel = row.allDay ? "Dia" : format(row.start, "HH:mm")
+
+  return (
+    <li className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5">
+      <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">
+        {timeLabel}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {row.customerName}
+      </span>
+      {confirmed ? (
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <CheckIcon aria-hidden className="size-3.5" />
+          Confirmado
+        </span>
+      ) : row.whatsAppHref ? (
+        <Button
+          render={
+            <a
+              href={row.whatsAppHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          }
+          size="sm"
+          variant="outline"
+          className="shrink-0"
+        >
+          <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
+          Enviar
+        </Button>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span tabIndex={0} className="shrink-0" />}
+            aria-label={
+              row.phone
+                ? "Telefone do cliente em formato inválido"
+                : "Cliente sem telefone cadastrado"
+            }
+          >
+            <Button size="sm" variant="outline" disabled tabIndex={-1}>
+              <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
+              Enviar
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {row.phone
+              ? "O telefone deste cliente está em um formato que não dá para abrir no WhatsApp."
+              : "Este cliente não tem telefone para ser contactado."}
+          </TooltipContent>
+        </Tooltip>
+      )}
+    </li>
+  )
+}
+
+export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
+  const pending = rows.filter((row) => row.confirmedAt === null).length
+  const [open, setOpen] = useSectionOpen(pending > 0)
+  const summary = pendingLabel(pending, rows.length)
+
+  return (
+    <section
+      aria-labelledby="dashboard-confirmations-title"
+      className="flex flex-col"
+    >
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        className="group/confirmations"
+      >
+        <CollapsibleTrigger className={collapsibleTriggerClassName}>
+          <h2
+            id="dashboard-confirmations-title"
+            className="font-heading text-lg font-semibold tracking-tight"
+          >
+            Confirmações de hoje
+          </h2>
+          <span className="ml-auto flex items-center gap-2">
+            {summary ? (
+              <span
+                className={cn(
+                  "text-xs tabular-nums",
+                  pending > 0 ? "text-foreground" : "text-muted-foreground"
+                )}
+              >
+                {summary}
+              </span>
+            ) : null}
+            <ChevronDownIcon
+              aria-hidden
+              className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/confirmations:rotate-180 motion-reduce:transition-none"
+            />
+          </span>
+        </CollapsibleTrigger>
+        <CollapsibleContent className={collapsiblePanelClassName}>
+          <ul className="flex flex-col pt-1">
+            {rows.map((row) => (
+              <ConfirmationRowItem key={row.eventId} row={row} />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </section>
+  )
+}

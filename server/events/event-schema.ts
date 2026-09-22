@@ -196,4 +196,5 @@ export type EventPermissions = {
   canDelete: boolean
   waitingEnabled: boolean
   sessionsEnabled: boolean
+  confirmationsEnabled: boolean
 }

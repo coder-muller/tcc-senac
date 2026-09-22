@@ -24,21 +24,21 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 
+import {
+  collapsiblePanelClassName,
+  collapsibleTriggerClassName,
+} from "./dashboard-collapsible"
 import { DashboardEventRow } from "./dashboard-event-row"
-
-const collapsibleTriggerClassName =
-  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
-
-const collapsiblePanelClassName =
-  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out-strong data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity] [&[hidden]:not([hidden='until-found'])]:hidden"
 
 type EventRowHandlers = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   deletingEventId: string | null
   cancelingEventId: string | null
   waitingEventId: string | null
+  confirmingEventId: string | null
   removingPaymentEventId: string | null
   removingInstallmentsEventId: string | null
   deletingSeriesId: string | null
@@ -46,6 +46,7 @@ type EventRowHandlers = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -95,9 +96,11 @@ function EventList({
             canUpdate={handlers.canUpdate}
             canDelete={handlers.canDelete}
             waitingEnabled={handlers.waitingEnabled}
+            confirmationsEnabled={handlers.confirmationsEnabled}
             isDeleting={handlers.deletingEventId === event.id}
             isCanceling={handlers.cancelingEventId === event.id}
             isTogglingWaiting={handlers.waitingEventId === event.id}
+            isTogglingConfirmed={handlers.confirmingEventId === event.id}
             isRemovingPayment={handlers.removingPaymentEventId === event.id}
             isRemovingInstallments={
               handlers.removingInstallmentsEventId === event.id
@@ -107,6 +110,7 @@ function EventList({
             onDelete={handlers.onDelete}
             onCancel={handlers.onCancel}
             onToggleWaiting={handlers.onToggleWaiting}
+            onToggleConfirmed={handlers.onToggleConfirmed}
             onAddPayment={handlers.onAddPayment}
             onRemovePayment={handlers.onRemovePayment}
             onRemoveInstallments={handlers.onRemoveInstallments}

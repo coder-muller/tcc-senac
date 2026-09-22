@@ -23,6 +23,10 @@ import {
   CalendarEventChrome,
   type CalendarEventChromeProps,
 } from "@/components/protected/calendar/calendar-event-chrome"
+import {
+  unconfirmedFenceClassName,
+  useEventUnconfirmed,
+} from "@/components/protected/calendar/use-event-unconfirmed"
 
 /**
  * The expanded card. Width and height are animated rather than a transform:
@@ -61,6 +65,7 @@ export function DashboardTimelineBlock({
   onToggle,
   event,
   waitingEnabled,
+  confirmationsEnabled,
   canUpdate,
   isTogglingWaiting,
   onToggleWaiting,
@@ -68,6 +73,7 @@ export function DashboardTimelineBlock({
 }: DashboardTimelineBlockProps) {
   const { width } = layout
   const waiting = waitingEnabled && isEventWaiting(event)
+  const unconfirmed = useEventUnconfirmed(event, confirmationsEnabled)
   const past = event.end <= now
   const live = event.start <= now && event.end > now
   const paymentState = getEventPaymentState(event)
@@ -131,6 +137,7 @@ export function DashboardTimelineBlock({
     <CalendarEventChrome
       event={event}
       waitingEnabled={waitingEnabled}
+      confirmationsEnabled={confirmationsEnabled}
       canUpdate={canUpdate}
       isTogglingWaiting={isTogglingWaiting}
       onToggleWaiting={onToggleWaiting}
@@ -153,7 +160,8 @@ export function DashboardTimelineBlock({
         past && !expanded && "opacity-55 hover:opacity-100",
         waiting &&
           !expanded &&
-          "shadow-[inset_0_0_0_1px_var(--calendar-waiting)] ring-calendar-waiting/20"
+          "shadow-[inset_0_0_0_1px_var(--calendar-waiting)] ring-calendar-waiting/20",
+        unconfirmed && !waiting && unconfirmedFenceClassName
       )}
       triggerStyle={{
         left: layout.left + 3,
@@ -357,17 +365,22 @@ export function DashboardTimelineAllDayBlock({
   width,
   top,
   event,
+  confirmationsEnabled,
   ...chromeProps
 }: DashboardTimelineAllDayBlockProps) {
+  const unconfirmed = useEventUnconfirmed(event, confirmationsEnabled)
+
   return (
     <CalendarEventChrome
       event={event}
+      confirmationsEnabled={confirmationsEnabled}
       popoverSide="bottom"
       triggerClassName={cn(
         "absolute flex cursor-pointer items-center rounded-md text-left outline-none",
         "bg-(--event-bg) text-(--event-fg)",
         "transition-[filter] duration-150 ease-out",
-        "hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring/50"
+        "hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring/50",
+        unconfirmed && unconfirmedFenceClassName
       )}
       triggerStyle={{ left, width, top, height: ALL_DAY_ROW_HEIGHT }}
       {...chromeProps}
