@@ -115,6 +115,26 @@ export function useAdminOrganizations() {
     },
   })
 
+  // Each organization leaves through its own server call, so the batch
+  // runs one at a time and stops at the first refusal.
+  const deleteOrganizationsMutation = useMutation({
+    mutationFn: async (organizationIds: string[]) => {
+      for (const organizationId of organizationIds) {
+        const response = await deleteAdminOrganization({ organizationId })
+
+        if ("error" in response) {
+          throw new Error(response.error)
+        }
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: adminOrganizationsKeys.lists(),
+      })
+      router.refresh()
+    },
+  })
+
   const total = organizations?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const hasOrganizations = total > 0
@@ -134,6 +154,7 @@ export function useAdminOrganizations() {
     refetchOrganizations,
 
     deleteOrganizationMutation,
+    deleteOrganizationsMutation,
 
     handlePageChange: (nextPage: number) =>
       replaceListParams({ page: nextPage }),

@@ -1,11 +1,14 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useEffect } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import type { RowSelectionState } from "@tanstack/react-table"
 import { Building2Icon, SearchIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAdminOrganizations } from "@/hooks/use-admin-organizations"
+import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
+import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
@@ -23,6 +26,10 @@ import {
 
 import { AdminOrganizationsTable } from "./organizations-table"
 
+// Each organization leaves through its own server call, so the batch
+// stays small.
+const DELETE_ORGANIZATIONS_MAX = 20
+
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
@@ -39,6 +46,7 @@ export function AdminOrganizations() {
     errorOrganizations,
     refetchOrganizations,
     deleteOrganizationMutation,
+    deleteOrganizationsMutation,
     handlePageChange,
     handleSearchChange,
     page,
@@ -48,6 +56,94 @@ export function AdminOrganizations() {
     hasNextPage,
     hasPreviousPage,
   } = useAdminOrganizations()
+
+  // Targets outlive their dialog so the content holds while it fades out.
+  const [deleteTarget, setDeleteTarget] = useState<AdminOrganizationListItem[]>(
+    []
+  )
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+
+  // Selection survives paging but not a new search: it changes which rows
+  // the selection was about.
+  const [previousSearch, setPreviousSearch] = useState(search)
+
+  if (search !== previousSearch) {
+    setPreviousSearch(search)
+    setRowSelection({})
+  }
+
+  // Selected rows may live on pages no longer on screen; remember every
+  // organization seen so the dialog can still name them.
+  const [organizationsById, setOrganizationsById] = useState<
+    ReadonlyMap<string, AdminOrganizationListItem>
+  >(() => new Map())
+
+  const unseenOrganizations =
+    organizations?.data.filter(
+      (organization) => organizationsById.get(organization.id) !== organization
+    ) ?? []
+
+  if (unseenOrganizations.length > 0) {
+    const next = new Map(organizationsById)
+
+    for (const organization of unseenOrganizations) {
+      next.set(organization.id, organization)
+    }
+
+    setOrganizationsById(next)
+  }
+
+  const selectedOrganizations = useMemo(
+    () =>
+      Object.keys(rowSelection)
+        .filter((id) => rowSelection[id])
+        .map((id) => organizationsById.get(id))
+        .filter((organization) => organization !== undefined),
+    [organizationsById, rowSelection]
+  )
+
+  const handleRequestDelete = useCallback(
+    (targets: AdminOrganizationListItem[]) => {
+      if (targets.length > 0) {
+        setDeleteTarget(targets)
+        setIsDeleteOpen(true)
+      }
+    },
+    []
+  )
+
+  function handleConfirmDelete() {
+    const count = deleteTarget.length
+
+    if (count === 0) {
+      return
+    }
+
+    deleteOrganizationsMutation.mutate(
+      deleteTarget.map((organization) => organization.id),
+      {
+        onSuccess: () => {
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.success(
+            count === 1
+              ? `${deleteTarget[0].name} foi excluída`
+              : `${count} organizações foram excluídas`
+          )
+        },
+        onError: (error) => {
+          // Part of the batch may already be gone; the list refetches, so a
+          // fresh selection beats retrying ids that no longer exist.
+          setIsDeleteOpen(false)
+          setRowSelection({})
+          toast.error(
+            getErrorMessage(error, "Não foi possível excluir as organizações")
+          )
+        },
+      }
+    )
+  }
 
   function handleMutationError(error: Error) {
     toast.error(error.message)
@@ -100,75 +196,96 @@ export function AdminOrganizations() {
   )
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <SettingsPageHeader
-        title="Organizações"
-        description="Todas as organizações da plataforma."
-      />
+    <>
+      <div className="flex w-full flex-col gap-4">
+        <SettingsPageHeader
+          title="Organizações"
+          description="Todas as organizações da plataforma."
+        />
 
-      <p role="status" className="sr-only">
-        {isFetchingOrganizations && organizations
-          ? "Atualizando organizações…"
-          : ""}
-      </p>
+        <p role="status" className="sr-only">
+          {isFetchingOrganizations && organizations
+            ? "Atualizando organizações…"
+            : ""}
+        </p>
 
-      <div className="flex flex-col gap-4">
-        <div className="list-enter" style={enterStyle(2)}>
-          <ListToolbar
-            search={searchInput}
-            onSearchChange={handleSearchChange}
-            placeholder="Buscar organizações"
-            searchLabel="Buscar organizações por nome ou slug"
-            selectedCount={0}
-            selectionLabel=""
-            onDeleteSelected={() => {}}
-            onClearSelection={() => {}}
-            hotkeysEnabled={true}
-          />
-        </div>
-
-        <div className="list-enter" style={enterStyle(3)}>
-          {errorOrganizations && !organizations ? (
-            <ListErrorState
-              title="Não foi possível carregar as organizações"
-              onRetry={() => void refetchOrganizations()}
+        <div className="flex flex-col gap-4">
+          <div className="list-enter" style={enterStyle(2)}>
+            <ListToolbar
+              search={searchInput}
+              onSearchChange={handleSearchChange}
+              placeholder="Buscar organizações"
+              searchLabel="Buscar organizações por nome ou slug"
+              selectedCount={selectedOrganizations.length}
+              selectionLabel="Ações para as organizações selecionadas"
+              onDeleteSelected={() =>
+                handleRequestDelete(selectedOrganizations)
+              }
+              onClearSelection={() => setRowSelection({})}
+              hotkeysEnabled={!isDeleteOpen}
             />
-          ) : (
-            <ListCard>
-              <AdminOrganizationsTable
-                organizations={organizations?.data}
-                isLoading={isLoadingOrganizations}
-                isFetching={isFetchingOrganizations}
-                deletingOrganizationId={
-                  deleteOrganizationMutation.isPending
-                    ? (deleteOrganizationMutation.variables?.organizationId ??
-                      null)
-                    : null
-                }
-                onDelete={(organizationId, onSuccess) =>
-                  deleteOrganizationMutation.mutate(
-                    { organizationId },
-                    { onSuccess, onError: handleMutationError }
-                  )
-                }
-                emptyState={emptyState}
-              />
+          </div>
 
-              {organizations ? (
-                <ListPagination
-                  page={page}
-                  limit={limit}
-                  total={organizations.total}
-                  onPageChange={handlePageChange}
-                  hasPreviousPage={hasPreviousPage}
-                  hasNextPage={hasNextPage}
-                  itemLabel="organizações"
+          <div className="list-enter" style={enterStyle(3)}>
+            {errorOrganizations && !organizations ? (
+              <ListErrorState
+                title="Não foi possível carregar as organizações"
+                onRetry={() => void refetchOrganizations()}
+              />
+            ) : (
+              <ListCard>
+                <AdminOrganizationsTable
+                  organizations={organizations?.data}
+                  isLoading={isLoadingOrganizations}
+                  isFetching={isFetchingOrganizations}
+                  deletingOrganizationId={
+                    deleteOrganizationMutation.isPending
+                      ? (deleteOrganizationMutation.variables?.organizationId ??
+                        null)
+                      : null
+                  }
+                  onDelete={(organizationId, onSuccess) =>
+                    deleteOrganizationMutation.mutate(
+                      { organizationId },
+                      { onSuccess, onError: handleMutationError }
+                    )
+                  }
+                  rowSelection={rowSelection}
+                  onRowSelectionChange={setRowSelection}
+                  emptyState={emptyState}
                 />
-              ) : null}
-            </ListCard>
-          )}
+
+                {organizations ? (
+                  <ListPagination
+                    page={page}
+                    limit={limit}
+                    total={organizations.total}
+                    onPageChange={handlePageChange}
+                    hasPreviousPage={hasPreviousPage}
+                    hasNextPage={hasNextPage}
+                    itemLabel="organizações"
+                  />
+                ) : null}
+              </ListCard>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      <DeleteItemsDialog
+        items={deleteTarget.map((organization) => ({
+          id: organization.id,
+          title: organization.name,
+          subtitle: organization.slug,
+        }))}
+        noun={["organização", "organizações"]}
+        description="A organização e todos os dados associados serão excluídos. Esta ação não pode ser desfeita."
+        maxItems={DELETE_ORGANIZATIONS_MAX}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={handleConfirmDelete}
+        isPending={deleteOrganizationsMutation.isPending}
+      />
+    </>
   )
 }
