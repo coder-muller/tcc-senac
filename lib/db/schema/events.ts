@@ -1,5 +1,12 @@
 import { relations, sql } from "drizzle-orm"
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core"
 
 import { organizations } from "./auth"
 import { customers } from "./customers"
@@ -24,6 +31,14 @@ export const events = pgTable(
     seriesId: text("series_id"),
     waitingAt: timestamp("waiting_at", { withTimezone: true }),
     canceledAt: timestamp("canceled_at", { withTimezone: true }),
+    /** Opaque token for the public /confirmar/<token> route. */
+    confirmationToken: text("confirmation_token")
+      .notNull()
+      .$defaultFn(() => crypto.randomUUID().replaceAll("-", "")),
+    /** When the event was confirmed. Null until then. */
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    /** "customer" or "organization". Always null when confirmedAt is null. */
+    confirmedBy: text("confirmed_by"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at")
       .$onUpdate(() => new Date())
@@ -36,6 +51,7 @@ export const events = pgTable(
       table.start
     ),
     index("events_customerId_idx").on(table.customerId),
+    uniqueIndex("events_confirmationToken_idx").on(table.confirmationToken),
     index("events_organizationId_seriesId_idx").on(
       table.organizationId,
       table.seriesId
