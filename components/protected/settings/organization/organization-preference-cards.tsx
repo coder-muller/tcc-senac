@@ -78,6 +78,28 @@ export function OrganizationPreferenceCards({
     )
   }
 
+  function updateConfirmations(checked: boolean) {
+    if (isPending) return
+
+    updateSettings.mutate(
+      { confirmationsEnabled: checked },
+      {
+        onSuccess: () => {
+          toast.success(
+            checked
+              ? "Confirmação de eventos ativada"
+              : "Confirmação de eventos desativada"
+          )
+        },
+        onError: (error) => {
+          toast.error("Não foi possível atualizar a confirmação de eventos", {
+            description: error.message,
+          })
+        },
+      }
+    )
+  }
+
   function updateOverlap(checked: boolean) {
     if (isPending) return
 
@@ -146,6 +168,16 @@ export function OrganizationPreferenceCards({
           disabled={isPending}
           ariaLabel="Ativar pacotes de sessões"
           onCheckedChange={updateSessions}
+        />
+
+        <SettingsSwitchRow
+          title="Confirmação de eventos"
+          badge="Beta"
+          description="Peça ao cliente que confirme o horário por um link no WhatsApp e veja quem já respondeu."
+          checked={settings.confirmationsEnabled}
+          disabled={isPending}
+          ariaLabel="Ativar confirmação de eventos"
+          onCheckedChange={updateConfirmations}
         />
       </OrganizationSwitchListCard>
     </>

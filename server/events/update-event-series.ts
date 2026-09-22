@@ -302,6 +302,11 @@ export async function updateEventSeries(
         []
 
       // The edited session takes the form as a whole, date included.
+      const editedMoved =
+        result.data.start.getTime() !== existing.start.getTime() ||
+        result.data.end.getTime() !== existing.end.getTime() ||
+        result.data.allDay !== existing.allDay
+
       const [updated] = await tx
         .update(events)
         .set({
@@ -311,6 +316,9 @@ export async function updateEventSeries(
           end: result.data.end,
           allDay: result.data.allDay,
           tone: result.data.tone,
+          // The answer was about the old time; a moved session has to ask
+          // again.
+          ...(editedMoved ? { confirmedAt: null, confirmedBy: null } : {}),
           updatedAt: now,
         })
         .where(eq(events.id, existing.id))
@@ -348,9 +356,18 @@ export async function updateEventSeries(
 
         if (!next) continue
 
+        const sessionMoved =
+          next.start.getTime() !== session.start.getTime() ||
+          next.end.getTime() !== session.end.getTime() ||
+          next.allDay !== session.allDay
+
         await tx
           .update(events)
-          .set({ ...next, updatedAt: now })
+          .set({
+            ...next,
+            ...(sessionMoved ? { confirmedAt: null, confirmedBy: null } : {}),
+            updatedAt: now,
+          })
           .where(eq(events.id, session.id))
 
         touched.push({ id: session.id, ...next })

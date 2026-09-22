@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { format, isSameDay, startOfDay } from "date-fns"
+import { addDays, format, isSameDay, startOfDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { PlusIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import { useDayConfirmations } from "@/hooks/use-confirmations"
 import { useEvents } from "@/hooks/use-events"
 import { useHotkey } from "@/hooks/use-hotkey"
 import {
@@ -41,6 +42,7 @@ import { Button } from "@/components/ui/button"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { DashboardConfirmations } from "./dashboard-confirmations"
 import { DashboardDayAgenda } from "./dashboard-day-agenda"
 import { DashboardReportsBanner } from "./dashboard-reports-banner"
 import { DashboardTimeline } from "./dashboard-timeline"
@@ -120,6 +122,7 @@ export function DashboardPage({
     updateEventSeriesMutation,
     deleteEventMutation,
     setEventWaitingMutation,
+    setEventConfirmedMutation,
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
@@ -158,6 +161,15 @@ export function DashboardPage({
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
   const waitingEnabled = permissions?.waitingEnabled ?? false
+  const confirmationsEnabled = permissions?.confirmationsEnabled ?? false
+  const confirmationRange = useMemo(
+    () => ({ from: today, to: addDays(today, 1) }),
+    [today]
+  )
+  const confirmationRows = useDayConfirmations(
+    confirmationRange,
+    confirmationsEnabled
+  )
   const deletingEventId = deleteEventMutation.isPending
     ? (deleteEventMutation.variables ?? null)
     : null
@@ -169,6 +181,9 @@ export function DashboardPage({
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const confirmingEventId = setEventConfirmedMutation.isPending
+    ? (setEventConfirmedMutation.variables?.id ?? null)
     : null
   const removingInstallmentsEventId = deleteEventInstallmentsMutation.isPending
     ? (deleteEventInstallmentsMutation.variables?.eventId ?? null)
@@ -387,6 +402,33 @@ export function DashboardPage({
     }
   }
 
+  async function confirmEventById(eventId: string, confirmed: boolean) {
+    try {
+      await setEventConfirmedMutation.mutateAsync({
+        id: eventId,
+        confirmed,
+      })
+      toast.success(confirmed ? "Evento confirmado" : "Confirmação desfeita")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          confirmed
+            ? "Não foi possível confirmar o evento"
+            : "Não foi possível desfazer a confirmação"
+        )
+      )
+      throw error
+    }
+  }
+
+  async function handleToggleConfirmed(
+    event: CalendarEvent,
+    confirmed: boolean
+  ) {
+    await confirmEventById(event.id, confirmed)
+  }
+
   async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
     try {
       await setEventWaitingMutation.mutateAsync({
@@ -485,9 +527,11 @@ export function DashboardPage({
     canUpdate,
     canDelete,
     waitingEnabled,
+    confirmationsEnabled,
     deletingEventId,
     cancelingEventId,
     waitingEventId,
+    confirmingEventId,
     removingPaymentEventId,
     removingInstallmentsEventId,
     deletingSeriesId,
@@ -495,6 +539,7 @@ export function DashboardPage({
     onDelete: handleDelete,
     onCancel: handleCancel,
     onToggleWaiting: handleToggleWaiting,
+    onToggleConfirmed: handleToggleConfirmed,
     onAddPayment: handleAddPayment,
     onRemovePayment: handleRemovePayment,
     onRemoveInstallments: handleRemoveInstallments,
@@ -627,6 +672,17 @@ export function DashboardPage({
               {...eventHandlers}
             />
           </section>
+
+          {confirmationsEnabled && confirmationRows.length > 0 ? (
+            <div className={gutter}>
+              <DashboardConfirmations
+                rows={confirmationRows}
+                canUpdate={canUpdate}
+                confirmingEventId={confirmingEventId}
+                onToggleConfirmed={confirmEventById}
+              />
+            </div>
+          ) : null}
         </>
       )}
 

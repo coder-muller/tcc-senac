@@ -2,9 +2,11 @@
 
 import React, { useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
+import { format } from "date-fns"
 import {
   BanIcon,
   BanknoteIcon,
+  CheckIcon,
   ClockIcon,
   LayersIcon,
   PencilIcon,
@@ -16,6 +18,7 @@ import {
   formatSessionPosition,
   formatTimeRange,
   getEventPaymentState,
+  isEventConfirmed,
   isEventWaiting,
   type CalendarEvent,
 } from "@/lib/calendar"
@@ -43,9 +46,11 @@ export type CalendarEventChromeProps = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   isDeleting?: boolean
   isCanceling?: boolean
   isTogglingWaiting?: boolean
+  isTogglingConfirmed?: boolean
   isRemovingPayment?: boolean
   isRemovingInstallments?: boolean
   isDeletingSeries?: boolean
@@ -65,6 +70,7 @@ export type CalendarEventChromeProps = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -77,9 +83,11 @@ export function CalendarEventChrome({
   canUpdate,
   canDelete,
   waitingEnabled,
+  confirmationsEnabled,
   isDeleting = false,
   isCanceling = false,
   isTogglingWaiting = false,
+  isTogglingConfirmed = false,
   isRemovingPayment = false,
   isRemovingInstallments = false,
   isDeletingSeries = false,
@@ -94,6 +102,7 @@ export function CalendarEventChrome({
   onDelete,
   onCancel,
   onToggleWaiting,
+  onToggleConfirmed,
   onAddPayment,
   onRemovePayment,
   onRemoveInstallments,
@@ -119,6 +128,14 @@ export function CalendarEventChrome({
   const timeLabel = formatTimeRange(event.start, event.end, event.allDay)
   const showMenu = canUpdate || canDelete
   const waiting = waitingEnabled && isEventWaiting(event)
+  const confirmed = isEventConfirmed(event)
+  // Confirming needs someone to confirm with, and a canceled event is not
+  // waiting on an answer.
+  const canConfirm =
+    confirmationsEnabled &&
+    canUpdate &&
+    Boolean(event.customerId) &&
+    !event.canceledAt
   const installmentsLabel = installments
     ? `${installments.paid}/${installments.total} pagas`
     : null
@@ -176,6 +193,18 @@ export function CalendarEventChrome({
             ) : (
               <span>Pago</span>
             )}
+          </div>
+        ) : null}
+        {confirmationsEnabled && confirmed && event.confirmedAt ? (
+          <div className="flex items-center gap-2">
+            <CheckIcon className="size-3.5 shrink-0" />
+            <span>
+              {event.confirmedBy === "organization"
+                ? "Confirmado por você"
+                : "Confirmado pelo cliente"}
+              {" · "}
+              {format(event.confirmedAt, "dd/MM 'às' HH:mm")}
+            </span>
           </div>
         ) : null}
         {event.description ? (
@@ -265,6 +294,22 @@ export function CalendarEventChrome({
         <ContextMenu>
           {surface}
           <ContextMenuContent>
+            {canConfirm ? (
+              <>
+                <ContextMenuGroup>
+                  <ContextMenuItem
+                    disabled={isTogglingConfirmed}
+                    onClick={() => {
+                      void onToggleConfirmed(event, !confirmed)
+                    }}
+                  >
+                    {isTogglingConfirmed ? <Spinner /> : <CheckIcon />}
+                    {confirmed ? "Desfazer confirmação" : "Confirmar"}
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+                <ContextMenuSeparator />
+              </>
+            ) : null}
             {canUpdate && !isPaid && !hasInstallments ? (
               <>
                 <ContextMenuGroup>

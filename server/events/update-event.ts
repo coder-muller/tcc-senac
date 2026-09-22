@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
+import { createConfirmationToken } from "@/lib/confirmations/token"
 import { db } from "@/lib/db"
 import { events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
@@ -68,6 +69,13 @@ export async function updateEvent(
       return { ok: false as const, error: "Evento não encontrado" }
     }
 
+    const nextCustomerId = customer.data?.id ?? null
+    const changedCustomer = nextCustomerId !== existing.customerId
+    const moved =
+      result.data.start.getTime() !== existing.start.getTime() ||
+      result.data.end.getTime() !== existing.end.getTime() ||
+      result.data.allDay !== existing.allDay
+
     const [linkedPayment] = await tx
       .select({ id: transactions.id })
       .from(transactions)
@@ -83,9 +91,7 @@ export async function updateEvent(
     // transaction, so those two stay; the event itself can still be moved
     // to another day or time, which is what people ask for.
     if (linkedPayment) {
-      const nextCustomerId = customer.data?.id ?? null
-
-      if (nextCustomerId !== existing.customerId) {
+      if (changedCustomer) {
         return {
           ok: false as const,
           error: "O cliente de um evento pago não pode mudar",
@@ -102,10 +108,7 @@ export async function updateEvent(
 
     // A session was sold as part of the customer's package; the charge stays
     // with them, so the session cannot move to somebody else.
-    if (
-      existing.seriesId &&
-      (customer.data?.id ?? null) !== existing.customerId
-    ) {
+    if (existing.seriesId && changedCustomer) {
       return {
         ok: false as const,
         error: "Uma sessão de pacote não pode mudar de cliente",
@@ -127,13 +130,23 @@ export async function updateEvent(
     const [row] = await tx
       .update(events)
       .set({
-        customerId: customer.data?.id ?? null,
+        customerId: nextCustomerId,
         title,
         description: result.data.description,
         start: result.data.start,
         end: result.data.end,
         allDay: result.data.allDay,
         tone: result.data.tone,
+        // A confirmation answers one time with one person, so moving the
+        // event or handing it to somebody else makes the old answer stale.
+        // The handover also has to invalidate the link: it greets whoever
+        // opens it by the current customer's name.
+        ...(changedCustomer || moved
+          ? { confirmedAt: null, confirmedBy: null }
+          : {}),
+        ...(changedCustomer
+          ? { confirmationToken: createConfirmationToken() }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(events.id, existing.id))

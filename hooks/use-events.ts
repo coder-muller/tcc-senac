@@ -18,6 +18,7 @@ import { deleteEventPayment } from "@/server/events/delete-event-payment"
 import type {
   CreateEventInput,
   SetEventCanceledInput,
+  SetEventConfirmedInput,
   SetEventWaitingInput,
   UpdateEventInput,
 } from "@/server/events/event-schema"
@@ -39,6 +40,7 @@ import type {
 import { getEventSeriesSessions } from "@/server/events/get-event-series-sessions"
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
+import { setEventConfirmed } from "@/server/events/set-event-confirmed"
 import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
 import { updateEventSeries } from "@/server/events/update-event-series"
@@ -64,6 +66,7 @@ function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
     end: new Date(event.end),
     waitingAt: event.waitingAt ? new Date(event.waitingAt) : undefined,
     canceledAt: event.canceledAt ? new Date(event.canceledAt) : undefined,
+    confirmedAt: event.confirmedAt ? new Date(event.confirmedAt) : undefined,
   }
 }
 
@@ -214,6 +217,19 @@ export function useEvents(range: { from: Date; to: Date }) {
     },
   })
 
+  const setEventConfirmedMutation = useMutation({
+    mutationFn: async (input: SetEventConfirmedInput) => {
+      const response = await setEventConfirmed(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return reviveCalendarEvent(response.data)
+    },
+    onSuccess: invalidateEvents,
+  })
+
   const setEventCanceledMutation = useMutation({
     mutationFn: async (input: SetEventCanceledInput) => {
       const response = await setEventCanceled(input)
@@ -346,6 +362,7 @@ export function useEvents(range: { from: Date; to: Date }) {
     updateEventMutation,
     deleteEventMutation,
     setEventWaitingMutation,
+    setEventConfirmedMutation,
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,

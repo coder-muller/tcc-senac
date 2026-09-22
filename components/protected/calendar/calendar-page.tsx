@@ -81,6 +81,7 @@ export function CalendarPage() {
     updateEventSeriesMutation,
     deleteEventMutation,
     setEventWaitingMutation,
+    setEventConfirmedMutation,
     setEventCanceledMutation,
     createEventPaymentMutation,
     deleteEventPaymentMutation,
@@ -127,6 +128,7 @@ export function CalendarPage() {
   const canUpdate = permissions?.canUpdate ?? false
   const canDelete = permissions?.canDelete ?? false
   const waitingEnabled = permissions?.waitingEnabled ?? false
+  const confirmationsEnabled = permissions?.confirmationsEnabled ?? false
   const sessionsEnabled = permissions?.sessionsEnabled ?? false
   const deletingSeriesId = deleteEventSeriesMutation.isPending
     ? (deleteEventSeriesMutation.variables?.id ?? null)
@@ -139,6 +141,9 @@ export function CalendarPage() {
     : null
   const waitingEventId = setEventWaitingMutation.isPending
     ? (setEventWaitingMutation.variables?.id ?? null)
+    : null
+  const confirmingEventId = setEventConfirmedMutation.isPending
+    ? (setEventConfirmedMutation.variables?.id ?? null)
     : null
   const removingInstallmentsEventId = deleteEventInstallmentsMutation.isPending
     ? (deleteEventInstallmentsMutation.variables?.eventId ?? null)
@@ -374,6 +379,29 @@ export function CalendarPage() {
     }
   }
 
+  async function handleToggleConfirmed(
+    event: CalendarEvent,
+    confirmed: boolean
+  ) {
+    try {
+      await setEventConfirmedMutation.mutateAsync({
+        id: event.id,
+        confirmed,
+      })
+      toast.success(confirmed ? "Evento confirmado" : "Confirmação desfeita")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          confirmed
+            ? "Não foi possível confirmar o evento"
+            : "Não foi possível desfazer a confirmação"
+        )
+      )
+      throw error
+    }
+  }
+
   async function handleToggleWaiting(event: CalendarEvent, waiting: boolean) {
     try {
       await setEventWaitingMutation.mutateAsync({
@@ -542,9 +570,11 @@ export function CalendarPage() {
               canUpdate={canUpdate}
               canDelete={canDelete}
               waitingEnabled={waitingEnabled}
+              confirmationsEnabled={confirmationsEnabled}
               deletingEventId={deletingEventId}
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
+              confirmingEventId={confirmingEventId}
               removingPaymentEventId={removingPaymentEventId}
               removingInstallmentsEventId={removingInstallmentsEventId}
               deletingSeriesId={deletingSeriesId}
@@ -553,6 +583,7 @@ export function CalendarPage() {
               onDelete={handleDelete}
               onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
+              onToggleConfirmed={handleToggleConfirmed}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
               onRemoveInstallments={handleRemoveInstallments}
@@ -566,9 +597,11 @@ export function CalendarPage() {
               canUpdate={canUpdate}
               canDelete={canDelete}
               waitingEnabled={waitingEnabled}
+              confirmationsEnabled={confirmationsEnabled}
               deletingEventId={deletingEventId}
               cancelingEventId={cancelingEventId}
               waitingEventId={waitingEventId}
+              confirmingEventId={confirmingEventId}
               removingPaymentEventId={removingPaymentEventId}
               removingInstallmentsEventId={removingInstallmentsEventId}
               deletingSeriesId={deletingSeriesId}
@@ -577,6 +610,7 @@ export function CalendarPage() {
               onDelete={handleDelete}
               onCancel={handleCancel}
               onToggleWaiting={handleToggleWaiting}
+              onToggleConfirmed={handleToggleConfirmed}
               onAddPayment={handleAddPayment}
               onRemovePayment={handleRemovePayment}
               onRemoveInstallments={handleRemoveInstallments}

@@ -9,6 +9,10 @@ import {
 } from "@/lib/calendar"
 import { cn } from "@/lib/utils"
 import { CalendarEventChrome } from "@/components/protected/calendar/calendar-event-chrome"
+import {
+  unconfirmedFenceClassName,
+  useEventUnconfirmed,
+} from "@/components/protected/calendar/use-event-unconfirmed"
 
 type DashboardEventRowProps = {
   event: CalendarEvent
@@ -18,9 +22,11 @@ type DashboardEventRowProps = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
+  confirmationsEnabled: boolean
   isDeleting?: boolean
   isCanceling?: boolean
   isTogglingWaiting?: boolean
+  isTogglingConfirmed?: boolean
   isRemovingPayment?: boolean
   isRemovingInstallments?: boolean
   isDeletingSeries?: boolean
@@ -28,6 +34,7 @@ type DashboardEventRowProps = {
   onDelete: (event: CalendarEvent) => Promise<void>
   onCancel: (event: CalendarEvent) => Promise<void>
   onToggleWaiting: (event: CalendarEvent, waiting: boolean) => Promise<void>
+  onToggleConfirmed: (event: CalendarEvent, confirmed: boolean) => Promise<void>
   onAddPayment: (event: CalendarEvent) => void
   onRemovePayment: (event: CalendarEvent) => Promise<void>
   onRemoveInstallments: (event: CalendarEvent) => Promise<void>
@@ -40,15 +47,18 @@ export function DashboardEventRow({
   dimmed = false,
   live = false,
   waitingEnabled,
+  confirmationsEnabled,
   ...chromeProps
 }: DashboardEventRowProps) {
   const waiting = waitingEnabled && isEventWaiting(event)
+  const unconfirmed = useEventUnconfirmed(event, confirmationsEnabled)
   const timeLabel = event.allDay ? "Dia" : format(event.start, "HH:mm")
 
   return (
     <CalendarEventChrome
       event={event}
       waitingEnabled={waitingEnabled}
+      confirmationsEnabled={confirmationsEnabled}
       popoverSide="bottom"
       triggerClassName={cn(
         "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left outline-none",
@@ -59,7 +69,8 @@ export function DashboardEventRow({
         dimmed && "opacity-50",
         live && "bg-muted/40",
         waiting &&
-          "bg-[color-mix(in_oklch,var(--calendar-waiting)_12%,var(--background))] shadow-[inset_0_0_0_1px] shadow-calendar-waiting/30 hover:bg-[color-mix(in_oklch,var(--calendar-waiting)_18%,var(--background))]"
+          "bg-[color-mix(in_oklch,var(--calendar-waiting)_12%,var(--background))] shadow-[inset_0_0_0_1px] shadow-calendar-waiting/30 hover:bg-[color-mix(in_oklch,var(--calendar-waiting)_18%,var(--background))]",
+        unconfirmed && !waiting && unconfirmedFenceClassName
       )}
       {...chromeProps}
     >
