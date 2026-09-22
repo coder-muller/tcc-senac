@@ -147,13 +147,6 @@ export function ImportOrganizationCard({
           </p>
         ) : null}
 
-        {!status.isLoading && status.data && !isEmpty ? (
-          <p className="text-sm text-muted-foreground">
-            Esta empresa já possui clientes, eventos ou transações. A importação
-            só é permitida em uma empresa vazia.
-          </p>
-        ) : null}
-
         <div className="flex flex-col items-end gap-3">
           <input
             ref={fileInputRef}
