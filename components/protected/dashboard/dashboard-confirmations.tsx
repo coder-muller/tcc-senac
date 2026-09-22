@@ -19,12 +19,12 @@ import {
 } from "@/components/ui/tooltip"
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon"
 
-import {
-  collapsiblePanelClassName,
-  collapsibleTriggerClassName,
-} from "./dashboard-collapsible"
+import { collapsiblePanelClassName } from "./dashboard-collapsible"
 
 const STORAGE_KEY = "moment:confirmations-open"
+
+const headerClassName =
+  "flex w-full cursor-pointer items-center gap-2 rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
 
 /**
  * The section opens on its own while someone still owes an answer, and the
@@ -72,7 +72,7 @@ function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
   const timeLabel = row.allDay ? "Dia" : format(row.start, "HH:mm")
 
   return (
-    <li className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5">
+    <li className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 ease-out-strong hover:bg-muted/50">
       <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">
         {timeLabel}
       </span>
@@ -134,17 +134,17 @@ export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
   return (
     <section
       aria-labelledby="dashboard-confirmations-title"
-      className="flex flex-col"
+      className="rounded-xl border bg-card shadow-xs"
     >
       <Collapsible
         open={open}
         onOpenChange={setOpen}
         className="group/confirmations"
       >
-        <CollapsibleTrigger className={collapsibleTriggerClassName}>
+        <CollapsibleTrigger className={headerClassName}>
           <h2
             id="dashboard-confirmations-title"
-            className="font-heading text-lg font-semibold tracking-tight"
+            className="font-heading text-base font-medium"
           >
             Confirmações de hoje
           </h2>
@@ -166,7 +166,9 @@ export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent className={collapsiblePanelClassName}>
-          <ul className="flex flex-col pt-1">
+          {/* A wide screen gets more columns, not longer rows: the button
+              stays beside the name instead of drifting to the far edge. */}
+          <ul className="grid grid-cols-1 gap-x-6 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((row) => (
               <ConfirmationRowItem key={row.eventId} row={row} />
             ))}
