@@ -35,6 +35,7 @@ import {
   type EventPaymentSubmit,
 } from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
+import { WelcomeGuide } from "@/components/protected/guide/welcome-guide"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
@@ -507,6 +508,10 @@ export function DashboardPage({
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
+      {/* The dashboard is where a new account lands, so the guide lives here
+          rather than in the shell: it should greet a first visit, not follow
+          the user around the app. */}
+      <WelcomeGuide />
       <div
         className={cn(
           gutter,
