@@ -27,34 +27,48 @@ function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? name
 }
 
+/** "14h" and "14h30" are how the hour is said out loud; "14:00" is not. */
+function formatSpokenTime(date: Date) {
+  const minutes = format(date, "mm")
+
+  return minutes === "00"
+    ? `${format(date, "H")}h`
+    : `${format(date, "H")}h${minutes}`
+}
+
 /**
  * Five ways to ask the same thing, so a client who books every week is not
  * read the same sentence every week.
+ *
+ * Each one is written the way a person types on WhatsApp: the greeting, the
+ * horário and the ask on their own lines, with the link last so the app can
+ * turn it into a card. One paragraph carrying all three reads like a form
+ * letter no matter how warm the words are.
  */
 const templates: ((parts: MessageParts) => string)[] = [
   ({ name, day, time, link }) =>
-    `Oi, ${name}! Passando pra confirmar seu horário de ${day} às ${time}. É só tocar aqui: ${link}`,
+    `Oi, ${name}!\n\nPassando para confirmar seu horário de ${day}, às ${time}.\n\nÉ só tocar aqui:\n${link}`,
   ({ name, day, time, link }) =>
-    `Oi, ${name}! Tudo bem? Seu horário é ${day} às ${time}. Confirma pra mim? ${link}`,
+    `Olá, ${name}, tudo bem?\n\nSeu horário está marcado para ${day}, às ${time}.\n\nConsegue confirmar por aqui?\n${link}`,
   ({ name, day, time, link }) =>
-    `Olá, ${name}! Lembrete do seu horário: ${day}, às ${time}. Confirme por aqui: ${link}`,
+    `Olá, ${name}!\n\nPassando para lembrar do seu horário: ${day}, às ${time}.\n\nPara confirmar, é só tocar no link:\n${link}`,
   ({ name, day, time, link }) =>
-    `Oi, ${name}! Seu horário de ${day} às ${time} está reservado. Confirma pra mim neste link? ${link}`,
+    `Oi, ${name}!\n\nSeu horário de ${day}, às ${time}, está reservado.\n\nVocê confirma por aqui?\n${link}`,
   ({ name, day, time, link }) =>
-    `Olá, ${name}! Só confirmando que te espero ${day} às ${time}. Dá um toque aqui pra confirmar: ${link}`,
+    `Olá, ${name}!\n\nTe espero na ${day}, às ${time}.\n\nToque aqui para confirmar:\n${link}`,
 ]
 
 const allDayTemplates: ((parts: MessageParts) => string)[] = [
   ({ name, day, link }) =>
-    `Oi, ${name}! Passando pra confirmar seu horário de ${day}. É só tocar aqui: ${link}`,
+    `Oi, ${name}!\n\nPassando para confirmar seu horário de ${day}.\n\nÉ só tocar aqui:\n${link}`,
   ({ name, day, link }) =>
-    `Oi, ${name}! Tudo bem? Seu horário é ${day}. Confirma pra mim? ${link}`,
+    `Olá, ${name}, tudo bem?\n\nSeu horário está marcado para ${day}.\n\nConsegue confirmar por aqui?\n${link}`,
   ({ name, day, link }) =>
-    `Olá, ${name}! Lembrete do seu horário de ${day}. Confirme por aqui: ${link}`,
+    `Olá, ${name}!\n\nPassando para lembrar do seu horário de ${day}.\n\nPara confirmar, é só tocar no link:\n${link}`,
   ({ name, day, link }) =>
-    `Oi, ${name}! Seu horário de ${day} está reservado. Confirma pra mim neste link? ${link}`,
+    `Oi, ${name}!\n\nSeu horário de ${day} está reservado.\n\nVocê confirma por aqui?\n${link}`,
   ({ name, day, link }) =>
-    `Olá, ${name}! Só confirmando que te espero ${day}. Dá um toque aqui pra confirmar: ${link}`,
+    `Olá, ${name}!\n\nTe espero na ${day}.\n\nToque aqui para confirmar:\n${link}`,
 ]
 
 type MessageParts = {
@@ -93,7 +107,7 @@ export function buildConfirmationMessage({
   const parts: MessageParts = {
     name: firstName(customerName),
     day: format(start, "EEEE (dd/MM)", { locale: ptBR }),
-    time: format(start, "HH:mm"),
+    time: formatSpokenTime(start),
     link,
   }
   const pool = allDay ? allDayTemplates : templates
