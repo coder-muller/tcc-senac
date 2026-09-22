@@ -34,6 +34,10 @@ type DeleteItemsDialogProps = {
   isPending: boolean
   /** Verb in the title and confirm button. Defaults to "Excluir". */
   verb?: string
+  /** Replaces "<verb> <count> <noun>" where that reads badly. */
+  label?: (count: number) => string
+  /** Matches the row dialogs: only what destroys something stays red. */
+  confirmVariant?: "default" | "destructive"
   pendingLabel?: string
 }
 
@@ -48,6 +52,8 @@ export function DeleteItemsDialog({
   onConfirm,
   isPending,
   verb = "Excluir",
+  label: labelOverride,
+  confirmVariant = "destructive",
   pendingLabel = "Excluindo...",
 }: DeleteItemsDialogProps) {
   const count = items.length
@@ -56,7 +62,8 @@ export function DeleteItemsDialog({
   const preview = items.slice(0, PREVIEW_LIMIT)
   const rest = count - preview.length
   const label =
-    count === 1 ? `${verb} ${singular}` : `${verb} ${count} ${plural}`
+    labelOverride?.(count) ??
+    (count === 1 ? `${verb} ${singular}` : `${verb} ${count} ${plural}`)
 
   return (
     <Dialog
@@ -72,7 +79,7 @@ export function DeleteItemsDialog({
           <DialogTitle>{label}</DialogTitle>
           <DialogDescription>
             {isOverLimit
-              ? `Exclua no máximo ${maxItems} ${plural} por vez. Desmarque ${count - maxItems} para continuar.`
+              ? `Selecione no máximo ${maxItems} ${plural} por vez. Desmarque ${count - maxItems} para continuar.`
               : description}
           </DialogDescription>
         </DialogHeader>
@@ -111,7 +118,7 @@ export function DeleteItemsDialog({
             Cancelar
           </Button>
           <Button
-            variant="destructive"
+            variant={confirmVariant}
             disabled={isPending || isOverLimit}
             aria-busy={isPending}
             onClick={onConfirm}
