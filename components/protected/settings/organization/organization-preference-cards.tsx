@@ -119,6 +119,7 @@ export function OrganizationPreferenceCards({
       <OrganizationSwitchListCard
         title="Funcionalidades"
         description="Recursos opcionais desta organização."
+        badge="Beta"
       >
         <SettingsSwitchRow
           title="Fila de espera"
