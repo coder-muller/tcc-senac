@@ -72,8 +72,8 @@ function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
   const timeLabel = row.allDay ? "Dia" : format(row.start, "HH:mm")
 
   return (
-    <li className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 ease-out-strong hover:bg-muted/50">
-      <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">
+    <li className="flex min-h-11 items-center gap-3 rounded-md bg-muted/50 px-3 py-2 transition-colors duration-150 ease-out-strong hover:bg-muted">
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
         {timeLabel}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -95,7 +95,7 @@ function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
           }
           size="sm"
           variant="outline"
-          className="shrink-0"
+          className="shrink-0 bg-background"
         >
           <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
           Enviar
@@ -110,7 +110,13 @@ function ConfirmationRowItem({ row }: { row: ConfirmationRow }) {
                 : "Cliente sem telefone cadastrado"
             }
           >
-            <Button size="sm" variant="outline" disabled tabIndex={-1}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled
+              tabIndex={-1}
+              className="bg-background"
+            >
               <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
               Enviar
             </Button>
@@ -166,9 +172,10 @@ export function DashboardConfirmations({ rows }: { rows: ConfirmationRow[] }) {
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent className={collapsiblePanelClassName}>
-          {/* A wide screen gets more columns, not longer rows: the button
-              stays beside the name instead of drifting to the far edge. */}
-          <ul className="grid grid-cols-1 gap-x-6 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
+          {/* A wide screen gets more columns, not longer rows. Each one is a
+              tile of its own, so the column boundary is visible without a
+              divider that would have to move with the breakpoint. */}
+          <ul className="grid grid-cols-1 gap-2 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((row) => (
               <ConfirmationRowItem key={row.eventId} row={row} />
             ))}
