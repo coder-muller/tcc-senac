@@ -80,7 +80,11 @@ export function ConfirmationCard({
     setIsPending(true)
     setError(null)
 
-    const response = await confirmEventByToken({ token })
+    // A dropped connection rejects instead of answering, and the button must
+    // come back for the client to try again.
+    const response = await confirmEventByToken({ token }).catch(() => ({
+      error: "Não foi possível confirmar agora. Tente de novo.",
+    }))
 
     if ("error" in response) {
       setError(response.error)
