@@ -69,59 +69,80 @@ export function WelcomeFigure() {
   )
 }
 
-/** The panel arrives from the left, which is the whole point of the step. */
+/**
+ * The panel arrives from the left, which is the whole point of the step. Its
+ * insides follow the real chrome: organization on top, the search trigger
+ * right under it, the nav below, and the user menu behind a footer rule. The
+ * page header only ever carries the trigger and the breadcrumb.
+ */
 export function SidebarFigure() {
   return (
     <Figure>
       <div className="absolute inset-0 flex">
         <div
           className={cn(
-            "flex w-[40%] flex-col gap-3 border-r bg-card p-3 fade-in-0 slide-in-from-left-6",
+            "flex w-[42%] flex-col border-r bg-card fade-in-0 slide-in-from-left-6",
             enter
           )}
           style={delay(140)}
         >
-          <div className="flex items-center gap-2">
-            <LogoIcon className="size-4 shrink-0" />
-            <span className="h-1.5 w-12 rounded-full bg-foreground/20" />
+          <div className="flex items-center gap-2 p-2.5">
+            <span className="size-4 shrink-0 rounded-md bg-foreground/20" />
+            <span className="h-1.5 w-12 rounded-full bg-foreground/25" />
           </div>
-          <div className="flex flex-col gap-1.5">
-            {[0, 1, 2, 3, 4].map((index) => (
-              <span
-                key={index}
-                className={cn(
-                  "flex h-5 items-center gap-2 rounded-md px-2 fade-in-0 slide-in-from-left-2",
-                  index === 0 ? "bg-accent" : "bg-transparent",
-                  enter
-                )}
-                style={delay(260 + index * 50)}
-              >
+
+          <div className="flex flex-1 flex-col gap-2 px-2">
+            <span
+              className={cn(
+                "flex h-5 items-center gap-2 rounded-md bg-muted px-2 fade-in-0",
+                enter
+              )}
+              style={delay(300)}
+            >
+              <SearchIcon className="size-2.5 shrink-0 text-muted-foreground" />
+              <span className="h-1 w-10 rounded-full bg-foreground/15" />
+            </span>
+
+            <div className="flex flex-col gap-1">
+              {[0, 1, 2, 3, 4].map((index) => (
                 <span
+                  key={index}
                   className={cn(
-                    "size-2 shrink-0 rounded-xs",
-                    index === 0 ? "bg-foreground/70" : "bg-foreground/20"
+                    "flex h-5 items-center gap-2 rounded-md px-2 fade-in-0 slide-in-from-left-2",
+                    index === 0 ? "bg-accent" : "bg-transparent",
+                    enter
                   )}
-                />
-                <span
-                  className={cn(
-                    "h-1.5 flex-1 rounded-full",
-                    index === 0 ? "bg-foreground/40" : "bg-foreground/15"
-                  )}
-                />
-              </span>
-            ))}
+                  style={delay(380 + index * 50)}
+                >
+                  <span
+                    className={cn(
+                      "size-2 shrink-0 rounded-xs",
+                      index === 0 ? "bg-foreground/70" : "bg-foreground/20"
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "h-1.5 flex-1 rounded-full",
+                      index === 0 ? "bg-foreground/40" : "bg-foreground/15"
+                    )}
+                  />
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 border-t p-2">
+            <span className="size-3.5 shrink-0 rounded-full bg-muted" />
+            <span className="h-1.5 w-10 rounded-full bg-foreground/15" />
           </div>
         </div>
+
         <div className="flex flex-1 flex-col gap-3 p-3">
           <div className="flex items-center gap-2">
             <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-card ring-1 ring-border">
               <PanelLeftIcon className="size-3 text-muted-foreground" />
             </span>
             <span className="h-1.5 w-14 rounded-full bg-foreground/15" />
-            <span className="ml-auto flex h-5 items-center gap-1.5 rounded-md bg-card px-2 ring-1 ring-border">
-              <SearchIcon className="size-2.5 text-muted-foreground" />
-              <span className="h-1 w-6 rounded-full bg-foreground/15" />
-            </span>
           </div>
           <div className="flex flex-1 flex-col gap-2">
             {[0, 1, 2].map((index) => (
@@ -395,7 +416,7 @@ export function ReadyFigure() {
           )}
           style={delay(120)}
         >
-          <LogoIcon className="size-3.5 shrink-0" />
+          <span className="size-3.5 shrink-0 rounded-md bg-foreground/20" />
           {[0, 1, 2].map((index) => (
             <span key={index} className="h-1.5 rounded-full bg-foreground/10" />
           ))}
