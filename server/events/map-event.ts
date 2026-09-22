@@ -1,4 +1,10 @@
-import { eventTones, type CalendarEvent, type EventTone } from "@/lib/calendar"
+import {
+  eventConfirmationSources,
+  eventTones,
+  type CalendarEvent,
+  type EventConfirmationSource,
+  type EventTone,
+} from "@/lib/calendar"
 import { canonicalAmountToCents, toBRLAmountString } from "@/lib/formatters"
 
 type EventRow = {
@@ -13,6 +19,9 @@ type EventRow = {
   customerName: string | null
   waitingAt: Date | null
   canceledAt: Date | null
+  confirmationToken: string
+  confirmedAt: Date | null
+  confirmedBy: string | null
   paymentId?: string | null
   installmentTotal?: number | null
   installmentPaid?: number | null
@@ -29,6 +38,16 @@ function toEventTone(value: string): EventTone {
   }
 
   return "session"
+}
+
+function toConfirmedBy(
+  value: string | null
+): EventConfirmationSource | undefined {
+  if ((eventConfirmationSources as readonly string[]).includes(value ?? "")) {
+    return value as EventConfirmationSource
+  }
+
+  return undefined
 }
 
 function toCanonicalAmount(value: string | number | null | undefined): string {
@@ -53,6 +72,9 @@ export function mapCalendarEvent(row: EventRow): CalendarEvent {
     customer: customerName,
     waitingAt: row.waitingAt ?? undefined,
     canceledAt: row.canceledAt ?? undefined,
+    confirmationToken: row.confirmationToken,
+    confirmedAt: row.confirmedAt ?? undefined,
+    confirmedBy: toConfirmedBy(row.confirmedBy),
     paymentId: row.paymentId ?? undefined,
     installments:
       !Number.isFinite(total) || total === 0

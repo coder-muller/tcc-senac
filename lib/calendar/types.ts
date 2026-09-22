@@ -13,6 +13,10 @@ export const eventTones = [
 
 export type EventTone = (typeof eventTones)[number]
 
+export const eventConfirmationSources = ["customer", "organization"] as const
+
+export type EventConfirmationSource = (typeof eventConfirmationSources)[number]
+
 export type CalendarEvent = {
   id: string
   title: string
@@ -25,6 +29,9 @@ export type CalendarEvent = {
   customer?: string
   waitingAt?: Date
   canceledAt?: Date
+  confirmationToken: string
+  confirmedAt?: Date
+  confirmedBy?: EventConfirmationSource
   paymentId?: string
   installments?: EventInstallmentSummary
   /** Set when the event is one session of a package. */
