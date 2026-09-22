@@ -152,7 +152,7 @@ export function AdminOrganizations() {
           toast.success(
             count === 1
               ? `${deleteTarget[0].name} foi excluída`
-              : `${count} organizações foram excluídas`
+              : `${count} empresas foram excluídas`
           )
         },
         onError: (error) => {
@@ -161,7 +161,7 @@ export function AdminOrganizations() {
           setIsDeleteOpen(false)
           setRowSelection({})
           toast.error(
-            getErrorMessage(error, "Não foi possível excluir as organizações")
+            getErrorMessage(error, "Não foi possível excluir as empresas")
           )
         },
       }
@@ -194,14 +194,12 @@ export function AdminOrganizations() {
           {isFiltering ? <SearchIcon /> : <Building2Icon />}
         </EmptyMedia>
         <EmptyTitle className="text-base">
-          {isFiltering
-            ? "Nenhuma organização encontrada"
-            : "Nenhuma organização"}
+          {isFiltering ? "Nenhuma empresa encontrada" : "Nenhuma empresa"}
         </EmptyTitle>
         <EmptyDescription>
           {isFiltering
-            ? "Nenhuma organização corresponde à busca."
-            : "As organizações da plataforma aparecem aqui."}
+            ? "Nenhuma empresa corresponde à busca."
+            : "As empresas da plataforma aparecem aqui."}
         </EmptyDescription>
       </EmptyHeader>
       {isFiltering ? (
@@ -222,13 +220,13 @@ export function AdminOrganizations() {
     <>
       <div className="flex w-full flex-col gap-4">
         <SettingsPageHeader
-          title="Organizações"
-          description="Todas as organizações da plataforma."
+          title="Empresas"
+          description="Todas as empresas da plataforma."
         />
 
         <p role="status" className="sr-only">
           {isFetchingOrganizations && organizations
-            ? "Atualizando organizações…"
+            ? "Atualizando empresas…"
             : ""}
         </p>
 
@@ -237,10 +235,10 @@ export function AdminOrganizations() {
             <ListToolbar
               search={searchInput}
               onSearchChange={handleSearchChange}
-              placeholder="Buscar organizações"
-              searchLabel="Buscar organizações por nome ou slug"
+              placeholder="Buscar empresas"
+              searchLabel="Buscar empresas por nome ou slug"
               selectedCount={selectedOrganizations.length}
-              selectionLabel="Ações para as organizações selecionadas"
+              selectionLabel="Ações para as empresas selecionadas"
               onDeleteSelected={() =>
                 handleRequestDelete(selectedOrganizations)
               }
@@ -252,7 +250,7 @@ export function AdminOrganizations() {
           <div className="list-enter" style={enterStyle(3)}>
             {errorOrganizations && !organizations ? (
               <ListErrorState
-                title="Não foi possível carregar as organizações"
+                title="Não foi possível carregar as empresas"
                 onRetry={() => void refetchOrganizations()}
               />
             ) : (
@@ -292,7 +290,7 @@ export function AdminOrganizations() {
                     onPageChange={handlePageChange}
                     hasPreviousPage={hasPreviousPage}
                     hasNextPage={hasNextPage}
-                    itemLabel="organizações"
+                    itemLabel="empresas"
                   />
                 ) : null}
               </ListCard>
@@ -307,8 +305,8 @@ export function AdminOrganizations() {
           title: organization.name,
           subtitle: organization.slug,
         }))}
-        noun={["organização", "organizações"]}
-        description="A organização e todos os dados associados serão excluídos. Esta ação não pode ser desfeita."
+        noun={["empresa", "empresas"]}
+        description="A empresa e todos os dados associados serão excluídos. Esta ação não pode ser desfeita."
         maxItems={DELETE_ORGANIZATIONS_MAX}
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}

@@ -42,13 +42,13 @@ export function buildOrganizationsColumns({
     columnHelper.display(
       selectColumnDef<AdminOrganizationListItem>({
         canSelect: true,
-        allLabel: "Selecionar todas as organizações da página",
+        allLabel: "Selecionar todas as empresas da página",
         rowLabel: (organization) => `Selecionar ${organization.name}`,
       })
     ),
     columnHelper.accessor("name", {
       id: "organization",
-      header: "Organização",
+      header: "Empresa",
       cell: ({ row }) => {
         const organization = row.original
 

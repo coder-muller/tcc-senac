@@ -216,7 +216,7 @@ export function CustomerDetailLayout({ children }: { children: ReactNode }) {
           </EmptyMedia>
           <EmptyTitle>Cliente não encontrado</EmptyTitle>
           <EmptyDescription>
-            Esse cliente não existe ou não pertence a esta organização.
+            Esse cliente não existe ou não pertence a esta empresa.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

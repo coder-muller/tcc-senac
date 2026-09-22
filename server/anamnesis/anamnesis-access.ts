@@ -20,7 +20,7 @@ export async function requireAnamnesisAccess(
   const enabled = await isAnamnesisEnabled(context.data.organizationId)
 
   if (!enabled) {
-    return { error: "A anamnese não está ativada nesta organização" }
+    return { error: "A anamnese não está ativada nesta empresa" }
   }
 
   const hasPermission = await auth.api.hasPermission({

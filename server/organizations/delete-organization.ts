@@ -36,7 +36,7 @@ export async function deleteOrganization(
   }
 
   const session = await requireFreshApiSession(
-    "Por segurança, saia e entre novamente antes de excluir a organização"
+    "Por segurança, saia e entre novamente antes de excluir a empresa"
   )
 
   if ("error" in session) {
@@ -57,7 +57,7 @@ export async function deleteOrganization(
     .limit(1)
 
   if (!organization) {
-    return { error: "Organização não encontrada" }
+    return { error: "Empresa não encontrada" }
   }
 
   if (
@@ -78,7 +78,7 @@ export async function deleteOrganization(
     .limit(1)
 
   if (!membership) {
-    return { error: "Você não é membro desta organização" }
+    return { error: "Você não é membro desta empresa" }
   }
 
   const hasPermission = await auth.api.hasPermission({
@@ -90,7 +90,7 @@ export async function deleteOrganization(
   })
 
   if (!hasPermission.success) {
-    return { error: "Você não tem permissão para excluir a organização" }
+    return { error: "Você não tem permissão para excluir a empresa" }
   }
 
   let storageKeys: string[]
@@ -98,7 +98,7 @@ export async function deleteOrganization(
   try {
     storageKeys = await listOrganizationDocumentStorageKeys([organizationId])
   } catch {
-    return { error: "Não foi possível excluir os documentos da organização" }
+    return { error: "Não foi possível excluir os documentos da empresa" }
   }
 
   try {
@@ -108,7 +108,7 @@ export async function deleteOrganization(
     })
   } catch {
     await ensureActiveOrganization(userId, requestHeaders, organizationId)
-    return { error: "Não foi possível excluir a organização" }
+    return { error: "Não foi possível excluir a empresa" }
   }
 
   try {

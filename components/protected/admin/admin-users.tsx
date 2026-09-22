@@ -99,7 +99,7 @@ const bulkCopy: Record<
     label: (count) =>
       count === 1 ? "Excluir usuário" : `Excluir ${count} usuários`,
     description:
-      "Os usuários serão removidos da plataforma. Organizações das quais são proprietários também serão excluídas. Esta ação não pode ser desfeita.",
+      "Os usuários serão removidos da plataforma. Empresas das quais são proprietários também serão excluídas. Esta ação não pode ser desfeita.",
     pendingLabel: "Excluindo...",
     success: (users) =>
       users.length === 1

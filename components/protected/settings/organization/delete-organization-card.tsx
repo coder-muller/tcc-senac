@@ -34,11 +34,11 @@ export function DeleteOrganizationCard({
       { organizationId, confirmation: organizationName },
       {
         onSuccess: () => {
-          toast.success("Organização deletada com sucesso!")
+          toast.success("Empresa deletada com sucesso!")
           window.location.assign("/dashboard")
         },
         onError: (error) => {
-          toast.error("Falha ao deletar organização", {
+          toast.error("Falha ao deletar empresa", {
             description:
               error.message ||
               "Tente novamente mais tarde. Se o problema persistir, contate o suporte.",
@@ -53,8 +53,8 @@ export function DeleteOrganizationCard({
       <CardHeader>
         <CardTitle className="text-destructive">Zona de perigo</CardTitle>
         <CardDescription>
-          Deletar a organização remove permanentemente todos os dados e o acesso
-          de todos os membros.
+          Deletar a empresa remove permanentemente todos os dados e o acesso de
+          todos os membros.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-end gap-3">
@@ -62,13 +62,13 @@ export function DeleteOrganizationCard({
           trigger={
             <Button variant="destructive" size="sm">
               <Trash2Icon />
-              Deletar organização
+              Deletar empresa
             </Button>
           }
-          title="Deletar organização"
+          title="Deletar empresa"
           description="Esta ação não pode ser desfeita."
           confirmation={organizationName}
-          confirmLabel="Deletar organização"
+          confirmLabel="Deletar empresa"
           pendingLabel="Deletando..."
           isPending={isDeleting}
           onConfirm={handleDelete}
@@ -77,8 +77,8 @@ export function DeleteOrganizationCard({
             <AlertTriangleIcon />
             <AlertTitle>Esta ação é irreversível</AlertTitle>
             <AlertDescription>
-              Todos os dados da organização serão permanentemente removidos e
-              todos os membros perderão o acesso.
+              Todos os dados da empresa serão permanentemente removidos e todos
+              os membros perderão o acesso.
             </AlertDescription>
           </Alert>
         </CustomAlertDialog>

@@ -18,7 +18,7 @@ export function ReportsLockedState() {
         <EmptyTitle>Acesso restrito</EmptyTitle>
         <EmptyDescription>
           Somente o dono e os administradores podem ver os relatórios desta
-          organização.
+          empresa.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

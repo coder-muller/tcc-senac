@@ -56,7 +56,7 @@ export async function createEventSeries(
 
   if (!sessionsEnabled) {
     return {
-      error: "Os pacotes de sessões estão desativados para esta organização",
+      error: "Os pacotes de sessões estão desativados para esta empresa",
     }
   }
 

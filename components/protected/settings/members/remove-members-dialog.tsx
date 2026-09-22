@@ -29,7 +29,7 @@ export function RemoveMembersDialog({
         subtitle: member.user.email,
       }))}
       noun={["membro", "membros"]}
-      description="As pessoas perdem o acesso a esta organização na hora. Elas podem ser convidadas de novo."
+      description="As pessoas perdem o acesso a esta empresa na hora. Elas podem ser convidadas de novo."
       verb="Remover"
       maxItems={REMOVE_MEMBERS_MAX}
       pendingLabel="Removendo..."

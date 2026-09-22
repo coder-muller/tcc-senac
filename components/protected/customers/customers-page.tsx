@@ -310,7 +310,7 @@ export function CustomersPage() {
               Clientes
             </h1>
             <p className="text-sm text-pretty text-muted-foreground">
-              Gerencie os clientes da organização.
+              Gerencie os clientes da empresa.
             </p>
           </div>
           {canCreate ? (

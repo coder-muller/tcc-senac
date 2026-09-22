@@ -47,7 +47,7 @@ export async function updateOrganization(
   })
 
   if (!hasPermission.success) {
-    return { error: "Você não tem permissão para atualizar a organização" }
+    return { error: "Você não tem permissão para atualizar a empresa" }
   }
 
   const actor = await getAuditActor(context.data.member.role)
@@ -97,7 +97,7 @@ export async function updateOrganization(
   })
 
   if (!outcome) {
-    return { error: "Organização não encontrada" }
+    return { error: "Empresa não encontrada" }
   }
 
   await tryRecordAuditLog({

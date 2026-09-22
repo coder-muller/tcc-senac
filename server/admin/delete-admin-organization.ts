@@ -27,7 +27,7 @@ export async function deleteAdminOrganization(
   }
 
   const session = await requireFreshPlatformAdmin(
-    "Por segurança, saia e entre novamente antes de excluir uma organização"
+    "Por segurança, saia e entre novamente antes de excluir uma empresa"
   )
 
   if ("error" in session) {
@@ -41,7 +41,7 @@ export async function deleteAdminOrganization(
     .limit(1)
 
   if (!organization) {
-    return { error: "Organização não encontrada" }
+    return { error: "Empresa não encontrada" }
   }
 
   let storageKeys: string[]
@@ -51,7 +51,7 @@ export async function deleteAdminOrganization(
       parsed.data.organizationId,
     ])
   } catch {
-    return { error: "Não foi possível excluir os documentos da organização" }
+    return { error: "Não foi possível excluir os documentos da empresa" }
   }
 
   try {
@@ -59,7 +59,7 @@ export async function deleteAdminOrganization(
       .delete(organizations)
       .where(eq(organizations.id, parsed.data.organizationId))
   } catch {
-    return { error: "Não foi possível excluir a organização" }
+    return { error: "Não foi possível excluir a empresa" }
   }
 
   try {

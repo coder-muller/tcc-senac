@@ -109,7 +109,7 @@ export function OrgSwitcher({
       <Popover open={open} onOpenChange={setOpen}>
         {compact ? (
           <PopoverTrigger
-            aria-label="Trocar de organização"
+            aria-label="Trocar de empresa"
             className="flex h-10 items-center gap-2 rounded-md px-2 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent"
           >
             <OrgAvatar org={active} />
@@ -132,7 +132,7 @@ export function OrgSwitcher({
             </Link>
 
             <PopoverTrigger
-              aria-label="Trocar de organização"
+              aria-label="Trocar de empresa"
               className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent data-open:text-foreground"
             >
               <SwitcherIcon pending={isPending} className="size-3.5" />
@@ -149,14 +149,14 @@ export function OrgSwitcher({
             compact && "w-[calc(100vw-2rem)] max-w-88"
           )}
         >
-          <PopoverTitle className="sr-only">Organizações</PopoverTitle>
+          <PopoverTitle className="sr-only">Empresas</PopoverTitle>
           <PopoverDescription className="sr-only">
-            Escolha a organização ativa ou crie uma nova
+            Escolha a empresa ativa ou crie uma nova
           </PopoverDescription>
 
           <Command>
             <div className={cn("flex items-center border-b pr-3", FLAT_INPUT)}>
-              <CommandInput placeholder="Buscar organização..." />
+              <CommandInput placeholder="Buscar empresa..." />
               <Kbd className="shrink-0">Esc</Kbd>
             </div>
 
@@ -166,7 +166,7 @@ export function OrgSwitcher({
                   <UsersIcon className="size-4 text-muted-foreground" />
                 </span>
                 <span className="block text-sm text-balance text-muted-foreground">
-                  Nenhuma organização encontrada.
+                  Nenhuma empresa encontrada.
                 </span>
               </CommandEmpty>
 
@@ -201,9 +201,7 @@ export function OrgSwitcher({
             >
               <PlusIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0">
-                <span className="block text-sm font-medium">
-                  Criar organização
-                </span>
+                <span className="block text-sm font-medium">Criar empresa</span>
                 <span className="block text-xs text-muted-foreground">
                   Trabalhe com sua equipe em outro espaço
                 </span>

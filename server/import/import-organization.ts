@@ -25,7 +25,7 @@ export type ImportOrganizationResult = {
 }
 
 function emptyOrganizationMessage() {
-  return "A organização já possui clientes, eventos ou transações. A importação só é permitida em uma organização vazia."
+  return "A empresa já possui clientes, eventos ou transações. A importação só é permitida em uma empresa vazia."
 }
 
 function missingDefaultCategoryMessage() {

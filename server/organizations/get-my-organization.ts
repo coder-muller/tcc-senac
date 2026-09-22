@@ -30,7 +30,7 @@ export async function getMyOrganization(): Promise<
     .limit(1)
 
   if (!organization) {
-    return { error: "Organização não encontrada" }
+    return { error: "Empresa não encontrada" }
   }
 
   return { data: organization }

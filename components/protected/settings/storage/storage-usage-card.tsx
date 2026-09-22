@@ -22,7 +22,7 @@ export function StorageUsageCard({
           {formatFileSize(usedBytes)}
         </p>
         <p className="text-sm text-muted-foreground">
-          {formatFileCount(fileCount)} nesta organização
+          {formatFileCount(fileCount)} nesta empresa
         </p>
       </div>
     </Card>

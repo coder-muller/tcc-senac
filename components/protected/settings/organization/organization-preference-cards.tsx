@@ -104,7 +104,7 @@ export function OrganizationPreferenceCards({
     <>
       <OrganizationSwitchListCard
         title="Configurações"
-        description="Regras da agenda desta organização."
+        description="Regras da agenda desta empresa."
       >
         <SettingsSwitchRow
           title="Permitir sobreposição"
@@ -118,7 +118,7 @@ export function OrganizationPreferenceCards({
 
       <OrganizationSwitchListCard
         title="Funcionalidades"
-        description="Recursos opcionais desta organização."
+        description="Recursos opcionais desta empresa."
         badge="Beta"
       >
         <SettingsSwitchRow

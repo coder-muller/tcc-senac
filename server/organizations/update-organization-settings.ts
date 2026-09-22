@@ -45,7 +45,7 @@ export async function updateOrganizationSettings(
   })
 
   if (!hasPermission.success) {
-    return { error: "Você não tem permissão para atualizar a organização" }
+    return { error: "Você não tem permissão para atualizar a empresa" }
   }
 
   const {

@@ -20,7 +20,7 @@ function inviteErrorMessage(error: unknown): string {
 
   switch (error.body.code) {
     case "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION":
-      return "Este e-mail já é membro da organização"
+      return "Este e-mail já é membro da empresa"
     case "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION":
       return "Já existe um convite pendente para este e-mail"
     default:
