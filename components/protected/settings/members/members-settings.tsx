@@ -39,6 +39,11 @@ import { getRoleLabel } from "./utils"
 
 const NO_BUSY_MEMBERS: ReadonlySet<string> = new Set()
 
+// Underline tabs sit on the list's own border, Vercel style: without
+// `after:bottom-0` the mark floats 5px below it, detached.
+const tabTriggerClassName =
+  "h-10 flex-none rounded-none px-1 pb-2.5 has-data-[icon=inline-start]:pl-1 group-data-horizontal/tabs:after:bottom-0"
+
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
@@ -366,16 +371,16 @@ export function MembersSettings() {
                   >
                     <TabsTrigger
                       value="members"
-                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                      className={tabTriggerClassName}
                     >
-                      <UsersIcon />
+                      <UsersIcon data-icon="inline-start" />
                       Membros
                     </TabsTrigger>
                     <TabsTrigger
                       value="invitations"
-                      className="h-10 flex-none rounded-none px-1 pb-2.5"
+                      className={tabTriggerClassName}
                     >
-                      <MailIcon />
+                      <MailIcon data-icon="inline-start" />
                       Convites
                       {invitationsState.invitations != null
                         ? ` (${invitationsState.invitations.total})`
