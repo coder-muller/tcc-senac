@@ -8,13 +8,24 @@ import { CheckIcon } from "lucide-react"
 import { confirmEventByToken } from "@/server/confirmations/confirm-event-by-token"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { toWallClock } from "@/lib/timezone"
 
 function capitalize(value: string) {
   return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
 }
 
+/**
+ * Rendered first on a server in UTC, then in whatever browser the client
+ * has, so both read the hour the way the calendar booked it.
+ */
 export function formatConfirmationDay(date: Date) {
-  return capitalize(format(date, "EEEE, d 'de' MMMM", { locale: ptBR }))
+  return capitalize(
+    format(toWallClock(date), "EEEE, d 'de' MMMM", { locale: ptBR })
+  )
+}
+
+export function formatConfirmationTime(date: Date) {
+  return format(toWallClock(date), "HH:mm")
 }
 
 export function ConfirmedState({
@@ -38,7 +49,7 @@ export function ConfirmedState({
         </h1>
         <p className="text-sm text-muted-foreground">
           {formatConfirmationDay(start)}
-          {allDay ? "" : ` às ${format(start, "HH:mm")}`}
+          {allDay ? "" : ` às ${formatConfirmationTime(start)}`}
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
@@ -99,7 +110,7 @@ export function ConfirmationCard({
           <p className="text-sm text-muted-foreground">O dia todo</p>
         ) : (
           <p className="font-heading text-4xl font-semibold tracking-tight tabular-nums">
-            {format(start, "HH:mm")}
+            {formatConfirmationTime(start)}
           </p>
         )}
       </div>

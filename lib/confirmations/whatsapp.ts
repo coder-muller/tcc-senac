@@ -1,6 +1,8 @@
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
+import { toWallClock } from "@/lib/timezone"
+
 /**
  * wa.me wants the country code glued to the number. Phones are stored the way
  * they were typed, so Brazil is assumed and anything that is not a plausible
@@ -104,10 +106,12 @@ export function buildConfirmationMessage({
   allDay,
   link,
 }: ConfirmationMessageInput) {
+  // Read in São Paulo, not in the sender's browser: the client is there.
+  const local = toWallClock(start)
   const parts: MessageParts = {
     name: firstName(customerName),
-    day: format(start, "EEEE (dd/MM)", { locale: ptBR }),
-    time: formatSpokenTime(start),
+    day: format(local, "EEEE (dd/MM)", { locale: ptBR }),
+    time: formatSpokenTime(local),
     link,
   }
   const pool = allDay ? allDayTemplates : templates
