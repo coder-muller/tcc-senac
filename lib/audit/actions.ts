@@ -192,6 +192,8 @@ export const auditActionLevels: Record<AuditAction, AuditLevel> = {
   "event.installment.pay": "low",
   "event.installment.unpay": "medium",
   "event.series.create": "low",
+  // One edit reaching several sessions at once, and often their price.
+  "event.series.update": "medium",
   "event.series.delete": "high",
   "transaction.create": "low",
   "transaction.update": "medium",
