@@ -103,6 +103,29 @@ export function AdminOrganizations() {
     [organizationsById, rowSelection]
   )
 
+  // A row that deleted itself leaves the selection: it would still be
+  // counted, and the next batch would stop on an id the server no longer
+  // finds.
+  const dropFromSelection = useCallback((organizationId: string) => {
+    setRowSelection((current) => {
+      if (!current[organizationId]) return current
+
+      const next = { ...current }
+      delete next[organizationId]
+
+      return next
+    })
+
+    setOrganizationsById((current) => {
+      if (!current.has(organizationId)) return current
+
+      const next = new Map(current)
+      next.delete(organizationId)
+
+      return next
+    })
+  }, [])
+
   const handleRequestDelete = useCallback(
     (targets: AdminOrganizationListItem[]) => {
       if (targets.length > 0) {
@@ -247,7 +270,13 @@ export function AdminOrganizations() {
                   onDelete={(organizationId, onSuccess) =>
                     deleteOrganizationMutation.mutate(
                       { organizationId },
-                      { onSuccess, onError: handleMutationError }
+                      {
+                        onSuccess: () => {
+                          onSuccess()
+                          dropFromSelection(organizationId)
+                        },
+                        onError: handleMutationError,
+                      }
                     )
                   }
                   rowSelection={rowSelection}

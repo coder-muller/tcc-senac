@@ -188,6 +188,31 @@ export function AdminUsers() {
   const activeSelected = selectedUsers.filter((user) => !user.banned)
   const bannedSelected = selectedUsers.filter((user) => user.banned)
 
+  // A row that acted on its own leaves the selection: a user just deleted
+  // would still be counted, and the next batch would stop on an id the
+  // server no longer finds. Dropping the record too keeps a stale banned
+  // flag from deciding what Banir and Desbanir act on; the page puts it
+  // back with fresh data.
+  const dropFromSelection = useCallback((userId: string) => {
+    setRowSelection((current) => {
+      if (!current[userId]) return current
+
+      const next = { ...current }
+      delete next[userId]
+
+      return next
+    })
+
+    setUsersById((current) => {
+      if (!current.has(userId)) return current
+
+      const next = new Map(current)
+      next.delete(userId)
+
+      return next
+    })
+  }, [])
+
   const handleRequestBulk = useCallback(
     (action: AdminUsersBulkAction, targets: AdminUserListItem[]) => {
       if (targets.length > 0) {
@@ -392,25 +417,49 @@ export function AdminUsers() {
                 onBan={(userId, onSuccess) =>
                   banUserMutation.mutate(
                     { userId },
-                    { onSuccess, onError: handleMutationError }
+                    {
+                      onSuccess: () => {
+                        onSuccess()
+                        dropFromSelection(userId)
+                      },
+                      onError: handleMutationError,
+                    }
                   )
                 }
                 onUnban={(userId, onSuccess) =>
                   unbanUserMutation.mutate(
                     { userId },
-                    { onSuccess, onError: handleMutationError }
+                    {
+                      onSuccess: () => {
+                        onSuccess()
+                        dropFromSelection(userId)
+                      },
+                      onError: handleMutationError,
+                    }
                   )
                 }
                 onRevokeSessions={(userId, onSuccess) =>
                   revokeSessionsMutation.mutate(
                     { userId },
-                    { onSuccess, onError: handleMutationError }
+                    {
+                      onSuccess: () => {
+                        onSuccess()
+                        dropFromSelection(userId)
+                      },
+                      onError: handleMutationError,
+                    }
                   )
                 }
                 onDelete={(userId, onSuccess) =>
                   deleteUserMutation.mutate(
                     { userId },
-                    { onSuccess, onError: handleMutationError }
+                    {
+                      onSuccess: () => {
+                        onSuccess()
+                        dropFromSelection(userId)
+                      },
+                      onError: handleMutationError,
+                    }
                   )
                 }
                 rowSelection={rowSelection}
