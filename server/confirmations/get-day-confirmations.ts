@@ -1,6 +1,6 @@
 "use server"
 
-import { and, asc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm"
+import { and, asc, eq, gt, isNotNull, isNull, lt } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customers, events } from "@/lib/db/schema"
@@ -58,8 +58,10 @@ export async function getDayConfirmations(
         eq(events.organizationId, organizationId),
         isNotNull(events.customerId),
         isNull(events.canceledAt),
-        gte(events.start, result.data.from),
-        lt(events.start, result.data.to)
+        // Overlap, not start: an event that runs across the day is still on
+        // it, which is how the calendar decides what a day holds.
+        lt(events.start, result.data.to),
+        gt(events.end, result.data.from)
       )
     )
     .orderBy(asc(events.start))

@@ -8,6 +8,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 
+import { createConfirmationToken } from "@/lib/confirmations/token"
+
 import { organizations } from "./auth"
 import { customers } from "./customers"
 
@@ -34,7 +36,7 @@ export const events = pgTable(
     /** Opaque token for the public /confirmar/<token> route. */
     confirmationToken: text("confirmation_token")
       .notNull()
-      .$defaultFn(() => crypto.randomUUID().replaceAll("-", "")),
+      .$defaultFn(createConfirmationToken),
     /** When the event was confirmed. Null until then. */
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     /** "customer" or "organization". Always null when confirmedAt is null. */

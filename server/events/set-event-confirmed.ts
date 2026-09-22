@@ -71,6 +71,11 @@ export async function setEventConfirmed(
     return { error: "Este evento não tem cliente para confirmar" }
   }
 
+  // The menu hides for a canceled event, but a tab left open still has it.
+  if (existing.canceledAt) {
+    return { error: "Este evento está cancelado" }
+  }
+
   const confirmedAt = result.data.confirmed ? new Date() : null
 
   const [row] = await db
