@@ -121,7 +121,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   },
   {
     key: "ready",
-    title: "Pronto, é isso",
+    title: "Você está pronto",
     body: (
       <>
         Viu como é simples? Com clientes, agenda e dinheiro no mesmo lugar, já
