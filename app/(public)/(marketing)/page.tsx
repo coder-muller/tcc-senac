@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { FlowSection } from "@/components/marketing/flow-section"
 import { LandingFooter } from "@/components/marketing/landing-footer"
 import { LandingHeader } from "@/components/marketing/landing-header"
 import { LandingHero } from "@/components/marketing/landing-hero"
@@ -16,6 +17,7 @@ export default function Page() {
       <LandingHeader />
       <main className="flex min-h-svh flex-col">
         <LandingHero />
+        <FlowSection />
       </main>
       <LandingFooter />
     </>
