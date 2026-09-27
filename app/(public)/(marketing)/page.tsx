@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { ClosingSection } from "@/components/marketing/closing-section"
 import { ConfirmationSection } from "@/components/marketing/confirmation-section"
 import { FeaturesSection } from "@/components/marketing/features-section"
 import { FlowSection } from "@/components/marketing/flow-section"
@@ -24,6 +25,7 @@ export default function Page() {
         <ConfirmationSection />
         <FeaturesSection />
         <ReportsSection />
+        <ClosingSection />
       </main>
       <LandingFooter />
     </>
