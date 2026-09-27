@@ -6,6 +6,7 @@ import { FlowSection } from "@/components/marketing/flow-section"
 import { LandingFooter } from "@/components/marketing/landing-footer"
 import { LandingHeader } from "@/components/marketing/landing-header"
 import { LandingHero } from "@/components/marketing/landing-hero"
+import { ReportsSection } from "@/components/marketing/reports-section"
 
 export const metadata: Metadata = {
   title: "Moment. Seu negócio cabe em um calendário.",
@@ -22,6 +23,7 @@ export default function Page() {
         <FlowSection />
         <ConfirmationSection />
         <FeaturesSection />
+        <ReportsSection />
       </main>
       <LandingFooter />
     </>
