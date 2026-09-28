@@ -161,40 +161,6 @@ export function MockButton({
   )
 }
 
-/** The little uppercase weekday over a date, as the week header sets it. */
-export function MockWeekday({
-  label,
-  day,
-  today = false,
-  className,
-}: {
-  label: string
-  day: number
-  today?: boolean
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        "flex flex-col items-center justify-center gap-0.5",
-        className
-      )}
-    >
-      <span className="text-[9px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-        {label}
-      </span>
-      <span
-        className={cn(
-          "flex size-6 items-center justify-center text-xs font-medium tabular-nums",
-          today && "rounded-full bg-foreground text-background"
-        )}
-      >
-        {day}
-      </span>
-    </span>
-  )
-}
-
 export function MockKbd({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-muted px-1 font-sans text-[10px] font-medium text-muted-foreground">

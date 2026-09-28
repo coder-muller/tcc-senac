@@ -42,8 +42,7 @@ function useActiveSection() {
 
         // Sections are in page order, so the first visible one wins a tie.
         setActive(
-          landingSections.find((section) => visible.has(section.id))?.id ??
-            null
+          landingSections.find((section) => visible.has(section.id))?.id ?? null
         )
       },
       { rootMargin: "-45% 0px -50% 0px" }
@@ -104,7 +103,10 @@ export function LandingHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Seções da página" className="hidden items-center md:flex">
+        <nav
+          aria-label="Seções da página"
+          className="hidden items-center md:flex"
+        >
           {landingSections.map((section) => {
             const current = active === section.id
 
