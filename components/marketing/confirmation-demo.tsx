@@ -10,10 +10,11 @@ import {
 import { CheckIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { LogoIcon } from "@/components/ui/logo-icon"
 import { Spinner } from "@/components/ui/spinner"
 
 import { ConfirmationCheck } from "./confirmation-check"
-import { MockAvatar, MockEvent, MockSurface } from "./mock"
+import { MockEvent, MockSurface } from "./mock"
 import { easeInOutStrong, easeOutStrong, popIn, riseIn } from "./motion"
 import { useSequence } from "./use-sequence"
 
@@ -234,9 +235,11 @@ function Phone({ phase }: { phase: number }) {
         </div>
 
         <div className="flex items-center gap-2.5 border-b bg-card px-4 py-2.5">
-          <MockAvatar name="Espaço Lume" className="size-8" />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
+            <LogoIcon className="size-3.5" />
+          </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold">Espaço Lume</p>
+            <p className="truncate text-xs font-semibold">Moment Studio</p>
             <p className="truncate text-[10px] text-muted-foreground">
               {typing ? "digitando..." : "online"}
             </p>
@@ -389,7 +392,7 @@ function ConfirmPage({ phase }: { phase: number }) {
                 14:00
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Avaliação inicial · Espaço Lume
+                Avaliação inicial · Moment Studio
               </p>
             </div>
             <div className="space-y-2">
