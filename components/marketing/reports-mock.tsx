@@ -171,7 +171,7 @@ export function ReportsMock({ className }: { className?: string }) {
         </div>
       </MockSurface>
 
-      <MockSurface className="flex flex-col justify-between gap-6 p-5 sm:p-6 lg:col-span-5">
+      <MockSurface className="flex flex-col gap-6 p-5 sm:p-6 lg:col-span-5">
         <div className="flex flex-col gap-1">
           <span className="text-xs text-muted-foreground">Receita</span>
           <span
@@ -191,6 +191,8 @@ export function ReportsMock({ className }: { className?: string }) {
             {formatBRL(start * EXPENSE)}
           </span>
         </div>
+
+        <MonthChart show={show} />
 
         <div className="flex flex-col gap-4">
           <motion.span
@@ -261,6 +263,111 @@ export function ReportsMock({ className }: { className?: string }) {
           </div>
         </div>
       </MockSurface>
+    </div>
+  )
+}
+
+/** Chart space: x runs over the month's days, y tops out a little above revenue. */
+const CHART_WIDTH = 300
+const CHART_HEIGHT = 100
+
+function chartPath(values: number[]) {
+  const points = values.map((value, index) => {
+    const x = ((index + 1) / DAYS_IN_MONTH) * CHART_WIDTH
+    const y = CHART_HEIGHT - (value / INCOME) * (CHART_HEIGHT - 8)
+
+    return `L${x.toFixed(1)},${y.toFixed(1)}`
+  })
+
+  return `M0,${CHART_HEIGHT} ${points.join(" ")}`
+}
+
+const INCOME_PATH = chartPath(INCOME_BY_DAY)
+const EXPENSE_PATH = chartPath(EXPENSE_BY_DAY)
+const INCOME_AREA = `${INCOME_PATH} L${CHART_WIDTH},${CHART_HEIGHT} Z`
+
+/**
+ * Revenue and expenses piling up across the month. The chart is revealed on
+ * the calendar's own clock, left to right, so the line reaches a day at the
+ * moment that day lights up beside it, with a cursor marking where it is.
+ */
+function MonthChart({ show }: { show: boolean }) {
+  const reduce = useReducedMotion()
+  const sweep = {
+    duration: DAYS_IN_MONTH * SWEEP_STEP,
+    delay: SWEEP_START,
+    ease: "linear",
+  } as const
+
+  return (
+    <div className="flex min-h-28 flex-1 flex-col gap-2">
+      <div className="relative flex-1">
+        <motion.svg
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full overflow-visible"
+          initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+          animate={show ? { clipPath: "inset(0 0% 0 0)" } : undefined}
+          transition={sweep}
+        >
+          <path d={INCOME_AREA} className="fill-foreground/[0.06]" />
+          <path
+            d={EXPENSE_PATH}
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            className="stroke-muted-foreground/70"
+          />
+          <path
+            d={INCOME_PATH}
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            className="stroke-foreground"
+          />
+        </motion.svg>
+
+        {reduce ? null : (
+          <motion.div
+            className="pointer-events-none absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={show ? { opacity: [0, 1, 1, 0] } : undefined}
+            transition={{
+              duration: sweep.duration + 0.5,
+              delay: SWEEP_START,
+              times: [0, 0.05, 0.9, 1],
+            }}
+          >
+            <motion.div
+              className="absolute inset-0"
+              initial={{ transform: "translateX(0%)" }}
+              animate={show ? { transform: "translateX(100%)" } : undefined}
+              transition={sweep}
+            >
+              <span className="absolute inset-y-0 left-0 w-px bg-foreground/25" />
+            </motion.div>
+          </motion.div>
+        )}
+
+        <span className="absolute inset-x-0 bottom-0 h-px bg-border" />
+      </div>
+
+      <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span>1 out</span>
+        <span className="flex items-center gap-3 font-sans">
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded-full bg-foreground" />
+            Receita
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-0 w-3 border-t-[1.5px] border-dashed border-muted-foreground/70" />
+            Despesas
+          </span>
+        </span>
+        <span>31 out</span>
+      </div>
     </div>
   )
 }
