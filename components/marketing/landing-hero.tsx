@@ -84,10 +84,9 @@ export function LandingHero() {
 }
 
 /**
- * The way down. A capsule sitting where the eye lands after the day has
- * drawn, with an arrow that keeps travelling through its disc: the page goes
- * on below, and a click takes the reader there. It fades as soon as they
- * start scrolling, since by then it has done its job.
+ * The way down: a ring with an arrow that breathes toward the next section.
+ * It arrives after the day has drawn, fades as soon as the reader starts
+ * scrolling, and a click takes them to the first section.
  */
 function ScrollCue() {
   const reduce = useReducedMotion()
@@ -106,42 +105,35 @@ function ScrollCue() {
       >
         <motion.button
           type="button"
+          aria-label="Ir para Como funciona"
           onClick={() => scrollToSection("como-funciona", Boolean(reduce))}
-          className="group flex h-10 items-center gap-2.5 rounded-full border bg-background/80 py-1 pr-1 pl-4 text-sm font-medium text-muted-foreground shadow-[0_1px_2px_-1px_oklch(0_0_0/0.08),0_12px_32px_-16px_oklch(0_0_0/0.22)] backdrop-blur-xl transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-          whileTap={reduce ? undefined : { transform: "scale(0.97)" }}
+          className="flex size-11 items-center justify-center rounded-full border border-foreground/15 text-foreground/70 transition-[color,border-color] duration-150 ease-out outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          whileTap={reduce ? undefined : { transform: "scale(0.95)" }}
           transition={{ duration: 0.12, ease: easeOutStrong }}
         >
-          Ver como funciona
-          <span className="relative flex size-8 items-center justify-center overflow-hidden rounded-full bg-foreground text-background">
-            {/* The arrow drops in from above, rests, and falls out below, so
-              the disc reads as a window onto something moving downward. */}
-            <motion.span
-              className="flex"
-              initial={false}
-              animate={
-                reduce
-                  ? undefined
-                  : {
-                      transform: [
-                        "translateY(-22px)",
-                        "translateY(0px)",
-                        "translateY(0px)",
-                        "translateY(22px)",
-                      ],
-                    }
-              }
-              transition={{
-                duration: 1.8,
-                times: [0, 0.3, 0.7, 1],
-                ease: [easeOutStrong, "linear", easeInOutStrong],
-                repeat: Infinity,
-                repeatDelay: 0.3,
-                delay: 2.8,
-              }}
-            >
-              <ArrowDownIcon className="size-4" />
-            </motion.span>
-          </span>
+          <motion.span
+            className="flex"
+            initial={false}
+            animate={
+              reduce
+                ? undefined
+                : {
+                    transform: [
+                      "translateY(-2px)",
+                      "translateY(3px)",
+                      "translateY(-2px)",
+                    ],
+                  }
+            }
+            transition={{
+              duration: 1.8,
+              ease: easeInOutStrong,
+              repeat: Infinity,
+              delay: 2.8,
+            }}
+          >
+            <ArrowDownIcon className="size-4" />
+          </motion.span>
         </motion.button>
       </motion.div>
     </motion.div>
