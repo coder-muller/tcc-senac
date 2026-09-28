@@ -103,7 +103,7 @@ export function ClosingSection() {
         </p>
         <Button
           size="lg"
-          className="group mt-9 h-11 px-5 transition-transform duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="group mt-9 h-11 rounded-full pr-4 pl-5 transition-transform duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
           nativeButton={false}
           render={
             <Link href="/sign-in">
