@@ -97,6 +97,23 @@ export function FlowStage({ step, className }: FlowStageProps) {
           </motion.div>
         </AnimatePresence>
       </motion.div>
+
+      {/* Above the block, not inside the day's scene: a scene is its own
+          layer, and the block sits over every scene. The client walks in a
+          moment after the block lands. */}
+      <AnimatePresence>
+        {step === 1 ? (
+          <motion.span
+            key="waiting"
+            className="absolute z-20 inline-flex items-center gap-1.5 rounded-full border bg-background py-1 pr-2.5 pl-2 text-[11px] font-medium shadow-sm"
+            style={{ top: "27%", right: "4%" }}
+            {...popIn(reduce, 1.1)}
+          >
+            <span className="size-1.5 rounded-full bg-calendar-waiting" />
+            Aguardando há 2 min
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
     </div>
   )
 }
@@ -288,16 +305,6 @@ function DayScene({ reduce }: SceneProps) {
           className="h-full opacity-60"
         />
       </div>
-
-      {/* The client walks in a moment after the block lands. */}
-      <motion.span
-        className="absolute z-20 inline-flex items-center gap-1.5 rounded-full border bg-background py-1 pr-2.5 pl-2 text-[11px] font-medium shadow-sm"
-        style={{ top: "28%", right: "4%" }}
-        {...popIn(reduce, 1.1)}
-      >
-        <span className="size-1.5 rounded-full bg-calendar-waiting" />
-        Aguardando há 2 min
-      </motion.span>
     </motion.div>
   )
 }
