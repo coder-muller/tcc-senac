@@ -132,7 +132,7 @@ function FeatureCell({ feature, index }: { feature: Feature; index: number }) {
 
 export function FeaturesSection() {
   return (
-    <section id="recursos" className="scroll-mt-16 border-t py-24 sm:py-32">
+    <section id="recursos" className="scroll-mt-24 border-t py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeading title="O que já vem pronto.">
           Ligue em Configurações o que o seu negócio pede. Cada recurso mora

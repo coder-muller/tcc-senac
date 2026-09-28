@@ -6,7 +6,7 @@ export function ReportsSection() {
   return (
     <section
       id="financas"
-      className="scroll-mt-16 border-t bg-muted/30 py-24 sm:py-32"
+      className="scroll-mt-24 border-t bg-muted/30 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeading title="O dinheiro aparece onde foi ganho.">
