@@ -16,7 +16,7 @@ export function ConfirmationSection() {
         </SectionHeading>
 
         <Reveal className="mt-12 lg:mt-16" amount={0.2}>
-          <ConfirmationDemo className="lg:min-h-[22rem]" />
+          <ConfirmationDemo />
         </Reveal>
       </div>
     </section>
