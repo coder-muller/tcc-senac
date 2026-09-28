@@ -87,7 +87,7 @@ const FEATURES: Feature[] = [
 ]
 
 /** How long each feature stays on the stage while the panel plays itself. */
-const DWELL_SECONDS = 6
+const DWELL_SECONDS = 4
 
 /**
  * The settings screen, as the copy promises: a switch per feature. The
