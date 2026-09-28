@@ -99,49 +99,51 @@ function ScrollCue() {
       className="absolute inset-x-0 bottom-6 flex justify-center sm:bottom-8"
       style={{ opacity }}
     >
-      <motion.button
-        type="button"
-        onClick={() => scrollToSection("como-funciona", Boolean(reduce))}
-        className="group flex h-10 items-center gap-2.5 rounded-full border bg-background/80 py-1 pr-1 pl-4 text-sm font-medium text-muted-foreground shadow-[0_1px_2px_-1px_oklch(0_0_0/0.08),0_12px_32px_-16px_oklch(0_0_0/0.22)] backdrop-blur-xl transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+      <motion.div
         initial={reduce ? false : { opacity: 0, transform: "translateY(8px)" }}
         animate={{ opacity: 1, transform: "translateY(0px)" }}
-        whileTap={
-          reduce ? undefined : { transform: "translateY(0px) scale(0.97)" }
-        }
         transition={{ ...revealTransition, delay: 2.2 }}
       >
-        Ver como funciona
-        <span className="relative flex size-8 items-center justify-center overflow-hidden rounded-full bg-foreground text-background">
-          {/* The arrow drops in from above, rests, and falls out below, so
+        <motion.button
+          type="button"
+          onClick={() => scrollToSection("como-funciona", Boolean(reduce))}
+          className="group flex h-10 items-center gap-2.5 rounded-full border bg-background/80 py-1 pr-1 pl-4 text-sm font-medium text-muted-foreground shadow-[0_1px_2px_-1px_oklch(0_0_0/0.08),0_12px_32px_-16px_oklch(0_0_0/0.22)] backdrop-blur-xl transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          whileTap={reduce ? undefined : { transform: "scale(0.97)" }}
+          transition={{ duration: 0.12, ease: easeOutStrong }}
+        >
+          Ver como funciona
+          <span className="relative flex size-8 items-center justify-center overflow-hidden rounded-full bg-foreground text-background">
+            {/* The arrow drops in from above, rests, and falls out below, so
               the disc reads as a window onto something moving downward. */}
-          <motion.span
-            className="flex"
-            initial={false}
-            animate={
-              reduce
-                ? undefined
-                : {
-                    transform: [
-                      "translateY(-22px)",
-                      "translateY(0px)",
-                      "translateY(0px)",
-                      "translateY(22px)",
-                    ],
-                  }
-            }
-            transition={{
-              duration: 1.8,
-              times: [0, 0.3, 0.7, 1],
-              ease: [easeOutStrong, "linear", easeInOutStrong],
-              repeat: Infinity,
-              repeatDelay: 0.3,
-              delay: 2.8,
-            }}
-          >
-            <ArrowDownIcon className="size-4" />
-          </motion.span>
-        </span>
-      </motion.button>
+            <motion.span
+              className="flex"
+              initial={false}
+              animate={
+                reduce
+                  ? undefined
+                  : {
+                      transform: [
+                        "translateY(-22px)",
+                        "translateY(0px)",
+                        "translateY(0px)",
+                        "translateY(22px)",
+                      ],
+                    }
+              }
+              transition={{
+                duration: 1.8,
+                times: [0, 0.3, 0.7, 1],
+                ease: [easeOutStrong, "linear", easeInOutStrong],
+                repeat: Infinity,
+                repeatDelay: 0.3,
+                delay: 2.8,
+              }}
+            >
+              <ArrowDownIcon className="size-4" />
+            </motion.span>
+          </span>
+        </motion.button>
+      </motion.div>
     </motion.div>
   )
 }
