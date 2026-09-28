@@ -2,8 +2,6 @@
 
 import { motion, useReducedMotion, type Variants } from "motion/react"
 
-import { cn } from "@/lib/utils"
-
 import { revealTransition } from "./motion"
 
 const itemVariants: Variants = {
@@ -41,60 +39,6 @@ export function Reveal({
       whileInView="visible"
       viewport={{ once: true, amount }}
       transition={{ ...revealTransition, delay }}
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-type RevealGroupProps = {
-  children: React.ReactNode
-  className?: string
-  /** Seconds between one child and the next. */
-  stagger?: number
-  amount?: number
-}
-
-/**
- * Children reveal one after another rather than as one slab. Each child is a
- * `RevealItem`; the group only owns the timing.
- */
-export function RevealGroup({
-  children,
-  className,
-  stagger = 0.07,
-  amount = 0.25,
-}: RevealGroupProps) {
-  const reduce = useReducedMotion()
-
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : "hidden"}
-      whileInView="visible"
-      viewport={{ once: true, amount }}
-      variants={{
-        hidden: {},
-        visible: { transition: { staggerChildren: stagger } },
-      }}
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-export function RevealItem({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <motion.div
-      className={cn(className)}
-      variants={itemVariants}
-      transition={revealTransition}
     >
       {children}
     </motion.div>
