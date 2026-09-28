@@ -2,212 +2,352 @@
 
 import { useEffect, useRef } from "react"
 import { animate, motion, useInView, useReducedMotion } from "motion/react"
-import { CalendarIcon, ChevronDownIcon } from "lucide-react"
 
+import type { EventTone } from "@/lib/calendar/types"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
 import { MockSurface } from "./mock"
-import { easeOutStrong, landTransition } from "./motion"
+import { easeOutStrong } from "./motion"
 
-const INCOME = 8640
-const EXPENSE = 2115
+/** October 2026 opens on a Thursday; the grid starts on Monday. */
+const LEAD_DAYS = 3
+const DAYS_IN_MONTH = 31
+const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
-/** Six months, receitas and despesas, as a share of the tallest bar. */
-const MONTHS = [
-  { label: "mai", income: 52, expense: 22 },
-  { label: "jun", income: 61, expense: 19 },
-  { label: "jul", income: 58, expense: 27 },
-  { label: "ago", income: 74, expense: 21 },
-  { label: "set", income: 69, expense: 24 },
-  { label: "out", income: 88, expense: 25 },
-]
+const PRICES = [180, 150, 220, 120, 180, 250]
+const TONES: EventTone[] = ["rose", "session", "sage", "meeting", "internal"]
 
-const CATEGORIES = [
-  { label: "Atendimentos", amount: 6120, share: 71 },
-  { label: "Pacotes", amount: 1800, share: 21 },
-  { label: "Produtos", amount: 720, share: 8 },
-]
-
-type AmountProps = {
-  value: number
-  active: boolean
-  delay?: number
-  className?: string
+type Day = {
+  day: number
+  sessions: { amount: number; tone: EventTone }[]
+  expense?: number
 }
 
 /**
- * Counts up to its value the first time the figure is on screen. The text is
- * written straight into the node: a React render per frame would be the
- * wrong tool for something that changes sixty times a second.
+ * A believable month: two or three appointments on weekdays, one on some
+ * Saturdays, Sundays off, and the three bills that land on fixed dates.
  */
-function Amount({ value, active, delay = 0, className }: AmountProps) {
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLSpanElement>(null)
+const MONTH: Day[] = Array.from({ length: DAYS_IN_MONTH }, (_, index) => {
+  const day = index + 1
+  const weekday = (LEAD_DAYS + index) % 7
+  const count =
+    weekday === 6 ? 0 : weekday === 5 ? (day % 2 === 0 ? 1 : 0) : 1 + (day % 3)
+  const sessions = Array.from({ length: count }, (_, slot) => ({
+    amount: PRICES[(day + slot * 2) % PRICES.length]!,
+    tone: TONES[(day + slot) % TONES.length]!,
+  }))
+  const expense = { 5: 1800, 12: 215, 20: 100 }[day]
 
-  useEffect(() => {
-    const node = ref.current
+  return { day, sessions, expense }
+})
 
-    if (!node || !active || reduce) {
-      return
-    }
-
-    const controls = animate(0, value, {
-      duration: 1.1,
-      delay,
-      ease: easeOutStrong,
-      onUpdate: (latest) => {
-        node.textContent = formatBRL(latest)
-      },
-    })
-
-    return () => controls.stop()
-  }, [active, delay, reduce, value])
-
-  return (
-    <span ref={ref} className={className}>
-      {formatBRL(value)}
-    </span>
-  )
+function sum(values: number[]) {
+  return values.reduce((total, value) => total + value, 0)
 }
 
+const dayIncome = MONTH.map((day) =>
+  sum(day.sessions.map((session) => session.amount))
+)
+
+/** Running totals, so the counters step with the days instead of gliding. */
+const cumulative = (values: number[]) =>
+  values.reduce<number[]>(
+    (running, value, index) => [...running, (running[index - 1] ?? 0) + value],
+    []
+  )
+
+const INCOME_BY_DAY = cumulative(dayIncome)
+const EXPENSE_BY_DAY = cumulative(MONTH.map((day) => day.expense ?? 0))
+const INCOME = INCOME_BY_DAY[DAYS_IN_MONTH - 1]!
+const EXPENSE = EXPENSE_BY_DAY[DAYS_IN_MONTH - 1]!
+
+const CATEGORIES = [
+  { label: "Atendimentos", share: 71, className: "bg-foreground" },
+  { label: "Pacotes", share: 21, className: "bg-foreground/55" },
+  { label: "Produtos", share: 8, className: "bg-foreground/25" },
+]
+
+/** Seconds: when the first day lights, and the gap between days. */
+const SWEEP_START = 0.4
+const SWEEP_STEP = 0.07
+const SWEEP_END = SWEEP_START + DAYS_IN_MONTH * SWEEP_STEP
+
+function lightAt(index: number) {
+  return SWEEP_START + index * SWEEP_STEP
+}
+
+/**
+ * The month closing itself. Days light up one after another, each paid
+ * appointment lets its amount rise off the calendar, and the counters beside
+ * it step up with every day until the result settles at the bottom.
+ */
 export function ReportsMock({ className }: { className?: string }) {
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
-  // Same threshold as the Reveal around it, so the count starts under the
-  // fade-in instead of showing its final figure first.
-  const active = useInView(ref, { once: true, amount: 0.15 })
+  const active = useInView(ref, { once: true, amount: 0.3 })
   const show = active || Boolean(reduce)
+  const incomeRef = useRef<HTMLSpanElement>(null)
+  const expenseRef = useRef<HTMLSpanElement>(null)
+  const resultRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const income = incomeRef.current
+    const expense = expenseRef.current
+    const result = resultRef.current
+
+    if (!active || reduce || !income || !expense || !result) {
+      return
+    }
+
+    // One clock for the whole sweep; the text is written straight into the
+    // nodes, since a React render per frame is the wrong tool here.
+    const sweep = animate(0, DAYS_IN_MONTH, {
+      duration: DAYS_IN_MONTH * SWEEP_STEP,
+      delay: SWEEP_START,
+      ease: "linear",
+      onUpdate: (latest) => {
+        const index = Math.min(DAYS_IN_MONTH - 1, Math.floor(latest))
+        income.textContent = formatBRL(INCOME_BY_DAY[index]!)
+        expense.textContent = formatBRL(EXPENSE_BY_DAY[index]!)
+      },
+    })
+    const settle = animate(0, INCOME - EXPENSE, {
+      duration: 0.9,
+      delay: SWEEP_END + 0.2,
+      ease: easeOutStrong,
+      onUpdate: (latest) => {
+        result.textContent = formatBRL(latest)
+      },
+    })
+
+    return () => {
+      sweep.stop()
+      settle.stop()
+    }
+  }, [active, reduce])
+
+  const start = reduce ? 1 : 0
 
   return (
-    <MockSurface ref={ref} className={cn("flex flex-col", className)}>
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium shadow-xs">
-          <CalendarIcon className="size-3.5 text-muted-foreground" />
-          Este mês
-          <ChevronDownIcon className="size-3 text-muted-foreground" />
-        </span>
-        <span className="text-xs text-muted-foreground">1 a 31 de out</span>
-        <span className="ml-auto flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-          {["Dia", "Mês", "Tri", "Ano"].map((group) => (
-            <span
-              key={group}
-              className={cn(
-                "rounded-[5px] px-2 py-0.5 text-[11px] font-medium",
-                group === "Mês"
-                  ? "bg-background text-foreground shadow-xs ring-1 ring-border"
-                  : "text-muted-foreground"
-              )}
-            >
-              {group}
-            </span>
-          ))}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-12 lg:gap-6">
-        <div className="grid grid-cols-3 gap-3 lg:col-span-12">
-          {[
-            { label: "Receita", value: INCOME },
-            { label: "Despesas", value: EXPENSE },
-            { label: "Resultado", value: INCOME - EXPENSE },
-          ].map((card, index) => (
-            <div
-              key={card.label}
-              className="flex flex-col gap-1 rounded-xl border bg-background px-3 py-3 sm:px-4"
-            >
-              <span className="text-xs text-muted-foreground">
-                {card.label}
-              </span>
-              <Amount
-                value={card.value}
-                active={show}
-                delay={index * 0.12}
-                className="truncate font-heading text-base font-semibold tracking-tight tabular-nums sm:text-xl lg:text-2xl"
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3 lg:col-span-8">
-          <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-xs bg-chart-1" />
-              Receitas
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-xs bg-chart-2" />
-              Despesas
-            </span>
-          </div>
-          <div className="flex h-40 items-end gap-3 border-b border-border/80 sm:gap-5">
-            {MONTHS.map((month, index) => (
-              <div
-                key={month.label}
-                className="flex h-full flex-1 flex-col justify-end gap-1"
-              >
-                <div className="flex h-full items-end justify-center gap-1">
-                  {[
-                    { share: month.income, tone: "bg-chart-1" },
-                    { share: month.expense, tone: "bg-chart-2" },
-                  ].map((bar) => (
-                    <motion.span
-                      key={bar.tone}
-                      className={cn(
-                        "w-full max-w-5 origin-bottom rounded-t-xs",
-                        bar.tone
-                      )}
-                      style={{ height: `${bar.share}%` }}
-                      initial={reduce ? false : { transform: "scaleY(0)" }}
-                      animate={show ? { transform: "scaleY(1)" } : undefined}
-                      transition={{
-                        ...landTransition,
-                        duration: 0.6,
-                        delay: 0.15 + index * 0.07,
-                      }}
-                    />
-                  ))}
-                </div>
-                <span className="text-center font-mono text-[10px] text-muted-foreground">
-                  {month.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:col-span-4">
-          <span className="text-[11px] text-muted-foreground">
-            Receitas por categoria
+    <div
+      ref={ref}
+      className={cn(
+        "grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6",
+        className
+      )}
+    >
+      <MockSurface className="flex flex-col p-4 sm:p-5 lg:col-span-7">
+        <div className="flex items-baseline justify-between">
+          <span className="text-base font-semibold tracking-tight">
+            Outubro
           </span>
-          <ul className="flex flex-col gap-3">
-            {CATEGORIES.map((category, index) => (
-              <li key={category.label} className="flex flex-col gap-1.5">
-                <span className="flex items-center justify-between gap-3 text-xs">
-                  <span className="font-medium">{category.label}</span>
-                  <Amount
-                    value={category.amount}
-                    active={show}
-                    delay={0.3 + index * 0.1}
-                    className="font-mono text-muted-foreground tabular-nums"
-                  />
-                </span>
+          <span className="text-xs text-muted-foreground">
+            Relatórios · mês
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-1.5">
+          {WEEKDAYS.map((weekday) => (
+            <span
+              key={weekday}
+              className="pb-1 text-center text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase"
+            >
+              {weekday}
+            </span>
+          ))}
+          {Array.from({ length: LEAD_DAYS }, (_, index) => (
+            <span key={`lead-${index}`} />
+          ))}
+          {MONTH.map((day, index) => (
+            <DayCell
+              key={day.day}
+              day={day}
+              income={dayIncome[index]!}
+              index={index}
+              show={show}
+            />
+          ))}
+        </div>
+      </MockSurface>
+
+      <MockSurface className="flex flex-col justify-between gap-6 p-5 sm:p-6 lg:col-span-5">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Receita</span>
+          <span
+            ref={incomeRef}
+            className="text-4xl font-semibold tracking-[-0.03em] tabular-nums sm:text-5xl"
+          >
+            {formatBRL(start * INCOME)}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Despesas</span>
+          <span
+            ref={expenseRef}
+            className="text-xl font-semibold tracking-tight text-muted-foreground tabular-nums"
+          >
+            {formatBRL(start * EXPENSE)}
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <motion.span
+            className="h-px origin-left bg-foreground/80"
+            initial={reduce ? false : { transform: "scaleX(0)" }}
+            animate={show ? { transform: "scaleX(1)" } : undefined}
+            transition={{
+              duration: 0.6,
+              ease: easeOutStrong,
+              delay: SWEEP_END,
+            }}
+          />
+          <motion.div
+            className="flex flex-col gap-1"
+            initial={
+              reduce ? false : { opacity: 0, transform: "translateY(8px)" }
+            }
+            animate={
+              show ? { opacity: 1, transform: "translateY(0px)" } : undefined
+            }
+            transition={{
+              duration: 0.5,
+              ease: easeOutStrong,
+              delay: SWEEP_END + 0.15,
+            }}
+          >
+            <span className="text-xs text-muted-foreground">
+              Resultado do mês
+            </span>
+            <span
+              ref={resultRef}
+              className="text-3xl font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl"
+            >
+              {formatBRL(start * (INCOME - EXPENSE))}
+            </span>
+          </motion.div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+              {CATEGORIES.map((category, index) => (
                 <motion.span
-                  className="h-1 origin-left rounded-full bg-chart-1"
+                  key={category.label}
+                  className={cn("h-full origin-left", category.className)}
                   style={{ width: `${category.share}%` }}
                   initial={reduce ? false : { transform: "scaleX(0)" }}
                   animate={show ? { transform: "scaleX(1)" } : undefined}
                   transition={{
-                    ...landTransition,
-                    duration: 0.7,
-                    delay: 0.35 + index * 0.1,
+                    duration: 0.5,
+                    ease: easeOutStrong,
+                    delay: SWEEP_END + 0.6 + index * 0.12,
                   }}
                 />
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+              {CATEGORIES.map((category) => (
+                <span
+                  key={category.label}
+                  className="flex items-center gap-1.5"
+                >
+                  <span
+                    className={cn("size-1.5 rounded-full", category.className)}
+                  />
+                  {category.label} {category.share}%
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
-    </MockSurface>
+      </MockSurface>
+    </div>
+  )
+}
+
+type DayCellProps = {
+  day: Day
+  income: number
+  index: number
+  show: boolean
+}
+
+function DayCell({ day, income, index, show }: DayCellProps) {
+  const reduce = useReducedMotion()
+  const delay = lightAt(index)
+  const busy = day.sessions.length > 0
+  // Every other working day lets its amount rise, so the calendar breathes
+  // instead of boiling.
+  const floats = busy && index % 2 === 0
+
+  return (
+    <div className="relative isolate flex h-12 flex-col justify-between rounded-md p-1 sm:h-16 sm:p-1.5">
+      {busy ? (
+        <motion.span
+          className="absolute inset-0 -z-10 rounded-md bg-muted"
+          initial={reduce ? false : { opacity: 0 }}
+          animate={show ? { opacity: 1 } : undefined}
+          transition={{ duration: 0.3, delay }}
+        />
+      ) : null}
+      <motion.span
+        className="font-mono text-[10px] leading-none tabular-nums"
+        initial={reduce ? false : { opacity: 0.35 }}
+        animate={show ? { opacity: busy ? 1 : 0.45 } : undefined}
+        transition={{ duration: 0.3, delay }}
+      >
+        {day.day}
+      </motion.span>
+
+      <span className="flex flex-col gap-0.5">
+        {day.sessions.map((session, slot) => (
+          <motion.span
+            key={slot}
+            data-event-tone={session.tone}
+            className="h-1 origin-left rounded-full bg-(--event-accent) sm:h-1.5"
+            initial={reduce ? false : { transform: "scaleX(0)" }}
+            animate={show ? { transform: "scaleX(1)" } : undefined}
+            transition={{
+              duration: 0.35,
+              ease: easeOutStrong,
+              delay: delay + slot * 0.04,
+            }}
+          />
+        ))}
+      </span>
+
+      {day.expense ? (
+        <motion.span
+          className="absolute top-1 right-1 size-1.5 rounded-full bg-destructive/70"
+          initial={reduce ? false : { opacity: 0, transform: "scale(0.6)" }}
+          animate={show ? { opacity: 1, transform: "scale(1)" } : undefined}
+          transition={{ duration: 0.3, ease: easeOutStrong, delay }}
+        />
+      ) : null}
+
+      {floats && show && !reduce ? (
+        <motion.span
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 text-center font-mono text-[10px] font-medium whitespace-nowrap tabular-nums"
+          initial={{ opacity: 0, transform: "translateY(4px)" }}
+          animate={{
+            opacity: [0, 1, 1, 0],
+            transform: [
+              "translateY(4px)",
+              "translateY(-8px)",
+              "translateY(-14px)",
+              "translateY(-22px)",
+            ],
+          }}
+          transition={{
+            duration: 1.1,
+            times: [0, 0.25, 0.7, 1],
+            ease: easeOutStrong,
+            delay,
+          }}
+        >
+          +{income}
+        </motion.span>
+      ) : null}
+    </div>
   )
 }
