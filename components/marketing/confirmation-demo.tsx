@@ -62,7 +62,7 @@ export function ConfirmationDemo({ className }: { className?: string }) {
     <div
       ref={ref}
       className={cn(
-        "grid gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr] lg:items-stretch",
+        "grid grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr] lg:items-stretch",
         className
       )}
     >

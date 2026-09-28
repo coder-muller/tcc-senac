@@ -124,8 +124,8 @@ export function FlowSection() {
           vezes.
         </SectionHeading>
 
-        <div className="mt-8 grid gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-16">
-          <ol className="flex flex-col lg:col-span-5">
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-16">
+          <ol className="flex min-w-0 flex-col lg:col-span-5">
             {STEPS.map((step, index) => (
               <FlowStep
                 key={step.key}

@@ -105,7 +105,7 @@ export function ReportsMock({ className }: { className?: string }) {
         </span>
       </div>
 
-      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-12 lg:gap-6">
         <div className="grid grid-cols-3 gap-3 lg:col-span-12">
           {[
             { label: "Receita", value: INCOME },

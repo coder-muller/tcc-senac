@@ -139,7 +139,7 @@ export function FeaturesSection() {
           dentro do mesmo calendário, não em um app à parte.
         </SectionHeading>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:mt-16 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:mt-16 lg:grid-cols-3">
           {FEATURES.map((feature, index) => (
             <FeatureCell key={feature.key} feature={feature} index={index} />
           ))}

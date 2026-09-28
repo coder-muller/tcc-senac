@@ -19,7 +19,7 @@ export default function Page() {
   return (
     <>
       <LandingHeader />
-      <main className="flex min-h-svh flex-col">
+      <main className="flex min-h-svh flex-col overflow-x-clip">
         <LandingHero />
         <FlowSection />
         <ConfirmationSection />
