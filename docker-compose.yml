@@ -1,4 +1,4 @@
-# Image is built on a developer machine and loaded on the VPS over SSH.
+# Image is built by GitHub Actions and loaded on the VPS over SSH.
 # The VPS never runs `docker compose build` or `docker compose pull`.
 #
 services:
@@ -11,7 +11,7 @@ services:
       - .env
     mem_limit: 512m
     mem_reservation: 256m
-    # `/tmp/drain` is how the release script asks Traefik to stop routing here
+    # `/tmp/drain` is how the deploy asks Traefik to stop routing here
     # before the container is recreated: the check fails while the file exists.
     healthcheck:
       test:
