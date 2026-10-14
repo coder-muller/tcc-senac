@@ -1,9 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
+import { useCallback, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { addDays, format, isSameDay, startOfDay } from "date-fns"
+import { addDays, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -17,16 +16,14 @@ import {
   eventPaymentFormSchema,
   getCreateEventDefaults,
   getEventFormValues,
-  getVisibleRange,
-  getWeekDays,
-  toISODate,
+  isEventCanceled,
   startOfLocalDay,
   type CalendarEvent,
   type CreateEventFormInput,
   type SeriesEditScope,
   type EventPaymentFormValues,
 } from "@/lib/calendar"
-import { groupDayAgenda, summarizeWeekDays } from "@/lib/dashboard/agenda"
+import { eventsOverlappingDay, groupDayAgenda } from "@/lib/dashboard/agenda"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
@@ -38,17 +35,18 @@ import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now
 import { WelcomeGuide } from "@/components/protected/guide/welcome-guide"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { DashboardConfirmations } from "./dashboard-confirmations"
 import { DashboardDayAgenda } from "./dashboard-day-agenda"
 import { DashboardReportsBanner } from "./dashboard-reports-banner"
-import { DashboardTimeline } from "./dashboard-timeline"
 import {
-  DashboardWeekStrip,
-  DashboardWeekStripSkeleton,
-} from "./dashboard-week-strip"
+  DashboardTodayBar,
+  DashboardTodayBarSkeleton,
+} from "./dashboard-today-bar"
+import { DashboardTomorrowPeek } from "./dashboard-tomorrow-peek"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Add01Icon } from "@hugeicons/core-free-icons"
 
@@ -89,25 +87,9 @@ export function DashboardPage({
   const clock = useCalendarNow()
   const now = useMemo(() => clock ?? new Date(), [clock])
   const today = startOfLocalDay(now)
-  const weekRange = useMemo(() => getVisibleRange(today, "week"), [today])
-  const weekDays = useMemo(() => getWeekDays(today), [today])
-  const [focusedDate, setFocusedDate] = useState(today)
-  /** Only an explicit day pick moves the timeline; scroll-spy must not. */
-  const [focusRequest, setFocusRequest] = useState(0)
-  const previousTodayRef = useRef(today)
-
-  useEffect(() => {
-    const previousToday = previousTodayRef.current
-    previousTodayRef.current = today
-
-    if (isSameDay(previousToday, today)) return
-
-    setFocusedDate((current) => {
-      if (isSameDay(current, previousToday)) return today
-      if (weekDays.some((day) => isSameDay(day, current))) return current
-      return today
-    })
-  }, [today, weekDays])
+  const tomorrow = useMemo(() => addDays(today, 1), [today])
+  /** Today, plus tomorrow for the peek at the foot of the list. */
+  const range = useMemo(() => ({ from: today, to: addDays(today, 2) }), [today])
 
   const {
     events,
@@ -131,7 +113,7 @@ export function DashboardPage({
     createEventPendingPaymentMutation,
     deleteEventInstallmentsMutation,
     deleteEventSeriesMutation,
-  } = useEvents(weekRange)
+  } = useEvents(range)
 
   const emptyFormValues = useMemo(
     () => getCreateEventDefaults(today, now),
@@ -197,25 +179,9 @@ export function DashboardPage({
     if (!canCreate) return
 
     setSelectedEvent(null)
-    form.reset(getCreateEventDefaults(focusedDate, now))
+    form.reset(getCreateEventDefaults(today, now))
     setIsDialogOpen(true)
-  }, [canCreate, focusedDate, form, now])
-
-  const openCreateAt = useCallback(
-    (date: Date) => {
-      if (!canCreate) return
-
-      setSelectedEvent(null)
-      form.reset(getCreateEventDefaults(date, now, { date, start: date }))
-      setIsDialogOpen(true)
-    },
-    [canCreate, form, now]
-  )
-
-  function selectDay(date: Date) {
-    setFocusedDate(startOfDay(date))
-    setFocusRequest((current) => current + 1)
-  }
+  }, [canCreate, today, form, now])
 
   function openEdit(event: CalendarEvent) {
     if (!canUpdate) return
@@ -506,21 +472,21 @@ export function DashboardPage({
     enabled: shortcutsEnabled && canCreate,
   })
 
-  const daySummaries = useMemo(
-    () => summarizeWeekDays(events, weekDays),
-    [events, weekDays]
-  )
   const sections = useMemo(
     () =>
-      groupDayAgenda(events, focusedDate, now, {
+      groupDayAgenda(events, today, now, {
         waitingEnabled,
       }),
-    [events, focusedDate, now, waitingEnabled]
+    [events, today, now, waitingEnabled]
   )
-  const focusedIsToday = isSameDay(focusedDate, today)
-  const dayTitle = focusedIsToday
-    ? "Hoje"
-    : capitalizePt(format(focusedDate, "EEEE", { locale: ptBR }))
+  const timed = useMemo(
+    () =>
+      eventsOverlappingDay(events, today).filter(
+        (event) => !event.allDay && !isEventCanceled(event)
+      ),
+    [events, today]
+  )
+  const showConfirmations = confirmationsEnabled && confirmationRows.length > 0
   const dateSubtitle = capitalizePt(
     format(today, "EEEE, d 'de' MMMM yyyy", { locale: ptBR })
   )
@@ -606,89 +572,56 @@ export function DashboardPage({
           />
         </div>
       ) : isLoading ? (
-        <div className={cn(gutter, "flex flex-col gap-8")}>
-          <DashboardWeekStripSkeleton />
-          <div className="flex flex-col gap-3 md:hidden">
+        <div className={cn(gutter, "flex flex-col gap-6")}>
+          <DashboardTodayBarSkeleton />
+          <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs">
             <Skeleton className="h-6 w-24" />
-            <Skeleton className="h-12 w-full rounded-lg" />
-            <Skeleton className="h-12 w-full rounded-lg" />
-            <Skeleton className="h-12 w-full rounded-lg" />
-          </div>
-          <div className="hidden flex-col gap-3 md:flex">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
           </div>
         </div>
       ) : (
-        <>
-          <div className={gutter}>
-            <DashboardWeekStrip
-              days={daySummaries}
-              focusedDate={focusedDate}
-              today={today}
-              onSelectDay={selectDay}
-            />
-          </div>
-          <div className={cn(gutter, "md:hidden")}>
-            <DashboardDayAgenda
-              title={dayTitle}
-              focusedDate={focusedDate}
-              now={now}
-              sections={sections}
-              canCreate={canCreate}
-              isToday={focusedIsToday}
-              onCreate={openCreate}
-              {...eventHandlers}
-            />
-          </div>
-          <section
-            aria-labelledby="dashboard-week-title"
-            className="hidden min-w-0 flex-col gap-3 md:flex"
+        <div className={cn(gutter, "flex flex-col gap-6")}>
+          <DashboardTodayBar
+            timed={timed}
+            sections={sections}
+            today={today}
+            now={now}
+            {...eventHandlers}
+          />
+          <div
+            className={cn(
+              "grid items-start gap-6",
+              showConfirmations &&
+                "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]"
+            )}
           >
-            <div
-              className={cn(
-                gutter,
-                "flex items-baseline justify-between gap-3"
-              )}
-            >
-              <h2
-                id="dashboard-week-title"
-                className="font-heading text-lg font-semibold tracking-tight"
-              >
-                Esta semana
-              </h2>
-              <Link
-                href={`/calendar?view=week&date=${toISODate(focusedDate)}`}
-                className="shrink-0 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline"
-              >
-                Abrir no calendário
-              </Link>
+            <div className="flex flex-col gap-2 rounded-2xl border bg-card px-2 py-4 shadow-xs sm:px-3 sm:py-5">
+              <DashboardDayAgenda
+                title="Hoje"
+                focusedDate={today}
+                now={now}
+                sections={sections}
+                canCreate={canCreate}
+                isToday
+                onCreate={openCreate}
+                {...eventHandlers}
+              />
+              <Separator className="my-2" />
+              <DashboardTomorrowPeek events={events} tomorrow={tomorrow} />
             </div>
-            <DashboardTimeline
-              days={weekDays}
-              events={events}
-              now={now}
-              today={today}
-              focusedDate={focusedDate}
-              focusRequest={focusRequest}
-              canCreate={canCreate}
-              onFocusDay={setFocusedDate}
-              onCreateAt={openCreateAt}
-              {...eventHandlers}
-            />
-          </section>
 
-          {confirmationsEnabled && confirmationRows.length > 0 ? (
-            <div className={gutter}>
+            {showConfirmations ? (
               <DashboardConfirmations
                 rows={confirmationRows}
                 canUpdate={canUpdate}
                 confirmingEventId={confirmingEventId}
                 onToggleConfirmed={confirmEventById}
               />
-            </div>
-          ) : null}
-        </>
+            ) : null}
+          </div>
+        </div>
       )}
 
       <CalendarEventDialog
