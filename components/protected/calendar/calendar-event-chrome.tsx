@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type CSSProperties, type ReactNode } from "react"
+import React, { useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
 
 import { EventDetailsSurface } from "./event-details-surface"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -52,12 +53,48 @@ import {
   Cancel01Icon,
   ArrowUpRight01Icon,
   MoreHorizontalIcon,
-  UndoIcon,
-  Clock01Icon,
 } from "@hugeicons/core-free-icons"
 
 function capitalizeFirst(value: string) {
   return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
+}
+
+function DetailRow({
+  label,
+  action,
+  children,
+}: {
+  label: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="flex min-h-10 items-center gap-4">
+      <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 flex-1 items-center gap-2">{children}</dd>
+      {action ? <dd className="-me-2.5 shrink-0">{action}</dd> : null}
+    </div>
+  )
+}
+
+function RowAction({
+  pending = false,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button> & { pending?: boolean }) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      disabled={pending}
+      className="no-underline hover:underline"
+      {...props}
+    >
+      {pending ? <Spinner data-icon="inline-start" /> : null}
+      {children}
+    </Button>
+  )
 }
 
 export type CalendarEventChromeProps = {
@@ -164,7 +201,7 @@ export function CalendarEventChrome({
       ? installmentsLabel
       : isPaid
         ? "Pago"
-        : event.customerId
+        : event.customerId || canPay
           ? "Em aberto"
           : null
 
@@ -202,169 +239,108 @@ export function CalendarEventChrome({
     </button>
   )
 
-  const footer = showMenu ? (
-    <div className="flex flex-col gap-2 border-t bg-muted/30 px-6 py-4 md:flex-row md:items-center">
-      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
-        {waitingEnabled && canUpdate ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isTogglingWaiting}
-            aria-pressed={waiting}
-            onClick={() => {
-              void onToggleWaiting(event, !waiting).catch(() => {})
-            }}
-          >
-            {isTogglingWaiting ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <HugeiconsIcon
-                icon={waiting ? Tick02Icon : Clock01Icon}
-                strokeWidth={2}
-                data-icon="inline-start"
+  const showFooter = canUpdate || hasMoreActions
+
+  const footer = showFooter ? (
+    <div className="flex items-center gap-2 border-t px-6 py-4">
+      {hasMoreActions ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Mais ações"
+                className="max-md:size-11"
               />
-            )}
-            {waiting ? "Atendido" : "Aguardando"}
-          </Button>
-        ) : null}
-        {canConfirm ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isTogglingConfirmed}
-            aria-pressed={confirmed}
-            onClick={() => {
-              void onToggleConfirmed(event, !confirmed).catch(() => {})
-            }}
+            }
           >
-            {isTogglingConfirmed ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <HugeiconsIcon
-                icon={confirmed ? UndoIcon : Tick02Icon}
-                strokeWidth={2}
-                data-icon="inline-start"
-              />
-            )}
-            {confirmed ? "Desfazer confirmação" : "Confirmar"}
-          </Button>
-        ) : null}
-        {canPay ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handOff(() => onAddPayment(event))}
-          >
-            <HugeiconsIcon
-              icon={Cash01Icon}
-              strokeWidth={2}
-              data-icon="inline-start"
-            />
-            Pagamento
-          </Button>
-        ) : null}
-      </div>
-      <div className="flex gap-2 md:ml-auto">
-        {hasMoreActions ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Mais ações"
-                />
-              }
-            >
-              <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
-              {canCancel ? (
+            <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-52">
+            {canCancel ? (
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={isCanceling}
+                  onClick={() => handOff(() => setCancelOpen(true))}
+                >
+                  <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
+                  Cancelar evento
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            ) : null}
+            {canDropInstallments || canRemovePayment ? (
+              <DropdownMenuGroup>
+                {canDropInstallments ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isRemovingInstallments || !canRemoveInstallments}
+                    onClick={() =>
+                      handOff(() => setRemoveInstallmentsOpen(true))
+                    }
+                  >
+                    <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                    Remover parcelamento
+                  </DropdownMenuItem>
+                ) : null}
+                {canRemovePayment ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isRemovingPayment}
+                    onClick={() => handOff(() => setRemovePaymentOpen(true))}
+                  >
+                    <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                    Remover pagamento
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuGroup>
+            ) : null}
+            {canDelete ? (
+              <>
+                {canCancel || canDropInstallments || canRemovePayment ? (
+                  <DropdownMenuSeparator />
+                ) : null}
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     variant="destructive"
-                    disabled={isCanceling}
-                    onClick={() => handOff(() => setCancelOpen(true))}
+                    disabled={isDeleting}
+                    onClick={() => handOff(() => setDeleteOpen(true))}
                   >
-                    <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
-                    Cancelar evento
+                    <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                    {isSession ? "Excluir sessão" : "Excluir evento"}
                   </DropdownMenuItem>
-                </DropdownMenuGroup>
-              ) : null}
-              {canDropInstallments || canRemovePayment ? (
-                <DropdownMenuGroup>
-                  {canDropInstallments ? (
+                  {series ? (
                     <DropdownMenuItem
                       variant="destructive"
-                      disabled={
-                        isRemovingInstallments || !canRemoveInstallments
-                      }
-                      onClick={() =>
-                        handOff(() => setRemoveInstallmentsOpen(true))
-                      }
+                      disabled={isDeletingSeries}
+                      onClick={() => handOff(() => setDeleteSeriesOpen(true))}
                     >
-                      <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
-                      Remover parcelamento
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canRemovePayment ? (
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={isRemovingPayment}
-                      onClick={() => handOff(() => setRemovePaymentOpen(true))}
-                    >
-                      <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
-                      Remover pagamento
+                      <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} />
+                      Excluir pacote ({series.total})
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuGroup>
-              ) : null}
-              {canDelete ? (
-                <>
-                  {canCancel || canDropInstallments || canRemovePayment ? (
-                    <DropdownMenuSeparator />
-                  ) : null}
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={isDeleting}
-                      onClick={() => handOff(() => setDeleteOpen(true))}
-                    >
-                      <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
-                      {isSession ? "Excluir sessão" : "Excluir evento"}
-                    </DropdownMenuItem>
-                    {series ? (
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={isDeletingSeries}
-                        onClick={() => handOff(() => setDeleteSeriesOpen(true))}
-                      >
-                        <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} />
-                        Excluir pacote ({series.total})
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuGroup>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-        {canUpdate ? (
-          <Button
-            type="button"
-            className="flex-1 md:flex-none"
-            onClick={() => handOff(() => onEdit(event))}
-          >
-            <HugeiconsIcon
-              icon={EditIcon}
-              strokeWidth={2}
-              data-icon="inline-start"
-            />
-            Editar
-          </Button>
-        ) : null}
-      </div>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      {canUpdate ? (
+        <Button
+          type="button"
+          className="ml-auto max-md:h-11 max-md:flex-1"
+          onClick={() => handOff(() => onEdit(event))}
+        >
+          <HugeiconsIcon
+            icon={EditIcon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
+          Editar
+        </Button>
+      ) : null}
     </div>
   ) : null
 
@@ -375,7 +351,7 @@ export function CalendarEventChrome({
       tone={event.tone}
       footer={footer}
     >
-      <div className="flex items-start gap-4 px-6 pt-6 pb-5">
+      <div className="flex items-start gap-4 px-6 pt-6 pb-4">
         <span
           aria-hidden
           className={cn(
@@ -407,79 +383,123 @@ export function CalendarEventChrome({
         </DialogClose>
       </div>
 
-      <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 px-6 pb-6 text-sm empty:hidden">
+      {/* Each action sits on the row of the thing it changes, so the footer
+          is left with the two that are about the event as a whole. */}
+      <dl className="flex flex-col px-6 pb-5 text-sm empty:hidden">
         {event.customer ? (
-          <>
-            <dt className="text-muted-foreground">Cliente</dt>
-            <dd className="min-w-0">
-              {event.customerId ? (
-                <Link
-                  href={`/customers/${event.customerId}/agenda`}
-                  className="group/customer inline-flex max-w-full items-center gap-1 font-medium outline-none hover:underline hover:underline-offset-4 focus-visible:underline"
-                >
-                  <span className="truncate">{event.customer}</span>
-                  <HugeiconsIcon
-                    icon={ArrowUpRight01Icon}
-                    strokeWidth={2}
-                    aria-hidden
-                    className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover/customer:translate-x-px group-hover/customer:-translate-y-px motion-reduce:transition-none"
-                  />
-                </Link>
-              ) : (
-                <span className="truncate font-medium">{event.customer}</span>
-              )}
-            </dd>
-          </>
+          <DetailRow label="Cliente">
+            {event.customerId ? (
+              <Link
+                href={`/customers/${event.customerId}/agenda`}
+                className="group/customer inline-flex min-w-0 items-center gap-1 font-medium outline-none hover:underline hover:underline-offset-4 focus-visible:underline"
+              >
+                <span className="truncate">{event.customer}</span>
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  strokeWidth={2}
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover/customer:translate-x-px group-hover/customer:-translate-y-px motion-reduce:transition-none"
+                />
+              </Link>
+            ) : (
+              <span className="truncate font-medium">{event.customer}</span>
+            )}
+          </DetailRow>
         ) : null}
         {series ? (
-          <>
-            <dt className="text-muted-foreground">Pacote</dt>
-            <dd className="tabular-nums">
+          <DetailRow label="Pacote">
+            <span className="tabular-nums">
               {formatSessionPosition(series.number, series.total)},{" "}
               {isPaid ? "paga" : "em aberto"}
-            </dd>
-          </>
+            </span>
+          </DetailRow>
         ) : null}
         {paymentLabel ? (
-          <>
-            <dt className="text-muted-foreground">Pagamento</dt>
-            <dd className="tabular-nums">{paymentLabel}</dd>
-          </>
+          <DetailRow
+            label="Pagamento"
+            action={
+              canPay ? (
+                <RowAction onClick={() => handOff(() => onAddPayment(event))}>
+                  Adicionar
+                </RowAction>
+              ) : null
+            }
+          >
+            <span className="tabular-nums">{paymentLabel}</span>
+          </DetailRow>
         ) : null}
         {confirmationsEnabled && event.customerId && !event.canceledAt ? (
-          <>
-            <dt className="text-muted-foreground">Confirmação</dt>
-            <dd className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  confirmed
-                    ? "bg-brand"
-                    : "outline-1 outline-offset-0 outline-muted-foreground/60 outline-dashed"
-                )}
-              />
+          <DetailRow
+            label="Confirmação"
+            action={
+              canConfirm ? (
+                <RowAction
+                  pending={isTogglingConfirmed}
+                  aria-pressed={confirmed}
+                  onClick={() => {
+                    void onToggleConfirmed(event, !confirmed).catch(() => {})
+                  }}
+                >
+                  {confirmed ? "Desfazer" : "Confirmar"}
+                </RowAction>
+              ) : null
+            }
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                confirmed
+                  ? "bg-brand"
+                  : "border border-dashed border-muted-foreground/70"
+              )}
+            />
+            <span className="truncate">
               {confirmed && event.confirmedAt
                 ? `${event.confirmedBy === "organization" ? "Por você" : "Pelo cliente"}, ${format(event.confirmedAt, "dd/MM 'às' HH:mm")}`
                 : "Pendente"}
-            </dd>
-          </>
+            </span>
+          </DetailRow>
         ) : null}
-        {waiting ? (
-          <>
-            <dt className="text-muted-foreground">Status</dt>
-            <dd className="font-medium text-calendar-waiting">
-              Aguardando
-              {event.waitingAt
-                ? `, ${formatWaitingWait(event.waitingAt, new Date())}`
-                : ""}
-            </dd>
-          </>
-        ) : event.canceledAt ? (
-          <>
-            <dt className="text-muted-foreground">Status</dt>
-            <dd>Cancelado</dd>
-          </>
+        {waitingEnabled && !event.canceledAt && (canUpdate || waiting) ? (
+          <DetailRow
+            label="Aguardando"
+            action={
+              canUpdate ? (
+                <Switch
+                  checked={waiting}
+                  disabled={isTogglingWaiting}
+                  aria-label={
+                    waiting ? "Marcar como atendido" : "Marcar como aguardando"
+                  }
+                  onCheckedChange={(next) => {
+                    void onToggleWaiting(event, next).catch(() => {})
+                  }}
+                />
+              ) : null
+            }
+          >
+            <span
+              className={cn(
+                waiting
+                  ? "font-medium text-calendar-waiting"
+                  : "text-muted-foreground"
+              )}
+            >
+              {waiting
+                ? event.waitingAt
+                  ? capitalizeFirst(
+                      formatWaitingWait(event.waitingAt, new Date())
+                    )
+                  : "Sim"
+                : "Não"}
+            </span>
+          </DetailRow>
+        ) : null}
+        {event.canceledAt ? (
+          <DetailRow label="Status">
+            <span>Cancelado</span>
+          </DetailRow>
         ) : null}
       </dl>
 
