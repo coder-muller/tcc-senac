@@ -187,9 +187,11 @@ export function DashboardTodayBar({
   const focusKey = copy.event ? `${focus.kind}:${copy.event.id}` : focus.kind
 
   return (
+    // The now marker rides a full-width layer moved with translate, which
+    // would otherwise widen the page; clip it to the card sideways only.
     <section
       aria-label="Hoje"
-      className="flex flex-col gap-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7"
+      className="flex flex-col gap-8 overflow-x-clip rounded-2xl border bg-card p-5 shadow-xs sm:p-7"
     >
       <div key={focusKey} className="flex min-w-0 flex-col gap-2">
         <div
