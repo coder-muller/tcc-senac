@@ -30,6 +30,10 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-muted-foreground: var(--brand-muted-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
@@ -103,81 +107,94 @@
   }
 }
 
+/* Ink on paper with a trace of steel. The neutrals keep the old lightness
+   steps and borrow hue 250 at a chroma low enough to read as grey; the brand is
+   that same hue at full voice, kept for details - focus, checked controls, the
+   active nav item, links and the mark - so the main action stays ink. */
 :root {
-  --background: oklch(0.9851 0 0);
-  --foreground: oklch(0.2046 0 0);
+  --background: oklch(0.9851 0.002 250);
+  --foreground: oklch(0.2046 0.008 250);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2046 0 0);
+  --card-foreground: oklch(0.2046 0.008 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2046 0 0);
-  --primary: oklch(0.2046 0 0);
+  --popover-foreground: oklch(0.2046 0.008 250);
+  --primary: oklch(0.2046 0.008 250);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.9612 0 0);
-  --secondary-foreground: oklch(0.2046 0 0);
-  --muted: oklch(0.9612 0 0);
-  --muted-foreground: oklch(0.5103 0 0);
-  --accent: oklch(0.9612 0 0);
-  --accent-foreground: oklch(0.2046 0 0);
+  --secondary: oklch(0.9612 0.004 250);
+  --secondary-foreground: oklch(0.2046 0.008 250);
+  --muted: oklch(0.9612 0.004 250);
+  --muted-foreground: oklch(0.5103 0.006 250);
+  --accent: oklch(0.9612 0.004 250);
+  --accent-foreground: oklch(0.2046 0.008 250);
+  --brand: oklch(0.5 0.09 250);
+  --brand-foreground: oklch(1 0 0);
+  --brand-muted: oklch(0.95 0.02 250);
+  --brand-muted-foreground: oklch(0.45 0.09 250);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9401 0 0);
-  --input: oklch(0.9219 0 0);
-  --ring: oklch(0.709 0 0);
+  --border: oklch(0.9401 0.004 250);
+  --input: oklch(0.9219 0.005 250);
+  --ring: oklch(0.62 0.08 250);
   /* Five greys are not five identities, so the ramp carries real hues: cool,
      mid-lightness, so they read as data on a neutral page rather than as
      branding, and clear of the destructive red that an expense already owns
-     everywhere else in the app. */
-  --chart-1: oklch(0.58 0.16 255);
+     everywhere else in the app. The first series is the brand itself. */
+  --chart-1: oklch(0.5 0.09 250);
   --chart-2: oklch(0.58 0.15 300);
   --chart-3: oklch(0.6 0.1 195);
   --chart-4: oklch(0.7 0.13 75);
   --chart-5: oklch(0.62 0.13 150);
   --radius: 0.5rem;
   --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.2046 0 0);
-  --sidebar-primary: oklch(0.2046 0 0);
+  --sidebar-foreground: oklch(0.2046 0.008 250);
+  --sidebar-primary: oklch(0.2046 0.008 250);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.9612 0 0);
-  --sidebar-accent-foreground: oklch(0.2046 0 0);
-  --sidebar-border: oklch(0.9401 0 0);
-  --sidebar-ring: oklch(0.709 0 0);
+  --sidebar-accent: oklch(0.9612 0.004 250);
+  --sidebar-accent-foreground: oklch(0.2046 0.008 250);
+  --sidebar-border: oklch(0.9401 0.004 250);
+  --sidebar-ring: oklch(0.62 0.08 250);
   --calendar-now: oklch(0.52 0.2 25);
   --calendar-waiting: oklch(0.58 0.16 55);
 }
 
+/* Pure black cannot carry a hue, so the page sits just above it. */
 .dark {
-  --background: oklch(0 0 0);
-  --foreground: oklch(0.9461 0 0);
-  --card: oklch(0.1448 0 0);
-  --card-foreground: oklch(0.9461 0 0);
-  --popover: oklch(0.1448 0 0);
-  --popover-foreground: oklch(0.9461 0 0);
-  --primary: oklch(0.9461 0 0);
-  --primary-foreground: oklch(0.2046 0 0);
-  --secondary: oklch(0.2393 0 0);
-  --secondary-foreground: oklch(0.9461 0 0);
-  --muted: oklch(0.2393 0 0);
-  --muted-foreground: oklch(0.709 0 0);
-  --accent: oklch(0.2393 0 0);
-  --accent-foreground: oklch(0.9461 0 0);
+  --background: oklch(0.135 0.005 250);
+  --foreground: oklch(0.9461 0.003 250);
+  --card: oklch(0.175 0.006 250);
+  --card-foreground: oklch(0.9461 0.003 250);
+  --popover: oklch(0.175 0.006 250);
+  --popover-foreground: oklch(0.9461 0.003 250);
+  --primary: oklch(0.9461 0.003 250);
+  --primary-foreground: oklch(0.2046 0.008 250);
+  --secondary: oklch(0.25 0.006 250);
+  --secondary-foreground: oklch(0.9461 0.003 250);
+  --muted: oklch(0.25 0.006 250);
+  --muted-foreground: oklch(0.709 0.006 250);
+  --accent: oklch(0.25 0.006 250);
+  --accent-foreground: oklch(0.9461 0.003 250);
+  --brand: oklch(0.7 0.08 250);
+  --brand-foreground: oklch(0.135 0.005 250);
+  --brand-muted: oklch(0.28 0.035 250);
+  --brand-muted-foreground: oklch(0.8 0.06 250);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.2603 0 0);
-  --input: oklch(0.3211 0 0);
-  --ring: oklch(0.5551 0 0);
+  --border: oklch(0.27 0.006 250);
+  --input: oklch(0.33 0.007 250);
+  --ring: oklch(0.6 0.07 250);
   /* Lifted and slightly calmer on black: the same hues at the same lightness
      would glare against it. */
-  --chart-1: oklch(0.72 0.14 255);
+  --chart-1: oklch(0.7 0.08 250);
   --chart-2: oklch(0.72 0.14 300);
   --chart-3: oklch(0.75 0.09 195);
   --chart-4: oklch(0.8 0.12 75);
   --chart-5: oklch(0.75 0.12 150);
-  --sidebar: oklch(0 0 0);
-  --sidebar-foreground: oklch(0.9461 0 0);
-  --sidebar-primary: oklch(0.9461 0 0);
-  --sidebar-primary-foreground: oklch(0.2046 0 0);
-  --sidebar-accent: oklch(0.2393 0 0);
-  --sidebar-accent-foreground: oklch(0.9461 0 0);
-  --sidebar-border: oklch(0.2603 0 0);
-  --sidebar-ring: oklch(0.5551 0 0);
+  --sidebar: oklch(0.135 0.005 250);
+  --sidebar-foreground: oklch(0.9461 0.003 250);
+  --sidebar-primary: oklch(0.9461 0.003 250);
+  --sidebar-primary-foreground: oklch(0.2046 0.008 250);
+  --sidebar-accent: oklch(0.25 0.006 250);
+  --sidebar-accent-foreground: oklch(0.9461 0.003 250);
+  --sidebar-border: oklch(0.27 0.006 250);
+  --sidebar-ring: oklch(0.6 0.07 250);
   --calendar-now: oklch(0.74 0.16 25);
   --calendar-waiting: oklch(0.82 0.14 55);
 }
@@ -202,8 +219,8 @@
 }
 
 [data-event-tone="hold"] {
-  --event-accent: oklch(0.5 0.01 0);
-  --event-fg: oklch(0.32 0.01 0);
+  --event-accent: oklch(0.5 0.01 250);
+  --event-fg: oklch(0.32 0.01 250);
 }
 
 [data-event-tone="sage"] {
@@ -236,8 +253,8 @@
 }
 
 .dark [data-event-tone="hold"] {
-  --event-accent: oklch(0.72 0.01 0);
-  --event-fg: oklch(0.9 0.01 0);
+  --event-accent: oklch(0.72 0.01 250);
+  --event-fg: oklch(0.9 0.01 250);
 }
 
 .dark [data-event-tone="sage"] {
@@ -284,6 +301,9 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    @apply bg-brand-muted text-brand-muted-foreground;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
