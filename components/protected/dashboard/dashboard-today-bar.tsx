@@ -158,7 +158,6 @@ function DayBarSegment({
           unconfirmed &&
             !waiting &&
             "bg-transparent shadow-[inset_0_0_0_1.5px_var(--event-accent)]",
-          live && "ring-3 ring-(--event-accent)/25",
           past && !live && "opacity-35 group-hover/segment:opacity-70"
         )}
       />
