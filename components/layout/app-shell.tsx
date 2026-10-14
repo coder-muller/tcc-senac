@@ -38,7 +38,7 @@ export function AppShell({
     <TooltipProvider>
       <SidebarProvider
         defaultOpen={defaultSidebarOpen}
-        className={cn(isCalendar && "h-svh overflow-hidden")}
+        className={cn(isCalendar && "h-svh overflow-clip")}
       >
         <CommandPaletteProvider isPlatformAdmin={isPlatformAdmin(user)}>
           <AppSidebar
@@ -46,8 +46,10 @@ export function AppShell({
             organizations={organizations}
             activeOrganizationId={activeOrganizationId}
           />
+          {/* Clip, not hide, on the wrapper and the inset: a scroll container
+              twice, and the header covers the calendar toolbar. */}
           <SidebarInset
-            className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
+            className={cn("min-h-0 min-w-0", isCalendar && "overflow-clip")}
           >
             <BreadcrumbOverrideProvider>
               <SiteHeader
