@@ -592,7 +592,9 @@ export function DashboardPage({
           />
           <div
             className={cn(
-              "grid items-start gap-6",
+              // Explicit single track: an implicit one sizes to its widest
+              // line, and one long name would stretch the cards past the page.
+              "grid grid-cols-1 items-start gap-6",
               showConfirmations &&
                 "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]"
             )}
