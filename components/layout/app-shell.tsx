@@ -46,8 +46,10 @@ export function AppShell({
             organizations={organizations}
             activeOrganizationId={activeOrganizationId}
           />
+          {/* Clip, not hide: a scroll container here would make the sticky
+              calendar toolbar. */}
           <SidebarInset
-            className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
+            className={cn("min-h-0 min-w-0", isCalendar && "overflow-clip")}
           >
             <BreadcrumbOverrideProvider>
               <SiteHeader
