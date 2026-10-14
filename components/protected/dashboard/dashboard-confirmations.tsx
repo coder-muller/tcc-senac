@@ -129,6 +129,7 @@ function ConfirmationItem({
                     rel="noopener noreferrer"
                   />
                 }
+                nativeButton={false}
                 size="icon-sm"
                 variant="ghost"
                 aria-label={`Pedir confirmação a ${row.customerName} pelo WhatsApp`}
