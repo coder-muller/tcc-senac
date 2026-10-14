@@ -2,19 +2,6 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import {
-  ArrowRightIcon,
-  CalendarDaysIcon,
-  FileTextIcon,
-  HistoryIcon,
-  SearchIcon,
-  TagIcon,
-  UserRoundIcon,
-  UsersIcon,
-  WalletIcon,
-  XIcon,
-  type LucideIcon,
-} from "lucide-react"
 
 import {
   adminNav,
@@ -56,6 +43,19 @@ import {
   type SearchGroupKey,
   type SearchHit,
 } from "@/server/search/search-schema"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import {
+  ArrowRight01Icon,
+  SearchIcon,
+  Cancel01Icon,
+  Calendar03Icon,
+  File02Icon,
+  HistoryIcon,
+  Tag01Icon,
+  UserCircleIcon,
+  UserGroupIcon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons"
 
 type CommandPaletteContextValue = { open: () => void }
 
@@ -74,14 +74,14 @@ export function useCommandPalette() {
   return context
 }
 
-const GROUP_ICON: Record<SearchGroupKey, LucideIcon> = {
-  customers: UsersIcon,
-  events: CalendarDaysIcon,
-  transactions: WalletIcon,
+const GROUP_ICON: Record<SearchGroupKey, IconSvgElement> = {
+  customers: UserGroupIcon,
+  events: Calendar03Icon,
+  transactions: Wallet01Icon,
   history: HistoryIcon,
-  documents: FileTextIcon,
-  categories: TagIcon,
-  members: UserRoundIcon,
+  documents: File02Icon,
+  categories: Tag01Icon,
+  members: UserCircleIcon,
 }
 
 /**
@@ -252,7 +252,11 @@ export function CommandPaletteProvider({
           <div
             className={cn("flex items-center gap-2 border-b px-3", FLAT_INPUT)}
           >
-            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+            <HugeiconsIcon
+              icon={SearchIcon}
+              strokeWidth={2}
+              className="size-4 shrink-0 text-muted-foreground"
+            />
 
             {scope ? (
               <ScopeChip group={scope} onClear={() => setScope(null)} />
@@ -284,7 +288,11 @@ export function CommandPaletteProvider({
               aria-label="Fechar busca"
               className="-mr-1 flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
             >
-              <XIcon className="size-4" />
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                strokeWidth={2}
+                className="size-4"
+              />
             </button>
           </div>
 
@@ -343,7 +351,11 @@ function ScopeChip({
 
   return (
     <span className="flex h-6 shrink-0 items-center gap-1.5 rounded-md bg-muted pr-1 pl-2 text-xs font-medium">
-      <Icon className="size-3.5 text-muted-foreground" />
+      <HugeiconsIcon
+        icon={Icon}
+        strokeWidth={2}
+        className="size-3.5 text-muted-foreground"
+      />
       {SEARCH_GROUP_LABEL[group]}
       <button
         type="button"
@@ -351,7 +363,7 @@ function ScopeChip({
         aria-label="Sair do grupo"
         className="flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
       >
-        <XIcon className="size-3" />
+        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3" />
       </button>
     </span>
   )
@@ -441,7 +453,11 @@ function EverythingResults({
         >
           <span>Ver todos os {group.total}</span>
           <CommandShortcut className="tracking-normal">
-            <ArrowRightIcon className="size-3.5" />
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2}
+              className="size-3.5"
+            />
           </CommandShortcut>
         </CommandItem>
       ) : null}
@@ -539,7 +555,7 @@ function PaletteRow({
   onSelect,
 }: {
   value: string
-  icon: LucideIcon
+  icon: IconSvgElement
   title: string
   subtitle?: SearchHit["subtitle"]
   meta?: SearchHit["meta"]
@@ -547,7 +563,11 @@ function PaletteRow({
 }) {
   return (
     <CommandItem value={value} onSelect={onSelect} className="h-12 gap-3 px-3">
-      <Icon className="size-4.5 shrink-0 text-muted-foreground group-data-selected/command-item:text-foreground" />
+      <HugeiconsIcon
+        icon={Icon}
+        strokeWidth={2}
+        className="size-4.5 shrink-0 text-muted-foreground group-data-selected/command-item:text-foreground"
+      />
 
       <span className="min-w-0 flex-1">
         <span className="block truncate">{title}</span>
@@ -636,7 +656,11 @@ function NoResults() {
     <Empty className="border-0 py-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <SearchIcon className="text-muted-foreground" />
+          <HugeiconsIcon
+            icon={SearchIcon}
+            strokeWidth={2}
+            className="text-muted-foreground"
+          />
         </EmptyMedia>
       </EmptyHeader>
       <EmptyDescription>Nenhum resultado encontrado.</EmptyDescription>
@@ -656,7 +680,11 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
         className
       )}
     >
-      <SearchIcon className="size-4 shrink-0" />
+      <HugeiconsIcon
+        icon={SearchIcon}
+        strokeWidth={2}
+        className="size-4 shrink-0"
+      />
       <span className="flex-1">Buscar</span>
       {/* A phone has no F to press. */}
       <Kbd className="max-md:hidden">F</Kbd>

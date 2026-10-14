@@ -1,8 +1,7 @@
 "use client"
-
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 type ListPaginationProps = {
   page: number
@@ -54,7 +53,7 @@ export function ListPagination({
           aria-label="Página anterior"
           onClick={() => onPageChange(page - 1)}
         >
-          <ChevronLeftIcon />
+          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
         </Button>
         <Button
           variant="ghost"
@@ -63,7 +62,7 @@ export function ListPagination({
           aria-label="Próxima página"
           onClick={() => onPageChange(page + 1)}
         >
-          <ChevronRightIcon />
+          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
         </Button>
       </div>
     </div>

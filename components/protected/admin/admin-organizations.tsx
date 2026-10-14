@@ -3,7 +3,6 @@
 import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { Building2Icon, SearchIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAdminOrganizations } from "@/hooks/use-admin-organizations"
@@ -25,6 +24,8 @@ import {
 } from "@/components/ui/empty"
 
 import { AdminOrganizationsTable } from "./organizations-table"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { BankIcon, SearchIcon } from "@hugeicons/core-free-icons"
 
 // Each organization leaves through its own server call, so the batch
 // stays small.
@@ -191,7 +192,11 @@ export function AdminOrganizations() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <SearchIcon /> : <Building2Icon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={BankIcon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering ? "Nenhuma empresa encontrada" : "Nenhuma empresa"}

@@ -1,8 +1,6 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ChevronsUpDownIcon, XIcon } from "lucide-react"
-
 import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHOD_VALUES,
@@ -23,6 +21,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { UnfoldMoreIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
 type PaymentMethodComboboxProps = {
   value: PaymentMethod | null
@@ -97,7 +97,12 @@ export function PaymentMethodCombobox({
           <span className={cn("truncate", !value && "text-muted-foreground")}>
             {value ? PAYMENT_METHOD_LABEL[value] : placeholder}
           </span>
-          <ChevronsUpDownIcon data-icon="inline-end" className="opacity-50" />
+          <HugeiconsIcon
+            icon={UnfoldMoreIcon}
+            strokeWidth={2}
+            data-icon="inline-end"
+            className="opacity-50"
+          />
         </PopoverTrigger>
         <PopoverContent
           align="start"
@@ -142,7 +147,7 @@ export function PaymentMethodCombobox({
           aria-label="Limpar método de pagamento"
           onClick={handleClear}
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       ) : null}
     </div>

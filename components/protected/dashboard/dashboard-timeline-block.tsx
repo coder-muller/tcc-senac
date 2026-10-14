@@ -2,8 +2,6 @@
 
 import Link from "next/link"
 import { format } from "date-fns"
-import { ArrowUpRightIcon, UserIcon } from "lucide-react"
-
 import {
   ALL_DAY_ROW_HEIGHT,
   formatSessionPosition,
@@ -27,6 +25,8 @@ import {
   unconfirmedFenceClassName,
   useEventUnconfirmed,
 } from "@/components/protected/calendar/use-event-unconfirmed"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowUpRightIcon, UserIcon } from "@hugeicons/core-free-icons"
 
 /**
  * The expanded card. Width and height are animated rather than a transform:
@@ -263,13 +263,25 @@ export function DashboardTimelineBlock({
                 onClick={stopToggle}
                 className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-snug underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <UserIcon className="size-3 shrink-0 opacity-65" />
+                <HugeiconsIcon
+                  icon={UserIcon}
+                  strokeWidth={2}
+                  className="size-3 shrink-0 opacity-65"
+                />
                 <span className="truncate">{customerLabel}</span>
-                <ArrowUpRightIcon className="size-3 shrink-0 opacity-65" />
+                <HugeiconsIcon
+                  icon={ArrowUpRightIcon}
+                  strokeWidth={2}
+                  className="size-3 shrink-0 opacity-65"
+                />
               </Link>
             ) : (
               <span className="flex min-w-0 items-center gap-1.5 text-xs leading-snug opacity-65">
-                <UserIcon className="size-3 shrink-0" />
+                <HugeiconsIcon
+                  icon={UserIcon}
+                  strokeWidth={2}
+                  className="size-3 shrink-0"
+                />
                 <span className="truncate">{customerLabel}</span>
               </span>
             )}

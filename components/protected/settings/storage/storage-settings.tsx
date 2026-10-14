@@ -3,7 +3,6 @@
 import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { FilterXIcon, FolderIcon, LockIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOrganizationPermissions } from "@/hooks/use-organization-settings"
@@ -35,6 +34,12 @@ import {
 import { StorageDocumentsTable } from "./storage-documents-table"
 import { StorageToolbar } from "./storage-toolbar"
 import { StorageUsage } from "./storage-usage"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Folder01Icon,
+  FilterRemoveIcon,
+  SquareLock02Icon,
+} from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -353,7 +358,7 @@ export function StorageSettings() {
           <Card size="sm">
             <CardContent>
               <ListEmptyState
-                icon={LockIcon}
+                icon={SquareLock02Icon}
                 title="Acesso restrito"
                 description="Somente administradores podem ver o armazenamento desta empresa."
               />
@@ -370,7 +375,11 @@ export function StorageSettings() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <FilterXIcon /> : <FolderIcon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={FilterRemoveIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={Folder01Icon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering ? "Nenhum arquivo encontrado" : "Nenhum arquivo ainda"}

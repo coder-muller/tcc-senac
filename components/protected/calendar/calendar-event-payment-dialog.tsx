@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useRef, useState } from "react"
 import { addDays } from "date-fns"
-import { BanknoteIcon, CheckIcon, ClockIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -62,6 +61,8 @@ import {
 } from "@/components/ui/tooltip"
 
 import { CalendarInstallmentsEditor } from "./calendar-installments-editor"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon, Clock01Icon, Cash01Icon } from "@hugeicons/core-free-icons"
 
 /** Matches the id the date field renders with, so the menu can focus it. */
 const OCCURRED_ON_FIELD_ID = "occurredOn"
@@ -240,9 +241,13 @@ export function CalendarEventPaymentDialog({
   const submitIcon = isSubmitting ? (
     <Spinner />
   ) : isPending ? (
-    <ClockIcon data-icon="inline-start" />
+    <HugeiconsIcon
+      icon={Clock01Icon}
+      strokeWidth={2}
+      data-icon="inline-start"
+    />
   ) : (
-    <CheckIcon data-icon="inline-start" />
+    <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
   )
 
   const submitContent = (
@@ -278,7 +283,11 @@ export function CalendarEventPaymentDialog({
             closeOnClick
             className="items-start"
           >
-            <BanknoteIcon className="mt-0.5" />
+            <HugeiconsIcon
+              icon={Cash01Icon}
+              strokeWidth={2}
+              className="mt-0.5"
+            />
             <span className="flex flex-col gap-0.5">
               <span className="font-medium">Adicionar pagamento</span>
               <span className="text-xs text-muted-foreground">
@@ -292,7 +301,11 @@ export function CalendarEventPaymentDialog({
             className="items-start"
             disabled={!canUseInstallments}
           >
-            <ClockIcon className="mt-0.5" />
+            <HugeiconsIcon
+              icon={Clock01Icon}
+              strokeWidth={2}
+              className="mt-0.5"
+            />
             <span className="flex flex-col gap-0.5">
               <span className="font-medium">Marcar como em aberto</span>
               <span className="text-xs text-muted-foreground">

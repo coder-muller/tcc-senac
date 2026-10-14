@@ -3,7 +3,6 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, PrinterIcon } from "lucide-react"
 
 import { useCustomerAnamnesis } from "@/hooks/use-customer-anamnesis"
 import { answerChecked, answerText } from "@/lib/anamnesis/answers"
@@ -16,6 +15,8 @@ import type {
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft02Icon, PrinterIcon } from "@hugeicons/core-free-icons"
 
 type PrintMode = "filled" | "blank"
 
@@ -197,7 +198,11 @@ export function CustomerAnamnesisPrint() {
           nativeButton={false}
           render={
             <Link href={`/customers/${customer.id}/anamnesis`}>
-              <ArrowLeftIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Voltar
             </Link>
           }
@@ -207,7 +212,11 @@ export function CustomerAnamnesisPrint() {
             {mode === "blank" ? "Ficha em branco" : "Ficha preenchida"}
           </span>
           <Button size="sm" onClick={() => window.print()}>
-            <PrinterIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={PrinterIcon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Imprimir
           </Button>
         </div>

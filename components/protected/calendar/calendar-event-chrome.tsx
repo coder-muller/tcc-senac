@@ -3,16 +3,6 @@
 import React, { useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { format } from "date-fns"
-import {
-  BanIcon,
-  BanknoteIcon,
-  CheckIcon,
-  ClockIcon,
-  LayersIcon,
-  PencilIcon,
-  TrashIcon,
-  UserIcon,
-} from "lucide-react"
 
 import {
   formatSessionPosition,
@@ -40,6 +30,17 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Tick02Icon,
+  Clock01Icon,
+  EditIcon,
+  DeleteIcon,
+  UserIcon,
+  Cash01Icon,
+  Layers01Icon,
+  UnavailableIcon,
+} from "@hugeicons/core-free-icons"
 
 export type CalendarEventChromeProps = {
   event: CalendarEvent
@@ -156,7 +157,11 @@ export function CalendarEventChrome({
       </PopoverHeader>
       <div className="flex flex-col gap-2 text-sm text-muted-foreground">
         <div className="flex items-start gap-2">
-          <ClockIcon className="mt-0.5 size-3.5 shrink-0" />
+          <HugeiconsIcon
+            icon={Clock01Icon}
+            strokeWidth={2}
+            className="mt-0.5 size-3.5 shrink-0"
+          />
           <span>{timeLabel}</span>
         </div>
         {event.customer ? (
@@ -165,19 +170,31 @@ export function CalendarEventChrome({
               href={`/customers/${event.customerId}/agenda`}
               className="flex items-center gap-2 text-foreground outline-none hover:underline focus-visible:underline"
             >
-              <UserIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={UserIcon}
+                strokeWidth={2}
+                className="size-3.5 shrink-0 text-muted-foreground"
+              />
               <span className="min-w-0 truncate">{event.customer}</span>
             </Link>
           ) : (
             <div className="flex items-center gap-2">
-              <UserIcon className="size-3.5 shrink-0" />
+              <HugeiconsIcon
+                icon={UserIcon}
+                strokeWidth={2}
+                className="size-3.5 shrink-0"
+              />
               <span className="min-w-0 truncate">{event.customer}</span>
             </div>
           )
         ) : null}
         {series ? (
           <div className="flex items-center gap-2">
-            <LayersIcon className="size-3.5 shrink-0" />
+            <HugeiconsIcon
+              icon={Layers01Icon}
+              strokeWidth={2}
+              className="size-3.5 shrink-0"
+            />
             <span className="tabular-nums">
               {formatSessionPosition(series.number, series.total)}
               {" · "}
@@ -187,7 +204,11 @@ export function CalendarEventChrome({
         ) : null}
         {!series && (isPaid || isPartial) ? (
           <div className="flex items-center gap-2">
-            <BanknoteIcon className="size-3.5 shrink-0" />
+            <HugeiconsIcon
+              icon={Cash01Icon}
+              strokeWidth={2}
+              className="size-3.5 shrink-0"
+            />
             {installments ? (
               <span className="tabular-nums">{installmentsLabel}</span>
             ) : (
@@ -197,7 +218,11 @@ export function CalendarEventChrome({
         ) : null}
         {confirmationsEnabled && confirmed && event.confirmedAt ? (
           <div className="flex items-center gap-2">
-            <CheckIcon className="size-3.5 shrink-0" />
+            <HugeiconsIcon
+              icon={Tick02Icon}
+              strokeWidth={2}
+              className="size-3.5 shrink-0"
+            />
             <span>
               {event.confirmedBy === "organization"
                 ? "Confirmado por você"
@@ -303,7 +328,11 @@ export function CalendarEventChrome({
                       void onToggleConfirmed(event, !confirmed)
                     }}
                   >
-                    {isTogglingConfirmed ? <Spinner /> : <CheckIcon />}
+                    {isTogglingConfirmed ? (
+                      <Spinner />
+                    ) : (
+                      <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
+                    )}
                     {confirmed ? "Desfazer confirmação" : "Confirmar"}
                   </ContextMenuItem>
                 </ContextMenuGroup>
@@ -314,7 +343,7 @@ export function CalendarEventChrome({
               <>
                 <ContextMenuGroup>
                   <ContextMenuItem onClick={() => onAddPayment(event)}>
-                    <BanknoteIcon />
+                    <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
                     Adicionar pagamento
                   </ContextMenuItem>
                 </ContextMenuGroup>
@@ -324,7 +353,7 @@ export function CalendarEventChrome({
             {canUpdate ? (
               <ContextMenuGroup>
                 <ContextMenuItem onClick={() => onEdit(event)}>
-                  <PencilIcon />
+                  <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                   Editar
                 </ContextMenuItem>
               </ContextMenuGroup>
@@ -338,7 +367,7 @@ export function CalendarEventChrome({
                     disabled={isCanceling}
                     onClick={() => setCancelOpen(true)}
                   >
-                    <BanIcon />
+                    <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
                     Cancelar
                   </ContextMenuItem>
                 </ContextMenuGroup>
@@ -351,7 +380,11 @@ export function CalendarEventChrome({
                   disabled={isRemovingInstallments || !canRemoveInstallments}
                   onClick={() => setRemoveInstallmentsOpen(true)}
                 >
-                  {isRemovingInstallments ? <Spinner /> : <BanknoteIcon />}
+                  {isRemovingInstallments ? (
+                    <Spinner />
+                  ) : (
+                    <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                  )}
                   Remover parcelamento
                 </ContextMenuItem>
               </ContextMenuGroup>
@@ -363,7 +396,11 @@ export function CalendarEventChrome({
                   disabled={isRemovingPayment}
                   onClick={() => setRemovePaymentOpen(true)}
                 >
-                  {isRemovingPayment ? <Spinner /> : <BanknoteIcon />}
+                  {isRemovingPayment ? (
+                    <Spinner />
+                  ) : (
+                    <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                  )}
                   Remover pagamento
                 </ContextMenuItem>
               </ContextMenuGroup>
@@ -376,7 +413,11 @@ export function CalendarEventChrome({
                   disabled={isDeleting}
                   onClick={() => setDeleteOpen(true)}
                 >
-                  {isDeleting ? <Spinner /> : <TrashIcon />}
+                  {isDeleting ? (
+                    <Spinner />
+                  ) : (
+                    <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                  )}
                   Excluir
                 </ContextMenuItem>
                 {series ? (
@@ -385,7 +426,11 @@ export function CalendarEventChrome({
                     disabled={isDeletingSeries}
                     onClick={() => setDeleteSeriesOpen(true)}
                   >
-                    {isDeletingSeries ? <Spinner /> : <LayersIcon />}
+                    {isDeletingSeries ? (
+                      <Spinner />
+                    ) : (
+                      <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} />
+                    )}
                     Excluir pacote ({series.total})
                   </ContextMenuItem>
                 ) : null}

@@ -1,7 +1,4 @@
 "use client"
-
-import { AlertTriangleIcon, Loader2Icon, RefreshCcwIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -12,6 +9,12 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  AlertCircleIcon,
+  Loading03Icon,
+  ReloadIcon,
+} from "@hugeicons/core-free-icons"
 
 type CalendarStatusOverlayProps = {
   isLoading: boolean
@@ -44,7 +47,11 @@ export function CalendarStatusOverlay({
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Loader2Icon className="animate-spin" />
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={2}
+                className="animate-spin"
+              />
             </EmptyMedia>
             <EmptyTitle>Carregando eventos</EmptyTitle>
             <EmptyDescription>
@@ -59,7 +66,11 @@ export function CalendarStatusOverlay({
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <AlertTriangleIcon className="text-destructive" />
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                strokeWidth={2}
+                className="text-destructive"
+              />
             </EmptyMedia>
             <EmptyTitle>Não foi possível carregar os eventos</EmptyTitle>
             <EmptyDescription>
@@ -71,7 +82,11 @@ export function CalendarStatusOverlay({
               {isRetrying ? (
                 <Spinner data-icon="inline-start" />
               ) : (
-                <RefreshCcwIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={ReloadIcon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
               )}
               Recarregar
             </Button>

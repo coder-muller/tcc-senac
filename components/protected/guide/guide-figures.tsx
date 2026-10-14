@@ -1,9 +1,13 @@
 "use client"
 
-import { BanknoteIcon, PanelLeftIcon, SearchIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { LogoIcon } from "@/components/ui/logo-icon"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  SidebarLeftIcon,
+  SearchIcon,
+  Cash01Icon,
+} from "@hugeicons/core-free-icons"
 
 /**
  * The guide never screenshots the app: a capture goes stale the moment a
@@ -99,7 +103,11 @@ export function SidebarFigure() {
               )}
               style={delay(300)}
             >
-              <SearchIcon className="size-2.5 shrink-0 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={SearchIcon}
+                strokeWidth={2}
+                className="size-2.5 shrink-0 text-muted-foreground"
+              />
               <span className="h-1 w-10 rounded-full bg-foreground/15" />
             </span>
 
@@ -140,7 +148,11 @@ export function SidebarFigure() {
         <div className="flex flex-1 flex-col gap-3 p-3">
           <div className="flex items-center gap-2">
             <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-card ring-1 ring-border">
-              <PanelLeftIcon className="size-3 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={SidebarLeftIcon}
+                strokeWidth={2}
+                className="size-3 text-muted-foreground"
+              />
             </span>
             <span className="h-1.5 w-14 rounded-full bg-foreground/15" />
           </div>
@@ -309,7 +321,11 @@ export function PaymentFigure() {
           style={delay(220)}
         >
           <span className="flex items-center gap-2 rounded-sm bg-accent px-2 py-1.5">
-            <BanknoteIcon className="size-3 shrink-0 text-foreground" />
+            <HugeiconsIcon
+              icon={Cash01Icon}
+              strokeWidth={2}
+              className="size-3 shrink-0 text-foreground"
+            />
             <span className="h-1.5 flex-1 rounded-full bg-foreground/40" />
           </span>
           {[0, 1].map((index) => (

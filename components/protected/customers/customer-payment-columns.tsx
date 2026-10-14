@@ -3,8 +3,6 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { format, isSameYear } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { BadgeCheckIcon } from "lucide-react"
-
 import { PAYMENT_METHOD_LABEL } from "@/lib/finances/payment-method"
 import { formatBRL, parseDateValue } from "@/lib/formatters"
 import { paymentKindLabel, type CustomerPayment } from "@/lib/payments"
@@ -23,6 +21,8 @@ import {
 } from "./customer-payment-row-actions"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { CheckmarkBadgeIcon } from "@hugeicons/core-free-icons"
 
 const columnHelper = createColumnHelper<
   typeof listTableFeatures,
@@ -86,7 +86,12 @@ function PaidMark({ payment }: { payment: CustomerPayment }) {
           <span className="inline-flex h-5 items-center gap-1 rounded-full bg-muted px-2 text-[11px] font-medium text-muted-foreground" />
         }
       >
-        <BadgeCheckIcon aria-hidden className="size-3" />
+        <HugeiconsIcon
+          icon={CheckmarkBadgeIcon}
+          strokeWidth={2}
+          aria-hidden
+          className="size-3"
+        />
         Pago
         <span className="sr-only">{label}</span>
       </TooltipTrigger>

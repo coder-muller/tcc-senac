@@ -1,8 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { LogOutIcon, MoreHorizontalIcon, TrashIcon } from "lucide-react"
-
 import { hasOwnerRole } from "@/lib/auth/role-can"
 import type {
   OrganizationMember,
@@ -23,6 +21,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { assignableRoles } from "./utils"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Logout01Icon,
+  MoreHorizontalCircle01Icon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 export function isProtectedMember(
   member: OrganizationMember,
@@ -101,7 +105,7 @@ export function MemberRowActions({
             />
           }
         >
-          <MoreHorizontalIcon />
+          <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           {canChangeRole ? (
@@ -136,7 +140,7 @@ export function MemberRowActions({
             <DropdownMenuGroup>
               {canRemove ? (
                 <DropdownMenuItem variant="destructive" onClick={onRemove}>
-                  <TrashIcon />
+                  <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
                   Remover membro
                 </DropdownMenuItem>
               ) : null}
@@ -145,7 +149,7 @@ export function MemberRowActions({
                   variant="destructive"
                   onClick={() => setLeaveOpen(true)}
                 >
-                  <LogOutIcon />
+                  <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} />
                   Sair da empresa
                 </DropdownMenuItem>
               ) : null}

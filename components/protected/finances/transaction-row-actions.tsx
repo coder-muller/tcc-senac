@@ -1,12 +1,4 @@
 "use client"
-
-import {
-  LockIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  TrashIcon,
-} from "lucide-react"
-
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +9,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  SquareLock02Icon,
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 // A settled installment carries no event when its plan hangs off the
 // customer alone, so the parcel link is what locks it.
@@ -61,7 +60,11 @@ export function TransactionRowActions({
           />
         }
       >
-        {isLocked ? <LockIcon /> : <MoreHorizontalIcon />}
+        {isLocked ? (
+          <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={2} />
+        ) : (
+          <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
+        )}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
@@ -78,7 +81,7 @@ export function TransactionRowActions({
           <>
             {canUpdate ? (
               <DropdownMenuItem onClick={onEdit}>
-                <PencilIcon />
+                <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                 Editar
               </DropdownMenuItem>
             ) : null}
@@ -87,7 +90,7 @@ export function TransactionRowActions({
 
             {canDelete ? (
               <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                <TrashIcon />
+                <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
                 Excluir
               </DropdownMenuItem>
             ) : null}

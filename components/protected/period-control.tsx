@@ -1,6 +1,4 @@
 "use client"
-
-import { ChevronDownIcon } from "lucide-react"
 import { useId, useState } from "react"
 import { type DateRange } from "react-day-picker"
 
@@ -24,6 +22,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
 type PeriodControlProps = {
   from: string
@@ -94,7 +94,9 @@ export function PeriodControl({
         }
       >
         <span className="truncate tabular-nums">{label}</span>
-        <ChevronDownIcon
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          strokeWidth={2}
           aria-hidden
           data-icon="inline-end"
           className={cn(

@@ -9,7 +9,6 @@ import {
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, UserIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -42,6 +41,8 @@ import { CustomerHeader } from "./customer-header"
 import { CustomerProperties } from "./customer-properties"
 import { CustomerSectionNav } from "./customer-section-nav"
 import { CustomersDialog } from "./customers-dialog"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft02Icon, UserIcon } from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -212,7 +213,7 @@ export function CustomerDetailLayout({ children }: { children: ReactNode }) {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserIcon />
+            <HugeiconsIcon icon={UserIcon} strokeWidth={2} />
           </EmptyMedia>
           <EmptyTitle>Cliente não encontrado</EmptyTitle>
           <EmptyDescription>
@@ -224,7 +225,11 @@ export function CustomerDetailLayout({ children }: { children: ReactNode }) {
             nativeButton={false}
             render={
               <Link href="/customers">
-                <ArrowLeftIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={ArrowLeft02Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Voltar para clientes
               </Link>
             }

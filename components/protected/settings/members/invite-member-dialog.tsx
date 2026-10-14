@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { UserPlusIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -117,7 +118,11 @@ export function InviteMemberDialog({
         aria-keyshortcuts="n"
         className="w-full shrink-0 sm:w-auto"
       >
-        <UserPlusIcon data-icon="inline-start" />
+        <HugeiconsIcon
+          icon={UserAdd01Icon}
+          strokeWidth={2}
+          data-icon="inline-start"
+        />
         Convidar membro
         <ShortcutKbd keys={["n"]} data-icon="inline-end" />
       </Button>

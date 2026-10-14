@@ -5,12 +5,6 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ClipboardPlusIcon,
-  PrinterIcon,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import { useAnamnesisPermissions } from "@/hooks/use-anamnesis-template"
@@ -43,6 +37,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { CustomerAnamnesisForm } from "./customer-anamnesis-form"
 import { CustomerSectionHeader } from "./customer-section-header"
 import { ListCard } from "@/components/protected/list/list-card"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Tick02Icon,
+  ArrowDown01Icon,
+  ClipboardPlusIcon,
+  PrinterIcon,
+} from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -123,7 +124,15 @@ function UnsavedChangesBar({
             aria-keyshortcuts="Meta+S Control+S"
             className="duration-[160ms] ease-out active:scale-[0.97]"
           >
-            {isSaving ? <Spinner /> : <CheckIcon data-icon="inline-start" />}
+            {isSaving ? (
+              <Spinner />
+            ) : (
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
+            )}
             {isSaving ? "Salvando..." : "Salvar"}
             {isSaving ? null : (
               <ShortcutKbd keys={["mod", "s"]} data-icon="inline-end" />
@@ -262,7 +271,7 @@ export function CustomerAnamnesisPage() {
           <Empty className="border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <ClipboardPlusIcon />
+                <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
               </EmptyMedia>
               <EmptyTitle>Anamnese desativada</EmptyTitle>
               <EmptyDescription>
@@ -323,7 +332,7 @@ export function CustomerAnamnesisPage() {
           <Empty className="border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <ClipboardPlusIcon />
+                <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
               </EmptyMedia>
               <EmptyTitle>Modelo de anamnese vazio</EmptyTitle>
               <EmptyDescription>
@@ -369,9 +378,17 @@ export function CustomerAnamnesisPage() {
               <DropdownMenuTrigger
                 render={
                   <Button variant="outline" size="sm">
-                    <PrinterIcon data-icon="inline-start" />
+                    <HugeiconsIcon
+                      icon={PrinterIcon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                    />
                     Imprimir
-                    <ChevronDownIcon data-icon="inline-end" />
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-end"
+                    />
                   </Button>
                 }
               />

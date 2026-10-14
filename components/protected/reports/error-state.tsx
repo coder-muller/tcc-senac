@@ -1,7 +1,4 @@
 "use client"
-
-import { AlertTriangleIcon, RefreshCcwIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,6 +9,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { AlertCircleIcon, ReloadIcon } from "@hugeicons/core-free-icons"
 
 type ReportsErrorStateProps = {
   title?: string
@@ -30,7 +29,11 @@ export function ReportsErrorState({
     <Empty className={cn("border", className)}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <AlertTriangleIcon className="text-destructive" />
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            strokeWidth={2}
+            className="text-destructive"
+          />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
@@ -38,7 +41,11 @@ export function ReportsErrorState({
       {onRetry ? (
         <EmptyContent>
           <Button variant="outline" onClick={onRetry}>
-            <RefreshCcwIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={ReloadIcon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Recarregar
           </Button>
         </EmptyContent>

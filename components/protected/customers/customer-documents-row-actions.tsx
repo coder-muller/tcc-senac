@@ -1,14 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import {
-  DownloadIcon,
-  ExternalLinkIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  TrashIcon,
-} from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
 import { Button } from "@/components/ui/button"
@@ -22,6 +14,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  DownloadIcon,
+  LinkSquare02Icon,
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 type CustomerDocumentsRowActionsProps = {
   document: CustomerDocumentListItem
@@ -83,7 +83,10 @@ export function CustomerDocumentsRowActions({
                   : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
               )}
             >
-              <MoreHorizontalIcon />
+              <HugeiconsIcon
+                icon={MoreHorizontalCircle01Icon}
+                strokeWidth={2}
+              />
             </Button>
           }
         />
@@ -93,19 +96,27 @@ export function CustomerDocumentsRowActions({
               disabled={isOpening}
               onClick={() => void handleOpen()}
             >
-              {isOpening ? <Spinner /> : <ExternalLinkIcon />}
+              {isOpening ? (
+                <Spinner />
+              ) : (
+                <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} />
+              )}
               Abrir
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={isDownloading}
               onClick={() => void handleDownload()}
             >
-              {isDownloading ? <Spinner /> : <DownloadIcon />}
+              {isDownloading ? (
+                <Spinner />
+              ) : (
+                <HugeiconsIcon icon={DownloadIcon} strokeWidth={2} />
+              )}
               Baixar
             </DropdownMenuItem>
             {canUpdate ? (
               <DropdownMenuItem onClick={() => onRename(document)}>
-                <PencilIcon />
+                <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                 Renomear
               </DropdownMenuItem>
             ) : null}
@@ -118,7 +129,11 @@ export function CustomerDocumentsRowActions({
                 disabled={isDeleting}
                 onClick={() => setDeleteOpen(true)}
               >
-                {isDeleting ? <Spinner /> : <TrashIcon />}
+                {isDeleting ? (
+                  <Spinner />
+                ) : (
+                  <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                )}
                 {isDeleting ? "Excluindo..." : "Excluir"}
               </DropdownMenuItem>
             </>

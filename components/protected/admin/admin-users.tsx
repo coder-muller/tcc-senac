@@ -3,14 +3,6 @@
 import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { RowSelectionState } from "@tanstack/react-table"
-import {
-  BanIcon,
-  ChevronDownIcon,
-  LogOutIcon,
-  SearchIcon,
-  Undo2Icon,
-  UsersIcon,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -42,6 +34,15 @@ import {
 } from "@/components/ui/empty"
 
 import { AdminUsersTable } from "./users-table"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDown01Icon,
+  Logout01Icon,
+  SearchIcon,
+  UserGroupIcon,
+  UnavailableIcon,
+  Undo02Icon,
+} from "@hugeicons/core-free-icons"
 
 // Every action is one server call per user, so the batch stays small.
 const BULK_USERS_MAX = 20
@@ -295,7 +296,11 @@ export function AdminUsers() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isSearching ? <SearchIcon /> : <UsersIcon />}
+          {isSearching ? (
+            <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={UserGroupIcon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isSearching ? "Nenhum usuário encontrado" : "Nenhum usuário"}
@@ -352,7 +357,11 @@ export function AdminUsers() {
                   render={
                     <Button variant="outline" size="sm">
                       Ações
-                      <ChevronDownIcon data-icon="inline-end" />
+                      <HugeiconsIcon
+                        icon={ArrowDown01Icon}
+                        strokeWidth={2}
+                        data-icon="inline-end"
+                      />
                     </Button>
                   }
                 />
@@ -362,7 +371,7 @@ export function AdminUsers() {
                       <DropdownMenuItem
                         onClick={() => handleRequestBulk("ban", activeSelected)}
                       >
-                        <BanIcon />
+                        <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
                         Banir
                         {activeSelected.length !== selectedUsers.length ? (
                           <span className="tabular-nums">
@@ -377,7 +386,7 @@ export function AdminUsers() {
                           handleRequestBulk("unban", bannedSelected)
                         }
                       >
-                        <Undo2Icon />
+                        <HugeiconsIcon icon={Undo02Icon} strokeWidth={2} />
                         Desbanir
                         {bannedSelected.length !== selectedUsers.length ? (
                           <span className="tabular-nums">
@@ -389,7 +398,7 @@ export function AdminUsers() {
                     <DropdownMenuItem
                       onClick={() => handleRequestBulk("revoke", selectedUsers)}
                     >
-                      <LogOutIcon />
+                      <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} />
                       Encerrar sessões
                     </DropdownMenuItem>
                   </DropdownMenuGroup>

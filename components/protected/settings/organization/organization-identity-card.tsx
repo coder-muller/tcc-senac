@@ -5,7 +5,8 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { DicesIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { DiceIcon } from "@hugeicons/core-free-icons"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
@@ -173,7 +174,7 @@ export function OrganizationIdentityCard({
                           field.onChange(createDefaultOrganizationLogo())
                         }}
                       >
-                        <DicesIcon />
+                        <HugeiconsIcon icon={DiceIcon} strokeWidth={2} />
                       </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>

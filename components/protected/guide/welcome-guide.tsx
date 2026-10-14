@@ -1,8 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,6 +12,12 @@ import {
 
 import { GUIDE_STEPS } from "./guide-steps"
 import { useGuideSeen } from "./use-guide-seen"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 
 /**
  * A reading of where the guide is, not a control. Eight dots inside a dialog
@@ -146,13 +150,29 @@ export function GuideDialog({ open, onClose }: GuideDialogProps) {
               onClick={() => goTo(index - 1)}
               className={cn(index === 0 && "invisible")}
             >
-              <ArrowLeftIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Voltar
             </Button>
             <Button type="submit" autoFocus>
-              {isLast ? <CheckIcon data-icon="inline-start" /> : null}
+              {isLast ? (
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
+              ) : null}
               {isLast ? "Tudo certo" : "Continuar"}
-              {isLast ? null : <ArrowRightIcon data-icon="inline-end" />}
+              {isLast ? null : (
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-end"
+                />
+              )}
             </Button>
           </div>
         </form>

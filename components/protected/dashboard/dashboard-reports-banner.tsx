@@ -2,9 +2,13 @@
 
 import { useSyncExternalStore } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, ChartLineIcon, XIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowRight01Icon,
+  ChartIcon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons"
 
 const DISMISSED_KEY = "moment:dashboard-reports-banner"
 
@@ -63,7 +67,7 @@ export function DashboardReportsBanner() {
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"
         >
-          <ChartLineIcon className="size-5" />
+          <HugeiconsIcon icon={ChartIcon} strokeWidth={2} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-balance">
@@ -81,7 +85,7 @@ export function DashboardReportsBanner() {
           aria-label="Dispensar aviso sobre relatórios"
           className="-mt-2 -mr-2 shrink-0 text-muted-foreground sm:hidden"
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       </div>
       <div className="flex items-center gap-1 pl-13 sm:pl-0">
@@ -90,7 +94,11 @@ export function DashboardReportsBanner() {
           className="inline-flex items-center gap-1 rounded-md py-1 text-sm font-medium text-foreground outline-none hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Ver relatórios
-          <ArrowRightIcon className="size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            strokeWidth={2}
+            className="size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+          />
         </Link>
         <Button
           type="button"
@@ -100,7 +108,7 @@ export function DashboardReportsBanner() {
           aria-label="Dispensar aviso sobre relatórios"
           className="hidden shrink-0 text-muted-foreground hover:text-foreground sm:inline-flex"
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       </div>
     </div>

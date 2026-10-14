@@ -1,4 +1,3 @@
-/** Path the browser opens with an EventSource. */
 export const REALTIME_STREAM_PATH = "/api/realtime"
 
 /** Comment frame that keeps proxies from closing an idle stream. */

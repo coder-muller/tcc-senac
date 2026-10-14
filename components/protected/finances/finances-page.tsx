@@ -4,7 +4,6 @@ import type { CSSProperties } from "react"
 import { useCallback, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { FilterXIcon, PlusIcon, WalletIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -51,6 +50,12 @@ import {
   TransactionsDialog,
   type TransactionFormValues,
 } from "./transactions-dialog"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  Wallet01Icon,
+  FilterRemoveIcon,
+} from "@hugeicons/core-free-icons"
 
 const NO_BUSY_TRANSACTIONS: ReadonlySet<string> = new Set()
 
@@ -358,7 +363,11 @@ export function FinancesPage() {
           aria-keyshortcuts="n"
           className="w-full shrink-0 sm:w-auto"
         >
-          <PlusIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={Add01Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           Nova transação
           <ShortcutKbd keys={["n"]} data-icon="inline-end" />
         </Button>
@@ -395,7 +404,11 @@ export function FinancesPage() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <FilterXIcon /> : <WalletIcon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={FilterRemoveIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering
@@ -415,7 +428,11 @@ export function FinancesPage() {
           </Button>
         ) : canCreate ? (
           <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
-            <PlusIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Nova transação
           </Button>
         ) : null}

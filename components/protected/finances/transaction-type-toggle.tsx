@@ -1,7 +1,11 @@
 "use client"
 
 import type { KeyboardEvent } from "react"
-import { ArrowDownLeftIcon, ArrowUpRightIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDownLeft01Icon,
+  ArrowUpRight01Icon,
+} from "@hugeicons/core-free-icons"
 
 import type { TransactionType } from "@/lib/db/schema"
 import { cn } from "@/lib/utils"
@@ -11,8 +15,8 @@ import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
 const TYPES = ["INCOME", "EXPENSE"] as const
 
 const TYPE_ICON = {
-  INCOME: ArrowDownLeftIcon,
-  EXPENSE: ArrowUpRightIcon,
+  INCOME: ArrowDownLeft01Icon,
+  EXPENSE: ArrowUpRight01Icon,
 } as const
 
 type TransactionTypeToggleProps = {
@@ -27,7 +31,12 @@ function TypeLabel({ type }: { type: TransactionType }) {
 
   return (
     <>
-      <Icon data-icon="inline-start" className="size-3.5" />
+      <HugeiconsIcon
+        icon={Icon}
+        strokeWidth={2}
+        data-icon="inline-start"
+        className="size-3.5"
+      />
       {TRANSACTION_TYPE_LABEL[type]}
     </>
   )

@@ -1,15 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import {
-  ArchiveIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  PlusIcon,
-} from "lucide-react"
-
 import type {
   AnamnesisQuestion,
   AnamnesisSection,
@@ -26,6 +17,15 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { AnamnesisQuestionRow } from "./anamnesis-question-row"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Archive02Icon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  Add01Icon,
+} from "@hugeicons/core-free-icons"
 
 type AnamnesisSectionCardProps = {
   section: AnamnesisSection
@@ -73,7 +73,11 @@ export function AnamnesisSectionCard({
               size="sm"
               onClick={() => onAddQuestion(section)}
             >
-              <PlusIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Pergunta
             </Button>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -85,34 +89,37 @@ export function AnamnesisSectionCard({
                     aria-label={`Ações para ${section.title}`}
                     className="text-muted-foreground"
                   >
-                    <MoreHorizontalIcon />
+                    <HugeiconsIcon
+                      icon={MoreHorizontalCircle01Icon}
+                      strokeWidth={2}
+                    />
                   </Button>
                 }
               />
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => onRename(section)}>
-                    <PencilIcon />
+                    <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                     Renomear
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={isFirst}
                     onClick={() => onMove(section, -1)}
                   >
-                    <ArrowUpIcon />
+                    <HugeiconsIcon icon={ArrowUpIcon} strokeWidth={2} />
                     Mover para cima
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={isLast}
                     onClick={() => onMove(section, 1)}
                   >
-                    <ArrowDownIcon />
+                    <HugeiconsIcon icon={ArrowDownIcon} strokeWidth={2} />
                     Mover para baixo
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onArchive(section)}>
-                  <ArchiveIcon />
+                  <HugeiconsIcon icon={Archive02Icon} strokeWidth={2} />
                   Arquivar seção
                 </DropdownMenuItem>
               </DropdownMenuContent>

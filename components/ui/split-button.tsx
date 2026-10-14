@@ -1,10 +1,9 @@
 "use client"
-
-import { ChevronDownIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
 /**
  * A primary action glued to a menu trigger, built for the default (primary)
@@ -78,7 +77,11 @@ function SplitButtonTrigger({
           {...props}
         >
           {children ?? (
-            <ChevronDownIcon className="size-3.5 opacity-80 transition-transform duration-150 ease-out in-data-[popup-open]:rotate-180 motion-reduce:transition-none" />
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              strokeWidth={2}
+              className="size-3.5 opacity-80 transition-transform duration-150 ease-out in-data-[popup-open]:rotate-180 motion-reduce:transition-none"
+            />
           )}
         </Button>
       }

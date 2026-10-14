@@ -7,7 +7,8 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react"
-import { UploadIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Upload04Icon } from "@hugeicons/core-free-icons"
 
 import { useHotkey } from "@/hooks/use-hotkey"
 import { DOCUMENT_ACCEPT } from "@/lib/customers/documents"
@@ -118,7 +119,12 @@ export function CustomerDocumentsDropzone({
       />
       {isCompact ? (
         <>
-          <UploadIcon className="size-4 text-muted-foreground" aria-hidden />
+          <HugeiconsIcon
+            icon={Upload04Icon}
+            strokeWidth={2}
+            className="size-4 text-muted-foreground"
+            aria-hidden
+          />
           <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-sm">
             <span className="font-medium">Solte arquivos aqui</span>
             <span className="text-muted-foreground">
@@ -130,7 +136,12 @@ export function CustomerDocumentsDropzone({
       ) : (
         <>
           <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <UploadIcon className="size-4" aria-hidden />
+            <HugeiconsIcon
+              icon={Upload04Icon}
+              strokeWidth={2}
+              className="size-4"
+              aria-hidden
+            />
           </span>
           <div className="flex flex-col gap-1">
             <p className="text-base font-medium">Nenhum documento ainda</p>

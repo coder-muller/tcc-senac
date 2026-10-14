@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback } from "react"
-import { CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -39,6 +38,8 @@ import {
 } from "@/components/ui/select"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 
 const typeItems = anamnesisQuestionTypes.map((type) => ({
   value: type,
@@ -178,7 +179,11 @@ export function AnamnesisQuestionDialog({
                 {isSubmitting ? (
                   <Spinner />
                 ) : (
-                  <CheckIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                 )}
                 {isSubmitting ? "Salvando..." : "Salvar"}
                 {isSubmitting ? null : (

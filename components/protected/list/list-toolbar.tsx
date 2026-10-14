@@ -1,8 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useRef, type ReactNode } from "react"
-import { SearchIcon, XIcon } from "lucide-react"
-
 import { useHotkey } from "@/hooks/use-hotkey"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -12,6 +10,8 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { SearchIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
 // Both layers share one grid cell, so swapping them never moves the table.
 // The hidden layer is inert and slides 4px while it fades; reduced motion
@@ -96,7 +96,7 @@ export function ListToolbar({
       >
         <InputGroup className="bg-card">
           <InputGroupAddon>
-            <SearchIcon />
+            <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
           </InputGroupAddon>
           <InputGroupInput
             ref={inputRef}
@@ -140,7 +140,7 @@ export function ListToolbar({
           className="text-muted-foreground hover:text-foreground"
           onClick={onClearSelection}
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
         <span
           className="min-w-0 flex-1 truncate text-sm text-muted-foreground"

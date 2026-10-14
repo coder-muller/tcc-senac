@@ -2,7 +2,8 @@
 
 import { formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { MonitorIcon, SmartphoneIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ComputerIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
 
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
@@ -174,7 +175,7 @@ function SessionRow({
   onRevoke: (session: AccountSession, label: string) => void
 }) {
   const { browser, os, isMobile } = parseUserAgent(session.userAgent)
-  const DeviceIcon = isMobile ? SmartphoneIcon : MonitorIcon
+  const DeviceIcon = isMobile ? SmartPhone01Icon : ComputerIcon
   const label = os ? `${browser} no ${os}` : browser
   const meta = [
     formatIpAddress(session.ipAddress),
@@ -189,7 +190,12 @@ function SessionRow({
   return (
     <li className="flex items-center gap-3 px-6 py-4">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-        <DeviceIcon className="size-4" aria-hidden />
+        <HugeiconsIcon
+          icon={DeviceIcon}
+          strokeWidth={2}
+          className="size-4"
+          aria-hidden
+        />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">

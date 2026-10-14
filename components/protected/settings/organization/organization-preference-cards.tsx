@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import {
-  CalendarCheck2Icon,
+  CalendarCheckIn01Icon,
   ClipboardPlusIcon,
   HourglassIcon,
-  Layers2Icon,
-  RowsIcon,
-} from "lucide-react"
+  Layers02Icon,
+  Rows2Icon,
+} from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
 
 import { useUpdateOrganizationSettings } from "@/hooks/use-organization-settings"
@@ -89,7 +89,7 @@ export function OrganizationAgendaCard({
   return (
     <Card className="gap-0 py-0">
       <SettingsSwitchRow
-        icon={RowsIcon}
+        icon={Rows2Icon}
         title="Permitir sobreposição"
         description="Dois eventos podem ocupar o mesmo horário."
         checked={settings.eventOverlapAllowed}
@@ -136,7 +136,7 @@ export function OrganizationFeaturesCard({
       </SettingsSwitchRow>
 
       <SettingsSwitchRow
-        icon={Layers2Icon}
+        icon={Layers02Icon}
         title="Pacotes de sessões"
         badge="Beta"
         description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
@@ -147,7 +147,7 @@ export function OrganizationFeaturesCard({
       />
 
       <SettingsSwitchRow
-        icon={CalendarCheck2Icon}
+        icon={CalendarCheckIn01Icon}
         title="Confirmação de eventos"
         badge="Beta"
         description="Peça ao cliente que confirme o horário por um link no WhatsApp e veja quem já respondeu."
