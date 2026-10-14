@@ -241,6 +241,12 @@ function UnlinkButton({
           toast.success(`${provider.label} desconectado`)
         },
         onError: (error) => {
+          // The sign-in may have aged out while the dialog was open.
+          if (!isSessionFresh(sessionCreatedAt)) {
+            setIsFresh(false)
+            return
+          }
+
           toast.error(`Não foi possível desconectar o ${provider.label}`, {
             description: error.message,
           })

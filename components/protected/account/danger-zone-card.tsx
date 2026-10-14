@@ -47,6 +47,12 @@ export function DangerZoneCard({
         toast.success("Conta excluída")
       },
       onError: (error) => {
+        // The sign-in may have aged out while the dialog was open.
+        if (!isSessionFresh(sessionCreatedAt)) {
+          setDialog("reauth")
+          return
+        }
+
         toast.error("Não foi possível excluir a conta", {
           description: error.message,
         })
