@@ -1,36 +1,65 @@
 "use client"
 
+import Link from "next/link"
+import {
+  CalendarCheck2Icon,
+  ClipboardPlusIcon,
+  HourglassIcon,
+  Layers2Icon,
+  RowsIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import { useUpdateOrganizationSettings } from "@/hooks/use-organization-settings"
 import type { OrganizationSettingsDetails } from "@/server/organizations/organization-schema"
+import { Card } from "@/components/ui/card"
 
-import { OrganizationSwitchListCard } from "./organization-switch-list-card"
 import { SettingsSwitchRow } from "./settings-switch-row"
 
-type OrganizationPreferenceCardsProps = {
-  settings: OrganizationSettingsDetails
+type SettingKey = keyof OrganizationSettingsDetails
+
+/** Toast copy per setting: what turned on, what turned off, what failed. */
+const settingMessages: Record<SettingKey, [string, string, string]> = {
+  eventOverlapAllowed: [
+    "Sobreposição de eventos permitida",
+    "Sobreposição de eventos desativada",
+    "a sobreposição",
+  ],
+  waitingEnabled: [
+    "Fila de espera ativada",
+    "Fila de espera desativada",
+    "a fila de espera",
+  ],
+  anamnesisEnabled: ["Anamnese ativada", "Anamnese desativada", "a anamnese"],
+  sessionsEnabled: [
+    "Pacotes de sessões ativados",
+    "Pacotes de sessões desativados",
+    "os pacotes de sessões",
+  ],
+  confirmationsEnabled: [
+    "Confirmação de eventos ativada",
+    "Confirmação de eventos desativada",
+    "a confirmação de eventos",
+  ],
 }
 
-export function OrganizationPreferenceCards({
-  settings,
-}: OrganizationPreferenceCardsProps) {
+function useSettingToggle() {
   const updateSettings = useUpdateOrganizationSettings()
   const isPending = updateSettings.isPending
 
-  function updateWaiting(checked: boolean) {
+  function toggle(key: SettingKey, checked: boolean) {
     if (isPending) return
 
+    const [on, off, subject] = settingMessages[key]
+
     updateSettings.mutate(
-      { waitingEnabled: checked },
+      { [key]: checked },
       {
         onSuccess: () => {
-          toast.success(
-            checked ? "Fila de espera ativada" : "Fila de espera desativada"
-          )
+          toast.success(checked ? on : off)
         },
         onError: (error) => {
-          toast.error("Não foi possível atualizar a fila de espera", {
+          toast.error(`Não foi possível atualizar ${subject}`, {
             description: error.message,
           })
         },
@@ -38,148 +67,88 @@ export function OrganizationPreferenceCards({
     )
   }
 
-  function updateAnamnesis(checked: boolean) {
-    if (isPending) return
+  return { toggle, isPending }
+}
 
-    updateSettings.mutate(
-      { anamnesisEnabled: checked },
-      {
-        onSuccess: () => {
-          toast.success(checked ? "Anamnese ativada" : "Anamnese desativada")
-        },
-        onError: (error) => {
-          toast.error("Não foi possível atualizar a anamnese", {
-            description: error.message,
-          })
-        },
-      }
-    )
-  }
-
-  function updateSessions(checked: boolean) {
-    if (isPending) return
-
-    updateSettings.mutate(
-      { sessionsEnabled: checked },
-      {
-        onSuccess: () => {
-          toast.success(
-            checked
-              ? "Pacotes de sessões ativados"
-              : "Pacotes de sessões desativados"
-          )
-        },
-        onError: (error) => {
-          toast.error("Não foi possível atualizar os pacotes de sessões", {
-            description: error.message,
-          })
-        },
-      }
-    )
-  }
-
-  function updateConfirmations(checked: boolean) {
-    if (isPending) return
-
-    updateSettings.mutate(
-      { confirmationsEnabled: checked },
-      {
-        onSuccess: () => {
-          toast.success(
-            checked
-              ? "Confirmação de eventos ativada"
-              : "Confirmação de eventos desativada"
-          )
-        },
-        onError: (error) => {
-          toast.error("Não foi possível atualizar a confirmação de eventos", {
-            description: error.message,
-          })
-        },
-      }
-    )
-  }
-
-  function updateOverlap(checked: boolean) {
-    if (isPending) return
-
-    updateSettings.mutate(
-      { eventOverlapAllowed: checked },
-      {
-        onSuccess: () => {
-          toast.success(
-            checked
-              ? "Sobreposição de eventos permitida"
-              : "Sobreposição de eventos desativada"
-          )
-        },
-        onError: (error) => {
-          toast.error("Não foi possível atualizar a sobreposição", {
-            description: error.message,
-          })
-        },
-      }
-    )
-  }
+export function OrganizationAgendaCard({
+  settings,
+}: {
+  settings: OrganizationSettingsDetails
+}) {
+  const { toggle, isPending } = useSettingToggle()
 
   return (
-    <>
-      <OrganizationSwitchListCard
-        title="Configurações"
-        description="Regras da agenda desta empresa."
+    <Card className="gap-0 py-0">
+      <SettingsSwitchRow
+        icon={RowsIcon}
+        title="Permitir sobreposição"
+        description="Dois eventos podem ocupar o mesmo horário."
+        checked={settings.eventOverlapAllowed}
+        disabled={isPending}
+        ariaLabel="Permitir sobreposição de eventos"
+        onCheckedChange={(checked) => toggle("eventOverlapAllowed", checked)}
+      />
+    </Card>
+  )
+}
+
+export function OrganizationFeaturesCard({
+  settings,
+}: {
+  settings: OrganizationSettingsDetails
+}) {
+  const { toggle, isPending } = useSettingToggle()
+
+  return (
+    <Card className="gap-0 divide-y py-0">
+      <SettingsSwitchRow
+        icon={HourglassIcon}
+        title="Fila de espera"
+        description="Marque quem já chegou como aguardando e acompanhe a fila no calendário."
+        checked={settings.waitingEnabled}
+        disabled={isPending}
+        ariaLabel="Ativar fila de espera"
+        onCheckedChange={(checked) => toggle("waitingEnabled", checked)}
+      />
+
+      <SettingsSwitchRow
+        icon={ClipboardPlusIcon}
+        title="Anamnese"
+        description="Ficha clínica por cliente, com perguntas padrão e versão para imprimir e assinar."
+        checked={settings.anamnesisEnabled}
+        disabled={isPending}
+        ariaLabel="Ativar anamnese"
+        onCheckedChange={(checked) => toggle("anamnesisEnabled", checked)}
       >
-        <SettingsSwitchRow
-          title="Permitir sobreposição"
-          description="Dois eventos podem ocupar o mesmo horário."
-          checked={settings.eventOverlapAllowed}
-          disabled={isPending}
-          ariaLabel="Permitir sobreposição de eventos"
-          onCheckedChange={updateOverlap}
-        />
-      </OrganizationSwitchListCard>
+        <Link
+          href="/settings/anamnesis"
+          className="inline-flex h-7 items-center rounded-full bg-muted px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          Editar perguntas
+        </Link>
+      </SettingsSwitchRow>
 
-      <OrganizationSwitchListCard
-        title="Funcionalidades"
-        description="Recursos opcionais desta empresa."
-      >
-        <SettingsSwitchRow
-          title="Fila de espera"
-          description="Marque quem já chegou como aguardando e acompanhe a fila no calendário."
-          checked={settings.waitingEnabled}
-          disabled={isPending}
-          ariaLabel="Ativar fila de espera"
-          onCheckedChange={updateWaiting}
-        />
+      <SettingsSwitchRow
+        icon={Layers2Icon}
+        title="Pacotes de sessões"
+        badge="Beta"
+        description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
+        checked={settings.sessionsEnabled}
+        disabled={isPending}
+        ariaLabel="Ativar pacotes de sessões"
+        onCheckedChange={(checked) => toggle("sessionsEnabled", checked)}
+      />
 
-        <SettingsSwitchRow
-          title="Anamnese"
-          description="Ficha clínica por cliente, com perguntas padrão e versão para imprimir e assinar."
-          checked={settings.anamnesisEnabled}
-          disabled={isPending}
-          ariaLabel="Ativar anamnese"
-          onCheckedChange={updateAnamnesis}
-        />
-
-        <SettingsSwitchRow
-          title="Pacotes de sessões"
-          badge="Beta"
-          description="Venda um período de sessões de uma vez, com uma cobrança por sessão e pagamento em lote."
-          checked={settings.sessionsEnabled}
-          disabled={isPending}
-          ariaLabel="Ativar pacotes de sessões"
-          onCheckedChange={updateSessions}
-        />
-
-        <SettingsSwitchRow
-          title="Confirmação de eventos"
-          badge="Beta"
-          description="Peça ao cliente que confirme o horário por um link no WhatsApp e veja quem já respondeu."
-          checked={settings.confirmationsEnabled}
-          disabled={isPending}
-          ariaLabel="Ativar confirmação de eventos"
-          onCheckedChange={updateConfirmations}
-        />
-      </OrganizationSwitchListCard>
-    </>
+      <SettingsSwitchRow
+        icon={CalendarCheck2Icon}
+        title="Confirmação de eventos"
+        badge="Beta"
+        description="Peça ao cliente que confirme o horário por um link no WhatsApp e veja quem já respondeu."
+        checked={settings.confirmationsEnabled}
+        disabled={isPending}
+        ariaLabel="Ativar confirmação de eventos"
+        onCheckedChange={(checked) => toggle("confirmationsEnabled", checked)}
+      />
+    </Card>
   )
 }
