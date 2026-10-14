@@ -24,6 +24,7 @@ import {
   type AnamnesisTerm,
 } from "@/server/anamnesis/anamnesis-schema"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
 import {
@@ -465,6 +466,7 @@ export function AnamnesisSettings() {
         <SettingsPageHeader
           title="Anamnese"
           description="Perguntas padrão da ficha clínica dos clientes."
+          context={<OrganizationPill />}
         />
 
         {!canManage && !isLoading ? (

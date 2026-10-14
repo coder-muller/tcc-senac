@@ -11,6 +11,7 @@ import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -65,7 +66,8 @@ export function AuditSettings() {
   const header = (
     <SettingsPageHeader
       title="Auditoria"
-      description="Histórico das alterações feitas nesta empresa."
+      description="Quem mudou o quê, e quando."
+      context={<OrganizationPill />}
     />
   )
 

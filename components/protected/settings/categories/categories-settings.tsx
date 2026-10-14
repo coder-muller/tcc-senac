@@ -20,6 +20,7 @@ import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -293,7 +294,8 @@ export function CategoriesSettings() {
       <div className="flex w-full flex-col gap-4">
         <SettingsPageHeader
           title="Categorias"
-          description="Organize as transações da empresa."
+          description="Agrupe receitas e despesas das finanças."
+          context={<OrganizationPill />}
           actions={
             isLoadingPermissions ? (
               <Skeleton className="h-9 w-40" />

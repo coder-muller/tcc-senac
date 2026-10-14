@@ -15,6 +15,7 @@ import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -163,7 +164,8 @@ export function StorageSettings() {
   const header = (
     <SettingsPageHeader
       title="Armazenamento"
-      description="Espaço usado pelos arquivos desta empresa."
+      description="Arquivos enviados nos clientes e o espaço que ocupam."
+      context={<OrganizationPill />}
     />
   )
 

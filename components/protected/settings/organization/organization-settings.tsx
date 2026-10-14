@@ -11,6 +11,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { SettingsPageHeader } from "../settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { DeleteOrganizationCard } from "./delete-organization-card"
 import { ImportOrganizationCard } from "./import-organization-card"
 import { OrganizationInfoForm } from "./organization-info-form"
@@ -46,7 +47,8 @@ export function OrganizationSettings() {
   const header = (
     <SettingsPageHeader
       title="Empresa"
-      description="Nome, preferências e exclusão desta empresa."
+      description="Identidade, agenda e funcionalidades."
+      context={<OrganizationPill />}
     />
   )
 
