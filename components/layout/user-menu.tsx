@@ -87,8 +87,8 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
             </p>
           </div>
           <Link
-            href="/settings/account"
-            aria-label="Configurações da conta"
+            href="/account"
+            aria-label="Conta"
             className="rounded-md p-1 text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <SettingsIcon className="size-4" />

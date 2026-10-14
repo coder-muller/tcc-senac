@@ -20,7 +20,7 @@ import { useGuideSeen } from "./use-guide-seen"
  * this narrow cannot carry a touch target worth tapping, and the guide is
  * linear anyway: the footer buttons and the arrow keys are the way through.
  */
-function StepDots({ current }: { current: number }) {
+export function StepDots({ current }: { current: number }) {
   return (
     <ol aria-label="Etapas do guia" className="flex items-center gap-1.5">
       {GUIDE_STEPS.map((step, index) => {

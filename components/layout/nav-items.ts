@@ -4,6 +4,7 @@ import {
   LayoutDashboardIcon,
   SettingsIcon,
   ShieldIcon,
+  UserRoundIcon,
   UsersIcon,
   WalletIcon,
   type LucideIcon,
@@ -30,6 +31,13 @@ export const settingsNavItem: NavItem = {
   icon: SettingsIcon,
 }
 
+/** Reached only from the user menu: it belongs to the person, not the company. */
+export const accountNavItem: NavItem = {
+  title: "Conta",
+  href: "/account",
+  icon: UserRoundIcon,
+}
+
 export const adminNavItem: NavItem = {
   title: "Admin",
   href: "/admin",
@@ -44,7 +52,6 @@ export type SettingsNavItem = {
 }
 
 export const settingsNav: SettingsNavItem[] = [
-  { title: "Conta", href: "/settings/account" },
   { title: "Empresa", href: "/settings/organization" },
   { title: "Membros", href: "/settings/members" },
   { title: "Categorias", href: "/settings/categories" },
@@ -68,6 +75,10 @@ export function isPathActive(pathname: string, href: string) {
 }
 
 export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
+  if (isPathActive(pathname, accountNavItem.href)) {
+    return [{ title: accountNavItem.title, href: accountNavItem.href }]
+  }
+
   const settingsSection = settingsNav.find((item) =>
     isPathActive(pathname, item.href)
   )
