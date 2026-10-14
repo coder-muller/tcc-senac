@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -9,14 +8,13 @@ import {
   type AnamnesisTerm,
 } from "@/server/anamnesis/anamnesis-schema"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
@@ -67,19 +65,13 @@ export function AnamnesisTermCard({
 
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="border-b py-(--card-spacing)">
-        <CardTitle>Termo de responsabilidade</CardTitle>
-        <CardDescription>
-          Sai apenas na ficha impressa, acima da linha de assinatura.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5 py-(--card-spacing)">
-        <div className="flex items-center justify-between gap-6">
-          <div className="min-w-0">
+      <CardContent className="flex flex-col gap-6 py-6">
+        <div className="flex items-start justify-between gap-6">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-sm font-medium text-foreground">
               Incluir na impressão
             </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="text-sm text-pretty text-muted-foreground">
               Imprime o termo, a cidade, a data e a linha de assinatura.
             </p>
           </div>
@@ -87,16 +79,18 @@ export function AnamnesisTermCard({
             checked={draft.termEnabled}
             disabled={!canManage || isSaving}
             aria-label="Incluir termo na impressão"
-            className="shrink-0"
+            className="mt-0.5 shrink-0"
             onCheckedChange={(checked) =>
               setDraft((current) => ({ ...current, termEnabled: checked }))
             }
           />
         </div>
 
-        <Field>
-          <FieldLabel htmlFor="anamnesis-term-text">Texto do termo</FieldLabel>
-          <FieldContent>
+        <FieldGroup className="gap-5">
+          <Field>
+            <FieldLabel htmlFor="anamnesis-term-text">
+              Texto do termo
+            </FieldLabel>
             <Textarea
               id="anamnesis-term-text"
               value={draft.termText}
@@ -111,19 +105,17 @@ export function AnamnesisTermCard({
                 }))
               }
             />
-          </FieldContent>
-        </Field>
+          </Field>
 
-        <Field>
-          <FieldLabel htmlFor="anamnesis-term-city">Cidade</FieldLabel>
-          <FieldContent>
+          <Field>
+            <FieldLabel htmlFor="anamnesis-term-city">Cidade</FieldLabel>
             <Input
               id="anamnesis-term-city"
               value={draft.city}
               disabled={!canManage || isSaving}
               maxLength={80}
               placeholder="Canguçu"
-              className="max-w-xs"
+              className="sm:max-w-xs"
               onChange={(event) =>
                 setDraft((current) => ({
                   ...current,
@@ -131,21 +123,35 @@ export function AnamnesisTermCard({
                 }))
               }
             />
-          </FieldContent>
-        </Field>
-
-        {canManage ? (
-          <div className="flex justify-end">
-            <Button
-              disabled={!isDirty || isSaving}
-              onClick={() => void handleSave()}
-            >
-              {isSaving ? <Spinner /> : <CheckIcon data-icon="inline-start" />}
-              {isSaving ? "Salvando..." : "Salvar termo"}
-            </Button>
-          </div>
-        ) : null}
+            <FieldDescription>
+              Sai antes da data, na linha de assinatura.
+            </FieldDescription>
+          </Field>
+        </FieldGroup>
       </CardContent>
+
+      {canManage ? (
+        <CardFooter className="justify-end gap-2 border-t bg-muted/40 py-3 [.border-t]:pt-3">
+          {isDirty ? (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isSaving}
+              onClick={() => setDraft(term)}
+            >
+              Descartar
+            </Button>
+          ) : null}
+          <Button
+            disabled={!isDirty || isSaving}
+            aria-busy={isSaving}
+            onClick={() => void handleSave()}
+          >
+            {isSaving ? <Spinner data-icon="inline-start" /> : null}
+            Salvar
+          </Button>
+        </CardFooter>
+      ) : null}
     </Card>
   )
 }
