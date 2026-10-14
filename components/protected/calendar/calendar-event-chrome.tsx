@@ -1,17 +1,20 @@
 "use client"
 
-import React, { useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { format } from "date-fns"
+import { ptBR } from "date-fns/locale"
 
 import {
   formatSessionPosition,
   formatTimeRange,
+  formatWaitingWait,
   getEventPaymentState,
   isEventConfirmed,
   isEventWaiting,
   type CalendarEvent,
 } from "@/lib/calendar"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
@@ -23,24 +26,39 @@ import {
 } from "@/components/ui/context-menu"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+
+import { EventDetailsSurface } from "./event-details-surface"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Tick02Icon,
-  Clock01Icon,
   EditIcon,
   DeleteIcon,
-  UserIcon,
   Cash01Icon,
   Layers01Icon,
   UnavailableIcon,
+  Cancel01Icon,
+  ArrowUpRight01Icon,
+  MoreHorizontalIcon,
+  UndoIcon,
+  Clock01Icon,
 } from "@hugeicons/core-free-icons"
+
+function capitalizeFirst(value: string) {
+  return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
+}
 
 export type CalendarEventChromeProps = {
   event: CalendarEvent
@@ -57,15 +75,6 @@ export type CalendarEventChromeProps = {
   isDeletingSeries?: boolean
   triggerClassName?: string
   triggerStyle?: CSSProperties
-  popoverSide?: "top" | "right" | "bottom" | "left"
-  /**
-   * "popover" floats the detail in its own card. "inline" leaves the detail to
-   * the caller - the timeline expands the block itself, so the information
-   * grows out of the thing that was clicked instead of beside it.
-   */
-  disclosure?: "popover" | "inline"
-  expanded?: boolean
-  onToggle?: () => void
   children: ReactNode
   onEdit: (event: CalendarEvent) => void
   onDelete: (event: CalendarEvent) => Promise<void>
@@ -94,10 +103,6 @@ export function CalendarEventChrome({
   isDeletingSeries = false,
   triggerClassName,
   triggerStyle,
-  popoverSide = "right",
-  disclosure = "popover",
-  expanded = false,
-  onToggle,
   children,
   onEdit,
   onDelete,
@@ -109,6 +114,7 @@ export function CalendarEventChrome({
   onRemoveInstallments,
   onDeleteSeries,
 }: CalendarEventChromeProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteSeriesOpen, setDeleteSeriesOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -144,177 +150,350 @@ export function CalendarEventChrome({
     ? `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}, ${formatSessionPosition(series.number, series.total).toLowerCase()}, ${isPaid ? "paga" : "em aberto"}`
     : `${event.title}, ${timeLabel}${waiting ? ", aguardando" : ""}${isPaid ? ", pago" : ""}${isPartial && installmentsLabel ? `, parcelado, ${installmentsLabel}` : ""}`
 
-  const popoverContent = (
-    <PopoverContent
-      align="start"
-      side={popoverSide}
-      className="w-64 gap-3 p-3 duration-150"
+  const canPay = canUpdate && !isPaid && !hasInstallments
+  const canRemovePayment = canUpdate && isPaid && !hasInstallments
+  const canDropInstallments = canUpdate && hasInstallments && !isSession
+  const hasMoreActions =
+    canCancel || canDropInstallments || canRemovePayment || canDelete
+  const dateLabel = capitalizeFirst(
+    format(event.start, "EEEE, d 'de' MMMM", { locale: ptBR })
+  )
+  const paymentLabel = isSession
+    ? null
+    : installments
+      ? installmentsLabel
+      : isPaid
+        ? "Pago"
+        : event.customerId
+          ? "Em aberto"
+          : null
+
+  /** The dialog steps aside before another one takes the stage. */
+  function handOff(action: () => void) {
+    setDetailsOpen(false)
+    action()
+  }
+
+  const trigger = (
+    <button
+      type="button"
+      data-event-tone={event.tone}
+      aria-label={ariaLabel}
+      aria-haspopup="dialog"
+      className={triggerClassName}
+      style={triggerStyle}
+      onClick={() => setDetailsOpen(true)}
+    />
+  )
+
+  const surface = showMenu ? (
+    <ContextMenuTrigger render={trigger}>{children}</ContextMenuTrigger>
+  ) : (
+    <button
+      type="button"
+      data-event-tone={event.tone}
+      aria-label={ariaLabel}
+      aria-haspopup="dialog"
+      className={triggerClassName}
+      style={triggerStyle}
+      onClick={() => setDetailsOpen(true)}
     >
-      <PopoverHeader>
-        <PopoverTitle className="font-heading text-base leading-tight font-semibold">
-          {event.title}
-        </PopoverTitle>
-      </PopoverHeader>
-      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-        <div className="flex items-start gap-2">
-          <HugeiconsIcon
-            icon={Clock01Icon}
-            strokeWidth={2}
-            className="mt-0.5 size-3.5 shrink-0"
-          />
-          <span>{timeLabel}</span>
-        </div>
-        {event.customer ? (
-          event.customerId ? (
-            <Link
-              href={`/customers/${event.customerId}/agenda`}
-              className="flex items-center gap-2 text-foreground outline-none hover:underline focus-visible:underline"
-            >
+      {children}
+    </button>
+  )
+
+  const footer = showMenu ? (
+    <div className="flex flex-col gap-2 border-t bg-muted/30 px-6 py-4 md:flex-row md:items-center">
+      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+        {waitingEnabled && canUpdate ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isTogglingWaiting}
+            aria-pressed={waiting}
+            onClick={() => {
+              void onToggleWaiting(event, !waiting).catch(() => {})
+            }}
+          >
+            {isTogglingWaiting ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
               <HugeiconsIcon
-                icon={UserIcon}
+                icon={waiting ? Tick02Icon : Clock01Icon}
                 strokeWidth={2}
-                className="size-3.5 shrink-0 text-muted-foreground"
+                data-icon="inline-start"
               />
-              <span className="min-w-0 truncate">{event.customer}</span>
-            </Link>
-          ) : (
-            <div className="flex items-center gap-2">
+            )}
+            {waiting ? "Atendido" : "Aguardando"}
+          </Button>
+        ) : null}
+        {canConfirm ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isTogglingConfirmed}
+            aria-pressed={confirmed}
+            onClick={() => {
+              void onToggleConfirmed(event, !confirmed).catch(() => {})
+            }}
+          >
+            {isTogglingConfirmed ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
               <HugeiconsIcon
-                icon={UserIcon}
+                icon={confirmed ? UndoIcon : Tick02Icon}
                 strokeWidth={2}
-                className="size-3.5 shrink-0"
+                data-icon="inline-start"
               />
-              <span className="min-w-0 truncate">{event.customer}</span>
-            </div>
-          )
+            )}
+            {confirmed ? "Desfazer confirmação" : "Confirmar"}
+          </Button>
         ) : null}
-        {series ? (
-          <div className="flex items-center gap-2">
-            <HugeiconsIcon
-              icon={Layers01Icon}
-              strokeWidth={2}
-              className="size-3.5 shrink-0"
-            />
-            <span className="tabular-nums">
-              {formatSessionPosition(series.number, series.total)}
-              {" · "}
-              {isPaid ? "Paga" : "Em aberto"}
-            </span>
-          </div>
-        ) : null}
-        {!series && (isPaid || isPartial) ? (
-          <div className="flex items-center gap-2">
+        {canPay ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handOff(() => onAddPayment(event))}
+          >
             <HugeiconsIcon
               icon={Cash01Icon}
               strokeWidth={2}
-              className="size-3.5 shrink-0"
+              data-icon="inline-start"
             />
-            {installments ? (
-              <span className="tabular-nums">{installmentsLabel}</span>
-            ) : (
-              <span>Pago</span>
-            )}
-          </div>
-        ) : null}
-        {confirmationsEnabled && confirmed && event.confirmedAt ? (
-          <div className="flex items-center gap-2">
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="size-3.5 shrink-0"
-            />
-            <span>
-              {event.confirmedBy === "organization"
-                ? "Confirmado por você"
-                : "Confirmado pelo cliente"}
-              {" · "}
-              {format(event.confirmedAt, "dd/MM 'às' HH:mm")}
-            </span>
-          </div>
-        ) : null}
-        {event.description ? (
-          <p className="text-sm text-pretty">{event.description}</p>
+            Pagamento
+          </Button>
         ) : null}
       </div>
-      {waitingEnabled && canUpdate ? (
-        <Button
-          type="button"
-          size="sm"
-          variant={waiting ? "default" : "outline"}
-          className="w-full"
-          disabled={isTogglingWaiting}
-          aria-pressed={waiting}
-          onClick={() => {
-            void onToggleWaiting(event, !waiting)
-          }}
+      <div className="flex gap-2 md:ml-auto">
+        {hasMoreActions ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Mais ações"
+                />
+              }
+            >
+              <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              {canCancel ? (
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isCanceling}
+                    onClick={() => handOff(() => setCancelOpen(true))}
+                  >
+                    <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
+                    Cancelar evento
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              ) : null}
+              {canDropInstallments || canRemovePayment ? (
+                <DropdownMenuGroup>
+                  {canDropInstallments ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={
+                        isRemovingInstallments || !canRemoveInstallments
+                      }
+                      onClick={() =>
+                        handOff(() => setRemoveInstallmentsOpen(true))
+                      }
+                    >
+                      <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                      Remover parcelamento
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canRemovePayment ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={isRemovingPayment}
+                      onClick={() => handOff(() => setRemovePaymentOpen(true))}
+                    >
+                      <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
+                      Remover pagamento
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuGroup>
+              ) : null}
+              {canDelete ? (
+                <>
+                  {canCancel || canDropInstallments || canRemovePayment ? (
+                    <DropdownMenuSeparator />
+                  ) : null}
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={isDeleting}
+                      onClick={() => handOff(() => setDeleteOpen(true))}
+                    >
+                      <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                      {isSession ? "Excluir sessão" : "Excluir evento"}
+                    </DropdownMenuItem>
+                    {series ? (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={isDeletingSeries}
+                        onClick={() => handOff(() => setDeleteSeriesOpen(true))}
+                      >
+                        <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} />
+                        Excluir pacote ({series.total})
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuGroup>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {canUpdate ? (
+          <Button
+            type="button"
+            className="flex-1 md:flex-none"
+            onClick={() => handOff(() => onEdit(event))}
+          >
+            <HugeiconsIcon
+              icon={EditIcon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
+            Editar
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  ) : null
+
+  const details = (
+    <EventDetailsSurface
+      open={detailsOpen}
+      onOpenChange={setDetailsOpen}
+      tone={event.tone}
+      footer={footer}
+    >
+      <div className="flex items-start gap-4 px-6 pt-6 pb-5">
+        <span
+          aria-hidden
+          className={cn(
+            "mt-1 w-1 self-stretch rounded-full",
+            waiting ? "bg-calendar-waiting" : "bg-(--event-accent)"
+          )}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <DialogTitle className="text-xl leading-tight font-semibold tracking-tight text-balance">
+            {event.title}
+          </DialogTitle>
+          <DialogDescription className="tabular-nums">
+            {event.allDay
+              ? `${dateLabel}, o dia todo`
+              : `${dateLabel}, ${timeLabel}`}
+          </DialogDescription>
+        </div>
+        <DialogClose
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="-mt-1 -mr-2 shrink-0 text-muted-foreground"
+            />
+          }
         >
-          {isTogglingWaiting ? <Spinner data-icon="inline-start" /> : null}
-          {waiting ? "Atendido" : "Aguardando"}
-        </Button>
-      ) : waiting ? (
-        <p className="text-xs font-medium text-calendar-waiting">Aguardando</p>
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+          <span className="sr-only">Fechar</span>
+        </DialogClose>
+      </div>
+
+      <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 px-6 pb-6 text-sm empty:hidden">
+        {event.customer ? (
+          <>
+            <dt className="text-muted-foreground">Cliente</dt>
+            <dd className="min-w-0">
+              {event.customerId ? (
+                <Link
+                  href={`/customers/${event.customerId}/agenda`}
+                  className="group/customer inline-flex max-w-full items-center gap-1 font-medium outline-none hover:underline hover:underline-offset-4 focus-visible:underline"
+                >
+                  <span className="truncate">{event.customer}</span>
+                  <HugeiconsIcon
+                    icon={ArrowUpRight01Icon}
+                    strokeWidth={2}
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover/customer:translate-x-px group-hover/customer:-translate-y-px motion-reduce:transition-none"
+                  />
+                </Link>
+              ) : (
+                <span className="truncate font-medium">{event.customer}</span>
+              )}
+            </dd>
+          </>
+        ) : null}
+        {series ? (
+          <>
+            <dt className="text-muted-foreground">Pacote</dt>
+            <dd className="tabular-nums">
+              {formatSessionPosition(series.number, series.total)},{" "}
+              {isPaid ? "paga" : "em aberto"}
+            </dd>
+          </>
+        ) : null}
+        {paymentLabel ? (
+          <>
+            <dt className="text-muted-foreground">Pagamento</dt>
+            <dd className="tabular-nums">{paymentLabel}</dd>
+          </>
+        ) : null}
+        {confirmationsEnabled && event.customerId && !event.canceledAt ? (
+          <>
+            <dt className="text-muted-foreground">Confirmação</dt>
+            <dd className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  confirmed
+                    ? "bg-brand"
+                    : "outline-1 outline-offset-0 outline-muted-foreground/60 outline-dashed"
+                )}
+              />
+              {confirmed && event.confirmedAt
+                ? `${event.confirmedBy === "organization" ? "Por você" : "Pelo cliente"}, ${format(event.confirmedAt, "dd/MM 'às' HH:mm")}`
+                : "Pendente"}
+            </dd>
+          </>
+        ) : null}
+        {waiting ? (
+          <>
+            <dt className="text-muted-foreground">Status</dt>
+            <dd className="font-medium text-calendar-waiting">
+              Aguardando
+              {event.waitingAt
+                ? `, ${formatWaitingWait(event.waitingAt, new Date())}`
+                : ""}
+            </dd>
+          </>
+        ) : event.canceledAt ? (
+          <>
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>Cancelado</dd>
+          </>
+        ) : null}
+      </dl>
+
+      {event.description ? (
+        <p className="mx-6 mb-6 rounded-xl bg-muted/50 px-4 py-3 text-sm text-pretty whitespace-pre-line">
+          {event.description}
+        </p>
       ) : null}
-    </PopoverContent>
-  )
-
-  const inline = disclosure === "inline"
-
-  const triggerBase = {
-    "data-event-tone": event.tone,
-    "aria-label": ariaLabel,
-    className: triggerClassName,
-    style: triggerStyle,
-  }
-
-  /**
-   * Closed, the block is a button: its whole job is to open. Open, it holds a
-   * link and a toggle, and a button cannot contain either - so it steps back
-   * to a group and lets the real controls inside take the focus.
-   */
-  const inlineTriggerProps = expanded
-    ? {
-        ...triggerBase,
-        role: "group",
-        "aria-expanded": true,
-        onClick: onToggle,
-      }
-    : {
-        ...triggerBase,
-        role: "button",
-        tabIndex: 0,
-        "aria-expanded": false,
-        onClick: onToggle,
-        onKeyDown: (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
-          if (keyEvent.key !== "Enter" && keyEvent.key !== " ") return
-
-          keyEvent.preventDefault()
-          onToggle?.()
-        },
-      }
-
-  const surface = inline ? (
-    showMenu ? (
-      <ContextMenuTrigger render={<div {...inlineTriggerProps} />}>
-        {children}
-      </ContextMenuTrigger>
-    ) : (
-      <div {...inlineTriggerProps}>{children}</div>
-    )
-  ) : (
-    <Popover>
-      {showMenu ? (
-        <ContextMenuTrigger render={<PopoverTrigger {...triggerBase} />}>
-          {children}
-        </ContextMenuTrigger>
-      ) : (
-        <PopoverTrigger {...triggerBase}>{children}</PopoverTrigger>
-      )}
-      {popoverContent}
-    </Popover>
+    </EventDetailsSurface>
   )
 
   return (
     <>
+      {details}
       {showMenu ? (
         <ContextMenu>
           {surface}

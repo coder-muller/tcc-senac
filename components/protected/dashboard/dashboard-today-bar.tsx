@@ -129,7 +129,6 @@ function DayBarSegment({
       isRemovingPayment={handlers.removingPaymentEventId === event.id}
       isRemovingInstallments={handlers.removingInstallmentsEventId === event.id}
       isDeletingSeries={handlers.deletingSeriesId === event.id}
-      popoverSide="bottom"
       triggerStyle={{ left: `${left}%`, width: `${width}%` }}
       triggerClassName={cn(
         "group/segment absolute inset-y-0 min-w-3 cursor-pointer rounded-md outline-none",
@@ -154,7 +153,7 @@ function DayBarSegment({
         }}
         className={cn(
           "absolute inset-x-px rounded-full",
-          "transition-[scale,opacity] duration-150 ease-out group-hover/segment:scale-y-150 group-data-popup-open/segment:scale-y-150",
+          "transition-[scale,opacity] duration-150 ease-out group-hover/segment:scale-y-150",
           waiting ? "bg-calendar-waiting" : "bg-(--event-accent)",
           unconfirmed &&
             !waiting &&
