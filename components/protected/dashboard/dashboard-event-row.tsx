@@ -95,7 +95,7 @@ export function DashboardEventRow({
         <span className="block truncate text-sm font-medium">
           {event.title}
         </span>
-        {event.customer ? (
+        {event.customer && event.customer !== event.title ? (
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {event.customer}
           </span>

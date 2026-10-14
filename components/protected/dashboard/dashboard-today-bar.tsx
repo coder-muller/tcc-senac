@@ -244,7 +244,8 @@ export function DashboardTodayBar({
                   copy.event.allDay
                 )}
               </span>
-              {copy.event.customer ? (
+              {copy.event.customer &&
+              copy.event.customer !== copy.event.title ? (
                 <span className="truncate">{copy.event.title}</span>
               ) : null}
               {copy.event.series ? (
