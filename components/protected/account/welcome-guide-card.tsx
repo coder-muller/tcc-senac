@@ -1,9 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { SparklesIcon } from "lucide-react"
 
-import { GuideDialog } from "@/components/protected/guide/welcome-guide"
+import {
+  GuideDialog,
+  StepDots,
+} from "@/components/protected/guide/welcome-guide"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
@@ -29,12 +31,18 @@ export function WelcomeGuideCard() {
 
   return (
     <Card>
-      <CardContent className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-medium">Rever o guia</p>
-          <p className="text-sm text-pretty text-muted-foreground">
-            Oito passos pelo que dá para fazer no Moment.
-          </p>
+      <CardContent className="gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* The dialog's own step dots, so the card reads as the guide. */}
+          <div aria-hidden>
+            <StepDots current={0} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="font-medium">Bem-vindo ao Moment</p>
+            <p className="text-sm text-pretty text-muted-foreground">
+              Oito passos, dos clientes aos relatórios.
+            </p>
+          </div>
         </div>
         <Button
           type="button"
@@ -42,8 +50,7 @@ export function WelcomeGuideCard() {
           className="shrink-0"
           onClick={openGuide}
         >
-          <SparklesIcon data-icon="inline-start" />
-          Abrir guia
+          Rever guia
         </Button>
       </CardContent>
 
