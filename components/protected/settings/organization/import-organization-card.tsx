@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { FileUpIcon } from "lucide-react"
+import { FileJsonIcon, FileUpIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { MAX_IMPORT_FILE_BYTES, parseOrganizationImport } from "@/lib/import"
@@ -12,13 +12,7 @@ import {
 } from "@/hooks/use-organization-import"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 
 type ImportCounts = {
   customers: number
@@ -132,27 +126,29 @@ export function ImportOrganizationCard({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Importar dados</CardTitle>
-        <CardDescription>
-          Importe clientes, eventos e transações a partir de um arquivo JSON no
-          formato de dump da empresa. Só é possível importar em uma empresa sem
-          clientes, eventos e transações.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {status.error ? (
-          <p className="text-sm text-muted-foreground">
-            {status.error.message}
-          </p>
-        ) : null}
-
-        <div className="flex flex-col items-end gap-3">
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <span
+              aria-hidden
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+            >
+              <FileJsonIcon className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5 pt-px">
+              <p className="text-sm font-medium">Arquivo JSON</p>
+              <p className="text-sm text-pretty text-muted-foreground">
+                No formato de dump da empresa, com até{" "}
+                {formatFileSize(MAX_IMPORT_FILE_BYTES)}.
+              </p>
+            </div>
+          </div>
           <input
             ref={fileInputRef}
             type="file"
             accept="application/json,.json"
             className="sr-only"
+            tabIndex={-1}
             disabled={!canChooseFile}
             onChange={(event) => {
               void handleFileChange(event.target.files)
@@ -160,23 +156,31 @@ export function ImportOrganizationCard({
           />
           <Button
             type="button"
-            size="sm"
+            variant="outline"
+            className="shrink-0"
             disabled={!canChooseFile}
             onClick={() => fileInputRef.current?.click()}
           >
-            <FileUpIcon />
-            Escolher arquivo JSON
+            <FileUpIcon data-icon="inline-start" />
+            Escolher arquivo
           </Button>
         </div>
 
-        {fileName && errors.length === 0 && counts ? (
+        {status.error ? (
           <p className="text-sm text-muted-foreground">
-            {fileName}: {countsLabel(counts)}
+            {status.error.message}
+          </p>
+        ) : null}
+
+        {fileName && errors.length === 0 && counts ? (
+          <p className="truncate rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{fileName}</span>:{" "}
+            {countsLabel(counts)}
           </p>
         ) : null}
 
         {errors.length > 0 ? (
-          <ul className="max-h-48 overflow-y-auto text-sm text-destructive">
+          <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto overscroll-contain rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">
             {errors.map((error, index) => (
               <li key={`${index}-${error}`}>{error}</li>
             ))}

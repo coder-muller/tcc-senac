@@ -7,13 +7,7 @@ import { useDeleteOrganization } from "@/hooks/use-organization-settings"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 
 type DeleteOrganizationCardProps = {
   organizationId: string
@@ -34,11 +28,11 @@ export function DeleteOrganizationCard({
       { organizationId, confirmation: organizationName },
       {
         onSuccess: () => {
-          toast.success("Empresa deletada com sucesso!")
+          toast.success("Empresa excluída")
           window.location.assign("/dashboard")
         },
         onError: (error) => {
-          toast.error("Falha ao deletar empresa", {
+          toast.error("Não foi possível excluir a empresa", {
             description:
               error.message ||
               "Tente novamente mais tarde. Se o problema persistir, contate o suporte.",
@@ -49,27 +43,27 @@ export function DeleteOrganizationCard({
   }
 
   return (
-    <Card className="ring-destructive/30">
-      <CardHeader>
-        <CardTitle className="text-destructive">Zona de perigo</CardTitle>
-        <CardDescription>
-          Deletar a empresa remove permanentemente todos os dados e o acesso de
-          todos os membros.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-end gap-3">
+    <Card className="ring-destructive/25">
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-medium">Excluir empresa</p>
+          <p className="text-sm text-pretty text-muted-foreground">
+            Remove todos os dados da empresa de forma permanente e tira o acesso
+            de todos os membros.
+          </p>
+        </div>
         <CustomAlertDialog
           trigger={
-            <Button variant="destructive" size="sm">
-              <Trash2Icon />
-              Deletar empresa
+            <Button variant="destructive" className="shrink-0">
+              <Trash2Icon data-icon="inline-start" />
+              Excluir empresa
             </Button>
           }
-          title="Deletar empresa"
+          title={`Excluir ${organizationName}?`}
           description="Esta ação não pode ser desfeita."
           confirmation={organizationName}
-          confirmLabel="Deletar empresa"
-          pendingLabel="Deletando..."
+          confirmLabel="Excluir empresa"
+          pendingLabel="Excluindo..."
           isPending={isDeleting}
           onConfirm={handleDelete}
         >
@@ -77,7 +71,7 @@ export function DeleteOrganizationCard({
             <AlertTriangleIcon />
             <AlertTitle>Esta ação é irreversível</AlertTitle>
             <AlertDescription>
-              Todos os dados da empresa serão permanentemente removidos e todos
+              Todos os dados da empresa serão removidos permanentemente e todos
               os membros perderão o acesso.
             </AlertDescription>
           </Alert>
