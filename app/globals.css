@@ -8,7 +8,7 @@
   /* The working app runs on one family; hierarchy comes from weight, size and
      colour. Two sans faces at the same size read as a mistake, not a contrast -
      the breadcrumb sets an org name beside a page name and they must match.
-     The token stays so `font-heading` keeps meaning "a title", not "Geist". */
+     The token stays so `font-heading` keeps meaning "a title", not "Schibsted Grotesk". */
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
