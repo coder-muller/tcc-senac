@@ -3,7 +3,6 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -61,6 +60,12 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { TimePickerInput } from "@/components/ui/time-picker-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 
 const DURATION_LABELS: Record<EventDuration, string> = {
   15: "15 min",
@@ -160,7 +165,15 @@ function StepIndicator({ current }: { current: number }) {
                     : "ring-1 ring-border ring-inset"
               )}
             >
-              {done ? <CheckIcon className="size-3" /> : index + 1}
+              {done ? (
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={2}
+                  className="size-3"
+                />
+              ) : (
+                index + 1
+              )}
             </span>
             {item.label}
           </li>
@@ -497,7 +510,11 @@ export function CalendarSeriesDialog({
                 onClick={goBack}
                 className={cn(stepIndex === 0 && "invisible")}
               >
-                <ArrowLeftIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={ArrowLeft02Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Voltar
               </Button>
               <Button
@@ -508,13 +525,21 @@ export function CalendarSeriesDialog({
                 {isSubmitting ? (
                   <Spinner />
                 ) : isLast ? (
-                  <CheckIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                 ) : null}
                 {isSubmitting ? "Criando..." : primaryLabel}
                 {isSubmitting ? null : isLast ? (
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 ) : (
-                  <ArrowRightIcon data-icon="inline-end" />
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-end"
+                  />
                 )}
               </Button>
             </div>

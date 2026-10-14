@@ -2,12 +2,6 @@
 
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  DownloadIcon,
-  ExternalLinkIcon,
-  PencilIcon,
-  TrashIcon,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import { customersKeys } from "@/hooks/use-customers"
@@ -36,6 +30,13 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  DownloadIcon,
+  LinkSquare02Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 function openPreservedTab() {
   const tab = window.open("about:blank", "_blank")
@@ -252,7 +253,14 @@ export function HistoryAttachmentChips({
                       disabled={isOpening}
                       onClick={() => void handleOpen(attachment)}
                     >
-                      {isOpening ? <Spinner /> : <ExternalLinkIcon />}
+                      {isOpening ? (
+                        <Spinner />
+                      ) : (
+                        <HugeiconsIcon
+                          icon={LinkSquare02Icon}
+                          strokeWidth={2}
+                        />
+                      )}
                       Abrir
                     </ContextMenuItem>
                     <ContextMenuItem
@@ -262,7 +270,7 @@ export function HistoryAttachmentChips({
                       {downloadingId === attachment.id ? (
                         <Spinner />
                       ) : (
-                        <DownloadIcon />
+                        <HugeiconsIcon icon={DownloadIcon} strokeWidth={2} />
                       )}
                       Baixar
                     </ContextMenuItem>
@@ -273,7 +281,7 @@ export function HistoryAttachmentChips({
                           setRenaming(attachment)
                         }}
                       >
-                        <PencilIcon />
+                        <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                         Renomear
                       </ContextMenuItem>
                     ) : null}
@@ -285,7 +293,7 @@ export function HistoryAttachmentChips({
                         variant="destructive"
                         onClick={() => setDeleting(attachment)}
                       >
-                        <TrashIcon />
+                        <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
                         Excluir
                       </ContextMenuItem>
                     </>

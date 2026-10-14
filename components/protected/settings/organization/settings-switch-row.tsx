@@ -1,12 +1,12 @@
 import type { ReactNode } from "react"
-import type { LucideIcon } from "lucide-react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 
 type SettingsSwitchRowProps = {
-  icon: LucideIcon
+  icon: IconSvgElement
   title: string
   description: string
   /** "Beta" on the one feature that carries it, not the whole card. */
@@ -45,7 +45,7 @@ export function SettingsSwitchRow({
             : "bg-muted text-muted-foreground"
         )}
       >
-        <Icon className="size-4" />
+        <HugeiconsIcon icon={Icon} strokeWidth={2} className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-px">
         <div className="flex items-center gap-2">

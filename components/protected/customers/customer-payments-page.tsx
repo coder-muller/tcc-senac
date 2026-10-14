@@ -10,7 +10,6 @@ import {
 import { useParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { BanknoteIcon, PlusIcon, ReceiptTextIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -76,6 +75,12 @@ import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
 import { ListFilterMenu } from "@/components/protected/list/list-filter-menu"
 import { ListTable } from "@/components/protected/list/list-table"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  Cash01Icon,
+  Invoice02Icon,
+} from "@hugeicons/core-free-icons"
 
 const NO_BUSY_PAYMENTS: ReadonlySet<string> = new Set()
 
@@ -617,7 +622,7 @@ export function CustomerPaymentsPage() {
     <Empty className="border-0">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ReceiptTextIcon />
+          <HugeiconsIcon icon={Invoice02Icon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>Nenhum pagamento</EmptyTitle>
         <EmptyDescription>
@@ -628,7 +633,11 @@ export function CustomerPaymentsPage() {
       {permissions.canCreate ? (
         <EmptyContent>
           <Button size="sm" onClick={handleOpenCreate}>
-            <PlusIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Novo pagamento
           </Button>
         </EmptyContent>
@@ -647,7 +656,11 @@ export function CustomerPaymentsPage() {
                 onClick={handleOpenCreate}
                 aria-keyshortcuts="n"
               >
-                <PlusIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Novo pagamento
                 <ShortcutKbd keys={["n"]} data-icon="inline-end" />
               </Button>
@@ -676,7 +689,11 @@ export function CustomerPaymentsPage() {
                   size="sm"
                   onClick={() => handleOpenPayMany(payableSelected)}
                 >
-                  <BanknoteIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={Cash01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                   Pagar
                   {payableSelected.length !== selectedPayments.length ? (
                     <span className="tabular-nums">

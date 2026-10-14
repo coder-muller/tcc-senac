@@ -1,6 +1,4 @@
 "use client"
-
-import { ClockIcon } from "lucide-react"
 import * as React from "react"
 
 import { parseTimeValue, toTimeValue } from "@/lib/formatters"
@@ -16,6 +14,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Clock01Icon } from "@hugeicons/core-free-icons"
 
 const TIME_SLOTS = Array.from({ length: 24 * 4 }, (_, index) => {
   const hours = Math.floor(index / 4)
@@ -182,7 +182,11 @@ function TimePickerInput({
               />
             }
           >
-            <ClockIcon className="text-muted-foreground" />
+            <HugeiconsIcon
+              icon={Clock01Icon}
+              strokeWidth={2}
+              className="text-muted-foreground"
+            />
           </PopoverTrigger>
           <PopoverContent
             align="end"

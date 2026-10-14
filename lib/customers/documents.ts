@@ -1,10 +1,6 @@
 import { createElement } from "react"
-import {
-  FileIcon,
-  FileImageIcon,
-  FileTextIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { File01Icon, File02Icon, Image01Icon } from "@hugeicons/core-free-icons"
 
 import {
   CONTENT_TYPE_LABEL,
@@ -50,16 +46,16 @@ export function documentTypeLabel(contentType: string) {
   return contentType.split("/").pop()?.toUpperCase() || "Arquivo"
 }
 
-export function documentTypeIcon(contentType: string): LucideIcon {
+export function documentTypeIcon(contentType: string): IconSvgElement {
   if (contentType === "application/pdf") {
-    return FileTextIcon
+    return File02Icon
   }
 
   if (contentType.startsWith("image/")) {
-    return FileImageIcon
+    return Image01Icon
   }
 
-  return FileIcon
+  return File01Icon
 }
 
 export function DocumentTypeGlyph({
@@ -69,7 +65,9 @@ export function DocumentTypeGlyph({
   contentType: string
   className?: string
 }) {
-  return createElement(documentTypeIcon(contentType), {
+  return createElement(HugeiconsIcon, {
+    icon: documentTypeIcon(contentType),
+    strokeWidth: 2,
     className,
     "aria-hidden": true,
   })

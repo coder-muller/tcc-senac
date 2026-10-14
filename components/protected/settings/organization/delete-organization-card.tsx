@@ -1,6 +1,4 @@
 "use client"
-
-import { AlertTriangleIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDeleteOrganization } from "@/hooks/use-organization-settings"
@@ -8,6 +6,8 @@ import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { AlertCircleIcon, Delete02Icon } from "@hugeicons/core-free-icons"
 
 type DeleteOrganizationCardProps = {
   organizationId: string
@@ -55,7 +55,11 @@ export function DeleteOrganizationCard({
         <CustomAlertDialog
           trigger={
             <Button variant="destructive" className="shrink-0">
-              <Trash2Icon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Excluir empresa
             </Button>
           }
@@ -68,7 +72,7 @@ export function DeleteOrganizationCard({
           onConfirm={handleDelete}
         >
           <Alert variant="destructive">
-            <AlertTriangleIcon />
+            <HugeiconsIcon icon={AlertCircleIcon} strokeWidth={2} />
             <AlertTitle>Esta ação é irreversível</AlertTitle>
             <AlertDescription>
               Todos os dados da empresa serão removidos permanentemente e todos

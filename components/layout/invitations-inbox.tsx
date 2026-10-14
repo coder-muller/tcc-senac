@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { BellIcon, CheckIcon, MailIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -28,6 +27,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Notification03Icon,
+  Tick02Icon,
+  Mail01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons"
 
 const roleLabels: Record<string, string> = {
   owner: "Proprietário",
@@ -117,7 +123,11 @@ export function InvitationsInbox() {
         aria-label={ariaLabel}
         className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-open:bg-sidebar-accent data-open:text-foreground"
       >
-        <BellIcon className="size-4" />
+        <HugeiconsIcon
+          icon={Notification03Icon}
+          strokeWidth={2}
+          className="size-4"
+        />
         {hasPending ? (
           <span
             aria-hidden
@@ -199,7 +209,12 @@ function InvitationsInboxBody({
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-1.5 px-3 py-8 text-center">
-        <MailIcon className="size-5 text-muted-foreground" aria-hidden />
+        <HugeiconsIcon
+          icon={Mail01Icon}
+          strokeWidth={2}
+          className="size-5 text-muted-foreground"
+          aria-hidden
+        />
         <p className="text-sm font-medium">Nenhum convite pendente</p>
         <p className="max-w-[16rem] text-xs text-muted-foreground">
           Quando alguém te convidar, o convite aparece aqui.
@@ -313,7 +328,7 @@ function InvitationInboxRow({
             {pendingAction === "accept" ? (
               <Spinner className="size-3.5" aria-hidden />
             ) : (
-              <CheckIcon />
+              <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
             )}
           </TooltipTrigger>
           <TooltipContent>Aceitar convite</TooltipContent>
@@ -337,7 +352,7 @@ function InvitationInboxRow({
             {pendingAction === "reject" ? (
               <Spinner className="size-3.5" aria-hidden />
             ) : (
-              <XIcon />
+              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
             )}
           </TooltipTrigger>
           <TooltipContent>Recusar convite</TooltipContent>

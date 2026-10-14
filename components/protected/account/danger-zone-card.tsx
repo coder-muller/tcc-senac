@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { AlertTriangleIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { ReauthPrompt } from "@/components/protected/account/reauth-buttons"
@@ -13,6 +12,8 @@ import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import { useAccount } from "@/hooks/use-account"
 import { isSessionFresh } from "@/lib/auth/fresh-age"
 import type { OwnedOrganization } from "@/server/account/get-owned-organizations"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { AlertCircleIcon, Delete02Icon } from "@hugeicons/core-free-icons"
 
 type DangerZoneCardProps = {
   userEmail: string
@@ -78,14 +79,18 @@ export function DangerZoneCard({
             disabled={!canDelete}
             onClick={openDialog}
           >
-            <Trash2Icon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Delete02Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Excluir conta
           </Button>
         </div>
 
         {ownedOrganizationsError ? (
           <Alert variant="destructive">
-            <AlertTriangleIcon />
+            <HugeiconsIcon icon={AlertCircleIcon} strokeWidth={2} />
             <AlertTitle>Não foi possível preparar a exclusão</AlertTitle>
             <AlertDescription>{ownedOrganizationsError}</AlertDescription>
           </Alert>
@@ -104,7 +109,7 @@ export function DangerZoneCard({
         onConfirm={handleDelete}
       >
         <Alert variant="destructive">
-          <AlertTriangleIcon />
+          <HugeiconsIcon icon={AlertCircleIcon} strokeWidth={2} />
           <AlertTitle>Seus dados serão removidos</AlertTitle>
           <AlertDescription>
             Sua conta, sessões e todos os dados ligados a ela serão apagados.

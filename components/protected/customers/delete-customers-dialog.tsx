@@ -1,7 +1,4 @@
 "use client"
-
-import { FileTextIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import {
   DELETE_CUSTOMERS_MAX,
@@ -17,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { File01Icon } from "@hugeicons/core-free-icons"
 
 const PREVIEW_LIMIT = 4
 
@@ -97,7 +96,12 @@ export function DeleteCustomersDialog({
               </div>
               {customer.hasDocuments ? (
                 <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                  <FileTextIcon className="size-3.5" aria-hidden />
+                  <HugeiconsIcon
+                    icon={File01Icon}
+                    strokeWidth={2}
+                    className="size-3.5"
+                    aria-hidden
+                  />
                   Tem documentos
                 </span>
               ) : null}

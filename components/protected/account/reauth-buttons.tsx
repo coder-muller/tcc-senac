@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { ShieldCheckIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { SecurityCheckIcon } from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
 
 import {
@@ -90,7 +91,7 @@ export function ReauthPrompt({ action }: { action: string }) {
     <>
       <AlertDialogHeader>
         <AlertDialogMedia>
-          <ShieldCheckIcon />
+          <HugeiconsIcon icon={SecurityCheckIcon} strokeWidth={2} />
         </AlertDialogMedia>
         <AlertDialogTitle>Confirme sua identidade</AlertDialogTitle>
         <AlertDialogDescription>

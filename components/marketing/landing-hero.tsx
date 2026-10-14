@@ -8,13 +8,13 @@ import {
   useTransform,
   type Variants,
 } from "motion/react"
-import { ArrowDownIcon, ArrowRightIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
 
 import { HeroDayTimeline } from "./hero-day-timeline"
 import { scrollToSection } from "./landing-nav"
 import { easeInOutStrong, easeOutStrong, revealTransition } from "./motion"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDownIcon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 const enter: Variants = {
   hidden: { opacity: 0, transform: "translateY(14px)" },
@@ -69,7 +69,11 @@ export function LandingHero() {
             render={
               <Link href="/sign-in">
                 Começar agora
-                <ArrowRightIcon className="transition-transform duration-150 group-hover:translate-x-0.5" />
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  strokeWidth={2}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5"
+                />
               </Link>
             }
           />
@@ -132,7 +136,11 @@ function ScrollCue() {
               delay: 2.8,
             }}
           >
-            <ArrowDownIcon className="size-4" />
+            <HugeiconsIcon
+              icon={ArrowDownIcon}
+              strokeWidth={2}
+              className="size-4"
+            />
           </motion.span>
         </motion.button>
       </motion.div>

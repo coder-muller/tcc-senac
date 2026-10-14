@@ -1,7 +1,5 @@
 "use client"
 
-import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react"
-
 import { formatBRL, toBRLAmountString } from "@/lib/formatters"
 import {
   MAX_INSTALLMENT_COUNT,
@@ -26,6 +24,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MinusSignIcon,
+  Add01Icon,
+  RotateLeft01Icon,
+} from "@hugeicons/core-free-icons"
 
 type CalendarInstallmentsEditorProps = {
   drafts: InstallmentDraft[]
@@ -58,7 +62,7 @@ function CountStepper({
         disabled={disabled || count <= MIN_INSTALLMENT_COUNT}
         onClick={() => onCountChange(count - 1)}
       >
-        <MinusIcon />
+        <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
       </Button>
       <span
         aria-live="polite"
@@ -74,7 +78,7 @@ function CountStepper({
         disabled={disabled || count >= MAX_INSTALLMENT_COUNT}
         onClick={() => onCountChange(count + 1)}
       >
-        <PlusIcon />
+        <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
       </Button>
     </div>
   )
@@ -192,7 +196,10 @@ export function CalendarInstallmentsEditor({
                         )}
                         onClick={() => resetDraft(index)}
                       >
-                        <RotateCcwIcon />
+                        <HugeiconsIcon
+                          icon={RotateLeft01Icon}
+                          strokeWidth={2}
+                        />
                       </Button>
                     }
                   />

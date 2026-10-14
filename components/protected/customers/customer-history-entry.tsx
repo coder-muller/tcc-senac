@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, type KeyboardEvent } from "react"
-import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useHistoryComposerAttachments } from "@/hooks/use-history-composer-attachments"
@@ -27,6 +26,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { HistoryAttachmentChips } from "./history-attachment-chips"
 import { HistoryAttachmentMenu } from "./history-attachment-menu"
 import { HistoryComposerAttachments } from "./history-composer-attachments"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 function getInitials(name: string) {
   return name
@@ -270,7 +275,10 @@ export function CustomerHistoryEntryItem({
                     aria-label="Ações do registro"
                     className="text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:aria-expanded:opacity-100"
                   >
-                    <MoreHorizontalIcon />
+                    <HugeiconsIcon
+                      icon={MoreHorizontalCircle01Icon}
+                      strokeWidth={2}
+                    />
                   </Button>
                 }
               />
@@ -278,7 +286,7 @@ export function CustomerHistoryEntryItem({
                 <DropdownMenuGroup>
                   {canUpdate ? (
                     <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                      <PencilIcon />
+                      <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                       Editar
                     </DropdownMenuItem>
                   ) : null}
@@ -290,7 +298,7 @@ export function CustomerHistoryEntryItem({
                       variant="destructive"
                       onClick={() => setDeleteOpen(true)}
                     >
-                      <TrashIcon />
+                      <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
                       Excluir
                     </DropdownMenuItem>
                   </>

@@ -1,27 +1,27 @@
+import { type IconSvgElement } from "@hugeicons/react"
 import {
-  CalendarDaysIcon,
-  ChartNoAxesCombinedIcon,
-  LayoutDashboardIcon,
+  Calendar03Icon,
+  ChartIcon,
+  DashboardSquare01Icon,
   SettingsIcon,
-  ShieldIcon,
-  UserRoundIcon,
-  UsersIcon,
-  WalletIcon,
-  type LucideIcon,
-} from "lucide-react"
+  Shield01Icon,
+  UserCircleIcon,
+  UserGroupIcon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons"
 
 export type NavItem = {
   title: string
   href: string
-  icon: LucideIcon
+  icon: IconSvgElement
 }
 
 export const platformNav: NavItem[] = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-  { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
-  { title: "Clientes", href: "/customers", icon: UsersIcon },
-  { title: "Finanças", href: "/finances", icon: WalletIcon },
-  { title: "Relatórios", href: "/reports", icon: ChartNoAxesCombinedIcon },
+  { title: "Dashboard", href: "/dashboard", icon: DashboardSquare01Icon },
+  { title: "Calendário", href: "/calendar", icon: Calendar03Icon },
+  { title: "Clientes", href: "/customers", icon: UserGroupIcon },
+  { title: "Finanças", href: "/finances", icon: Wallet01Icon },
+  { title: "Relatórios", href: "/reports", icon: ChartIcon },
 ]
 
 /** Settings and admin own a panel rather than a row, so they sit apart. */
@@ -35,13 +35,13 @@ export const settingsNavItem: NavItem = {
 export const accountNavItem: NavItem = {
   title: "Conta",
   href: "/account",
-  icon: UserRoundIcon,
+  icon: UserCircleIcon,
 }
 
 export const adminNavItem: NavItem = {
   title: "Admin",
   href: "/admin",
-  icon: ShieldIcon,
+  icon: Shield01Icon,
 }
 
 export type SettingsNavItem = {

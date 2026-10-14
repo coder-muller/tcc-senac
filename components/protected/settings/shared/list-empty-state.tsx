@@ -1,6 +1,6 @@
 "use client"
 
-import type { LucideIcon } from "lucide-react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 
 import {
   Empty,
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/empty"
 
 type ListEmptyStateProps = {
-  icon: LucideIcon
+  icon: IconSvgElement
   title: string
   description: string
 }
@@ -25,7 +25,7 @@ export function ListEmptyState({
     <Empty className="border-0">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon />
+          <HugeiconsIcon icon={Icon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

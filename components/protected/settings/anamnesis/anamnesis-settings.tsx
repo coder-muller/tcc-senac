@@ -3,7 +3,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
-import { ClipboardPlusIcon, PlusIcon, SparklesIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -46,6 +45,12 @@ import { AnamnesisQuestionDialog } from "./anamnesis-question-dialog"
 import { AnamnesisSectionCard } from "./anamnesis-section-card"
 import { AnamnesisSectionDialog } from "./anamnesis-section-dialog"
 import { AnamnesisTermCard } from "./anamnesis-term-card"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  SparklesIcon,
+  ClipboardPlusIcon,
+} from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -328,7 +333,7 @@ export function AnamnesisSettings() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardPlusIcon />
+              <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>Anamnese desativada</EmptyTitle>
             <EmptyDescription>
@@ -372,7 +377,7 @@ export function AnamnesisSettings() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardPlusIcon />
+              <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>Nenhuma pergunta ainda</EmptyTitle>
             <EmptyDescription>
@@ -389,12 +394,20 @@ export function AnamnesisSettings() {
                 {mutations.seedTemplate.isPending ? (
                   <Spinner />
                 ) : (
-                  <SparklesIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={SparklesIcon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                 )}
                 Usar modelo sugerido
               </Button>
               <Button variant="outline" onClick={openCreateSection}>
-                <PlusIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Criar seção
               </Button>
             </EmptyContent>
@@ -452,7 +465,12 @@ export function AnamnesisSettings() {
                 onClick={openCreateSection}
                 className="flex h-12 items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:bg-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <PlusIcon aria-hidden className="size-4" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  aria-hidden
+                  className="size-4"
+                />
                 Nova seção
               </button>
             ) : null}

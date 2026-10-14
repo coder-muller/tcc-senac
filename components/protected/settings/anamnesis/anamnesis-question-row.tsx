@@ -1,14 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import {
-  ArchiveIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-} from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import {
   anamnesisQuestionTypeLabels,
@@ -23,6 +15,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Archive02Icon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+} from "@hugeicons/core-free-icons"
 
 type AnamnesisQuestionRowProps = {
   question: AnamnesisQuestion
@@ -68,34 +68,37 @@ export function AnamnesisQuestionRow({
                     : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
                 )}
               >
-                <MoreHorizontalIcon />
+                <HugeiconsIcon
+                  icon={MoreHorizontalCircle01Icon}
+                  strokeWidth={2}
+                />
               </Button>
             }
           />
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => onEdit(question)}>
-                <PencilIcon />
+                <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={isFirst}
                 onClick={() => onMove(question, -1)}
               >
-                <ArrowUpIcon />
+                <HugeiconsIcon icon={ArrowUpIcon} strokeWidth={2} />
                 Mover para cima
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={isLast}
                 onClick={() => onMove(question, 1)}
               >
-                <ArrowDownIcon />
+                <HugeiconsIcon icon={ArrowDownIcon} strokeWidth={2} />
                 Mover para baixo
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onArchive(question)}>
-              <ArchiveIcon />
+              <HugeiconsIcon icon={Archive02Icon} strokeWidth={2} />
               Arquivar
             </DropdownMenuItem>
           </DropdownMenuContent>

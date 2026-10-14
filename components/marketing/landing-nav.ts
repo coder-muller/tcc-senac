@@ -1,4 +1,3 @@
-/** The sections a visitor can jump to. Each id is a `<section id>` on the page. */
 export const landingSections = [
   { id: "como-funciona", label: "Como funciona" },
   { id: "confirmacoes", label: "Confirmações" },

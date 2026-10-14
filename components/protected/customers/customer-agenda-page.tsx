@@ -12,7 +12,6 @@ import { useParams, useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { ArrowUpRightIcon, CalendarDaysIcon, LayersIcon } from "lucide-react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { toast } from "sonner"
@@ -66,6 +65,12 @@ import {
 import { ListTable } from "@/components/protected/list/list-table"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowUpRightIcon,
+  Calendar03Icon,
+  Layers01Icon,
+} from "@hugeicons/core-free-icons"
 
 const NO_BUSY_EVENTS: ReadonlySet<string> = new Set()
 
@@ -316,7 +321,7 @@ export function CustomerAgendaPage() {
       <Empty className="border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <CalendarDaysIcon />
+            <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} />
           </EmptyMedia>
           <EmptyTitle>Nenhum evento</EmptyTitle>
           <EmptyDescription>
@@ -331,7 +336,11 @@ export function CustomerAgendaPage() {
             render={
               <Link href="/calendar">
                 Abrir calendário
-                <ArrowUpRightIcon data-icon="inline-end" />
+                <HugeiconsIcon
+                  icon={ArrowUpRightIcon}
+                  strokeWidth={2}
+                  data-icon="inline-end"
+                />
               </Link>
             }
           />
@@ -358,7 +367,11 @@ export function CustomerAgendaPage() {
               render={<Link href="/calendar" />}
             >
               Abrir calendário
-              <ArrowUpRightIcon data-icon="inline-end" />
+              <HugeiconsIcon
+                icon={ArrowUpRightIcon}
+                strokeWidth={2}
+                data-icon="inline-end"
+              />
             </Button>
             {canCreateSeries ? (
               <Button
@@ -366,7 +379,11 @@ export function CustomerAgendaPage() {
                 onClick={openCreateSeries}
                 aria-keyshortcuts="p"
               >
-                <LayersIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Layers01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Novo pacote
                 <ShortcutKbd keys={["p"]} data-icon="inline-end" />
               </Button>

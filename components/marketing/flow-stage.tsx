@@ -8,13 +8,13 @@ import {
   useReducedMotion,
   type Transition,
 } from "motion/react"
-import { PencilIcon } from "lucide-react"
-
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 
 import { MockAvatar, MockButton, MockEvent } from "./mock"
 import { easeOutStrong, popIn } from "./motion"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { EditIcon } from "@hugeicons/core-free-icons"
 
 type Box = { top: string; left: string; width: string; height: string }
 
@@ -207,7 +207,7 @@ function CustomerScene({ reduce }: SceneProps) {
           </p>
         </div>
         <MockButton variant="outline" size="xs">
-          <PencilIcon />
+          <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
           Editar
         </MockButton>
       </At>

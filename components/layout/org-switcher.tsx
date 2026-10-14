@@ -3,12 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  PlusIcon,
-  UsersIcon,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import { CreateOrganizationDialog } from "@/components/layout/create-organization-dialog"
@@ -33,6 +27,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { useSetActiveOrganization } from "@/hooks/use-organizations"
 import { cn } from "@/lib/utils"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Tick02Icon,
+  UnfoldMoreIcon,
+  Add01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 
 /** The command input carries its own field chrome; inside the popover the
  *  border belongs to the row, not to the input. */
@@ -63,7 +64,11 @@ function SwitcherIcon({
   return pending ? (
     <Spinner className={cn(className, "text-muted-foreground")} aria-hidden />
   ) : (
-    <ChevronsUpDownIcon className={cn(className, "text-muted-foreground")} />
+    <HugeiconsIcon
+      icon={UnfoldMoreIcon}
+      strokeWidth={2}
+      className={cn(className, "text-muted-foreground")}
+    />
   )
 }
 
@@ -163,7 +168,11 @@ export function OrgSwitcher({
             <CommandList className="max-h-72">
               <CommandEmpty className="px-3 py-10 text-center">
                 <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md border">
-                  <UsersIcon className="size-4 text-muted-foreground" />
+                  <HugeiconsIcon
+                    icon={UserGroupIcon}
+                    strokeWidth={2}
+                    className="size-4 text-muted-foreground"
+                  />
                 </span>
                 <span className="block text-sm text-balance text-muted-foreground">
                   Nenhuma empresa encontrada.
@@ -182,7 +191,11 @@ export function OrgSwitcher({
                     <OrgAvatar org={org} muted={org.id !== active.id} />
                     <span className="min-w-0 flex-1 truncate">{org.name}</span>
                     {org.id === active.id ? (
-                      <CheckIcon className="size-4 shrink-0" />
+                      <HugeiconsIcon
+                        icon={Tick02Icon}
+                        strokeWidth={2}
+                        className="size-4 shrink-0"
+                      />
                     ) : null}
                   </CommandItem>
                 ))}
@@ -199,7 +212,11 @@ export function OrgSwitcher({
                 setCreateOpen(true)
               }}
             >
-              <PlusIcon className="size-4 shrink-0 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                strokeWidth={2}
+                className="size-4 shrink-0 text-muted-foreground"
+              />
               <span className="min-w-0">
                 <span className="block text-sm font-medium">Criar empresa</span>
                 <span className="block text-xs text-muted-foreground">

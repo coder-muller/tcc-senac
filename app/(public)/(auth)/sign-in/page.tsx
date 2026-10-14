@@ -25,7 +25,7 @@ export default async function SignInPage() {
             href="/"
             className="inline-flex items-center gap-2.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <LogoIcon className="size-4 text-foreground" />
+            <LogoIcon className="size-4" />
             <span className="text-xs font-semibold tracking-[0.2em] uppercase">
               Moment
             </span>

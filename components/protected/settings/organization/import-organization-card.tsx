@@ -1,7 +1,8 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { FileJsonIcon, FileUpIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { FileCodeIcon, FileUploadIcon } from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
 
 import { MAX_IMPORT_FILE_BYTES, parseOrganizationImport } from "@/lib/import"
@@ -133,7 +134,11 @@ export function ImportOrganizationCard({
               aria-hidden
               className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
             >
-              <FileJsonIcon className="size-4" />
+              <HugeiconsIcon
+                icon={FileCodeIcon}
+                strokeWidth={2}
+                className="size-4"
+              />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5 pt-px">
               <p className="text-sm font-medium">Arquivo JSON</p>
@@ -161,7 +166,11 @@ export function ImportOrganizationCard({
             disabled={!canChooseFile}
             onClick={() => fileInputRef.current?.click()}
           >
-            <FileUpIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={FileUploadIcon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Escolher arquivo
           </Button>
         </div>

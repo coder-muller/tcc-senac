@@ -3,7 +3,6 @@
 import { useCallback, useId, useMemo, useState } from "react"
 import { differenceInMinutes, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { ArrowLeftIcon, CheckIcon } from "lucide-react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useEventSeriesSessions } from "@/hooks/use-events"
@@ -62,6 +61,8 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { TimePickerInput } from "@/components/ui/time-picker-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
 const DURATION_LABELS: Record<EventDuration, string> = {
   15: "15 min",
@@ -611,7 +612,11 @@ export function CalendarEventDialog({
                     {isSubmitting ? (
                       <Spinner />
                     ) : (
-                      <CheckIcon data-icon="inline-start" />
+                      <HugeiconsIcon
+                        icon={Tick02Icon}
+                        strokeWidth={2}
+                        data-icon="inline-start"
+                      />
                     )}
                     {isSubmitting ? "Salvando..." : "Salvar"}
                     {isSubmitting ? null : (
@@ -835,7 +840,11 @@ function ScopeStep({
           disabled={isSubmitting}
           onClick={onBack}
         >
-          <ArrowLeftIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={ArrowLeft02Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           Voltar
         </Button>
         <Button
@@ -844,7 +853,15 @@ function ScopeStep({
           onClick={onConfirm}
           aria-keyshortcuts="Meta+Enter Control+Enter"
         >
-          {isSubmitting ? <Spinner /> : <CheckIcon data-icon="inline-start" />}
+          {isSubmitting ? (
+            <Spinner />
+          ) : (
+            <HugeiconsIcon
+              icon={Tick02Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
+          )}
           {isSubmitting ? "Salvando..." : "Salvar"}
           {isSubmitting ? null : (
             <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />

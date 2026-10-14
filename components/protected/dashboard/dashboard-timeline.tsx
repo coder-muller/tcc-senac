@@ -10,12 +10,6 @@ import {
 } from "react"
 import { format, isSameDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import {
-  CalendarDaysIcon,
-  CornerUpLeftIcon,
-  LocateFixedIcon,
-  PlusIcon,
-} from "lucide-react"
 
 import {
   ALL_DAY_ROW_HEIGHT,
@@ -56,6 +50,13 @@ import {
   DashboardTimelineAllDayBlock,
   DashboardTimelineBlock,
 } from "./dashboard-timeline-block"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  UndoIcon,
+  Add01Icon,
+  Calendar03Icon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons"
 
 const DAY_HEADER_HEIGHT = 48
 const RULER_HEIGHT = 30
@@ -734,7 +735,7 @@ export function DashboardTimeline({
           <Empty className="pointer-events-auto w-auto max-w-xs flex-none gap-3 rounded-2xl border-0 bg-background/80 p-8 backdrop-blur-sm">
             <EmptyHeader className="gap-1">
               <EmptyMedia variant="icon">
-                <CalendarDaysIcon />
+                <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} />
               </EmptyMedia>
               <EmptyTitle>Semana livre</EmptyTitle>
               <EmptyDescription>
@@ -753,7 +754,11 @@ export function DashboardTimeline({
                     onCreateAt(timelineDayAnchor(events, today, now))
                   }
                 >
-                  <PlusIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={Add01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                   Novo evento
                 </Button>
               </EmptyContent>
@@ -778,12 +783,20 @@ export function DashboardTimeline({
               never happens. */}
           {nowOutOfView ? (
             <>
-              <CornerUpLeftIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={UndoIcon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Voltar para agora
             </>
           ) : (
             <>
-              <LocateFixedIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={Location01Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Acompanhar
             </>
           )}

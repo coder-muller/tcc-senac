@@ -3,12 +3,12 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { CheckIcon } from "lucide-react"
-
 import { confirmEventByToken } from "@/server/confirmations/confirm-event-by-token"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { toWallClock } from "@/lib/timezone"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 
 function capitalize(value: string) {
   return value.charAt(0).toLocaleUpperCase("pt-BR") + value.slice(1)
@@ -41,7 +41,7 @@ export function ConfirmedState({
         aria-hidden
         className="flex size-12 items-center justify-center rounded-full bg-foreground text-background"
       >
-        <CheckIcon className="size-5" strokeWidth={2.5} />
+        <HugeiconsIcon icon={Tick02Icon} className="size-5" strokeWidth={2.5} />
       </span>
       <div className="space-y-2 text-center">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">

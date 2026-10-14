@@ -1,7 +1,8 @@
 "use client"
 
 import { Fragment } from "react"
-import { SlidersHorizontalIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { FilterHorizontalIcon } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
@@ -66,7 +67,7 @@ export function ListFilterMenu({ isFiltering, groups }: ListFilterMenuProps) {
             "relative shrink-0 bg-card"
           )}
         >
-          <SlidersHorizontalIcon />
+          <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} />
           <ListFilterBadge active={isFiltering} />
           <span className="sr-only">Filtrar e ordenar</span>
         </TooltipTrigger>

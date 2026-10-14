@@ -11,7 +11,7 @@ export function ConfirmationShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh items-center justify-center p-6">
       <main className="ease-out-quart w-full max-w-sm animate-in space-y-10 duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
         <div className="flex items-center justify-center gap-2.5">
-          <LogoIcon className="size-4 text-foreground" />
+          <LogoIcon className="size-4" />
           <span className="text-xs font-semibold tracking-[0.2em] uppercase">
             Moment
           </span>

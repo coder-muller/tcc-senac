@@ -1,20 +1,21 @@
 "use client"
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import {
-  FileTextIcon,
-  PaperclipIcon,
-  PrinterIcon,
-  SearchIcon,
-  UploadIcon,
-  UserPlusIcon,
-} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 import { MockAvatar, MockButton, MockEvent, MockKbd } from "./mock"
 import { landTransition, popIn, riseIn } from "./motion"
 import { useSequence } from "./use-sequence"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  File01Icon,
+  AttachmentIcon,
+  SearchIcon,
+  PrinterIcon,
+  Upload04Icon,
+  UserAdd01Icon,
+} from "@hugeicons/core-free-icons"
 
 type FeatureMockProps = {
   active: boolean
@@ -187,7 +188,11 @@ export function SearchMock({ active }: FeatureMockProps) {
   return (
     <div className="flex flex-col rounded-t-xl border border-b-0 bg-popover shadow-md">
       <div className="flex items-center gap-2 border-b px-3 py-2.5">
-        <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <HugeiconsIcon
+          icon={SearchIcon}
+          strokeWidth={2}
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
         <span className="flex-1 text-sm">
           {typed ? (
             typed
@@ -280,7 +285,7 @@ export function AnamnesisMock({ active }: FeatureMockProps) {
         <span className="text-sm font-medium">Histórico de saúde</span>
         <span className="flex items-center gap-1.5">
           <MockButton variant="outline" size="xs">
-            <PrinterIcon />
+            <HugeiconsIcon icon={PrinterIcon} strokeWidth={2} />
             Imprimir
           </MockButton>
           <MockButton size="xs">Salvar</MockButton>
@@ -346,7 +351,11 @@ export function DocumentsMock({ active }: FeatureMockProps) {
               exit={{ opacity: 0 }}
               transition={landTransition}
             >
-              <FileTextIcon className="size-3.5 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={File01Icon}
+                strokeWidth={2}
+                className="size-3.5 text-muted-foreground"
+              />
               <span className="font-medium">contrato-marina.pdf</span>
               <span className="text-muted-foreground">240 KB</span>
             </motion.span>
@@ -356,7 +365,11 @@ export function DocumentsMock({ active }: FeatureMockProps) {
               className="flex items-center gap-1.5"
               exit={{ opacity: 0 }}
             >
-              <UploadIcon className="size-3.5" />
+              <HugeiconsIcon
+                icon={Upload04Icon}
+                strokeWidth={2}
+                className="size-3.5"
+              />
               Solte o arquivo aqui
             </motion.span>
           )}
@@ -377,7 +390,11 @@ export function DocumentsMock({ active }: FeatureMockProps) {
                 Primeira avaliação. Retorno em duas semanas.
               </p>
               <span className="mt-1.5 inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                <PaperclipIcon className="size-2.5" />
+                <HugeiconsIcon
+                  icon={AttachmentIcon}
+                  strokeWidth={2}
+                  className="size-2.5"
+                />
                 contrato-marina.pdf
               </span>
             </div>
@@ -430,7 +447,7 @@ export function TeamMock({ active }: FeatureMockProps) {
         transition={{ ...landTransition, delay: 0.5 }}
       >
         <MockButton variant="outline" size="xs">
-          <UserPlusIcon />
+          <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={2} />
           Convidar membro
         </MockButton>
       </motion.div>

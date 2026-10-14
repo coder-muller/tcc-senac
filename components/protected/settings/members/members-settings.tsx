@@ -4,7 +4,6 @@ import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { FilterXIcon, MailIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useInvitations, useMembers } from "@/hooks/use-members"
@@ -37,6 +36,12 @@ import { MembersTable } from "./members-table"
 import { MembersToolbar } from "./members-toolbar"
 import { RemoveMembersDialog } from "./remove-members-dialog"
 import { getRoleLabel } from "./utils"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Mail01Icon,
+  UserGroupIcon,
+  FilterRemoveIcon,
+} from "@hugeicons/core-free-icons"
 
 const NO_BUSY_MEMBERS: ReadonlySet<string> = new Set()
 
@@ -251,7 +256,11 @@ export function MembersSettings() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <FilterXIcon /> : <UsersIcon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={FilterRemoveIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={UserGroupIcon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering ? "Nenhum membro encontrado" : "Nenhum membro"}
@@ -375,14 +384,22 @@ export function MembersSettings() {
                       value="members"
                       className={tabTriggerClassName}
                     >
-                      <UsersIcon data-icon="inline-start" />
+                      <HugeiconsIcon
+                        icon={UserGroupIcon}
+                        strokeWidth={2}
+                        data-icon="inline-start"
+                      />
                       Membros
                     </TabsTrigger>
                     <TabsTrigger
                       value="invitations"
                       className={tabTriggerClassName}
                     >
-                      <MailIcon data-icon="inline-start" />
+                      <HugeiconsIcon
+                        icon={Mail01Icon}
+                        strokeWidth={2}
+                        data-icon="inline-start"
+                      />
                       Convites
                       {invitationsState.invitations != null
                         ? ` (${invitationsState.invitations.total})`

@@ -1,5 +1,7 @@
 import * as React from "react"
 
+import { cn } from "@/lib/utils"
+
 /**
  * The Moment mark: seven bars spiralling inward, the shape of event blocks
  * stacked on a calendar grid.
@@ -16,7 +18,7 @@ export type LogoIconProps = React.ComponentPropsWithoutRef<"svg"> & {
 }
 
 export const LogoIcon = React.forwardRef<SVGSVGElement, LogoIconProps>(
-  ({ title, titleId, ...props }, ref) => {
+  ({ title, titleId, className, ...props }, ref) => {
     const autoId = React.useId()
     const resolvedTitleId = title ? (titleId ?? autoId) : undefined
 
@@ -25,6 +27,7 @@ export const LogoIcon = React.forwardRef<SVGSVGElement, LogoIconProps>(
         ref={ref}
         viewBox="0 0 165 165"
         fill="currentColor"
+        className={cn("text-brand", className)}
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden={title ? undefined : true}
         role={title ? "img" : "presentation"}

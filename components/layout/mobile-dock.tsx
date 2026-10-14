@@ -1,9 +1,8 @@
 "use client"
-
-import { MenuIcon, SearchIcon } from "lucide-react"
-
 import { useCommandPalette } from "@/components/layout/command-palette"
 import { useSidebar } from "@/components/ui/sidebar"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Menu09Icon, SearchIcon } from "@hugeicons/core-free-icons"
 
 /**
  * With the header reduced to the organization, this pill is the only way into
@@ -22,7 +21,7 @@ export function MobileDock() {
           onClick={openPalette}
           className="flex h-11 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
         >
-          <SearchIcon className="size-4" />
+          <HugeiconsIcon icon={SearchIcon} strokeWidth={2} className="size-4" />
           <span>Buscar</span>
         </button>
 
@@ -34,7 +33,7 @@ export function MobileDock() {
           onClick={() => setOpenMobile(true)}
           className="flex size-11 items-center justify-center rounded-full text-foreground transition-[background-color,scale] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-[background-color] motion-reduce:active:scale-100"
         >
-          <MenuIcon className="size-5" />
+          <HugeiconsIcon icon={Menu09Icon} strokeWidth={2} className="size-5" />
         </button>
       </div>
     </div>

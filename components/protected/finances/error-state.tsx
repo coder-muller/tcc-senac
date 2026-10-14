@@ -1,7 +1,4 @@
 "use client"
-
-import { AlertTriangleIcon, RefreshCcwIcon } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -11,6 +8,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { AlertCircleIcon, ReloadIcon } from "@hugeicons/core-free-icons"
 
 type FinancesErrorStateProps = {
   onRetry: () => void
@@ -25,7 +24,11 @@ export function FinancesErrorState({
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <AlertTriangleIcon className="text-destructive" />
+          <HugeiconsIcon
+            icon={AlertCircleIcon}
+            strokeWidth={2}
+            className="text-destructive"
+          />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>
@@ -34,7 +37,11 @@ export function FinancesErrorState({
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" onClick={onRetry}>
-          <RefreshCcwIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={ReloadIcon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           Recarregar
         </Button>
       </EmptyContent>

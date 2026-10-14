@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { MoreHorizontalIcon, TrashIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
@@ -14,6 +13,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MoreHorizontalCircle01Icon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 type AdminOrganizationRowActionsProps = {
   organization: AdminOrganizationListItem
@@ -39,7 +43,10 @@ export function AdminOrganizationRowActions({
               aria-label={`Ações para ${organization.name}`}
               className="text-muted-foreground"
             >
-              <MoreHorizontalIcon />
+              <HugeiconsIcon
+                icon={MoreHorizontalCircle01Icon}
+                strokeWidth={2}
+              />
             </Button>
           }
         />
@@ -49,7 +56,7 @@ export function AdminOrganizationRowActions({
               variant="destructive"
               onClick={() => setDeleteOpen(true)}
             >
-              <TrashIcon />
+              <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
               Excluir empresa
             </DropdownMenuItem>
           </DropdownMenuGroup>

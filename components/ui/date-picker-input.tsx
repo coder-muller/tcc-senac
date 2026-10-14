@@ -1,6 +1,4 @@
 "use client"
-
-import { CalendarIcon } from "lucide-react"
 import * as React from "react"
 
 import { parseDateValue, toDateValue } from "@/lib/formatters"
@@ -17,6 +15,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Calendar03Icon } from "@hugeicons/core-free-icons"
 
 function onlyDigits(value: string) {
   return value.replace(/\D/g, "").slice(0, 8)
@@ -232,7 +232,11 @@ function DatePickerInput({
               />
             }
           >
-            <CalendarIcon className="text-muted-foreground" />
+            <HugeiconsIcon
+              icon={Calendar03Icon}
+              strokeWidth={2}
+              className="text-muted-foreground"
+            />
           </PopoverTrigger>
           <PopoverContent className="w-auto gap-0 p-0" align="start">
             <Calendar

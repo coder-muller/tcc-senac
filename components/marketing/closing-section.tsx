@@ -3,13 +3,13 @@
 import { useRef } from "react"
 import Link from "next/link"
 import { motion, useInView, useReducedMotion } from "motion/react"
-import { ArrowRightIcon } from "lucide-react"
-
 import type { EventTone } from "@/lib/calendar/types"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
 import { landTransition, revealTransition } from "./motion"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 const COLUMNS = 7
 const ROWS = 5
@@ -108,7 +108,11 @@ export function ClosingSection() {
           render={
             <Link href="/sign-in">
               Começar agora
-              <ArrowRightIcon className="transition-transform duration-150 group-hover:translate-x-0.5" />
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                strokeWidth={2}
+                className="transition-transform duration-150 group-hover:translate-x-0.5"
+              />
             </Link>
           }
         />

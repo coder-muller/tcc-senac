@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { CalendarDaysIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
 
 import { formatNowLabel, toISODate, type CalendarEvent } from "@/lib/calendar"
 import { formatEventCount } from "@/lib/customers/agenda"
@@ -29,6 +28,12 @@ import {
   collapsibleTriggerClassName,
 } from "./dashboard-collapsible"
 import { DashboardEventRow } from "./dashboard-event-row"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDown01Icon,
+  Add01Icon,
+  Calendar03Icon,
+} from "@hugeicons/core-free-icons"
 
 type EventRowHandlers = {
   canUpdate: boolean
@@ -145,7 +150,9 @@ function PastEventsCollapsible({
           <span className="text-xs text-muted-foreground tabular-nums">
             {countLabel}
           </span>
-          <ChevronDownIcon
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            strokeWidth={2}
             aria-hidden
             className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
           />
@@ -199,7 +206,7 @@ export function DashboardDayAgenda({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <CalendarDaysIcon />
+              <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>
               {isToday ? "Nada para hoje" : "Nenhum evento neste dia"}
@@ -213,7 +220,11 @@ export function DashboardDayAgenda({
           {canCreate ? (
             <EmptyContent>
               <Button type="button" onClick={onCreate} aria-keyshortcuts="n">
-                <PlusIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Novo evento
               </Button>
             </EmptyContent>

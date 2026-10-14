@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { format } from "date-fns"
-import { CheckIcon, ChevronDownIcon, UndoIcon } from "lucide-react"
 
 import type { ConfirmationRow } from "@/hooks/use-confirmations"
 import { cn } from "@/lib/utils"
@@ -28,6 +27,12 @@ import { Spinner } from "@/components/ui/spinner"
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon"
 
 import { collapsiblePanelClassName } from "./dashboard-collapsible"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Tick02Icon,
+  ArrowDown01Icon,
+  UndoIcon,
+} from "@hugeicons/core-free-icons"
 
 const STORAGE_KEY = "moment:confirmations-open"
 
@@ -101,7 +106,12 @@ function ConfirmationRowItem({
       </span>
       {confirmed ? (
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <CheckIcon aria-hidden className="size-3.5" />
+          <HugeiconsIcon
+            icon={Tick02Icon}
+            strokeWidth={2}
+            aria-hidden
+            className="size-3.5"
+          />
           Confirmado
         </span>
       ) : row.whatsAppHref ? (
@@ -175,9 +185,9 @@ function ConfirmationRowItem({
             {isToggling ? (
               <Spinner />
             ) : confirmed ? (
-              <UndoIcon />
+              <HugeiconsIcon icon={UndoIcon} strokeWidth={2} />
             ) : (
-              <CheckIcon />
+              <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
             )}
             {confirmed ? "Desfazer confirmação" : "Marcar como confirmado"}
           </ContextMenuItem>
@@ -232,7 +242,9 @@ export function DashboardConfirmations({
                 {summary}
               </span>
             ) : null}
-            <ChevronDownIcon
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              strokeWidth={2}
               aria-hidden
               className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/confirmations:rotate-180 motion-reduce:transition-none"
             />

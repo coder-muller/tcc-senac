@@ -1,7 +1,4 @@
 "use client"
-
-import { LockIcon } from "lucide-react"
-
 import {
   Empty,
   EmptyDescription,
@@ -9,13 +6,15 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { SquareLock02Icon } from "@hugeicons/core-free-icons"
 
 export function FinancesLockedState() {
   return (
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <LockIcon />
+          <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>Acesso restrito</EmptyTitle>
         <EmptyDescription>

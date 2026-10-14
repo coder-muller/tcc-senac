@@ -3,12 +3,12 @@
 import type { ReactNode } from "react"
 import { format, formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
-  FingerprintIcon,
-  MailIcon,
-  PhoneIcon,
-  type LucideIcon,
-} from "lucide-react"
+  Call02Icon,
+  FingerPrintIcon,
+  Mail01Icon,
+} from "@hugeicons/core-free-icons"
 
 import type { Customer } from "@/lib/db/schema"
 import { formatDocument, formatPhone } from "@/lib/formatters"
@@ -48,7 +48,7 @@ function PropertyRow({
   copyable = true,
 }: {
   label: string
-  icon?: LucideIcon
+  icon?: IconSvgElement
   value: string | null
   display?: string
   href?: string
@@ -65,7 +65,14 @@ function PropertyRow({
   return (
     <div className="flex min-h-8 items-center justify-between gap-3">
       <dt className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
+        {Icon ? (
+          <HugeiconsIcon
+            icon={Icon}
+            strokeWidth={2}
+            aria-hidden
+            className="size-3.5"
+          />
+        ) : null}
         {label}
       </dt>
       <dd className="flex min-w-0 items-center justify-end gap-0.5">
@@ -126,7 +133,7 @@ export function CustomerProperties({ customer }: CustomerPropertiesProps) {
         <dl className="flex flex-col">
           <PropertyRow
             label="Telefone"
-            icon={PhoneIcon}
+            icon={Call02Icon}
             value={customer.phone}
             display={customer.phone ? formatPhone(customer.phone) : undefined}
             href={customer.phone ? `tel:${customer.phone}` : undefined}
@@ -134,13 +141,13 @@ export function CustomerProperties({ customer }: CustomerPropertiesProps) {
           />
           <PropertyRow
             label="E-mail"
-            icon={MailIcon}
+            icon={Mail01Icon}
             value={customer.email}
             href={customer.email ? `mailto:${customer.email}` : undefined}
           />
           <PropertyRow
             label="Documento"
-            icon={FingerprintIcon}
+            icon={FingerPrintIcon}
             value={customer.document}
             display={
               customer.document ? formatDocument(customer.document) : undefined

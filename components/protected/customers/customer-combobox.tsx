@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useCustomers } from "@/hooks/use-customers"
@@ -23,6 +22,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  UnfoldMoreIcon,
+  Add01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons"
 
 const SEARCH_DEBOUNCE_MS = 300
 const COMBOBOX_LIMIT = 20
@@ -93,7 +98,11 @@ function CreateCustomerItem({
           {isCreating ? (
             <Spinner className="size-3" />
           ) : (
-            <PlusIcon className="size-3 text-muted-foreground" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              className="size-3 text-muted-foreground"
+            />
           )}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
@@ -228,7 +237,12 @@ export function CustomerCombobox({
           <span className={cn("truncate", !value && "text-muted-foreground")}>
             {value?.name ?? placeholder}
           </span>
-          <ChevronsUpDownIcon data-icon="inline-end" className="opacity-50" />
+          <HugeiconsIcon
+            icon={UnfoldMoreIcon}
+            strokeWidth={2}
+            data-icon="inline-end"
+            className="opacity-50"
+          />
         </PopoverTrigger>
         <PopoverContent
           align="start"
@@ -302,7 +316,7 @@ export function CustomerCombobox({
           aria-label="Limpar cliente"
           onClick={handleClear}
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       ) : null}
     </div>

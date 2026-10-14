@@ -5,7 +5,6 @@ import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { addDays, format, isSameDay, startOfDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { PlusIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -50,6 +49,8 @@ import {
   DashboardWeekStrip,
   DashboardWeekStripSkeleton,
 } from "./dashboard-week-strip"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Add01Icon } from "@hugeicons/core-free-icons"
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -577,7 +578,11 @@ export function DashboardPage({
             aria-label="Novo evento"
             aria-keyshortcuts="n"
           >
-            <PlusIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Novo evento
             <ShortcutKbd keys={["n"]} data-icon="inline-end" />
           </Button>

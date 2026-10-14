@@ -2,14 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
-  CalendarDaysIcon,
+  Calendar03Icon,
   ClipboardPlusIcon,
-  FolderIcon,
+  Folder01Icon,
   HistoryIcon,
-  ReceiptTextIcon,
-  type LucideIcon,
-} from "lucide-react"
+  Invoice02Icon,
+} from "@hugeicons/core-free-icons"
 
 import {
   customerSectionHref,
@@ -18,11 +18,11 @@ import {
 } from "@/lib/customers/sections"
 import { cn } from "@/lib/utils"
 
-const sectionIcons: Record<CustomerSection, LucideIcon> = {
-  agenda: CalendarDaysIcon,
-  payments: ReceiptTextIcon,
+const sectionIcons: Record<CustomerSection, IconSvgElement> = {
+  agenda: Calendar03Icon,
+  payments: Invoice02Icon,
   history: HistoryIcon,
-  documents: FolderIcon,
+  documents: Folder01Icon,
   anamnesis: ClipboardPlusIcon,
 }
 
@@ -64,7 +64,12 @@ export function CustomerSectionNav({
                 : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
             )}
           >
-            <Icon aria-hidden className="size-4" />
+            <HugeiconsIcon
+              icon={Icon}
+              strokeWidth={2}
+              aria-hidden
+              className="size-4"
+            />
             {customerSectionLabels[section]}
           </Link>
         )

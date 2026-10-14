@@ -2,7 +2,8 @@
 
 import type { CSSProperties } from "react"
 import { useParams } from "next/navigation"
-import { HistoryIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { HistoryIcon } from "@hugeicons/core-free-icons"
 
 import { useCustomer } from "@/hooks/use-customer"
 import { useCustomerHistory } from "@/hooks/use-customer-history"
@@ -118,7 +119,7 @@ export function CustomerHistoryPage() {
             <Empty className="border-0">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <HistoryIcon />
+                  <HugeiconsIcon icon={HistoryIcon} strokeWidth={2} />
                 </EmptyMedia>
                 <EmptyTitle>Nenhum registro ainda</EmptyTitle>
                 <EmptyDescription>

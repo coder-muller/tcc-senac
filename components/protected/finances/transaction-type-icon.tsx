@@ -1,4 +1,8 @@
-import { ArrowDownLeftIcon, ArrowUpRightIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDownLeft01Icon,
+  ArrowUpRight01Icon,
+} from "@hugeicons/core-free-icons"
 
 import type { TransactionType } from "@/lib/db/schema"
 import { cn } from "@/lib/utils"
@@ -6,8 +10,8 @@ import { cn } from "@/lib/utils"
 import { TRANSACTION_TYPE_LABEL } from "./transaction-labels"
 
 const TYPE_ICON = {
-  INCOME: ArrowDownLeftIcon,
-  EXPENSE: ArrowUpRightIcon,
+  INCOME: ArrowDownLeft01Icon,
+  EXPENSE: ArrowUpRight01Icon,
 } as const
 
 type TransactionTypeIconProps = {
@@ -30,7 +34,7 @@ export function TransactionTypeIcon({
       )}
       aria-label={TRANSACTION_TYPE_LABEL[type]}
     >
-      <Icon />
+      <HugeiconsIcon icon={Icon} strokeWidth={2} />
     </span>
   )
 }
