@@ -291,7 +291,7 @@ export function CategoriesSettings() {
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         <SettingsPageHeader
           title="Categorias"
           description="Agrupe receitas e despesas das finanças."

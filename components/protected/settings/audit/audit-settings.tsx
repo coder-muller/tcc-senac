@@ -86,7 +86,7 @@ export function AuditSettings() {
 
   if (isLoadingPermissions) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <ListCard>
@@ -105,7 +105,7 @@ export function AuditSettings() {
 
   if (!canRead) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <Card size="sm">
@@ -151,7 +151,7 @@ export function AuditSettings() {
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
 
         <p role="status" className="sr-only">
