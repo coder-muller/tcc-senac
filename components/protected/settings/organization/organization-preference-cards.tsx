@@ -43,7 +43,12 @@ const settingMessages: Record<SettingKey, [string, string, string]> = {
   ],
 }
 
-function useSettingToggle() {
+/**
+ * One instance for the whole page: a failed update rolls the cached settings
+ * back to its snapshot, so a second card toggling meanwhile would be undone
+ * along with it. Sharing the pending state keeps the cards one at a time.
+ */
+export function useSettingToggle() {
   const updateSettings = useUpdateOrganizationSettings()
   const isPending = updateSettings.isPending
 
@@ -70,13 +75,17 @@ function useSettingToggle() {
   return { toggle, isPending }
 }
 
+type SettingToggle = ReturnType<typeof useSettingToggle>
+
+type PreferenceCardProps = SettingToggle & {
+  settings: OrganizationSettingsDetails
+}
+
 export function OrganizationAgendaCard({
   settings,
-}: {
-  settings: OrganizationSettingsDetails
-}) {
-  const { toggle, isPending } = useSettingToggle()
-
+  toggle,
+  isPending,
+}: PreferenceCardProps) {
   return (
     <Card className="gap-0 py-0">
       <SettingsSwitchRow
@@ -94,11 +103,9 @@ export function OrganizationAgendaCard({
 
 export function OrganizationFeaturesCard({
   settings,
-}: {
-  settings: OrganizationSettingsDetails
-}) {
-  const { toggle, isPending } = useSettingToggle()
-
+  toggle,
+  isPending,
+}: PreferenceCardProps) {
   return (
     <Card className="gap-0 divide-y py-0">
       <SettingsSwitchRow

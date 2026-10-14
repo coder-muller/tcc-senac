@@ -18,6 +18,7 @@ import { OrganizationIdentityCard } from "./organization-identity-card"
 import {
   OrganizationAgendaCard,
   OrganizationFeaturesCard,
+  useSettingToggle,
 } from "./organization-preference-cards"
 
 export function OrganizationSettings() {
@@ -35,6 +36,8 @@ export function OrganizationSettings() {
   } = useOrganizationFeatureSettings({ enabled: canUpdateOrg })
   const { data: importStatus, isLoading: isLoadingImportStatus } =
     useOrganizationImportStatus({ enabled: canUpdateOrg })
+
+  const settingToggle = useSettingToggle()
 
   // Importing only ever works into an empty organization. Once we know this
   // one has records, the section has nothing left to offer and leaves the
@@ -124,7 +127,7 @@ export function OrganizationSettings() {
               title="Agenda"
               description="Regras que valem para todos os horários do calendário."
             >
-              <OrganizationAgendaCard settings={settings} />
+              <OrganizationAgendaCard settings={settings} {...settingToggle} />
             </SettingsSection>
 
             <SettingsSection
@@ -133,7 +136,10 @@ export function OrganizationSettings() {
               title="Funcionalidades"
               description="Recursos opcionais. Ligue só o que faz parte da sua rotina."
             >
-              <OrganizationFeaturesCard settings={settings} />
+              <OrganizationFeaturesCard
+                settings={settings}
+                {...settingToggle}
+              />
             </SettingsSection>
           </>
         ) : null}
