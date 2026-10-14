@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { SESSION_FRESH_AGE } from "@/lib/auth/fresh-age"
 import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 
@@ -50,7 +51,7 @@ export async function requirePlatformAdmin(): Promise<
 }
 
 export function isFreshSession(session: SessionData): boolean {
-  const freshAge = auth.options.session?.freshAge ?? 60 * 60 * 24
+  const freshAge = auth.options.session?.freshAge ?? SESSION_FRESH_AGE
   const createdAt = new Date(session.session.createdAt).getTime()
 
   return Date.now() - createdAt < freshAge * 1000

@@ -53,6 +53,8 @@ Required variables:
 | `DATABASE_URL`         | PostgreSQL connection string           |
 | `BETTER_AUTH_SECRET`   | Auth secret (≥ 32 chars)               |
 | `BETTER_AUTH_URL`      | App URL (e.g. `http://localhost:3000`) |
+| `GITHUB_CLIENT_ID`     | GitHub OAuth client ID (callback: `<BETTER_AUTH_URL>/api/auth/callback/github`) |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret             |
 | `GOOGLE_CLIENT_ID`     | Google OAuth client ID                 |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret             |
 | `R2_ACCOUNT_ID`        | Cloudflare account ID                  |
