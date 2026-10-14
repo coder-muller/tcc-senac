@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { SettingsPageHeader } from "../settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { ListErrorState } from "../shared/list-error-state"
 import { InvitationsList } from "./invitations-list"
 import { InviteMemberDialog } from "./invite-member-dialog"
@@ -333,7 +334,8 @@ export function MembersSettings() {
       <div className="flex w-full flex-col gap-6">
         <SettingsPageHeader
           title="Membros"
-          description="Quem tem acesso a esta empresa e o que cada pessoa pode fazer."
+          description="Quem tem acesso e o que cada pessoa pode fazer."
+          context={<OrganizationPill />}
           actions={
             isLoadingPermissions ? (
               <Skeleton className="h-9 w-44" />

@@ -1,13 +1,14 @@
 import { Suspense } from "react"
 
 import { SignInErrorToast } from "@/components/auth/sign-in-error-toast"
-import { AccountSection } from "@/components/protected/account/account-section"
+
 import { DangerZoneCard } from "@/components/protected/account/danger-zone-card"
 import { LoginMethodsCard } from "@/components/protected/account/login-methods-card"
 import { ProfileCard } from "@/components/protected/account/profile-card"
 import { SessionsCard } from "@/components/protected/account/sessions-card"
 import { WelcomeGuideCard } from "@/components/protected/account/welcome-guide-card"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { SettingsSection } from "@/components/protected/settings/shared/settings-section"
 import { requireSession } from "@/lib/auth/session"
 import { getOwnedOrganizations } from "@/server/account/get-owned-organizations"
 
@@ -32,7 +33,7 @@ export default async function AccountPage() {
       />
 
       <div className="divide-y">
-        <AccountSection
+        <SettingsSection
           id="account-profile"
           index={2}
           title="Perfil"
@@ -46,9 +47,9 @@ export default async function AccountPage() {
               createdAt: user.createdAt,
             }}
           />
-        </AccountSection>
+        </SettingsSection>
 
-        <AccountSection
+        <SettingsSection
           id="account-login-methods"
           index={3}
           title="Métodos de login"
@@ -57,27 +58,27 @@ export default async function AccountPage() {
           <Suspense fallback={null}>
             <LoginMethodsCard sessionCreatedAt={session.createdAt} />
           </Suspense>
-        </AccountSection>
+        </SettingsSection>
 
-        <AccountSection
+        <SettingsSection
           id="account-sessions"
           index={4}
           title="Sessões"
           description="Dispositivos conectados à sua conta. Encerre os que você não reconhece."
         >
           <SessionsCard />
-        </AccountSection>
+        </SettingsSection>
 
-        <AccountSection
+        <SettingsSection
           id="account-guide"
           index={5}
           title="Guia de boas-vindas"
           description="O tour do seu primeiro acesso, para rever quando quiser."
         >
           <WelcomeGuideCard />
-        </AccountSection>
+        </SettingsSection>
 
-        <AccountSection
+        <SettingsSection
           id="account-danger"
           index={6}
           title="Zona de perigo"
@@ -89,7 +90,7 @@ export default async function AccountPage() {
             ownedOrganizations={ownedOrganizations}
             ownedOrganizationsError={ownedOrganizationsError}
           />
-        </AccountSection>
+        </SettingsSection>
       </div>
     </div>
   )

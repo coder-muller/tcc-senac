@@ -15,6 +15,7 @@ import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -33,7 +34,7 @@ import {
 
 import { StorageDocumentsTable } from "./storage-documents-table"
 import { StorageToolbar } from "./storage-toolbar"
-import { StorageUsageCard } from "./storage-usage-card"
+import { StorageUsage } from "./storage-usage"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -163,7 +164,15 @@ export function StorageSettings() {
   const header = (
     <SettingsPageHeader
       title="Armazenamento"
-      description="Espaço usado pelos arquivos desta empresa."
+      description="Arquivos enviados nos clientes e o espaço que ocupam."
+      context={<OrganizationPill />}
+      actions={
+        isLoadingPermissions || (canManageStorage && isLoading) ? (
+          <Skeleton className="h-14 w-28" />
+        ) : canManageStorage ? (
+          <StorageUsage usedBytes={usedBytes} fileCount={fileCount} />
+        ) : undefined
+      }
     />
   )
 
@@ -309,12 +318,9 @@ export function StorageSettings() {
 
   if (isLoadingPermissions) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
-          <Skeleton className="h-28 w-full rounded-xl" />
-        </div>
-        <div className="list-enter" style={enterStyle(3)}>
           <Skeleton className="h-80 w-full rounded-xl" />
         </div>
       </div>
@@ -323,7 +329,7 @@ export function StorageSettings() {
 
   if (permissionsError) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <Card size="sm">
@@ -341,7 +347,7 @@ export function StorageSettings() {
 
   if (!canManageStorage) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <Card size="sm">
@@ -387,23 +393,15 @@ export function StorageSettings() {
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
-
-        <div className="list-enter" style={enterStyle(2)}>
-          {isLoading ? (
-            <Skeleton className="h-28 w-full rounded-xl" />
-          ) : (
-            <StorageUsageCard usedBytes={usedBytes} fileCount={fileCount} />
-          )}
-        </div>
 
         <p role="status" className="sr-only">
           {isFetching && documents ? "Atualizando arquivos…" : ""}
         </p>
 
         <div className="flex flex-col gap-4">
-          <div className="list-enter" style={enterStyle(3)}>
+          <div className="list-enter" style={enterStyle(2)}>
             <StorageToolbar
               search={searchInput}
               onSearchChange={handleSearchChange}
@@ -418,7 +416,7 @@ export function StorageSettings() {
             />
           </div>
 
-          <div className="list-enter" style={enterStyle(4)}>
+          <div className="list-enter" style={enterStyle(3)}>
             {error && !documents ? (
               <Card size="sm">
                 <CardContent>

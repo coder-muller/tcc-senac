@@ -1,7 +1,12 @@
+import type { ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
+
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 
 type SettingsSwitchRowProps = {
+  icon: LucideIcon
   title: string
   description: string
   /** "Beta" on the one feature that carries it, not the whole card. */
@@ -10,9 +15,16 @@ type SettingsSwitchRowProps = {
   disabled?: boolean
   ariaLabel: string
   onCheckedChange: (checked: boolean) => void
+  /** A way into what the switch turned on, shown only while it is on. */
+  children?: ReactNode
 }
 
+/**
+ * The tile fills in while the feature is on, so a glance down the list reads
+ * which ones the company uses without parsing every switch.
+ */
 export function SettingsSwitchRow({
+  icon: Icon,
   title,
   description,
   badge,
@@ -20,10 +32,22 @@ export function SettingsSwitchRow({
   disabled,
   ariaLabel,
   onCheckedChange,
+  children,
 }: SettingsSwitchRowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 px-(--card-spacing) py-5">
-      <div className="min-w-0">
+    <div className="flex items-start gap-4 px-(--card-spacing) py-5">
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150",
+          checked
+            ? "bg-foreground text-background"
+            : "bg-muted text-muted-foreground"
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-px">
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-foreground">{title}</p>
           {badge ? (
@@ -35,14 +59,17 @@ export function SettingsSwitchRow({
             </Badge>
           ) : null}
         </div>
-        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-pretty text-muted-foreground">
+          {description}
+        </p>
+        {checked && children ? <div className="mt-2.5">{children}</div> : null}
       </div>
       <Switch
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}
         aria-label={ariaLabel}
-        className="shrink-0"
+        className="mt-2 shrink-0"
       />
     </div>
   )

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react"
 
 /** A label column beside its card on wide screens, stacked on phones. */
-export function AccountSection({
+export function SettingsSection({
   id,
   title,
   description,

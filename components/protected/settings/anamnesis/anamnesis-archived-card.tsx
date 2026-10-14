@@ -71,11 +71,12 @@ export function AnamnesisArchivedCard({
             render={<CardHeader />}
             className={triggerClassName}
           >
-            <CardTitle className="text-sm font-medium">Arquivadas</CardTitle>
+            <CardTitle className="text-sm font-medium tabular-nums">
+              {items.length === 1
+                ? "1 item arquivado"
+                : `${items.length} itens arquivados`}
+            </CardTitle>
             <CardAction className="row-span-1 flex items-center gap-2 self-center">
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {items.length}
-              </span>
               <ChevronDownIcon
                 aria-hidden
                 className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/collapsible:rotate-180 motion-reduce:transition-none"
@@ -84,10 +85,6 @@ export function AnamnesisArchivedCard({
           </CollapsibleTrigger>
           <CollapsibleContent className={panelClassName}>
             <CardContent className="px-2 pt-1 pb-2">
-              <p className="px-4 pt-1 pb-2 text-sm text-muted-foreground">
-                Itens arquivados somem da ficha e da impressão, mas as respostas
-                já preenchidas continuam guardadas.
-              </p>
               <div className="flex flex-col">
                 {items.map((item) => {
                   const id = itemId(item)
