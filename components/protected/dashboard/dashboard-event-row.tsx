@@ -59,7 +59,6 @@ export function DashboardEventRow({
       event={event}
       waitingEnabled={waitingEnabled}
       confirmationsEnabled={confirmationsEnabled}
-      popoverSide="bottom"
       triggerClassName={cn(
         "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left outline-none",
         "transition-[transform,background-color,box-shadow] duration-150 ease-out",
@@ -96,7 +95,7 @@ export function DashboardEventRow({
         <span className="block truncate text-sm font-medium">
           {event.title}
         </span>
-        {event.customer ? (
+        {event.customer && event.customer !== event.title ? (
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {event.customer}
           </span>

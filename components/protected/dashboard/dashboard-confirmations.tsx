@@ -1,199 +1,166 @@
 "use client"
 
-import { useState } from "react"
 import { format } from "date-fns"
 
 import type { ConfirmationRow } from "@/hooks/use-confirmations"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Spinner } from "@/components/ui/spinner"
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon"
-
-import { collapsiblePanelClassName } from "./dashboard-collapsible"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Tick02Icon,
-  ArrowDown01Icon,
-  UndoIcon,
-} from "@hugeicons/core-free-icons"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 
-const STORAGE_KEY = "moment:confirmations-open"
+/** Contextual icon swap: both glyphs stay mounted and cross-fade. */
+const glyphTransition =
+  "transition-[opacity,scale,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-opacity"
 
-const headerClassName =
-  "flex w-full cursor-pointer items-center gap-2 rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ease-out-strong outline-none select-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-muted/60"
+function summary(confirmed: number, total: number) {
+  if (confirmed === total) return "Tudo confirmado"
+
+  return `${confirmed} de ${total}`
+}
 
 /**
- * The section opens on its own while someone still owes an answer, and the
- * user's own choice outranks that for the rest of the browser.
+ * The answer, drawn the way the calendar draws it: a dashed ring while the
+ * customer owes one, a filled check once they've given it.
  */
-function useSectionOpen(hasPending: boolean) {
-  const [open, setOpen] = useState(() => {
-    if (typeof window === "undefined") return hasPending
-
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY)
-
-      if (stored === "open" || stored === "closed") {
-        return stored === "open"
-      }
-    } catch {
-      // Private mode or blocked storage: the default stands.
-    }
-
-    return hasPending
-  })
-
-  function change(next: boolean) {
-    setOpen(next)
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next ? "open" : "closed")
-    } catch {
-      // Best effort; the section still works without the memory.
-    }
-  }
-
-  return [open, change] as const
+function StatusGlyph({ confirmed }: { confirmed: boolean }) {
+  return (
+    <span aria-hidden className="relative grid size-5 place-items-center">
+      <span
+        className={cn(
+          glyphTransition,
+          "absolute size-4 rounded-full border-[1.5px] border-dashed border-muted-foreground/50",
+          confirmed && "scale-25 opacity-0 blur-[4px]"
+        )}
+      />
+      <span
+        className={cn(
+          glyphTransition,
+          "absolute grid size-5 place-items-center rounded-full bg-brand text-brand-foreground",
+          !confirmed && "scale-25 opacity-0 blur-[4px]"
+        )}
+      >
+        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2.5} className="size-3" />
+      </span>
+    </span>
+  )
 }
 
-function pendingLabel(pending: number, total: number) {
-  if (total === 0) return null
-  if (pending === 0) return "Tudo confirmado"
+function unavailableReason(row: ConfirmationRow) {
+  if (row.ended) return "Este horário já passou, e o link só diria isso."
+  if (row.phone) return "O telefone deste cliente não abre no WhatsApp."
 
-  return pending === 1 ? "1 pendente" : `${pending} pendentes`
+  return "Este cliente não tem telefone cadastrado."
 }
 
-type ConfirmationRowItemProps = {
+type RowProps = {
   row: ConfirmationRow
   canUpdate: boolean
   isToggling: boolean
   onToggleConfirmed: (eventId: string, confirmed: boolean) => Promise<void>
 }
 
-function ConfirmationRowItem({
+function ConfirmationItem({
   row,
   canUpdate,
   isToggling,
   onToggleConfirmed,
-}: ConfirmationRowItemProps) {
+}: RowProps) {
   const confirmed = row.confirmedAt !== null
   const timeLabel = row.allDay ? "Dia" : format(row.start, "HH:mm")
 
-  const tile = (
-    <li className="flex min-h-11 items-center gap-3 rounded-md bg-muted/50 px-3 py-2 transition-colors duration-150 ease-out-strong hover:bg-muted">
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+  return (
+    <li className="flex min-h-12 items-center gap-3 px-2">
+      {/* Someone who answers by phone gets marked here, by hand. */}
+      {canUpdate ? (
+        <button
+          type="button"
+          disabled={isToggling}
+          aria-pressed={confirmed}
+          aria-label={
+            confirmed
+              ? `Desfazer confirmação de ${row.customerName}`
+              : `Marcar ${row.customerName} como confirmado`
+          }
+          onClick={() => {
+            void onToggleConfirmed(row.eventId, !confirmed).catch(() => {})
+          }}
+          className="-m-1.5 grid size-8 shrink-0 place-items-center rounded-full transition-[scale,background-color] duration-150 ease-out outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 enabled:active:scale-[0.96]"
+        >
+          {isToggling ? (
+            <Spinner className="size-4" />
+          ) : (
+            <StatusGlyph confirmed={confirmed} />
+          )}
+        </button>
+      ) : (
+        <span className="-m-1.5 grid size-8 shrink-0 place-items-center">
+          <StatusGlyph confirmed={confirmed} />
+        </span>
+      )}
+
+      <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
         {timeLabel}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate text-sm transition-colors duration-150 ease-out",
+          confirmed ? "text-muted-foreground" : "font-medium"
+        )}
+      >
         {row.customerName}
       </span>
-      {confirmed ? (
-        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <HugeiconsIcon
-            icon={Tick02Icon}
-            strokeWidth={2}
-            aria-hidden
-            className="size-3.5"
-          />
-          Confirmado
-        </span>
-      ) : row.whatsAppHref ? (
-        <Button
-          render={
-            <a
-              href={row.whatsAppHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            />
-          }
-          size="sm"
-          variant="outline"
-          className="shrink-0 bg-background"
-        >
-          <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
-          Enviar
-        </Button>
+
+      {confirmed ? null : row.whatsAppHref ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                render={
+                  <a
+                    href={row.whatsAppHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+                nativeButton={false}
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Pedir confirmação a ${row.customerName} pelo WhatsApp`}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              />
+            }
+          >
+            <WhatsAppIcon />
+          </TooltipTrigger>
+          <TooltipContent>Pedir confirmação pelo WhatsApp</TooltipContent>
+        </Tooltip>
       ) : (
         <Tooltip>
           <TooltipTrigger
-            render={<span tabIndex={0} className="shrink-0" />}
-            aria-label={
-              row.ended
-                ? "Este horário já passou"
-                : row.phone
-                  ? "Telefone do cliente em formato inválido"
-                  : "Cliente sem telefone cadastrado"
-            }
+            render={<span tabIndex={0} className="shrink-0 rounded-md" />}
+            aria-label={unavailableReason(row)}
           >
             <Button
-              size="sm"
-              variant="outline"
+              size="icon-sm"
+              variant="ghost"
               disabled
               tabIndex={-1}
-              className="bg-background"
+              className="text-muted-foreground"
             >
-              <WhatsAppIcon data-icon="inline-start" className="size-3.5" />
-              Enviar
+              <WhatsAppIcon />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>
-            {row.ended
-              ? "Este horário já passou, e o link só diria isso ao cliente."
-              : row.phone
-                ? "O telefone deste cliente está em um formato que não dá para abrir no WhatsApp."
-                : "Este cliente não tem telefone para ser contactado."}
-          </TooltipContent>
+          <TooltipContent>{unavailableReason(row)}</TooltipContent>
         </Tooltip>
       )}
     </li>
-  )
-
-  // The client who answers by phone instead of by link gets marked here,
-  // where the question is being asked.
-  if (!canUpdate) {
-    return tile
-  }
-
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger render={tile} />
-      <ContextMenuContent>
-        <ContextMenuGroup>
-          <ContextMenuItem
-            disabled={isToggling}
-            onClick={() => {
-              void onToggleConfirmed(row.eventId, !confirmed)
-            }}
-          >
-            {isToggling ? (
-              <Spinner />
-            ) : confirmed ? (
-              <HugeiconsIcon icon={UndoIcon} strokeWidth={2} />
-            ) : (
-              <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
-            )}
-            {confirmed ? "Desfazer confirmação" : "Marcar como confirmado"}
-          </ContextMenuItem>
-        </ContextMenuGroup>
-      </ContextMenuContent>
-    </ContextMenu>
   )
 }
 
@@ -210,63 +177,60 @@ export function DashboardConfirmations({
   confirmingEventId,
   onToggleConfirmed,
 }: DashboardConfirmationsProps) {
-  const pending = rows.filter((row) => row.confirmedAt === null).length
-  const [open, setOpen] = useSectionOpen(pending > 0)
-  const summary = pendingLabel(pending, rows.length)
+  const confirmedCount = rows.filter((row) => row.confirmedAt !== null).length
+  // Who still owes an answer comes first; the answered settle underneath.
+  const ordered = [
+    ...rows.filter((row) => row.confirmedAt === null),
+    ...rows.filter((row) => row.confirmedAt !== null),
+  ]
 
   return (
     <section
       aria-labelledby="dashboard-confirmations-title"
-      className="rounded-xl border bg-card shadow-xs"
+      className="flex flex-col gap-4 rounded-2xl border bg-card px-2 py-4 shadow-xs sm:px-3 sm:py-5"
     >
-      <Collapsible
-        open={open}
-        onOpenChange={setOpen}
-        className="group/confirmations"
-      >
-        <CollapsibleTrigger className={headerClassName}>
+      <div className="flex flex-col gap-3 px-2">
+        <div className="flex items-baseline justify-between gap-3">
           <h2
             id="dashboard-confirmations-title"
-            className="font-heading text-base font-medium"
+            className="font-heading text-lg font-semibold tracking-tight"
           >
-            Confirmações de hoje
+            Confirmações
           </h2>
-          <span className="ml-auto flex items-center gap-2">
-            {summary ? (
-              <span
-                className={cn(
-                  "text-xs tabular-nums",
-                  pending > 0 ? "text-foreground" : "text-muted-foreground"
-                )}
-              >
-                {summary}
-              </span>
-            ) : null}
-            <HugeiconsIcon
-              icon={ArrowDown01Icon}
-              strokeWidth={2}
-              aria-hidden
-              className="size-4 text-muted-foreground transition-transform duration-200 ease-out-strong group-data-open/confirmations:rotate-180 motion-reduce:transition-none"
-            />
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {summary(confirmedCount, rows.length)}
           </span>
-        </CollapsibleTrigger>
-        <CollapsibleContent className={collapsiblePanelClassName}>
-          {/* A wide screen gets more columns, not longer rows. Each one is a
-              tile of its own, so the column boundary is visible without a
-              divider that would have to move with the breakpoint. */}
-          <ul className="grid grid-cols-1 gap-2 border-t p-2 sm:grid-cols-2 xl:grid-cols-3">
-            {rows.map((row) => (
-              <ConfirmationRowItem
-                key={row.eventId}
-                row={row}
-                canUpdate={canUpdate}
-                isToggling={confirmingEventId === row.eventId}
-                onToggleConfirmed={onToggleConfirmed}
-              />
-            ))}
-          </ul>
-        </CollapsibleContent>
-      </Collapsible>
+        </div>
+        {/* One notch per customer, filled as they answer: the same reading
+            as the day bar above, at a glance. */}
+        <div
+          role="img"
+          aria-label={`${confirmedCount} de ${rows.length} confirmados`}
+          className="flex gap-1"
+        >
+          {rows.map((row, index) => (
+            <span
+              key={row.eventId}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors duration-300 ease-out",
+                index < confirmedCount ? "bg-brand" : "bg-muted"
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
+      <ul className="flex flex-col">
+        {ordered.map((row) => (
+          <ConfirmationItem
+            key={row.eventId}
+            row={row}
+            canUpdate={canUpdate}
+            isToggling={confirmingEventId === row.eventId}
+            onToggleConfirmed={onToggleConfirmed}
+          />
+        ))}
+      </ul>
     </section>
   )
 }

@@ -35,7 +35,7 @@ import {
   Calendar03Icon,
 } from "@hugeicons/core-free-icons"
 
-type EventRowHandlers = {
+export type EventRowHandlers = {
   canUpdate: boolean
   canDelete: boolean
   waitingEnabled: boolean
@@ -198,12 +198,12 @@ export function DashboardDayAgenda({
           href={`/calendar?view=day&date=${toISODate(focusedDate)}`}
           className="shrink-0 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline"
         >
-          Abrir no calendário
+          Abrir dia
         </Link>
       </div>
 
       {empty ? (
-        <Empty className="border">
+        <Empty className="py-10">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} />
@@ -214,7 +214,7 @@ export function DashboardDayAgenda({
             <EmptyDescription>
               {isToday
                 ? "Quando houver sessões ou reuniões, elas aparecem aqui."
-                : "Marque um evento neste dia ou volte para hoje na faixa da semana."}
+                : "Marque um evento neste dia ou volte para hoje."}
             </EmptyDescription>
           </EmptyHeader>
           {canCreate ? (

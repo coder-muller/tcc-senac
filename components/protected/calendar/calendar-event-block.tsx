@@ -26,7 +26,7 @@ type TimedLayout = {
 
 type CalendarEventBlockProps = Omit<
   CalendarEventChromeProps,
-  "children" | "triggerClassName" | "triggerStyle" | "popoverSide"
+  "children" | "triggerClassName" | "triggerStyle"
 > & {
   event: CalendarEvent
   variant: "timed" | "all-day" | "month"

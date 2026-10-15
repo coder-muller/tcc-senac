@@ -12,11 +12,6 @@ export type DayAgendaSections = {
   nowAware: boolean
 }
 
-export type WeekDaySummary = {
-  date: Date
-  count: number
-}
-
 function byStartThenId(a: CalendarEvent, b: CalendarEvent) {
   const startDiff = a.start.getTime() - b.start.getTime()
 
@@ -80,16 +75,6 @@ export function groupDayAgenda(
     timed: [],
     nowAware,
   }
-}
-
-export function summarizeWeekDays(
-  events: CalendarEvent[],
-  days: Date[]
-): WeekDaySummary[] {
-  return days.map((date) => ({
-    date,
-    count: eventsOverlappingDay(events, date).length,
-  }))
 }
 
 export function dayAgendaIsEmpty(sections: DayAgendaSections) {
