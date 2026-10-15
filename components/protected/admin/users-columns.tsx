@@ -32,7 +32,14 @@ export const usersColumnClassName: Record<string, string> = {
 }
 
 export type AdminUserPendingAction =
-  "ban" | "unban" | "verify" | "unverify" | "revoke" | "delete" | null
+  | "ban"
+  | "unban"
+  | "verify"
+  | "unverify"
+  | "renew-trial"
+  | "revoke"
+  | "delete"
+  | null
 
 function getUserStatus(user: AdminUserListItem) {
   if (user.banned) {
@@ -61,6 +68,7 @@ export type UsersColumnsProps = {
   onUnban: (userId: string, onSuccess: () => void) => void
   onVerify: (userId: string, onSuccess: () => void) => void
   onUnverify: (userId: string, onSuccess: () => void) => void
+  onRenewTrial: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
 }
@@ -73,6 +81,7 @@ export function buildUsersColumns({
   onUnban,
   onVerify,
   onUnverify,
+  onRenewTrial,
   onRevokeSessions,
   onDelete,
 }: UsersColumnsProps) {
@@ -168,6 +177,7 @@ export function buildUsersColumns({
               onUnban={onUnban}
               onVerify={onVerify}
               onUnverify={onUnverify}
+              onRenewTrial={onRenewTrial}
               onRevokeSessions={onRevokeSessions}
               onDelete={onDelete}
               isBanning={pendingAction === "ban" && pendingUserId === user.id}
@@ -179,6 +189,9 @@ export function buildUsersColumns({
               }
               isUnverifying={
                 pendingAction === "unverify" && pendingUserId === user.id
+              }
+              isRenewingTrial={
+                pendingAction === "renew-trial" && pendingUserId === user.id
               }
               isRevokingSessions={
                 pendingAction === "revoke" && pendingUserId === user.id

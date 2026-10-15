@@ -129,6 +129,7 @@ export function AdminUsers() {
     unbanUserMutation,
     verifyUserMutation,
     unverifyUserMutation,
+    renewTrialMutation,
     revokeSessionsMutation,
     deleteUserMutation,
     bulkUsersMutation,
@@ -296,17 +297,22 @@ export function AdminUsers() {
               action: "unverify" as const,
               userId: unverifyUserMutation.variables?.userId ?? null,
             }
-          : revokeSessionsMutation.isPending
+          : renewTrialMutation.isPending
             ? {
-                action: "revoke" as const,
-                userId: revokeSessionsMutation.variables?.userId ?? null,
+                action: "renew-trial" as const,
+                userId: renewTrialMutation.variables?.userId ?? null,
               }
-            : deleteUserMutation.isPending
+            : revokeSessionsMutation.isPending
               ? {
-                  action: "delete" as const,
-                  userId: deleteUserMutation.variables?.userId ?? null,
+                  action: "revoke" as const,
+                  userId: revokeSessionsMutation.variables?.userId ?? null,
                 }
-              : { action: null, userId: null }
+              : deleteUserMutation.isPending
+                ? {
+                    action: "delete" as const,
+                    userId: deleteUserMutation.variables?.userId ?? null,
+                  }
+                : { action: null, userId: null }
 
   const isSearching = search !== ""
   const isFiltering = isSearching || unverifiedOnly
@@ -489,6 +495,12 @@ export function AdminUsers() {
                 }
                 onUnverify={(userId, onSuccess) =>
                   unverifyUserMutation.mutate(
+                    { userId },
+                    { onSuccess, onError: handleMutationError }
+                  )
+                }
+                onRenewTrial={(userId, onSuccess) =>
+                  renewTrialMutation.mutate(
                     { userId },
                     { onSuccess, onError: handleMutationError }
                   )

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { banAdminUser } from "@/server/admin/ban-admin-user"
 import { deleteAdminUser } from "@/server/admin/delete-admin-user"
 import { getAdminUsers } from "@/server/admin/get-admin-users"
+import { renewAdminUserTrial } from "@/server/admin/renew-admin-user-trial"
 import { revokeAdminUserSessions } from "@/server/admin/revoke-admin-user-sessions"
 import { unbanAdminUser } from "@/server/admin/unban-admin-user"
 import { unverifyAdminUser } from "@/server/admin/unverify-admin-user"
@@ -186,6 +187,19 @@ export function useAdminUsers() {
     onSuccess: invalidate,
   })
 
+  const renewTrialMutation = useMutation({
+    mutationFn: async (input: AdminUserIdInput) => {
+      const response = await renewAdminUserTrial(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidate,
+  })
+
   const revokeSessionsMutation = useMutation({
     mutationFn: async (input: AdminUserIdInput) => {
       const response = await revokeAdminUserSessions(input)
@@ -255,6 +269,7 @@ export function useAdminUsers() {
     unbanUserMutation,
     verifyUserMutation,
     unverifyUserMutation,
+    renewTrialMutation,
     revokeSessionsMutation,
     deleteUserMutation,
     bulkUsersMutation,

@@ -24,6 +24,7 @@ export type AdminUsersTableProps = {
   onUnban: (userId: string, onSuccess: () => void) => void
   onVerify: (userId: string, onSuccess: () => void) => void
   onUnverify: (userId: string, onSuccess: () => void) => void
+  onRenewTrial: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
   rowSelection: RowSelectionState
@@ -42,6 +43,7 @@ export function AdminUsersTable({
   onUnban,
   onVerify,
   onUnverify,
+  onRenewTrial,
   onRevokeSessions,
   onDelete,
   rowSelection,
@@ -58,6 +60,7 @@ export function AdminUsersTable({
         onUnban,
         onVerify,
         onUnverify,
+        onRenewTrial,
         onRevokeSessions,
         onDelete,
       }),
@@ -69,6 +72,7 @@ export function AdminUsersTable({
       onUnban,
       onVerify,
       onUnverify,
+      onRenewTrial,
       onRevokeSessions,
       onDelete,
     ]
