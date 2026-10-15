@@ -1,4 +1,5 @@
-import { Geist_Mono, Schibsted_Grotesk } from "next/font/google"
+import { Geist_Mono } from "next/font/google"
+import localFont from "next/font/local"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -6,8 +7,11 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { Metadata } from "next"
 
-const fontSans = Schibsted_Grotesk({
-  subsets: ["latin"],
+// Cal Sans UI, Cal.com's open UI face (OFL, app/fonts/OFL.txt). Not on Google
+// Fonts, so it ships from here; one variable file covers weights 300-700.
+const fontSans = localFont({
+  src: "./fonts/CalSansUI-Variable.woff2",
+  weight: "300 700",
   variable: "--font-sans",
 })
 
