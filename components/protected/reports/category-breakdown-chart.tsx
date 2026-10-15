@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Cell, Pie, PieChart } from "recharts"
 
 import { useCategoryTransactions } from "@/hooks/use-category-transactions"
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -22,8 +21,6 @@ import {
   type CategoryBreakdownSlice,
 } from "@/lib/reports/categories"
 import { cn } from "@/lib/utils"
-import { Card, CardContent } from "@/components/ui/card"
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { CategoryPanelCollapse } from "./category-panel-collapse"
@@ -44,14 +41,7 @@ function categoryCountLabel(count: number) {
   return count === 1 ? "1 categoria" : `${count} categorias`
 }
 
-const DONUT_SIZE_MIN_REM = 11
-const DONUT_SIZE_MAX_REM = 16
-
-function donutSizeRem(count: number) {
-  const t = Math.min(1, Math.max(0, (count - 2) / 3))
-
-  return DONUT_SIZE_MIN_REM + (DONUT_SIZE_MAX_REM - DONUT_SIZE_MIN_REM) * t
-}
+const ROW_STAGGER_MS = 40
 
 function ChartPlotSkeleton() {
   return (
@@ -64,24 +54,14 @@ function ChartPlotSkeleton() {
         </div>
         <Skeleton className="h-5 w-36" />
       </div>
-      <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
-        <div className="flex items-center justify-center">
-          <Skeleton
-            className="aspect-square rounded-full"
-            style={{
-              width: `${DONUT_SIZE_MAX_REM}rem`,
-              height: `${DONUT_SIZE_MAX_REM}rem`,
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-10 w-full rounded-md" />
+        <div className="grid gap-x-8 gap-y-1 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="flex flex-col gap-2">
-              <div className="flex justify-between">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-              <Skeleton className="h-[3px] w-full" />
+            <div key={index} className="flex items-center gap-3 py-2.5">
+              <Skeleton className="size-2.5 rounded-full" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 w-24" />
             </div>
           ))}
         </div>
@@ -90,89 +70,44 @@ function ChartPlotSkeleton() {
   )
 }
 
-type CategoryDonutProps = {
+type CategoryRibbonProps = {
   slices: CategoryBreakdownSlice[]
   highlightKey: string | null
   onActiveKeyChange: (key: string | null) => void
   onSelect: (key: string) => void
 }
 
-function CategoryDonut({
+/**
+ * The whole period as one strip, each category taking its share of the width.
+ * It is a pointer shortcut only: the list below carries the same choices to
+ * keyboards and screen readers, so the strip stays out of the tab order.
+ */
+function CategoryRibbon({
   slices,
   highlightKey,
   onActiveKeyChange,
   onSelect,
-}: CategoryDonutProps) {
-  const chartData = slices.map((slice) => ({
-    key: slice.key,
-    label: slice.label,
-    value: slice.cents / 100,
-    color: slice.color,
-  }))
-  const chartConfig: ChartConfig = Object.fromEntries(
-    slices.map((slice) => [
-      slice.key,
-      { label: slice.label, color: slice.color },
-    ])
-  )
-
-  const sizeRem = donutSizeRem(slices.length)
-
+}: CategoryRibbonProps) {
   return (
-    <div className="flex items-center justify-center">
-      <div
-        className="aspect-square transition-[width,height] duration-200 ease-out-strong motion-reduce:transition-none"
-        style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem` }}
-      >
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-full w-full"
-          initialDimension={{ width: 256, height: 256 }}
-        >
-          <PieChart>
-            <Pie
-              data={chartData}
-              dataKey="value"
-              nameKey="label"
-              cx="50%"
-              cy="50%"
-              startAngle={90}
-              endAngle={-270}
-              innerRadius="66%"
-              outerRadius={(dataPoint: { key?: string }) =>
-                dataPoint.key === highlightKey ? "90%" : "82%"
-              }
-              paddingAngle={slices.length > 1 ? 3 : 0}
-              cornerRadius={3}
-              stroke="none"
-              isAnimationActive="auto"
-              animationBegin={0}
-              animationDuration={200}
-              animationEasing="ease-out"
-              onMouseEnter={(data) => {
-                const key = (data.payload as { key?: string } | undefined)?.key
-                if (key) {
-                  onActiveKeyChange(key)
-                }
-              }}
-            >
-              {chartData.map((item, index) => (
-                <Cell
-                  key={item.key}
-                  fill={item.color}
-                  fillOpacity={
-                    highlightKey && item.key !== highlightKey ? 0.28 : 1
-                  }
-                  className="cursor-pointer transition-[fill-opacity] duration-150 ease-out outline-none motion-reduce:transition-none"
-                  onMouseEnter={() => onActiveKeyChange(item.key)}
-                  onClick={() => onSelect(item.key)}
-                  aria-label={`${item.label}, ${formatBRL(item.value)}, ${formatSlicePercent(slices[index]?.percent ?? 0)}`}
-                />
-              ))}
-            </Pie>
-          </PieChart>
-        </ChartContainer>
-      </div>
+    <div
+      aria-hidden
+      style={{ animationDelay: "120ms" }}
+      className="flex h-10 animate-bar-draw gap-0.5 motion-reduce:animate-quiet-fade"
+    >
+      {slices.map((slice) => (
+        <div
+          key={slice.key}
+          className="min-w-1 cursor-pointer rounded-md transition-[opacity,flex-grow] duration-150 ease-out motion-reduce:transition-none"
+          style={{
+            flexGrow: slice.cents,
+            flexBasis: 0,
+            backgroundColor: slice.color,
+            opacity: highlightKey && slice.key !== highlightKey ? 0.28 : 1,
+          }}
+          onMouseEnter={() => onActiveKeyChange(slice.key)}
+          onClick={() => onSelect(slice.key)}
+        />
+      ))}
     </div>
   )
 }
@@ -193,57 +128,52 @@ function CategorySliceList({
   onSelect,
 }: CategorySliceListProps) {
   return (
-    <ul className="flex min-w-0 flex-col">
-      {slices.map((slice) => {
+    <ul className="grid min-w-0 gap-x-8 md:grid-cols-2">
+      {slices.map((slice, index) => {
         const highlighted = slice.key === highlightKey
         const selected = slice.key === selectedKey
         const dimmed = Boolean(highlightKey) && !highlighted
 
         return (
-          <li key={slice.key}>
+          <li
+            key={slice.key}
+            style={{ animationDelay: `${240 + index * ROW_STAGGER_MS}ms` }}
+            className="min-w-0 animate-rise motion-reduce:animate-quiet-fade"
+          >
             <button
               type="button"
               aria-pressed={selected}
+              aria-label={`${slice.label}, ${formatBRL(slice.amount)}, ${formatSlicePercent(slice.percent)}`}
               className={cn(
-                "flex w-full min-w-0 cursor-pointer flex-col gap-2 py-3 text-left outline-none",
-                "transition-opacity duration-150 ease-out motion-reduce:transition-none",
-                "focus-visible:opacity-100",
+                "-mx-2 flex w-[calc(100%+1rem)] min-w-0 cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm outline-none",
+                "transition-[opacity,background-color] duration-150 ease-out motion-reduce:transition-none",
+                "hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50",
+                selected && "bg-muted/60",
                 dimmed && "opacity-40"
               )}
               onMouseEnter={() => onActiveKeyChange(slice.key)}
               onFocus={() => onActiveKeyChange(slice.key)}
               onClick={() => onSelect(slice.key)}
             >
-              <div className="flex items-baseline justify-between gap-4">
-                <span
-                  className={cn(
-                    "min-w-0 truncate text-sm text-foreground",
-                    selected && "font-medium"
-                  )}
-                >
-                  {slice.label}
-                </span>
-                <span className="shrink-0 text-sm text-foreground tabular-nums">
-                  {formatBRL(slice.amount)}
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-0.5 min-w-0 flex-1 overflow-hidden bg-border">
-                  <div
-                    className="h-full w-full origin-left transition-transform duration-200 ease-out-strong motion-reduce:transition-none starting:scale-x-0 motion-reduce:starting:scale-x-(--bar-scale)"
-                    style={
-                      {
-                        "--bar-scale": Math.max(slice.percent, 1.2) / 100,
-                        transform: "scaleX(var(--bar-scale))",
-                        backgroundColor: slice.color,
-                      } as CSSProperties
-                    }
-                  />
-                </div>
-                <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                  {formatSlicePercent(slice.percent)}
-                </span>
-              </div>
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: slice.color }}
+              />
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-foreground",
+                  selected && "font-medium"
+                )}
+              >
+                {slice.label}
+              </span>
+              <span className="shrink-0 text-foreground tabular-nums">
+                {formatBRL(slice.amount)}
+              </span>
+              <span className="w-12 shrink-0 text-right text-muted-foreground tabular-nums">
+                {formatSlicePercent(slice.percent)}
+              </span>
             </button>
           </li>
         )
@@ -419,105 +349,110 @@ export function CategoryBreakdownChart({
     openedPanel?.key === UNCATEGORIZED_CATEGORY_KEY
 
   return (
-    <Card className={cn("shadow-none", className)}>
-      <CardContent className="gap-8">
-        {!rows && !errorBreakdown ? <ChartPlotSkeleton /> : null}
+    <section
+      aria-label="Categorias"
+      className={cn(
+        "flex flex-col gap-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7",
+        className
+      )}
+    >
+      {!rows && !errorBreakdown ? <ChartPlotSkeleton /> : null}
 
-        {errorBreakdown ? (
-          <ReportsErrorState
-            className="min-h-[220px] border-0"
-            title="Não foi possível carregar o gráfico"
-            onRetry={() => void refetchBreakdown()}
-          />
-        ) : null}
+      {errorBreakdown ? (
+        <ReportsErrorState
+          className="min-h-[220px] border-0"
+          title="Não foi possível carregar o gráfico"
+          onRetry={() => void refetchBreakdown()}
+        />
+      ) : null}
 
-        {rows && isEmpty ? (
-          <div className="flex flex-col gap-8">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-sm text-muted-foreground">Categorias</p>
-                <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
-                  {formatBRL("0.00")}
-                </p>
-                <p className="text-sm text-muted-foreground">{periodLabel}</p>
-              </div>
-              <ReportTypeToggle value={type} onChange={handleTypeChange} />
+      {rows && isEmpty ? (
+        <div className="flex flex-col gap-8">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-sm font-medium">Categorias</p>
+              <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+                {formatBRL("0.00")}
+              </p>
+              <p className="text-sm text-muted-foreground">{periodLabel}</p>
             </div>
-            <ReportsCategoryBreakdownEmptyState
-              type={type}
-              className="border-0 py-8"
+            <ReportTypeToggle value={type} onChange={handleTypeChange} />
+          </div>
+          <ReportsCategoryBreakdownEmptyState
+            type={type}
+            className="border-0 py-8"
+          />
+        </div>
+      ) : null}
+
+      {breakdown && !isEmpty && !errorBreakdown ? (
+        <div className="flex flex-col gap-8">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-sm font-medium">
+                {highlightedSlice?.label ?? "Categorias"}
+              </p>
+              <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+                {formatBRL(highlightedSlice?.amount ?? breakdown.totalAmount)}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {highlightedSlice
+                  ? `${formatSlicePercent(highlightedSlice.percent)} do total`
+                  : `${periodLabel} · ${categoryCountLabel(breakdown.slices.length)}`}
+              </p>
+            </div>
+            <ReportTypeToggle value={type} onChange={handleTypeChange} />
+          </div>
+          <div
+            key={type}
+            className="flex flex-col gap-5"
+            onMouseLeave={() => setActiveKey(null)}
+          >
+            <CategoryRibbon
+              slices={breakdown.slices}
+              highlightKey={highlightKey}
+              onActiveKeyChange={setActiveKey}
+              onSelect={handleCategorySelect}
+            />
+            <CategorySliceList
+              slices={breakdown.slices}
+              highlightKey={highlightKey}
+              selectedKey={isPanelOpen ? selectedKey : null}
+              onActiveKeyChange={setActiveKey}
+              onSelect={handleCategorySelect}
             />
           </div>
-        ) : null}
 
-        {breakdown && !isEmpty && !errorBreakdown ? (
-          <div className="flex flex-col gap-8">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-sm text-muted-foreground">
-                  {highlightedSlice?.label ?? "Categorias"}
-                </p>
-                <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
-                  {formatBRL(highlightedSlice?.amount ?? breakdown.totalAmount)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {highlightedSlice
-                    ? `${formatSlicePercent(highlightedSlice.percent)} do total`
-                    : `${periodLabel} · ${categoryCountLabel(breakdown.slices.length)}`}
-                </p>
-              </div>
-              <ReportTypeToggle value={type} onChange={handleTypeChange} />
-            </div>
-            <div
-              className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center"
-              onMouseLeave={() => setActiveKey(null)}
+          <div ref={panelRef} className="scroll-mb-24">
+            <CategoryPanelCollapse
+              open={isPanelOpen}
+              onOpened={handlePanelOpened}
             >
-              <CategoryDonut
-                slices={breakdown.slices}
-                highlightKey={highlightKey}
-                onActiveKeyChange={setActiveKey}
-                onSelect={handleCategorySelect}
-              />
-              <CategorySliceList
-                slices={breakdown.slices}
-                highlightKey={highlightKey}
-                selectedKey={isPanelOpen ? selectedKey : null}
-                onActiveKeyChange={setActiveKey}
-                onSelect={handleCategorySelect}
-              />
-            </div>
-
-            <div ref={panelRef} className="scroll-mb-24">
-              <CategoryPanelCollapse
-                open={isPanelOpen}
-                onOpened={handlePanelOpened}
-              >
-                {openedPanel ? (
-                  <CategoryTransactionsPanel
-                    label={panelLabel}
-                    color={panelColor}
-                    type={type}
-                    showCategory={showsMixedCategories}
-                    transactions={transactions?.data ?? []}
-                    total={total}
-                    isLoading={isLoadingTransactions}
-                    isFetching={isFetchingTransactions}
-                    isStale={isStaleSelection}
-                    hasError={Boolean(errorTransactions)}
-                    onRetry={() => void refetchTransactions()}
-                    page={page}
-                    limit={limit}
-                    hasNextPage={hasNextPage}
-                    hasPreviousPage={hasPreviousPage}
-                    onPageChange={handlePageChange}
-                    onClose={() => handleCategorySelect(null)}
-                  />
-                ) : null}
-              </CategoryPanelCollapse>
-            </div>
+              {openedPanel ? (
+                <CategoryTransactionsPanel
+                  label={panelLabel}
+                  color={panelColor}
+                  type={type}
+                  showCategory={showsMixedCategories}
+                  transactions={transactions?.data ?? []}
+                  total={total}
+                  isLoading={isLoadingTransactions}
+                  isFetching={isFetchingTransactions}
+                  isStale={isStaleSelection}
+                  hasError={Boolean(errorTransactions)}
+                  onRetry={() => void refetchTransactions()}
+                  page={page}
+                  limit={limit}
+                  hasNextPage={hasNextPage}
+                  hasPreviousPage={hasPreviousPage}
+                  onPageChange={handlePageChange}
+                  onClose={() => handleCategorySelect(null)}
+                />
+              ) : null}
+            </CategoryPanelCollapse>
           </div>
-        ) : null}
-      </CardContent>
-    </Card>
+        </div>
+      ) : null}
+    </section>
   )
 }
