@@ -1,4 +1,4 @@
-import { addDays, addHours, startOfDay, startOfHour } from "date-fns"
+import { addDays, addHours, setHours, startOfDay, startOfHour } from "date-fns"
 
 import { isEventCanceled, type CalendarEvent } from "@/lib/calendar"
 
@@ -44,8 +44,10 @@ const DAY_BAR_CLOSES_AT = 18
  */
 export function dayBarRange(timed: CalendarEvent[], day: Date): DayBarRange {
   const from = startOfDay(day)
-  let start = addHours(from, DAY_BAR_OPENS_AT)
-  let end = addHours(from, DAY_BAR_CLOSES_AT)
+  // Wall-clock hours, not elapsed ones: on a daylight-saving day 8 hours
+  // after midnight is not 08:00.
+  let start = setHours(from, DAY_BAR_OPENS_AT)
+  let end = setHours(from, DAY_BAR_CLOSES_AT)
 
   for (const event of timed) {
     const eventStart = startOfHour(clampToDay(event.start, day))
