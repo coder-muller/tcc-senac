@@ -432,9 +432,12 @@ function LedgerRow({
         >
           {payment.title}
         </span>
+        {/* Wraps on phones, where the line is longest for its room; wider
+            rows keep one line with the full text on hover. */}
         <span
+          title={describeLine(payment)}
           className={cn(
-            "truncate text-xs text-muted-foreground tabular-nums",
+            "text-xs text-pretty text-muted-foreground tabular-nums sm:truncate",
             isOverdue && "text-destructive/80"
           )}
         >
