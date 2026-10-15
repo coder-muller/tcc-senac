@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 
 import { insertDefaultCategories } from "@/server/categories/insert-default-categories"
+import { getUserVerification } from "@/server/verification/get-organization-access"
+import { startTrial } from "@/server/verification/start-trial"
 
 import { createDefaultOrganizationLogo } from "@/lib/organizations/default-organization-logo"
 import { generateUniqueSlug } from "./generate-slug"
@@ -29,6 +31,20 @@ export async function createOrganization(
 
   if (!session) {
     return { error: "Não autorizado" }
+  }
+
+  const verification = await getUserVerification(session.user.id)
+
+  if (!verification?.verifiedAt) {
+    const trialClaimed =
+      !verification?.trialStartedAt && (await startTrial(session.user.id))
+
+    if (!trialClaimed) {
+      return {
+        error:
+          "Sua conta ainda não foi verificada. Fale com o suporte para criar outras empresas",
+      }
+    }
   }
 
   const name = result.data.name
