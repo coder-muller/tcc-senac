@@ -527,7 +527,7 @@ export function DashboardPage({
       <div
         className={cn(
           gutter,
-          "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+          "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         )}
       >
         <div className="flex min-w-0 flex-col gap-1">
