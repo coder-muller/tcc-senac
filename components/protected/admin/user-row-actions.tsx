@@ -1,13 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import {
-  BanIcon,
-  LogOutIcon,
-  MoreHorizontalIcon,
-  TrashIcon,
-  Undo2Icon,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
@@ -20,6 +13,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Logout01Icon,
+  MoreHorizontalCircle01Icon,
+  DeleteIcon,
+  UnavailableIcon,
+  Undo02Icon,
+} from "@hugeicons/core-free-icons"
 
 type AdminUserRowActionsProps = {
   user: AdminUserListItem
@@ -60,7 +61,10 @@ export function AdminUserRowActions({
               aria-label={`Ações para ${user.name}`}
               className="text-muted-foreground"
             >
-              <MoreHorizontalIcon />
+              <HugeiconsIcon
+                icon={MoreHorizontalCircle01Icon}
+                strokeWidth={2}
+              />
             </Button>
           }
         />
@@ -68,24 +72,24 @@ export function AdminUserRowActions({
           <DropdownMenuGroup>
             {user.banned ? (
               <DropdownMenuItem onClick={() => setUnbanOpen(true)}>
-                <Undo2Icon />
+                <HugeiconsIcon icon={Undo02Icon} strokeWidth={2} />
                 Desbanir
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onClick={() => setBanOpen(true)}>
-                <BanIcon />
+                <HugeiconsIcon icon={UnavailableIcon} strokeWidth={2} />
                 Banir
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setRevokeOpen(true)}>
-              <LogOutIcon />
+              <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} />
               Encerrar sessões
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
               onClick={() => setDeleteOpen(true)}
             >
-              <TrashIcon />
+              <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
               Excluir usuário
             </DropdownMenuItem>
           </DropdownMenuGroup>

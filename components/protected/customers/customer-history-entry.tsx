@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, type KeyboardEvent } from "react"
-import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
+import { useState, type CSSProperties, type KeyboardEvent } from "react"
+import { format } from "date-fns"
 import { toast } from "sonner"
 
 import { useHistoryComposerAttachments } from "@/hooks/use-history-composer-attachments"
@@ -27,6 +27,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { HistoryAttachmentChips } from "./history-attachment-chips"
 import { HistoryAttachmentMenu } from "./history-attachment-menu"
 import { HistoryComposerAttachments } from "./history-composer-attachments"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 function getInitials(name: string) {
   return name
@@ -53,6 +59,13 @@ type CustomerHistoryEntryItemProps = {
   bounds: HistoryDateBounds
   onUpdate: (input: HistoryUpdateInput) => Promise<unknown>
   onDelete: (id: string) => Promise<unknown>
+  /** Position in the thread, for the entrance stagger. */
+  index?: number
+}
+
+function formatWrittenAt(value: Date) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : format(date, "HH:mm")
 }
 
 function HistoryEntryEditor({
@@ -196,6 +209,7 @@ export function CustomerHistoryEntryItem({
   bounds,
   onUpdate,
   onDelete,
+  index = 0,
 }: CustomerHistoryEntryItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -249,8 +263,13 @@ export function CustomerHistoryEntryItem({
   }
 
   return (
-    <li className="group/history-entry flex gap-3 px-4 py-3 transition-colors duration-150 ease-out hover:bg-muted/40">
-      <Avatar size="sm" className="mt-0.5">
+    // An entry added from the composer mounts on its own and eases in; a
+    // fresh load staggers in once, capped so long threads do not wait.
+    <li
+      className="group/history-entry relative flex list-enter gap-3 py-2.5 pr-3 pl-4"
+      style={{ "--enter-index": Math.min(index, 6) } as CSSProperties}
+    >
+      <Avatar size="sm" className="relative z-10 mt-0.5 ring-4 ring-card">
         <AvatarImage
           src={entry.author.image ?? undefined}
           alt={entry.author.name}
@@ -259,7 +278,17 @@ export function CustomerHistoryEntryItem({
       </Avatar>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="truncate text-sm font-medium">{entry.author.name}</p>
+          <p className="flex min-w-0 items-baseline gap-2 text-sm">
+            <span className="truncate font-medium">{entry.author.name}</span>
+            {formatWrittenAt(entry.createdAt) ? (
+              <span
+                className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                title="Hora do registro"
+              >
+                {formatWrittenAt(entry.createdAt)}
+              </span>
+            ) : null}
+          </p>
           {showActions && !isEditing ? (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -270,7 +299,10 @@ export function CustomerHistoryEntryItem({
                     aria-label="Ações do registro"
                     className="text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:aria-expanded:opacity-100"
                   >
-                    <MoreHorizontalIcon />
+                    <HugeiconsIcon
+                      icon={MoreHorizontalCircle01Icon}
+                      strokeWidth={2}
+                    />
                   </Button>
                 }
               />
@@ -278,7 +310,7 @@ export function CustomerHistoryEntryItem({
                 <DropdownMenuGroup>
                   {canUpdate ? (
                     <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                      <PencilIcon />
+                      <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                       Editar
                     </DropdownMenuItem>
                   ) : null}
@@ -290,7 +322,7 @@ export function CustomerHistoryEntryItem({
                       variant="destructive"
                       onClick={() => setDeleteOpen(true)}
                     >
-                      <TrashIcon />
+                      <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
                       Excluir
                     </DropdownMenuItem>
                   </>
@@ -310,7 +342,7 @@ export function CustomerHistoryEntryItem({
           />
         ) : (
           <>
-            <p className="text-sm whitespace-pre-wrap text-foreground/90">
+            <p className="mt-0.5 max-w-[65ch] rounded-lg rounded-tl-sm bg-muted/50 px-3 py-2 text-sm/relaxed text-pretty whitespace-pre-wrap text-foreground/90 transition-colors duration-150 ease-out [@media(hover:hover)]:group-hover/history-entry:bg-muted/80">
               {entry.description}
             </p>
             <HistoryAttachmentChips

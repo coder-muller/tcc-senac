@@ -2,8 +2,6 @@
 
 import { useState } from "react"
 import { differenceInCalendarDays } from "date-fns"
-import { MailIcon, XIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import type {
   OrganizationInvitation,
@@ -25,6 +23,8 @@ import { Spinner } from "@/components/ui/spinner"
 
 import { ListErrorState } from "../shared/list-error-state"
 import { getRoleLabel } from "./utils"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Mail01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
 function formatInvitationExpiry(expiresAt: Date | string) {
   const date = expiresAt instanceof Date ? expiresAt : new Date(expiresAt)
@@ -87,7 +87,7 @@ export function InvitationsList({
           <Empty className="border-0 py-12">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MailIcon />
+                <HugeiconsIcon icon={Mail01Icon} strokeWidth={2} />
               </EmptyMedia>
               <EmptyTitle className="text-base">
                 Nenhum convite pendente
@@ -109,7 +109,11 @@ export function InvitationsList({
                   className="flex items-center gap-3 px-4 py-3"
                 >
                   <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground">
-                    <MailIcon className="size-4" />
+                    <HugeiconsIcon
+                      icon={Mail01Icon}
+                      strokeWidth={2}
+                      className="size-4"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
@@ -136,7 +140,11 @@ export function InvitationsList({
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => setInvitationToCancel(invitation)}
                     >
-                      {isCancelling ? <Spinner /> : <XIcon />}
+                      {isCancelling ? (
+                        <Spinner />
+                      ) : (
+                        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+                      )}
                     </Button>
                   ) : null}
                 </li>

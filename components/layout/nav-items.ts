@@ -1,26 +1,27 @@
+import { type IconSvgElement } from "@hugeicons/react"
 import {
-  CalendarDaysIcon,
-  ChartNoAxesCombinedIcon,
-  LayoutDashboardIcon,
+  Calendar03Icon,
+  ChartIcon,
+  DashboardSquare01Icon,
   SettingsIcon,
-  ShieldIcon,
-  UsersIcon,
-  WalletIcon,
-  type LucideIcon,
-} from "lucide-react"
+  Shield01Icon,
+  UserCircleIcon,
+  UserGroupIcon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons"
 
 export type NavItem = {
   title: string
   href: string
-  icon: LucideIcon
+  icon: IconSvgElement
 }
 
 export const platformNav: NavItem[] = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-  { title: "Calendário", href: "/calendar", icon: CalendarDaysIcon },
-  { title: "Clientes", href: "/customers", icon: UsersIcon },
-  { title: "Finanças", href: "/finances", icon: WalletIcon },
-  { title: "Relatórios", href: "/reports", icon: ChartNoAxesCombinedIcon },
+  { title: "Dashboard", href: "/dashboard", icon: DashboardSquare01Icon },
+  { title: "Calendário", href: "/calendar", icon: Calendar03Icon },
+  { title: "Clientes", href: "/customers", icon: UserGroupIcon },
+  { title: "Finanças", href: "/finances", icon: Wallet01Icon },
+  { title: "Relatórios", href: "/reports", icon: ChartIcon },
 ]
 
 /** Settings and admin own a panel rather than a row, so they sit apart. */
@@ -30,10 +31,17 @@ export const settingsNavItem: NavItem = {
   icon: SettingsIcon,
 }
 
+/** Reached only from the user menu: it belongs to the person, not the company. */
+export const accountNavItem: NavItem = {
+  title: "Conta",
+  href: "/account",
+  icon: UserCircleIcon,
+}
+
 export const adminNavItem: NavItem = {
   title: "Admin",
   href: "/admin",
-  icon: ShieldIcon,
+  icon: Shield01Icon,
 }
 
 export type SettingsNavItem = {
@@ -44,7 +52,6 @@ export type SettingsNavItem = {
 }
 
 export const settingsNav: SettingsNavItem[] = [
-  { title: "Conta", href: "/settings/account" },
   { title: "Empresa", href: "/settings/organization" },
   { title: "Membros", href: "/settings/members" },
   { title: "Categorias", href: "/settings/categories" },
@@ -68,6 +75,10 @@ export function isPathActive(pathname: string, href: string) {
 }
 
 export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
+  if (isPathActive(pathname, accountNavItem.href)) {
+    return [{ title: accountNavItem.title, href: accountNavItem.href }]
+  }
+
   const settingsSection = settingsNav.find((item) =>
     isPathActive(pathname, item.href)
   )

@@ -1,4 +1,3 @@
-import { CompassIcon, HouseIcon, LayoutDashboardIcon } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -9,6 +8,12 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  DashboardSquare01Icon,
+  Compass01Icon,
+  Home01Icon,
+} from "@hugeicons/core-free-icons"
 
 type NotFoundPageProps = {
   isAuthenticated: boolean
@@ -35,7 +40,11 @@ export function NotFoundPage({ isAuthenticated }: NotFoundPageProps) {
                   nativeButton={false}
                   render={
                     <Link href="/dashboard">
-                      <LayoutDashboardIcon data-icon="inline-start" />
+                      <HugeiconsIcon
+                        icon={DashboardSquare01Icon}
+                        strokeWidth={2}
+                        data-icon="inline-start"
+                      />
                       Dashboard
                     </Link>
                   }
@@ -45,7 +54,11 @@ export function NotFoundPage({ isAuthenticated }: NotFoundPageProps) {
                   nativeButton={false}
                   render={
                     <Link href="/calendar">
-                      <CompassIcon data-icon="inline-start" />
+                      <HugeiconsIcon
+                        icon={Compass01Icon}
+                        strokeWidth={2}
+                        data-icon="inline-start"
+                      />
                       Calendário
                     </Link>
                   }
@@ -56,7 +69,11 @@ export function NotFoundPage({ isAuthenticated }: NotFoundPageProps) {
                 nativeButton={false}
                 render={
                   <Link href="/">
-                    <HouseIcon data-icon="inline-start" />
+                    <HugeiconsIcon
+                      icon={Home01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                    />
                     Início
                   </Link>
                 }

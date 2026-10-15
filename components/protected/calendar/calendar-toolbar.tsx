@@ -1,13 +1,5 @@
 "use client"
 
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  LayersIcon,
-  PlusIcon,
-} from "lucide-react"
-
 import { formatToolbarTitle, type CalendarView } from "@/lib/calendar"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,6 +13,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Add01Icon,
+  Layers01Icon,
+} from "@hugeicons/core-free-icons"
 
 type CalendarToolbarProps = {
   date: Date
@@ -81,7 +81,7 @@ export function CalendarToolbar({
             aria-label="Período anterior"
             onClick={onPrevious}
           >
-            <ChevronLeftIcon data-icon />
+            <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon />
           </Button>
           <Button
             type="button"
@@ -90,7 +90,7 @@ export function CalendarToolbar({
             aria-label="Próximo período"
             onClick={onNext}
           >
-            <ChevronRightIcon data-icon />
+            <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon />
           </Button>
         </div>
         <h1
@@ -115,7 +115,11 @@ export function CalendarToolbar({
           }
         >
           {viewLabel}
-          <ChevronDownIcon data-icon="inline-end" />
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            strokeWidth={2}
+            data-icon="inline-end"
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-36">
           <DropdownMenuItem onClick={onToday}>Hoje</DropdownMenuItem>
@@ -175,7 +179,11 @@ export function CalendarToolbar({
           aria-label="Novo pacote"
           aria-keyshortcuts="p"
         >
-          <LayersIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={Layers01Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           <span className="hidden md:inline">Novo pacote</span>
           <ShortcutKbd keys={["p"]} data-icon="inline-end" />
         </Button>
@@ -189,7 +197,11 @@ export function CalendarToolbar({
           aria-label="Novo evento"
           aria-keyshortcuts="n"
         >
-          <PlusIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={Add01Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           <span className="hidden md:inline">Novo evento</span>
           <ShortcutKbd keys={["n"]} data-icon="inline-end" />
         </Button>

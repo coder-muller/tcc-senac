@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { FolderOpenIcon, PaperclipIcon, UploadIcon } from "lucide-react"
 
 import { DOCUMENT_ACCEPT } from "@/lib/customers/documents"
 import type { CustomerDocumentListItem } from "@/server/documents/document-schema"
@@ -15,6 +14,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { HistoryDocumentPicker } from "./history-document-picker"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  FolderOpenIcon,
+  AttachmentIcon,
+  Upload04Icon,
+} from "@hugeicons/core-free-icons"
 
 type HistoryAttachmentMenuProps = {
   customerId: string
@@ -89,7 +94,11 @@ export function HistoryAttachmentMenu({
             />
           }
         >
-          <PaperclipIcon className="text-muted-foreground" />
+          <HugeiconsIcon
+            icon={AttachmentIcon}
+            strokeWidth={2}
+            className="text-muted-foreground"
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuGroup>
@@ -97,14 +106,14 @@ export function HistoryAttachmentMenu({
               disabled={!canAdd}
               onClick={() => inputRef.current?.click()}
             >
-              <UploadIcon />
+              <HugeiconsIcon icon={Upload04Icon} strokeWidth={2} />
               Enviar arquivo
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!canAdd}
               onClick={() => updatePickerOpen(true)}
             >
-              <FolderOpenIcon />
+              <HugeiconsIcon icon={FolderOpenIcon} strokeWidth={2} />
               Escolher documento
             </DropdownMenuItem>
           </DropdownMenuGroup>

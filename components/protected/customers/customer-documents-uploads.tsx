@@ -1,7 +1,4 @@
 "use client"
-
-import { RefreshCcwIcon, XIcon } from "lucide-react"
-
 import { DocumentTypeGlyph, documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
 import {
@@ -14,6 +11,8 @@ import {
   AttachmentTitle,
 } from "@/components/ui/attachment"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ReloadIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
 export type PendingDocumentUpload = {
   id: string
@@ -73,7 +72,7 @@ export function CustomerDocumentsUploads({
                     aria-label={`Tentar enviar ${upload.file.name} de novo`}
                     onClick={() => onRetry(upload.id)}
                   >
-                    <RefreshCcwIcon />
+                    <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
                   </AttachmentAction>
                 ) : null}
                 <AttachmentAction
@@ -84,7 +83,7 @@ export function CustomerDocumentsUploads({
                   }
                   onClick={() => onDismiss(upload.id)}
                 >
-                  <XIcon />
+                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
                 </AttachmentAction>
               </AttachmentActions>
             </Attachment>

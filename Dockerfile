@@ -42,6 +42,8 @@ RUN printf '%s\n' \
   'DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build' \
   'BETTER_AUTH_SECRET=build-time-placeholder-secret-min-32-chars' \
   'BETTER_AUTH_URL=https://moment.example.com' \
+  'GITHUB_CLIENT_ID=build-placeholder' \
+  'GITHUB_CLIENT_SECRET=build-placeholder' \
   'GOOGLE_CLIENT_ID=build-placeholder' \
   'GOOGLE_CLIENT_SECRET=build-placeholder' \
   'R2_ACCOUNT_ID=build-placeholder' \

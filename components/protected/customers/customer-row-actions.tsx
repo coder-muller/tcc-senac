@@ -1,7 +1,4 @@
 "use client"
-
-import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react"
-
 import type { CustomerListItem } from "@/server/customers/customer-schema"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,6 +8,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 type CustomerRowActionsProps = {
   customer: CustomerListItem
@@ -42,13 +45,13 @@ export function CustomerRowActions({
           />
         }
       >
-        <MoreHorizontalIcon />
+        <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-40">
         {canUpdate ? (
           <DropdownMenuItem onClick={onEdit}>
-            <PencilIcon />
+            <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
             Editar
           </DropdownMenuItem>
         ) : null}
@@ -57,7 +60,7 @@ export function CustomerRowActions({
 
         {canDelete ? (
           <DropdownMenuItem variant="destructive" onClick={onDelete}>
-            <TrashIcon />
+            <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
             Excluir
           </DropdownMenuItem>
         ) : null}

@@ -456,7 +456,7 @@ export function CustomerDocumentsPage() {
         </div>
 
         {isEmpty ? (
-          <div className="list-enter" style={enterStyle(2)}>
+          <div className="flex list-enter flex-col gap-4" style={enterStyle(2)}>
             {canCreate ? (
               <CustomerDocumentsDropzone
                 variant="empty"

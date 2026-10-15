@@ -2,8 +2,6 @@
 
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { ChevronDownIcon } from "lucide-react"
-
 import {
   auditLevelLabels,
   getAuditActionLabel,
@@ -38,6 +36,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { auditLevelDotClassName } from "./audit-columns"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 
 type AuditLogSheetProps = {
   open: boolean
@@ -202,7 +202,11 @@ export function AuditLogSheet({
               <Collapsible>
                 <CollapsibleTrigger className="flex w-full items-center justify-between rounded-md text-sm font-medium text-muted-foreground hover:text-foreground">
                   JSON completo
-                  <ChevronDownIcon className="size-4" />
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    strokeWidth={2}
+                    className="size-4"
+                  />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">

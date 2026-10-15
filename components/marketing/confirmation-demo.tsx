@@ -7,8 +7,6 @@ import {
   useInView,
   useReducedMotion,
 } from "motion/react"
-import { CheckIcon } from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import { LogoIcon } from "@/components/ui/logo-icon"
 import { Spinner } from "@/components/ui/spinner"
@@ -17,6 +15,8 @@ import { ConfirmationCheck } from "./confirmation-check"
 import { MockEvent, MockSurface } from "./mock"
 import { easeInOutStrong, easeOutStrong, popIn, riseIn } from "./motion"
 import { useSequence } from "./use-sequence"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 
 /**
  * The whole trip, on the client's phone: someone is typing, the message
@@ -283,7 +283,11 @@ function Phone({ phase }: { phase: number }) {
                 </p>
                 <span className="relative flex items-center gap-2 rounded-lg bg-muted px-2 py-1.5">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground text-background">
-                    <CheckIcon className="size-3.5" strokeWidth={3} />
+                    <HugeiconsIcon
+                      icon={Tick02Icon}
+                      className="size-3.5"
+                      strokeWidth={3}
+                    />
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-[11px] font-medium">

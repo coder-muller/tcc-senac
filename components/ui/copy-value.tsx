@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { CheckIcon, CopyIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon, Copy01Icon } from "@hugeicons/core-free-icons"
 
 const COPY_FEEDBACK_MS = 2000
 
@@ -78,7 +79,9 @@ export function CopyValue({
     >
       <span className="truncate font-medium">{children ?? value}</span>
       <span className="relative size-3.5 shrink-0" aria-hidden>
-        <CopyIcon
+        <HugeiconsIcon
+          icon={Copy01Icon}
+          strokeWidth={2}
           className={cn(
             iconSwapClassName,
             "size-3.5",
@@ -87,7 +90,9 @@ export function CopyValue({
               : "scale-100 opacity-100 blur-none"
           )}
         />
-        <CheckIcon
+        <HugeiconsIcon
+          icon={Tick02Icon}
+          strokeWidth={2}
           className={cn(
             iconSwapClassName,
             "size-3.5",
@@ -127,7 +132,9 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
       )}
     >
       <span className="relative size-3" aria-hidden>
-        <CopyIcon
+        <HugeiconsIcon
+          icon={Copy01Icon}
+          strokeWidth={2}
           className={cn(
             iconSwapClassName,
             copied
@@ -135,7 +142,9 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
               : "scale-100 opacity-100 blur-none"
           )}
         />
-        <CheckIcon
+        <HugeiconsIcon
+          icon={Tick02Icon}
+          strokeWidth={2}
           className={cn(
             iconSwapClassName,
             copied

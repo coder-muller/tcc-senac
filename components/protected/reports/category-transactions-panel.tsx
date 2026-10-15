@@ -1,7 +1,5 @@
 "use client"
 
-import { ReceiptIcon, XIcon } from "lucide-react"
-
 import type { TransactionType } from "@/lib/db/schema"
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { ListCard } from "@/components/protected/list/list-card"
@@ -17,6 +15,8 @@ import {
 
 import { CategoryTransactionsTable } from "./category-transactions-table"
 import { ReportsErrorState } from "./error-state"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Cancel01Icon, Invoice01Icon } from "@hugeicons/core-free-icons"
 
 function transactionCountLabel(count: number) {
   return count === 1 ? "1 transação" : `${count} transações`
@@ -26,7 +26,7 @@ const emptyState = (
   <Empty className="border-0 py-10">
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <ReceiptIcon />
+        <HugeiconsIcon icon={Invoice01Icon} strokeWidth={2} />
       </EmptyMedia>
       <EmptyTitle className="text-base">Nenhuma transação</EmptyTitle>
       <EmptyDescription>
@@ -105,7 +105,7 @@ export function CategoryTransactionsPanel({
           aria-keyshortcuts="Escape"
           onClick={onClose}
         >
-          <XIcon />
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
         </Button>
       </div>
 

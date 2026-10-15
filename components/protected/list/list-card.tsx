@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { SearchIcon, SearchXIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -11,6 +10,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { SearchIcon, SearchRemoveIcon } from "@hugeicons/core-free-icons"
 
 /** The raised surface every list sits on; the page behind stays muted. */
 export function ListCard({
@@ -48,7 +49,7 @@ export function ListNoResults({
     <Empty className="border-0">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <SearchIcon />
+          <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>Nada encontrado</EmptyTitle>
         <EmptyDescription>
@@ -67,7 +68,11 @@ export function ListNoResults({
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" size="sm" onClick={onClear}>
-          <SearchXIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={SearchRemoveIcon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           Limpar filtros
         </Button>
       </EmptyContent>

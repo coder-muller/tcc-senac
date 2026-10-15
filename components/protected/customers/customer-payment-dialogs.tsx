@@ -1,6 +1,4 @@
 "use client"
-
-import { CheckIcon } from "lucide-react"
 import {
   Controller,
   type FieldValues,
@@ -41,6 +39,8 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 
 function AmountField<T extends FieldValues>({
   form,
@@ -104,7 +104,15 @@ function SubmitButton({
 }) {
   return (
     <Button type="submit" disabled={isSubmitting}>
-      {isSubmitting ? <Spinner /> : <CheckIcon data-icon="inline-start" />}
+      {isSubmitting ? (
+        <Spinner />
+      ) : (
+        <HugeiconsIcon
+          icon={Tick02Icon}
+          strokeWidth={2}
+          data-icon="inline-start"
+        />
+      )}
       {isSubmitting ? pendingLabel : label}
     </Button>
   )

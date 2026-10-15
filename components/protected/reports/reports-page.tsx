@@ -6,11 +6,13 @@ import { useReportSummary } from "@/hooks/use-report-summary"
 import { PeriodControl } from "@/components/protected/period-control"
 
 import { CategoryBreakdownChart } from "./category-breakdown-chart"
+import {
+  ReportsBalanceSummary,
+  ReportsBalanceSummarySkeleton,
+} from "./balance-summary"
 import { ReportsErrorState } from "./error-state"
-import { ReportsStatusCardsSkeleton } from "./loading-state"
 import { ReportsLockedState } from "./locked-state"
 import { RevenueExpensesChart } from "./revenue-expenses-chart"
-import { ReportsStatusCards } from "./status-cards"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -43,7 +45,7 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             Relatórios
           </h1>
           <p className="text-sm text-pretty text-muted-foreground">
-            Indicadores e relatórios da empresa.
+            Quanto entrou, quanto saiu e para onde foi.
           </p>
         </div>
         {showSummary ? (
@@ -52,7 +54,8 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             to={to}
             onChange={handlePeriodChange}
             align="end"
-            className="self-start sm:-mr-2 sm:self-auto"
+            appearance="outlined"
+            className="self-start sm:self-auto"
           />
         ) : null}
       </div>
@@ -81,9 +84,9 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
       {showSummary && !errorSummary ? (
         <div className="list-enter" style={enterStyle(2)}>
           {!summary ? (
-            <ReportsStatusCardsSkeleton />
+            <ReportsBalanceSummarySkeleton />
           ) : (
-            <ReportsStatusCards
+            <ReportsBalanceSummary
               from={from}
               to={to}
               income={summary.income}

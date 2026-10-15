@@ -1,7 +1,4 @@
 "use client"
-
-import { RefreshCcwIcon, XIcon } from "lucide-react"
-
 import { DocumentTypeGlyph, documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -20,6 +17,8 @@ import {
   AttachmentTitle,
 } from "@/components/ui/attachment"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ReloadIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
 type HistoryComposerAttachmentsProps = {
   items: DraftHistoryAttachment[]
@@ -77,7 +76,7 @@ export function HistoryComposerAttachments({
                   disabled={disabled}
                   onClick={() => onRemoveExisting(document.id)}
                 >
-                  <XIcon />
+                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
                 </AttachmentAction>
               </AttachmentActions>
             </Attachment>
@@ -125,7 +124,7 @@ export function HistoryComposerAttachments({
                   disabled={disabled}
                   onClick={() => onRetryUpload(upload.id)}
                 >
-                  <RefreshCcwIcon />
+                  <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} />
                 </AttachmentAction>
               ) : null}
               <AttachmentAction
@@ -136,7 +135,7 @@ export function HistoryComposerAttachments({
                 }
                 onClick={() => onDismissUpload(upload.id)}
               >
-                <XIcon />
+                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
               </AttachmentAction>
             </AttachmentActions>
           </Attachment>

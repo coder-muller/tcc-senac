@@ -1,11 +1,12 @@
 "use client"
 
+import { HugeiconsIcon } from "@hugeicons/react"
 import {
   CrownIcon,
-  ShieldIcon,
-  SlidersHorizontalIcon,
+  FilterHorizontalIcon,
+  Shield01Icon,
   UserIcon,
-} from "lucide-react"
+} from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
 import {
@@ -39,7 +40,7 @@ const roleOptions: {
   icon: typeof CrownIcon
 }[] = [
   { value: "owner", label: "Dono", icon: CrownIcon },
-  { value: "admin", label: "Administrador", icon: ShieldIcon },
+  { value: "admin", label: "Administrador", icon: Shield01Icon },
   { value: "member", label: "Membro", icon: UserIcon },
 ]
 
@@ -85,7 +86,7 @@ export function MembersFilterMenu({
             "relative shrink-0 bg-card"
           )}
         >
-          <SlidersHorizontalIcon />
+          <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} />
           <ListFilterBadge active={isFiltering} />
           <span className="sr-only">Filtrar e ordenar</span>
         </TooltipTrigger>
@@ -107,7 +108,7 @@ export function MembersFilterMenu({
                   handleRoleCheckedChange(option.value, checked)
                 }
               >
-                <Icon />
+                <HugeiconsIcon icon={Icon} strokeWidth={2} />
                 {option.label}
               </DropdownMenuCheckboxItem>
             )

@@ -1,7 +1,5 @@
 "use client"
 
-import { BarChart3Icon, PieChartIcon } from "lucide-react"
-
 import type { TransactionType } from "@/lib/db/schema"
 import {
   Empty,
@@ -10,6 +8,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { PieChartIcon, ChartColumnIcon } from "@hugeicons/core-free-icons"
 
 const CATEGORY_COPY: Record<
   TransactionType,
@@ -36,7 +36,7 @@ export function ReportsSeriesEmptyState({
     <Empty className={className}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <BarChart3Icon />
+          <HugeiconsIcon icon={ChartColumnIcon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>Nenhuma movimentação neste período</EmptyTitle>
         <EmptyDescription>
@@ -62,7 +62,7 @@ export function ReportsCategoryBreakdownEmptyState({
     <Empty className={className}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <PieChartIcon />
+          <HugeiconsIcon icon={PieChartIcon} strokeWidth={2} />
         </EmptyMedia>
         <EmptyTitle>{copy.title}</EmptyTitle>
         <EmptyDescription>{copy.description}</EmptyDescription>

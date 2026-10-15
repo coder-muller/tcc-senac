@@ -1,8 +1,6 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { LogOutIcon } from "lucide-react"
-
 import { CreateOrganizationForm } from "@/components/protected/organizations/create-organization-form"
 import { Button } from "@/components/ui/button"
 import { LogoIcon } from "@/components/ui/logo-icon"
@@ -11,6 +9,8 @@ import { authClient } from "@/lib/auth/client"
 import type { PendingInvitation } from "@/server/organizations/organization-schema"
 
 import { InvitationList } from "./invitation-list"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 type OnboardingProps = {
   user: { name: string; email: string; image?: string | null }
@@ -57,7 +57,12 @@ export function Onboarding({ user, invitations }: OnboardingProps) {
             {user.email}
           </span>
           <Button variant="ghost" size="sm" onClick={handleSignOut}>
-            <LogOutIcon className="size-4" aria-hidden />
+            <HugeiconsIcon
+              icon={Logout01Icon}
+              strokeWidth={2}
+              className="size-4"
+              aria-hidden
+            />
             Sair
           </Button>
         </div>

@@ -3,11 +3,11 @@
 import type { CSSProperties } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { PencilIcon } from "lucide-react"
-
 import type { Customer } from "@/lib/db/schema"
 import { Button } from "@/components/ui/button"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { EditIcon } from "@hugeicons/core-free-icons"
 
 function hueFromName(name: string) {
   let hash = 0
@@ -85,7 +85,11 @@ export function CustomerHeader({
           onClick={onEdit}
           aria-keyshortcuts="e"
         >
-          <PencilIcon data-icon="inline-start" />
+          <HugeiconsIcon
+            icon={EditIcon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
           Editar
           <ShortcutKbd keys={["e"]} data-icon="inline-end" />
         </Button>

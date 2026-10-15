@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import type { UserMenuUser } from "@/components/layout/user-menu"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { WhatsNew } from "@/components/protected/whats-new/whats-new"
 import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { cn } from "@/lib/utils"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
@@ -38,7 +39,7 @@ export function AppShell({
     <TooltipProvider>
       <SidebarProvider
         defaultOpen={defaultSidebarOpen}
-        className={cn(isCalendar && "h-svh overflow-hidden")}
+        className={cn(isCalendar && "h-svh overflow-clip")}
       >
         <CommandPaletteProvider isPlatformAdmin={isPlatformAdmin(user)}>
           <AppSidebar
@@ -46,8 +47,10 @@ export function AppShell({
             organizations={organizations}
             activeOrganizationId={activeOrganizationId}
           />
+          {/* Clip, not hide, on the wrapper and the inset: a scroll container
+              twice, and the header covers the calendar toolbar. */}
           <SidebarInset
-            className={cn("min-h-0 min-w-0", isCalendar && "overflow-hidden")}
+            className={cn("min-h-0 min-w-0", isCalendar && "overflow-clip")}
           >
             <BreadcrumbOverrideProvider>
               <SiteHeader
@@ -76,6 +79,9 @@ export function AppShell({
             </BreadcrumbOverrideProvider>
           </SidebarInset>
           <MobileDock />
+          {/* In the shell, not on the dashboard: a release is news wherever
+              the person happens to land. */}
+          <WhatsNew />
         </CommandPaletteProvider>
       </SidebarProvider>
     </TooltipProvider>

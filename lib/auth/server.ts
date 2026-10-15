@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
-import { admin, organization } from "better-auth/plugins"
+import { admin, lastLoginMethod, organization } from "better-auth/plugins"
 
+import { SESSION_FRESH_AGE } from "@/lib/auth/fresh-age"
 import { ac, organizationRoles } from "@/lib/auth/permissions"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
@@ -16,7 +17,7 @@ export const auth = betterAuth({
 
   session: {
     /** How recent a sign-in must be to run destructive actions. */
-    freshAge: 60 * 60 * 24,
+    freshAge: SESSION_FRESH_AGE,
   },
 
   database: drizzleAdapter(db, {
@@ -25,10 +26,21 @@ export const auth = betterAuth({
     schema,
   }),
 
+  /** Same-email accounts are joined, and linking by hand needs the same email. */
+  account: {
+    accountLinking: { enabled: true },
+  },
+
   socialProviders: {
+    github: {
+      clientId: env.GITHUB_CLIENT_ID,
+      clientSecret: env.GITHUB_CLIENT_SECRET,
+    },
     google: {
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
+      /** Lets the user pick between the accounts signed in on the browser. */
+      prompt: "select_account",
     },
   },
 
@@ -47,6 +59,8 @@ export const auth = betterAuth({
       roles: organizationRoles,
     }),
     admin(),
+    /** The last login method lives only in a cookie (no database column). */
+    lastLoginMethod(),
     nextCookies(),
   ],
 })

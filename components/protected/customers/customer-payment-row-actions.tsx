@@ -1,14 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import {
-  ArrowUpRightIcon,
-  BanknoteIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  TrashIcon,
-} from "lucide-react"
 
 import { toISODate } from "@/lib/calendar"
 import { formatBRL } from "@/lib/formatters"
@@ -22,6 +14,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowUpRightIcon,
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  DeleteIcon,
+  Cash01Icon,
+  RotateLeft01Icon,
+} from "@hugeicons/core-free-icons"
 
 /**
  * A payment behind an event is governed by the event permission; one booked on
@@ -118,7 +119,7 @@ export function CustomerPaymentRowActions({
           />
         }
       >
-        <MoreHorizontalIcon />
+        <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuGroup>
@@ -126,24 +127,24 @@ export function CustomerPaymentRowActions({
             <>
               {isPaid ? (
                 <DropdownMenuItem onClick={onUnpay}>
-                  <RotateCcwIcon />
+                  <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={2} />
                   Desfazer pagamento
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem disabled={isEventCanceled} onClick={onPay}>
-                  <BanknoteIcon />
+                  <HugeiconsIcon icon={Cash01Icon} strokeWidth={2} />
                   Registrar pagamento
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem disabled={isLocked} onClick={onEdit}>
-                <PencilIcon />
+                <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                 Editar
               </DropdownMenuItem>
             </>
           ) : null}
           {eventHref ? (
             <DropdownMenuItem render={<Link href={eventHref} />}>
-              <ArrowUpRightIcon />
+              <HugeiconsIcon icon={ArrowUpRightIcon} strokeWidth={2} />
               Abrir no calendário
             </DropdownMenuItem>
           ) : null}
@@ -152,7 +153,7 @@ export function CustomerPaymentRowActions({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <TrashIcon />
+              <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
               Excluir
             </DropdownMenuItem>
           </>

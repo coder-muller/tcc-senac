@@ -4,7 +4,6 @@ import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { PlusIcon, SearchIcon, TagIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -20,6 +19,7 @@ import { ListCard } from "@/components/protected/list/list-card"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -35,6 +35,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CategoriesDialog } from "./categories-dialog"
 import { CategoriesTable } from "./categories-table"
 import { CategoriesErrorState } from "./error-state"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Add01Icon, SearchIcon, Tag01Icon } from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -256,7 +258,11 @@ export function CategoriesSettings() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isSearching ? <SearchIcon /> : <TagIcon />}
+          {isSearching ? (
+            <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={Tag01Icon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isSearching
@@ -280,7 +286,11 @@ export function CategoriesSettings() {
           </Button>
         ) : canCreate ? (
           <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
-            <PlusIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Nova categoria
           </Button>
         ) : null}
@@ -290,16 +300,21 @@ export function CategoriesSettings() {
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         <SettingsPageHeader
           title="Categorias"
-          description="Organize as transações da empresa."
+          description="Agrupe receitas e despesas das finanças."
+          context={<OrganizationPill />}
           actions={
             isLoadingPermissions ? (
               <Skeleton className="h-9 w-40" />
             ) : canCreate ? (
               <Button onClick={handleOpenCreateDialog} aria-keyshortcuts="n">
-                <PlusIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Nova categoria
                 <ShortcutKbd keys={["n"]} data-icon="inline-end" />
               </Button>

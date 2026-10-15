@@ -2,7 +2,12 @@
 
 import type { CSSProperties } from "react"
 import { useEffect } from "react"
-import { FilterXIcon, LockIcon, ScrollTextIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  FilterRemoveIcon,
+  SquareLock02Icon,
+  Task01Icon,
+} from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
 
 import { useAuditLogs } from "@/hooks/use-audit-logs"
@@ -11,6 +16,7 @@ import { ListPagination } from "@/components/protected/list/list-pagination"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -65,7 +71,8 @@ export function AuditSettings() {
   const header = (
     <SettingsPageHeader
       title="Auditoria"
-      description="Histórico das alterações feitas nesta empresa."
+      description="Quem mudou o quê, e quando."
+      context={<OrganizationPill />}
     />
   )
 
@@ -84,7 +91,7 @@ export function AuditSettings() {
 
   if (isLoadingPermissions) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <ListCard>
@@ -103,13 +110,13 @@ export function AuditSettings() {
 
   if (!canRead) {
     return (
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
           <Card size="sm">
             <CardContent>
               <ListEmptyState
-                icon={LockIcon}
+                icon={SquareLock02Icon}
                 title="Acesso restrito"
                 description="Somente administradores podem ver a auditoria desta empresa."
               />
@@ -126,7 +133,11 @@ export function AuditSettings() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <FilterXIcon /> : <ScrollTextIcon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={FilterRemoveIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={Task01Icon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering ? "Nenhum registro encontrado" : "Nenhum registro ainda"}
@@ -149,7 +160,7 @@ export function AuditSettings() {
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-6">
         {header}
 
         <p role="status" className="sr-only">

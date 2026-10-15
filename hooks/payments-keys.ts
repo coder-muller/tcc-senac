@@ -1,5 +1,3 @@
-/** Lives apart from `use-customer-payments` so the event hooks can invalidate
- * the payment views without the two hooks importing each other. */
 export const paymentsKeys = {
   all: ["payments"] as const,
   customer: (customerId: string) =>

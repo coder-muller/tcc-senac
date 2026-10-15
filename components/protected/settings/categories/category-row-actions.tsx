@@ -1,13 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import {
-  MoreHorizontalIcon,
-  PencilIcon,
-  StarIcon,
-  TrashIcon,
-} from "lucide-react"
-
 import { cn } from "@/lib/utils"
 import type { CategoryListItem } from "@/server/categories/category-schema"
 import { Button } from "@/components/ui/button"
@@ -21,6 +14,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  MoreHorizontalCircle01Icon,
+  EditIcon,
+  StarIcon,
+  DeleteIcon,
+} from "@hugeicons/core-free-icons"
 
 type CategoryRowActionsProps = {
   category: CategoryListItem
@@ -67,7 +67,10 @@ export function CategoryRowActions({
                   : "md:pointer-events-none md:opacity-0 md:group-hover/row:pointer-events-auto md:group-hover/row:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
               )}
             >
-              <MoreHorizontalIcon />
+              <HugeiconsIcon
+                icon={MoreHorizontalCircle01Icon}
+                strokeWidth={2}
+              />
             </Button>
           }
         />
@@ -80,13 +83,17 @@ export function CategoryRowActions({
                   void onSetDefault(category.id)
                 }}
               >
-                {isSettingDefault ? <Spinner /> : <StarIcon />}
+                {isSettingDefault ? (
+                  <Spinner />
+                ) : (
+                  <HugeiconsIcon icon={StarIcon} strokeWidth={2} />
+                )}
                 Marcar como padrão
               </DropdownMenuItem>
             ) : null}
             {canUpdate ? (
               <DropdownMenuItem onClick={() => onEdit(category)}>
-                <PencilIcon />
+                <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
                 Editar
               </DropdownMenuItem>
             ) : null}
@@ -99,7 +106,11 @@ export function CategoryRowActions({
                 disabled={isDeleting}
                 onClick={() => setDeleteOpen(true)}
               >
-                {isDeleting ? <Spinner /> : <TrashIcon />}
+                {isDeleting ? (
+                  <Spinner />
+                ) : (
+                  <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                )}
                 {isDeleting ? "Excluindo..." : "Excluir"}
               </DropdownMenuItem>
             </>

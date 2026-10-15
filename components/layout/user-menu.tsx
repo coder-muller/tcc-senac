@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { EllipsisIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 
 import { ThemeSwitcher } from "@/components/layout/theme-switcher"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -16,6 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { authClient } from "@/lib/auth/client"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Logout01Icon,
+  SettingsIcon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons"
 
 export type UserMenuUser = {
   name: string
@@ -70,7 +75,11 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
           </AvatarFallback>
         </Avatar>
         <span className="min-w-0 flex-1 truncate text-sm">{user.name}</span>
-        <EllipsisIcon className="size-4 shrink-0 text-muted-foreground" />
+        <HugeiconsIcon
+          icon={MoreHorizontalIcon}
+          strokeWidth={2}
+          className="size-4 shrink-0 text-muted-foreground"
+        />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
@@ -87,11 +96,15 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
             </p>
           </div>
           <Link
-            href="/settings/account"
-            aria-label="Configurações da conta"
+            href="/account"
+            aria-label="Conta"
             className="rounded-md p-1 text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <SettingsIcon className="size-4" />
+            <HugeiconsIcon
+              icon={SettingsIcon}
+              strokeWidth={2}
+              className="size-4"
+            />
           </Link>
         </div>
 
@@ -119,7 +132,11 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
             {isSigningOut ? (
               <Spinner className="size-4" aria-hidden />
             ) : (
-              <LogOutIcon className="size-4" />
+              <HugeiconsIcon
+                icon={Logout01Icon}
+                strokeWidth={2}
+                className="size-4"
+              />
             )}
           </DropdownMenuItem>
         </div>

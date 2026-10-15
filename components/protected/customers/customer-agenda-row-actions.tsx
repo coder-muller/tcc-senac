@@ -1,12 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import {
-  ArrowUpRightIcon,
-  MoreHorizontalIcon,
-  RotateCcwIcon,
-  TrashIcon,
-} from "lucide-react"
 
 import { isEventCanceled, toISODate, type CalendarEvent } from "@/lib/calendar"
 import { Button } from "@/components/ui/button"
@@ -18,6 +12,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowUpRightIcon,
+  MoreHorizontalCircle01Icon,
+  DeleteIcon,
+  RotateLeft01Icon,
+} from "@hugeicons/core-free-icons"
 
 type CustomerAgendaRowActionsProps = {
   event: CalendarEvent
@@ -51,7 +52,7 @@ export function CustomerAgendaRowActions({
           />
         }
       >
-        <MoreHorizontalIcon />
+        <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-48">
@@ -59,12 +60,12 @@ export function CustomerAgendaRowActions({
           <DropdownMenuItem
             render={<Link href={`/calendar?date=${toISODate(event.start)}`} />}
           >
-            <ArrowUpRightIcon />
+            <HugeiconsIcon icon={ArrowUpRightIcon} strokeWidth={2} />
             Abrir no calendário
           </DropdownMenuItem>
           {canUpdate && canceled ? (
             <DropdownMenuItem onClick={onRestore}>
-              <RotateCcwIcon />
+              <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={2} />
               Reativar
             </DropdownMenuItem>
           ) : null}
@@ -74,7 +75,7 @@ export function CustomerAgendaRowActions({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <TrashIcon />
+              <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
               Excluir
             </DropdownMenuItem>
           </>

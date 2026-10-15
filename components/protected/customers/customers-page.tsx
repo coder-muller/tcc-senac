@@ -4,7 +4,6 @@ import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { RowSelectionState } from "@tanstack/react-table"
-import { FilterXIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -32,6 +31,12 @@ import { ListPagination } from "@/components/protected/list/list-pagination"
 import { CustomersTable } from "./customers-table"
 import { CustomersToolbar } from "./customers-toolbar"
 import { DeleteCustomersDialog } from "./delete-customers-dialog"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  UserGroupIcon,
+  FilterRemoveIcon,
+} from "@hugeicons/core-free-icons"
 
 const NO_BUSY_CUSTOMERS: ReadonlySet<string> = new Set()
 
@@ -270,7 +275,11 @@ export function CustomersPage() {
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isFiltering ? <FilterXIcon /> : <UsersIcon />}
+          {isFiltering ? (
+            <HugeiconsIcon icon={FilterRemoveIcon} strokeWidth={2} />
+          ) : (
+            <HugeiconsIcon icon={UserGroupIcon} strokeWidth={2} />
+          )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
           {isFiltering
@@ -290,7 +299,11 @@ export function CustomersPage() {
           </Button>
         ) : canCreate ? (
           <Button variant="outline" size="sm" onClick={handleOpenCreateDialog}>
-            <PlusIcon data-icon="inline-start" />
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
             Novo cliente
           </Button>
         ) : null}
@@ -319,7 +332,11 @@ export function CustomersPage() {
               aria-keyshortcuts="n"
               className="w-full shrink-0 sm:w-auto"
             >
-              <PlusIcon data-icon="inline-start" />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                strokeWidth={2}
+                data-icon="inline-start"
+              />
               Novo cliente
               <ShortcutKbd keys={["n"]} data-icon="inline-end" />
             </Button>

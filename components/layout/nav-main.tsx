@@ -3,8 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-
 import {
   adminNav,
   adminNavItem,
@@ -23,6 +21,8 @@ import {
 } from "@/components/ui/sidebar"
 import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import { cn } from "@/lib/utils"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 /** The row runs taller than the shadcn default so the sidebar reads as chrome
  *  rather than as a list; the icon grows with it to keep the optical balance. */
@@ -97,7 +97,11 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
                 isActive={isPathActive(pathname, item.href)}
                 render={
                   <Link href={item.href}>
-                    <item.icon className={NAV_ICON} />
+                    <HugeiconsIcon
+                      icon={item.icon}
+                      strokeWidth={2}
+                      className={NAV_ICON}
+                    />
                     <span>{item.title}</span>
                   </Link>
                 }
@@ -171,9 +175,13 @@ function SectionRow({
         onClick={onOpen}
         render={isActive ? <button type="button" /> : <Link href={firstHref} />}
       >
-        <item.icon className={NAV_ICON} />
+        <HugeiconsIcon icon={item.icon} strokeWidth={2} className={NAV_ICON} />
         <span>{item.title}</span>
-        <ChevronRightIcon className="ml-auto size-3.5 text-sidebar-foreground/50 transition-[translate] duration-150 ease-out-strong group-hover/menu-button:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/menu-button:translate-x-0" />
+        <HugeiconsIcon
+          icon={ArrowRight01Icon}
+          strokeWidth={2}
+          className="ml-auto size-3.5 text-sidebar-foreground/50 transition-[translate] duration-150 ease-out-strong group-hover/menu-button:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/menu-button:translate-x-0"
+        />
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
@@ -198,7 +206,11 @@ function SectionPanel({
         onClick={onBack}
         className="group/back relative mb-1 flex h-9 w-full items-center rounded-md px-2.5 text-sidebar-foreground/70 transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
       >
-        <ChevronLeftIcon className="size-4 shrink-0 transition-[translate] duration-150 ease-out-strong group-hover/back:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/back:translate-x-0" />
+        <HugeiconsIcon
+          icon={ArrowLeft01Icon}
+          strokeWidth={2}
+          className="size-4 shrink-0 transition-[translate] duration-150 ease-out-strong group-hover/back:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/back:translate-x-0"
+        />
         <span className="pointer-events-none absolute inset-x-0 text-center text-sm font-medium text-sidebar-foreground">
           {title}
         </span>

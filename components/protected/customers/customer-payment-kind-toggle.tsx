@@ -1,7 +1,12 @@
 "use client"
 
 import type { KeyboardEvent } from "react"
-import { BanknoteIcon, ClockIcon, LayersIcon } from "lucide-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Cash01Icon,
+  Clock01Icon,
+  Layers01Icon,
+} from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
 import type { CustomerPaymentKind } from "@/server/payments/customer-payment-schema"
@@ -9,9 +14,9 @@ import type { CustomerPaymentKind } from "@/server/payments/customer-payment-sch
 const KINDS = ["paid", "pending", "installments"] as const
 
 const KIND_ICON = {
-  paid: BanknoteIcon,
-  pending: ClockIcon,
-  installments: LayersIcon,
+  paid: Cash01Icon,
+  pending: Clock01Icon,
+  installments: Layers01Icon,
 } as const
 
 export const CUSTOMER_PAYMENT_KIND_LABEL: Record<CustomerPaymentKind, string> =
@@ -44,7 +49,12 @@ function KindLabel({ kind }: { kind: CustomerPaymentKind }) {
 
   return (
     <>
-      <Icon data-icon="inline-start" className="size-3.5" />
+      <HugeiconsIcon
+        icon={Icon}
+        strokeWidth={2}
+        data-icon="inline-start"
+        className="size-3.5"
+      />
       {CUSTOMER_PAYMENT_KIND_LABEL[kind]}
     </>
   )

@@ -2,8 +2,8 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import OAuthButton from "@/components/auth/sign-in/oauth-button"
-import { SignInErrorToast } from "@/components/auth/sign-in/sign-in-error-toast"
+import { SignInErrorToast } from "@/components/auth/sign-in-error-toast"
+import { SocialSignInButtons } from "@/components/auth/social-sign-in-buttons"
 import { LogoIcon } from "@/components/ui/logo-icon"
 import { getSession } from "@/lib/auth/session"
 
@@ -15,20 +15,23 @@ export default async function SignInPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
+    <main className="flex min-h-svh items-center justify-center px-6 py-12">
       <Suspense fallback={null}>
         <SignInErrorToast />
       </Suspense>
-      <div className="ease-out-quart w-full max-w-sm animate-in space-y-8 duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
-        <div className="space-y-6 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <LogoIcon className="size-4 text-foreground" />
+      <div className="flex w-full max-w-sm animate-in flex-col gap-8 duration-500 ease-out-strong fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
+        <div className="flex flex-col items-center gap-6 text-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <LogoIcon className="size-4" />
             <span className="text-xs font-semibold tracking-[0.2em] uppercase">
               Moment
             </span>
           </Link>
 
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-bold tracking-tight">
               Bem-vindo de volta
             </h1>
@@ -38,13 +41,13 @@ export default async function SignInPage() {
           </div>
         </div>
 
-        <OAuthButton />
+        <SocialSignInButtons />
 
-        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="text-center text-xs leading-relaxed text-pretty text-muted-foreground">
           Ao continuar, você concorda com os termos de uso e a política de
           privacidade do Moment.
         </p>
       </div>
-    </div>
+    </main>
   )
 }

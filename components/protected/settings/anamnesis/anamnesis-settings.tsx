@@ -1,9 +1,8 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
-import { ClipboardPlusIcon, PlusIcon, SparklesIcon } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -13,7 +12,6 @@ import {
   useAnamnesisTemplateMutations,
 } from "@/hooks/use-anamnesis-template"
 import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
-import { cn } from "@/lib/utils"
 import {
   anamnesisQuestionFormSchema,
   anamnesisSectionFormSchema,
@@ -24,6 +22,8 @@ import {
   type AnamnesisTerm,
 } from "@/server/anamnesis/anamnesis-schema"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
+import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
+import { SettingsSection } from "@/components/protected/settings/shared/settings-section"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
 import {
@@ -45,6 +45,12 @@ import { AnamnesisQuestionDialog } from "./anamnesis-question-dialog"
 import { AnamnesisSectionCard } from "./anamnesis-section-card"
 import { AnamnesisSectionDialog } from "./anamnesis-section-dialog"
 import { AnamnesisTermCard } from "./anamnesis-term-card"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  Add01Icon,
+  SparklesIcon,
+  ClipboardPlusIcon,
+} from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
@@ -310,17 +316,24 @@ export function AnamnesisSettings() {
   const isSubmittingQuestion =
     mutations.createQuestion.isPending || mutations.updateQuestion.isPending
 
+  // Everything short of the template itself sits in one block under the rule.
+  const state = (node: ReactNode) => (
+    <div className="list-enter pt-8" style={enterStyle(2)}>
+      {node}
+    </div>
+  )
+
   const content = (() => {
     if (isLoadingFeatures) {
-      return <Skeleton className="h-40 w-full rounded-xl" />
+      return state(<Skeleton className="h-40 w-full rounded-xl" />)
     }
 
     if (!isEnabled) {
-      return (
+      return state(
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardPlusIcon />
+              <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>Anamnese desativada</EmptyTitle>
             <EmptyDescription>
@@ -342,7 +355,7 @@ export function AnamnesisSettings() {
     }
 
     if (isLoading) {
-      return (
+      return state(
         <div className="flex flex-col gap-4">
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="h-56 w-full rounded-xl" />
@@ -351,7 +364,7 @@ export function AnamnesisSettings() {
     }
 
     if (error || !template) {
-      return (
+      return state(
         <ListErrorState
           title="Não foi possível carregar o modelo"
           onRetry={() => void refetch()}
@@ -360,11 +373,11 @@ export function AnamnesisSettings() {
     }
 
     if (activeSections.length === 0 && archivedItems.length === 0) {
-      return (
+      return state(
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardPlusIcon />
+              <HugeiconsIcon icon={ClipboardPlusIcon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>Nenhuma pergunta ainda</EmptyTitle>
             <EmptyDescription>
@@ -381,12 +394,20 @@ export function AnamnesisSettings() {
                 {mutations.seedTemplate.isPending ? (
                   <Spinner />
                 ) : (
-                  <SparklesIcon data-icon="inline-start" />
+                  <HugeiconsIcon
+                    icon={SparklesIcon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                  />
                 )}
                 Usar modelo sugerido
               </Button>
               <Button variant="outline" onClick={openCreateSection}>
-                <PlusIcon data-icon="inline-start" />
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
                 Criar seção
               </Button>
             </EmptyContent>
@@ -396,86 +417,115 @@ export function AnamnesisSettings() {
     }
 
     return (
-      <div className="flex flex-col gap-4">
-        {activeSections.map((section, index) => (
-          <AnamnesisSectionCard
-            key={section.id}
-            section={{
-              ...section,
-              questions: section.questions.filter(
-                (question) => question.archivedAt === null
-              ),
-            }}
-            canManage={canManage}
-            isFirst={index === 0}
-            isLast={index === activeSections.length - 1}
-            onRename={openRenameSection}
-            onMove={(target, direction) => {
-              void handleMoveSection(target, direction)
-            }}
-            onArchive={(target) => {
-              void handleArchive("section", target.id, true)
-            }}
-            onAddQuestion={openCreateQuestion}
-            onEditQuestion={openEditQuestion}
-            onMoveQuestion={(question, direction) => {
-              void handleMoveQuestion(question, direction)
-            }}
-            onArchiveQuestion={(question) => {
-              void handleArchive("question", question.id, true)
-            }}
-          />
-        ))}
+      <div className="divide-y">
+        <SettingsSection
+          id="anamnesis-questions"
+          index={2}
+          title="Perguntas"
+          description={
+            canManage
+              ? "Seções e perguntas da ficha, na ordem em que o cliente responde."
+              : "Somente proprietários e administradores podem editar o modelo."
+          }
+        >
+          <div className="flex flex-col gap-3">
+            {activeSections.map((section, index) => (
+              <AnamnesisSectionCard
+                key={section.id}
+                section={{
+                  ...section,
+                  questions: section.questions.filter(
+                    (question) => question.archivedAt === null
+                  ),
+                }}
+                canManage={canManage}
+                isFirst={index === 0}
+                isLast={index === activeSections.length - 1}
+                onRename={openRenameSection}
+                onMove={(target, direction) => {
+                  void handleMoveSection(target, direction)
+                }}
+                onArchive={(target) => {
+                  void handleArchive("section", target.id, true)
+                }}
+                onAddQuestion={openCreateQuestion}
+                onEditQuestion={openEditQuestion}
+                onMoveQuestion={(question, direction) => {
+                  void handleMoveQuestion(question, direction)
+                }}
+                onArchiveQuestion={(question) => {
+                  void handleArchive("question", question.id, true)
+                }}
+              />
+            ))}
 
-        {canManage ? (
-          <div>
-            <Button variant="outline" onClick={openCreateSection}>
-              <PlusIcon data-icon="inline-start" />
-              Nova seção
-            </Button>
+            {canManage ? (
+              <button
+                type="button"
+                onClick={openCreateSection}
+                className="flex h-12 items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium text-muted-foreground transition-colors duration-150 hover:border-foreground/30 hover:bg-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2}
+                  aria-hidden
+                  className="size-4"
+                />
+                Nova seção
+              </button>
+            ) : null}
           </div>
+        </SettingsSection>
+
+        {archivedItems.length > 0 ? (
+          <SettingsSection
+            id="anamnesis-archived"
+            index={3}
+            title="Arquivadas"
+            description="Somem da ficha e da impressão, mas as respostas já preenchidas continuam guardadas."
+          >
+            <AnamnesisArchivedCard
+              items={archivedItems}
+              pendingId={pendingId}
+              onRestore={(item) => {
+                void handleArchive(
+                  item.kind,
+                  item.kind === "section" ? item.section.id : item.question.id,
+                  false
+                )
+              }}
+              onDelete={handleDeleteArchived}
+            />
+          </SettingsSection>
         ) : null}
 
-        <AnamnesisArchivedCard
-          items={archivedItems}
-          pendingId={pendingId}
-          onRestore={(item) => {
-            void handleArchive(
-              item.kind,
-              item.kind === "section" ? item.section.id : item.question.id,
-              false
-            )
-          }}
-          onDelete={handleDeleteArchived}
-        />
-
-        <AnamnesisTermCard
-          term={template.term}
-          canManage={canManage}
-          isSaving={mutations.updateTerm.isPending}
-          onSave={handleSaveTerm}
-        />
+        <SettingsSection
+          id="anamnesis-term"
+          index={archivedItems.length > 0 ? 4 : 3}
+          title="Termo de responsabilidade"
+          description="Sai apenas na ficha impressa, acima da linha de assinatura."
+        >
+          <AnamnesisTermCard
+            term={template.term}
+            canManage={canManage}
+            isSaving={mutations.updateTerm.isPending}
+            onSave={handleSaveTerm}
+          />
+        </SettingsSection>
       </div>
     )
   })()
 
   return (
     <>
-      <div className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col">
         <SettingsPageHeader
           title="Anamnese"
           description="Perguntas padrão da ficha clínica dos clientes."
+          context={<OrganizationPill />}
         />
 
-        {!canManage && !isLoading ? (
-          <p className={cn("text-sm text-muted-foreground")}>
-            Somente proprietários e administradores podem editar o modelo.
-          </p>
-        ) : null}
-
-        <div className="list-enter" style={enterStyle(2)}>
-          {content}
-        </div>
+        {content}
       </div>
 
       <AnamnesisSectionDialog
