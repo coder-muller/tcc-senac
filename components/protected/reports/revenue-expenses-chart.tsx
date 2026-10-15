@@ -1,7 +1,15 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Bar, BarChart, CartesianGrid, Cell, XAxis } from "recharts"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from "recharts"
 
 import { useReportSeries } from "@/hooks/use-report-series"
 import { formatPeriodLabel, isCalendarMonthRange } from "@/lib/finances/period"
@@ -17,7 +25,7 @@ import {
   REPORT_GROUP_LABEL,
   type ReportSeriesGroup,
 } from "@/lib/reports/series"
-import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -25,8 +33,26 @@ import { ReportsSeriesEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
 import { ReportGroupToggle } from "./report-group-toggle"
 
+function SeriesLegend() {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+      {(["income", "expense"] as const).map((key) => (
+        <li key={key} className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="size-2 rounded-full"
+            style={{ backgroundColor: chartConfig[key].color }}
+          />
+          {chartConfig[key].label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** The first two of the chart ramp, so the two series read as two series and
- *  not as a verdict — the amounts beneath them already carry the sign. */
+ *  not as a verdict. Income rises from the baseline and expenses hang below it,
+ *  so one column per bucket shows both and the gap between them is the result. */
 const chartConfig = {
   income: {
     label: "Receitas",
@@ -41,6 +67,7 @@ const chartConfig = {
 type ChartPoint = {
   date: string
   income: number
+  /** Negative, so the bar hangs below the baseline. */
   expense: number
 }
 
@@ -74,7 +101,8 @@ function ChartPlotSkeleton() {
         </div>
         <Skeleton className="h-5 w-48" />
       </div>
-      <Skeleton className="h-[240px] w-full" />
+      <Skeleton className="h-[260px] w-full" />
+      <Skeleton className="h-4 w-44" />
     </div>
   )
 }
@@ -97,11 +125,18 @@ function SeriesHeader({
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+        <p className="text-sm font-medium">{label}</p>
+        <p
+          className={cn(
+            "font-heading text-3xl font-semibold tracking-tight tabular-nums",
+            amount < 0 && "text-destructive"
+          )}
+        >
           {formatBRL(amount)}
         </p>
-        <p className="text-sm text-muted-foreground">{detail}</p>
+        <p className="truncate text-sm text-muted-foreground tabular-nums">
+          {detail}
+        </p>
       </div>
       <ReportGroupToggle value={group} range={range} onChange={onGroupChange} />
     </div>
@@ -129,14 +164,14 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
   const chartData: ChartPoint[] = (series ?? []).map((point) => ({
     date: point.date,
     income: canonicalAmountToCents(point.income) / 100,
-    expense: canonicalAmountToCents(point.expense) / 100,
+    expense: -canonicalAmountToCents(point.expense) / 100,
   }))
   const totals = useMemo(
     () =>
       chartData.reduce(
         (acc, point) => ({
           income: acc.income + point.income,
-          expense: acc.expense + point.expense,
+          expense: acc.expense - point.expense,
         }),
         { income: 0, expense: 0 }
       ),
@@ -144,13 +179,13 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
   )
   const activePoint = chartData.find((point) => point.date === activeDate)
   const heroAmount = activePoint
-    ? activePoint.income - activePoint.expense
+    ? activePoint.income + activePoint.expense
     : totals.income - totals.expense
   const heroLabel = activePoint
     ? formatSeriesTooltipLabel(activePoint.date, group)
     : "Receitas x despesas"
   const heroDetail = activePoint
-    ? `Receitas ${formatBRL(activePoint.income)} · Despesas ${formatBRL(activePoint.expense)}`
+    ? `Receitas ${formatBRL(activePoint.income)} · Despesas ${formatBRL(-activePoint.expense)}`
     : `${periodLabel} · ${REPORT_GROUP_LABEL[group]}`
   const isEmpty = series ? isRevenueExpenseSeriesEmpty(series) : false
   const dailyMonthTicks =
@@ -159,49 +194,54 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
       : undefined
 
   return (
-    <Card className="shadow-none">
-      <CardContent className="gap-8">
-        {!series && !errorSeries ? <ChartPlotSkeleton /> : null}
+    <section
+      aria-label="Receitas x despesas"
+      className="flex flex-col gap-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7"
+    >
+      {!series && !errorSeries ? <ChartPlotSkeleton /> : null}
 
-        {errorSeries ? (
-          <ReportsErrorState
-            className="min-h-[240px] border-0"
-            title="Não foi possível carregar o gráfico"
-            onRetry={() => void refetchSeries()}
+      {errorSeries ? (
+        <ReportsErrorState
+          className="min-h-[240px] border-0"
+          title="Não foi possível carregar o gráfico"
+          onRetry={() => void refetchSeries()}
+        />
+      ) : null}
+
+      {series && isEmpty ? (
+        <div className="flex flex-col gap-8">
+          <SeriesHeader
+            label="Receitas x despesas"
+            amount={0}
+            detail={periodLabel}
+            group={group}
+            range={range}
+            onGroupChange={handleGroupChange}
           />
-        ) : null}
+          <ReportsSeriesEmptyState className="border-0 py-8" />
+        </div>
+      ) : null}
 
-        {series && isEmpty ? (
-          <div className="flex flex-col gap-8">
-            <SeriesHeader
-              label="Receitas x despesas"
-              amount={0}
-              detail={periodLabel}
-              group={group}
-              range={range}
-              onGroupChange={handleGroupChange}
-            />
-            <ReportsSeriesEmptyState className="border-0 py-8" />
-          </div>
-        ) : null}
-
-        {series && !isEmpty && !errorSeries ? (
-          <div className="flex flex-col gap-8">
-            <SeriesHeader
-              label={heroLabel}
-              amount={heroAmount}
-              detail={heroDetail}
-              group={group}
-              range={range}
-              onGroupChange={handleGroupChange}
-            />
+      {series && !isEmpty && !errorSeries ? (
+        <div className="flex flex-col gap-8">
+          <SeriesHeader
+            label={heroLabel}
+            amount={heroAmount}
+            detail={heroDetail}
+            group={group}
+            range={range}
+            onGroupChange={handleGroupChange}
+          />
+          <div className="flex flex-col gap-4">
             <ChartContainer
               config={chartConfig}
-              className="aspect-auto h-[240px] w-full"
+              className="aspect-auto h-[260px] w-full"
             >
               <BarChart
                 accessibilityLayer
                 data={chartData}
+                stackOffset="sign"
+                barCategoryGap="24%"
                 margin={{ top: 4, right: 4, left: 4, bottom: 0 }}
                 onMouseMove={(state) => {
                   const next =
@@ -215,7 +255,14 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                 <CartesianGrid
                   vertical={false}
                   stroke="var(--border)"
-                  strokeOpacity={0.7}
+                  strokeOpacity={0.5}
+                  strokeDasharray="2 4"
+                />
+                <YAxis hide domain={["auto", "auto"]} />
+                <ReferenceLine
+                  y={0}
+                  stroke="var(--foreground)"
+                  strokeOpacity={0.18}
                 />
                 <XAxis
                   dataKey="date"
@@ -230,9 +277,14 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                 />
                 <Bar
                   dataKey="income"
+                  stackId="flow"
                   fill="var(--color-income)"
-                  radius={[2, 2, 0, 0]}
-                  maxBarSize={22}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={20}
+                  isAnimationActive="auto"
+                  animationBegin={0}
+                  animationDuration={600}
+                  animationEasing="ease-out"
                 >
                   {chartData.map((point) => (
                     <Cell
@@ -245,9 +297,14 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                 </Bar>
                 <Bar
                   dataKey="expense"
+                  stackId="flow"
                   fill="var(--color-expense)"
-                  radius={[2, 2, 0, 0]}
-                  maxBarSize={22}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={20}
+                  isAnimationActive="auto"
+                  animationBegin={140}
+                  animationDuration={600}
+                  animationEasing="ease-out"
                 >
                   {chartData.map((point) => (
                     <Cell
@@ -260,9 +317,10 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
                 </Bar>
               </BarChart>
             </ChartContainer>
+            <SeriesLegend />
           </div>
-        ) : null}
-      </CardContent>
-    </Card>
+        </div>
+      ) : null}
+    </section>
   )
 }
