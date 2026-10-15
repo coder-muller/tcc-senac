@@ -455,12 +455,14 @@ function LedgerRow({
       <div className="flex w-28 shrink-0 items-center justify-end gap-1 max-sm:w-auto">
         {canPay ? (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={isBusy}
             onClick={onPay}
             aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
-            className="max-sm:hidden"
+            // Quiet until the row is in play: muted text on no surface, the
+            // ink coming back under the pointer or focus.
+            className="text-muted-foreground group-focus-within/row:text-foreground max-sm:hidden [@media(hover:hover)]:group-hover/row:text-foreground"
           >
             <HugeiconsIcon
               icon={Cash01Icon}
