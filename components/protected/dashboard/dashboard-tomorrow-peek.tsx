@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { format } from "date-fns"
+import { format, startOfDay } from "date-fns"
 
 import { isEventCanceled, toISODate, type CalendarEvent } from "@/lib/calendar"
 import { formatEventCount } from "@/lib/customers/agenda"
@@ -14,10 +14,14 @@ type DashboardTomorrowPeekProps = {
   tomorrow: Date
 }
 
-function describeTomorrow(events: CalendarEvent[]) {
+function describeTomorrow(events: CalendarEvent[], tomorrow: Date) {
   if (events.length === 0) return "Nada marcado"
 
-  const first = events.find((event) => !event.allDay)
+  // An overnight event from today runs into tomorrow but doesn't start
+  // there, so it counts without being named as the first.
+  const first = events.find(
+    (event) => !event.allDay && event.start >= startOfDay(tomorrow)
+  )
   const count = formatEventCount(events.length)
 
   if (!first) return count
@@ -45,7 +49,7 @@ export function DashboardTomorrowPeek({
         Amanhã
       </span>
       <span className="min-w-0 flex-1 truncate text-sm">
-        {describeTomorrow(tomorrowEvents)}
+        {describeTomorrow(tomorrowEvents, tomorrow)}
       </span>
       <HugeiconsIcon
         icon={ArrowRight01Icon}
