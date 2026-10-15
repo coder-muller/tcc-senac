@@ -1,23 +1,24 @@
 "use server"
 
-import { and, count, desc, or } from "drizzle-orm"
+import { and, count, desc, isNull, or } from "drizzle-orm"
 
 import { requirePlatformAdmin } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { users } from "@/lib/db/schema"
+import { trialEndsAt } from "@/lib/verification/trial"
 
 import {
-  getAdminListSchema,
+  getAdminUsersSchema,
   type AdminUserListItem,
-  type GetAdminListInput,
+  type GetAdminUsersInput,
   type PaginatedAdminResult,
 } from "./admin-schema"
 import { ilikeContains } from "./ilike"
 
 export async function getAdminUsers(
-  input: GetAdminListInput
+  input: GetAdminUsersInput
 ): Promise<PaginatedAdminResult<AdminUserListItem> | { error: string }> {
-  const parsed = getAdminListSchema.safeParse(input)
+  const parsed = getAdminUsersSchema.safeParse(input)
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" }
@@ -29,7 +30,7 @@ export async function getAdminUsers(
     return { error: session.error }
   }
 
-  const { search, page, limit } = parsed.data
+  const { search, page, limit, verification } = parsed.data
   const filters = []
 
   if (search) {
@@ -41,6 +42,10 @@ export async function getAdminUsers(
     if (match) {
       filters.push(match)
     }
+  }
+
+  if (verification === "unverified") {
+    filters.push(isNull(users.verifiedAt))
   }
 
   const where = filters.length > 0 ? and(...filters) : undefined
@@ -55,6 +60,8 @@ export async function getAdminUsers(
         role: users.role,
         banned: users.banned,
         createdAt: users.createdAt,
+        verifiedAt: users.verifiedAt,
+        trialStartedAt: users.trialStartedAt,
       })
       .from(users)
       .where(where)
@@ -73,6 +80,8 @@ export async function getAdminUsers(
       role: row.role,
       banned: row.banned ?? false,
       createdAt: row.createdAt,
+      verifiedAt: row.verifiedAt,
+      trialEndsAt: row.trialStartedAt ? trialEndsAt(row.trialStartedAt) : null,
     })),
     total: totalRows[0]?.total ?? 0,
     viewerId: session.user.id,
