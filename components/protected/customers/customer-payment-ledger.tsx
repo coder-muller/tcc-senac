@@ -442,6 +442,27 @@ function LedgerRow({
         </span>
       </div>
 
+      {canPay ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isBusy}
+          onClick={onPay}
+          aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
+          // Out of sight until the row is pointed at or focused. It sits
+          // before the amount, so the figures stay flush right whether or
+          // not a row can be paid. Touch screens have no hover, so there it
+          // simply stays.
+          className="transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
+        >
+          <HugeiconsIcon
+            icon={Cash01Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+          />
+          Pagar
+        </Button>
+      ) : null}
       <span
         className={cn(
           "shrink-0 text-right font-heading text-base font-semibold tracking-tight",
@@ -452,27 +473,7 @@ function LedgerRow({
         {amount}
       </span>
 
-      <div className="flex w-28 shrink-0 items-center justify-end gap-1 max-sm:w-auto">
-        {canPay ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isBusy}
-            onClick={onPay}
-            aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
-            // Out of sight until the row is pointed at or focused; its slot
-            // stays reserved so the amount never shifts. Touch screens have
-            // no hover, so there it simply stays.
-            className="transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
-          >
-            <HugeiconsIcon
-              icon={Cash01Icon}
-              strokeWidth={2}
-              data-icon="inline-start"
-            />
-            Pagar
-          </Button>
-        ) : null}
+      <div className="flex shrink-0 items-center justify-end">
         <span className="inline-flex transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
           <CustomerPaymentRowActions
             payment={payment}
@@ -569,7 +570,7 @@ export function CustomerPaymentLedgerSkeleton() {
               <Skeleton className="h-3 w-48" />
             </div>
             <Skeleton className="h-4 w-20" />
-            <div className="w-28 max-sm:w-8" />
+            <div className="w-8" />
           </div>
         ))}
       </div>
