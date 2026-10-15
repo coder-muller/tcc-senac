@@ -160,7 +160,7 @@ export function CustomerPaymentBalanceBoard({
               </span>
               <span
                 className={cn(
-                  "truncate font-heading text-base font-semibold tracking-tight tabular-nums sm:text-lg",
+                  "truncate font-heading text-base font-semibold tracking-tight sm:text-lg",
                   status === "overdue" && total.count > 0 && "text-destructive"
                 )}
               >
@@ -444,7 +444,7 @@ function LedgerRow({
 
       <span
         className={cn(
-          "shrink-0 text-right font-heading text-base font-semibold tracking-tight tabular-nums",
+          "shrink-0 text-right font-heading text-base font-semibold tracking-tight",
           isPaid && "font-medium text-muted-foreground",
           isOverdue && "text-destructive"
         )}
@@ -455,14 +455,15 @@ function LedgerRow({
       <div className="flex w-28 shrink-0 items-center justify-end gap-1 max-sm:w-auto">
         {canPay ? (
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             disabled={isBusy}
             onClick={onPay}
             aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
-            // Quiet until the row is in play: muted text on no surface, the
-            // ink coming back under the pointer or focus.
-            className="text-muted-foreground group-focus-within/row:text-foreground max-sm:hidden [@media(hover:hover)]:group-hover/row:text-foreground"
+            // Out of sight until the row is pointed at or focused; its slot
+            // stays reserved so the amount never shifts. Touch screens have
+            // no hover, so there it simply stays.
+            className="transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
           >
             <HugeiconsIcon
               icon={Cash01Icon}
