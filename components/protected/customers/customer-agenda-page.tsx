@@ -8,10 +8,9 @@ import {
   type CSSProperties,
 } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import type { RowSelectionState } from "@tanstack/react-table"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { toast } from "sonner"
@@ -25,7 +24,6 @@ import {
   isEventCanceled,
   seriesFormSchema,
   startOfLocalDay,
-  toISODate,
   type CalendarEvent,
   type SeriesFormValues,
 } from "@/lib/calendar"
@@ -50,10 +48,10 @@ import {
 } from "@/components/ui/empty"
 
 import {
-  agendaColumnClassName,
-  buildCustomerAgendaColumns,
-  CustomerAgendaSkeletonRows,
-} from "./customer-agenda-columns"
+  CustomerAgendaNextUp,
+  CustomerAgendaTimeline,
+  CustomerAgendaTimelineSkeleton,
+} from "./customer-agenda-timeline"
 import { CustomerSectionHeader } from "./customer-section-header"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
@@ -62,7 +60,6 @@ import {
   ListFilterMenu,
   type FilterOption,
 } from "@/components/protected/list/list-filter-menu"
-import { ListTable } from "@/components/protected/list/list-table"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -104,7 +101,6 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 export function CustomerAgendaPage() {
   const { customerId } = useParams<{ customerId: string }>()
-  const router = useRouter()
 
   const {
     events,
@@ -188,7 +184,7 @@ export function CustomerAgendaPage() {
     }
   }
 
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
   const now = useCalendarNow()
 
   // The rows on screen are the only ones the toolbar can count and the
@@ -295,19 +291,18 @@ export function CustomerAgendaPage() {
     }
   }
 
-  const columns = useMemo(
-    () =>
-      buildCustomerAgendaColumns({
-        canUpdate,
-        canDelete,
-        busyEventIds,
-        onRestore: (event) => void handleRestore(event),
-        onDelete: handleRequestDelete,
-      }),
-    [busyEventIds, canDelete, canUpdate, handleRequestDelete, handleRestore]
-  )
-
-  const showActions = canUpdate || canDelete
+  // "Próximos primeiro" reads like a calendar, future then past, so it is
+  // the one order where a "now" line and a next-up card make sense.
+  const runsFromNow = sort === "date" && filter === "all"
+  const nextUp =
+    now !== null &&
+    sort === "date" &&
+    (filter === "all" || filter === "upcoming") &&
+    page === 1 &&
+    !search
+      ? (events?.find((event) => event.end > now && !isEventCanceled(event)) ??
+        null)
+      : null
   const isDeleting = deleteMutation.isPending || deleteManyMutation.isPending
 
   const emptyState =
@@ -391,6 +386,12 @@ export function CustomerAgendaPage() {
           </CustomerSectionHeader>
         </div>
 
+        {nextUp && now ? (
+          <div className="list-enter" style={enterStyle(2)}>
+            <CustomerAgendaNextUp event={nextUp} now={now} />
+          </div>
+        ) : null}
+
         <div className="list-enter" style={enterStyle(2)}>
           <ListToolbar
             search={searchInput}
@@ -432,34 +433,39 @@ export function CustomerAgendaPage() {
               />
             </ListCard>
           ) : (
-            <ListCard>
-              <ListTable
-                columns={columns}
-                data={events}
-                getRowId={(event) => event.id}
-                isLoading={isLoading}
-                isFetching={isFetching}
-                rowSelection={rowSelection}
-                onRowSelectionChange={setRowSelection}
-                enableRowSelection={canDelete}
-                columnClassName={agendaColumnClassName}
-                hiddenColumnIds={showActions ? [] : ["actions"]}
-                skeletonRows={
-                  <CustomerAgendaSkeletonRows showActions={showActions} />
-                }
-                emptyState={emptyState}
-                onRowClick={(event) =>
-                  router.push(`/calendar?date=${toISODate(event.start)}`)
-                }
-                // The list opens on everything, so what already happened
-                // steps back and what is still to come reads first.
-                rowClassName={(event) =>
-                  cn(
-                    now !== null && event.end <= now && "opacity-60",
-                    isEventCanceled(event) && "text-muted-foreground"
-                  )
-                }
-              />
+            <ListCard
+              className={cn(
+                "transition-opacity duration-150 ease-out",
+                isFetching && !isLoading && "opacity-70"
+              )}
+            >
+              {isLoading ? (
+                <CustomerAgendaTimelineSkeleton />
+              ) : events && events.length > 0 ? (
+                <CustomerAgendaTimeline
+                  events={events}
+                  now={now}
+                  showNowLine={runsFromNow}
+                  isFirstPage={!hasPreviousPage}
+                  isLastPage={!hasNextPage}
+                  selection={rowSelection}
+                  onSelectionChange={(id, selected) =>
+                    setRowSelection((current) => {
+                      const next = { ...current }
+                      if (selected) next[id] = true
+                      else delete next[id]
+                      return next
+                    })
+                  }
+                  canUpdate={canUpdate}
+                  canDelete={canDelete}
+                  busyEventIds={busyEventIds}
+                  onRestore={(event) => void handleRestore(event)}
+                  onDelete={handleRequestDelete}
+                />
+              ) : (
+                emptyState
+              )}
 
               {events ? (
                 <ListPagination
