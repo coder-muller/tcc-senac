@@ -4,11 +4,14 @@ import { useSyncExternalStore } from "react"
 
 const listeners = new Set<() => void>()
 
+/** Other tabs announce their marks through `storage`, so one dismissal does. */
 function subscribe(listener: () => void) {
   listeners.add(listener)
+  window.addEventListener("storage", listener)
 
   return () => {
     listeners.delete(listener)
+    window.removeEventListener("storage", listener)
   }
 }
 
