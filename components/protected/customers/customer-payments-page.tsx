@@ -70,6 +70,7 @@ import {
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
 import { CustomerSectionHeader } from "./customer-section-header"
+import { SelectPageButton } from "./list-select-page-button"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
@@ -559,6 +560,10 @@ export function CustomerPaymentsPage() {
       canPayPayment(payment, rowPermissions),
     [rowPermissions]
   )
+  const selectablePayments = useMemo(
+    () => (payments ?? []).filter(isSelectable),
+    [isSelectable, payments]
+  )
 
   const isDeleting =
     deleteMutation.isPending ||
@@ -664,24 +669,37 @@ export function CustomerPaymentsPage() {
             onClearSelection={() => setRowSelection({})}
             hotkeysEnabled={!isOverlayOpen}
             selectionActions={
-              payableSelected.length > 0 ? (
-                <Button
-                  size="sm"
-                  onClick={() => handleOpenPayMany(payableSelected)}
-                >
-                  <HugeiconsIcon
-                    icon={Cash01Icon}
-                    strokeWidth={2}
-                    data-icon="inline-start"
-                  />
-                  Pagar
-                  {payableSelected.length !== selectedPayments.length ? (
-                    <span className="tabular-nums">
-                      ({payableSelected.length})
-                    </span>
-                  ) : null}
-                </Button>
-              ) : null
+              <>
+                <SelectPageButton
+                  selectedCount={selectedPayments.length}
+                  eligibleCount={selectablePayments.length}
+                  onSelectPage={() =>
+                    setRowSelection(
+                      Object.fromEntries(
+                        selectablePayments.map((payment) => [payment.id, true])
+                      )
+                    )
+                  }
+                />
+                {payableSelected.length > 0 ? (
+                  <Button
+                    size="sm"
+                    onClick={() => handleOpenPayMany(payableSelected)}
+                  >
+                    <HugeiconsIcon
+                      icon={Cash01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                    />
+                    Pagar
+                    {payableSelected.length !== selectedPayments.length ? (
+                      <span className="tabular-nums">
+                        ({payableSelected.length})
+                      </span>
+                    ) : null}
+                  </Button>
+                ) : null}
+              </>
             }
           >
             <ListFilterMenu

@@ -53,6 +53,7 @@ import {
   CustomerAgendaTimelineSkeleton,
 } from "./customer-agenda-timeline"
 import { CustomerSectionHeader } from "./customer-section-header"
+import { SelectPageButton } from "./list-select-page-button"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
@@ -402,6 +403,21 @@ export function CustomerAgendaPage() {
             selectionLabel="Ações para os eventos selecionados"
             onDeleteSelected={() => handleRequestDelete(selectedEvents)}
             onClearSelection={() => setRowSelection({})}
+            selectionActions={
+              canDelete && events ? (
+                <SelectPageButton
+                  selectedCount={selectedEvents.length}
+                  eligibleCount={events.length}
+                  onSelectPage={() =>
+                    setRowSelection(
+                      Object.fromEntries(
+                        events.map((event) => [event.id, true])
+                      )
+                    )
+                  }
+                />
+              ) : null
+            }
             hotkeysEnabled={!isDeleteOpen && !isSeriesDialogOpen}
           >
             <ListFilterMenu
