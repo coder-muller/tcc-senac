@@ -31,12 +31,44 @@ export const usersColumnClassName: Record<string, string> = {
   actions: "w-14 pr-3 text-right",
 }
 
+export type AdminUserPendingAction =
+  | "ban"
+  | "unban"
+  | "verify"
+  | "unverify"
+  | "renew-trial"
+  | "revoke"
+  | "delete"
+  | null
+
+function getUserStatus(user: AdminUserListItem) {
+  if (user.banned) {
+    return { label: "Banido", variant: "destructive" as const }
+  }
+
+  if (user.verifiedAt) {
+    return { label: "Verificado", variant: "outline" as const }
+  }
+
+  if (user.trialEndsAt && new Date(user.trialEndsAt) > new Date()) {
+    return {
+      label: `Teste até ${format(new Date(user.trialEndsAt), "dd/MM")}`,
+      variant: "secondary" as const,
+    }
+  }
+
+  return { label: "Não verificado", variant: "secondary" as const }
+}
+
 export type UsersColumnsProps = {
   viewerId: string
-  pendingAction: "ban" | "unban" | "revoke" | "delete" | null
+  pendingAction: AdminUserPendingAction
   pendingUserId: string | null
   onBan: (userId: string, onSuccess: () => void) => void
   onUnban: (userId: string, onSuccess: () => void) => void
+  onVerify: (userId: string, onSuccess: () => void) => void
+  onUnverify: (userId: string, onSuccess: () => void) => void
+  onRenewTrial: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
 }
@@ -47,6 +79,9 @@ export function buildUsersColumns({
   pendingUserId,
   onBan,
   onUnban,
+  onVerify,
+  onUnverify,
+  onRenewTrial,
   onRevokeSessions,
   onDelete,
 }: UsersColumnsProps) {
@@ -96,17 +131,13 @@ export function buildUsersColumns({
       header: "Papel",
       cell: ({ getValue }) => getPlatformRoleLabel(getValue()),
     }),
-    columnHelper.accessor("banned", {
+    columnHelper.display({
       id: "status",
       header: "Status",
-      cell: ({ getValue }) => {
-        const banned = getValue()
+      cell: ({ row }) => {
+        const status = getUserStatus(row.original)
 
-        return (
-          <Badge variant={banned ? "destructive" : "outline"}>
-            {banned ? "Banido" : "Ativo"}
-          </Badge>
-        )
+        return <Badge variant={status.variant}>{status.label}</Badge>
       },
     }),
     columnHelper.accessor("createdAt", {
@@ -144,11 +175,23 @@ export function buildUsersColumns({
               user={user}
               onBan={onBan}
               onUnban={onUnban}
+              onVerify={onVerify}
+              onUnverify={onUnverify}
+              onRenewTrial={onRenewTrial}
               onRevokeSessions={onRevokeSessions}
               onDelete={onDelete}
               isBanning={pendingAction === "ban" && pendingUserId === user.id}
               isUnbanning={
                 pendingAction === "unban" && pendingUserId === user.id
+              }
+              isVerifying={
+                pendingAction === "verify" && pendingUserId === user.id
+              }
+              isUnverifying={
+                pendingAction === "unverify" && pendingUserId === user.id
+              }
+              isRenewingTrial={
+                pendingAction === "renew-trial" && pendingUserId === user.id
               }
               isRevokingSessions={
                 pendingAction === "revoke" && pendingUserId === user.id

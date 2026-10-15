@@ -127,15 +127,20 @@ export function AdminUsers() {
     refetchUsers,
     banUserMutation,
     unbanUserMutation,
+    verifyUserMutation,
+    unverifyUserMutation,
+    renewTrialMutation,
     revokeSessionsMutation,
     deleteUserMutation,
     bulkUsersMutation,
     handlePageChange,
     handleSearchChange,
+    handleUnverifiedOnlyChange,
     page,
     limit,
     search,
     searchInput,
+    unverifiedOnly,
     hasNextPage,
     hasPreviousPage,
   } = useAdminUsers()
@@ -152,8 +157,12 @@ export function AdminUsers() {
   // the selection was about.
   const [previousSearch, setPreviousSearch] = useState(search)
 
-  if (search !== previousSearch) {
+  const [previousUnverifiedOnly, setPreviousUnverifiedOnly] =
+    useState(unverifiedOnly)
+
+  if (search !== previousSearch || unverifiedOnly !== previousUnverifiedOnly) {
     setPreviousSearch(search)
+    setPreviousUnverifiedOnly(unverifiedOnly)
     setRowSelection({})
   }
 
@@ -278,47 +287,69 @@ export function AdminUsers() {
           action: "unban" as const,
           userId: unbanUserMutation.variables?.userId ?? null,
         }
-      : revokeSessionsMutation.isPending
+      : verifyUserMutation.isPending
         ? {
-            action: "revoke" as const,
-            userId: revokeSessionsMutation.variables?.userId ?? null,
+            action: "verify" as const,
+            userId: verifyUserMutation.variables?.userId ?? null,
           }
-        : deleteUserMutation.isPending
+        : unverifyUserMutation.isPending
           ? {
-              action: "delete" as const,
-              userId: deleteUserMutation.variables?.userId ?? null,
+              action: "unverify" as const,
+              userId: unverifyUserMutation.variables?.userId ?? null,
             }
-          : { action: null, userId: null }
+          : renewTrialMutation.isPending
+            ? {
+                action: "renew-trial" as const,
+                userId: renewTrialMutation.variables?.userId ?? null,
+              }
+            : revokeSessionsMutation.isPending
+              ? {
+                  action: "revoke" as const,
+                  userId: revokeSessionsMutation.variables?.userId ?? null,
+                }
+              : deleteUserMutation.isPending
+                ? {
+                    action: "delete" as const,
+                    userId: deleteUserMutation.variables?.userId ?? null,
+                  }
+                : { action: null, userId: null }
 
   const isSearching = search !== ""
+  const isFiltering = isSearching || unverifiedOnly
 
   const emptyState = (
     <Empty className="border-0 py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          {isSearching ? (
+          {isFiltering ? (
             <HugeiconsIcon icon={SearchIcon} strokeWidth={2} />
           ) : (
             <HugeiconsIcon icon={UserGroupIcon} strokeWidth={2} />
           )}
         </EmptyMedia>
         <EmptyTitle className="text-base">
-          {isSearching ? "Nenhum usuário encontrado" : "Nenhum usuário"}
+          {isFiltering ? "Nenhum usuário encontrado" : "Nenhum usuário"}
         </EmptyTitle>
         <EmptyDescription>
           {isSearching
             ? "Nenhum usuário corresponde à busca."
-            : "Os usuários da plataforma aparecem aqui."}
+            : unverifiedOnly
+              ? "Todas as contas estão verificadas."
+              : "Os usuários da plataforma aparecem aqui."}
         </EmptyDescription>
       </EmptyHeader>
-      {isSearching ? (
+      {isFiltering ? (
         <EmptyContent>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleSearchChange("")}
+            onClick={() =>
+              isSearching
+                ? handleSearchChange("")
+                : handleUnverifiedOnlyChange(false)
+            }
           >
-            Limpar busca
+            {isSearching ? "Limpar busca" : "Mostrar todos"}
           </Button>
         </EmptyContent>
       ) : null}
@@ -405,7 +436,16 @@ export function AdminUsers() {
                 </DropdownMenuContent>
               </DropdownMenu>
             }
-          />
+          >
+            <Button
+              variant={unverifiedOnly ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={unverifiedOnly}
+              onClick={() => handleUnverifiedOnlyChange(!unverifiedOnly)}
+            >
+              Não verificados
+            </Button>
+          </ListToolbar>
         </div>
 
         <div className="list-enter" style={enterStyle(3)}>
@@ -445,6 +485,24 @@ export function AdminUsers() {
                       },
                       onError: handleMutationError,
                     }
+                  )
+                }
+                onVerify={(userId, onSuccess) =>
+                  verifyUserMutation.mutate(
+                    { userId },
+                    { onSuccess, onError: handleMutationError }
+                  )
+                }
+                onUnverify={(userId, onSuccess) =>
+                  unverifyUserMutation.mutate(
+                    { userId },
+                    { onSuccess, onError: handleMutationError }
+                  )
+                }
+                onRenewTrial={(userId, onSuccess) =>
+                  renewTrialMutation.mutate(
+                    { userId },
+                    { onSuccess, onError: handleMutationError }
                   )
                 }
                 onRevokeSessions={(userId, onSuccess) =>

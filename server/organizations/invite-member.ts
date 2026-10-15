@@ -6,6 +6,7 @@ import { isAPIError } from "better-auth/api"
 import { auth } from "@/lib/auth/server"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
+import { getOrganizationAccess } from "@/server/verification/get-organization-access"
 
 import { getActiveMemberContext } from "./get-active-member"
 import {
@@ -41,6 +42,15 @@ export async function inviteMember(
 
   if ("error" in context) {
     return { error: context.error }
+  }
+
+  const access = await getOrganizationAccess(context.data.organizationId)
+
+  if (access.status !== "verified") {
+    return {
+      error:
+        "Convidar membros fica disponível depois que sua conta for verificada",
+    }
   }
 
   const requestHeaders = await headers()

@@ -9,6 +9,10 @@ import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { env } from "@/lib/env"
 import { deleteOwnedOrganizations } from "@/server/account/delete-owned-organizations"
+import {
+  assertCanInvite,
+  claimOrganizationCreation,
+} from "@/server/verification/organization-hooks"
 
 export const auth = betterAuth({
   appName: "Moment",
@@ -45,6 +49,11 @@ export const auth = betterAuth({
   },
 
   user: {
+    /** Set by a platform admin; until then the user runs on a 7-day trial. */
+    additionalFields: {
+      verifiedAt: { type: "date", required: false, input: false },
+      trialStartedAt: { type: "date", required: false, input: false },
+    },
     deleteUser: {
       enabled: true,
       beforeDelete: async (user) => {
@@ -57,6 +66,14 @@ export const auth = betterAuth({
     organization({
       ac,
       roles: organizationRoles,
+      organizationHooks: {
+        beforeCreateOrganization: async ({ user }) => {
+          await claimOrganizationCreation(user.id)
+        },
+        beforeCreateInvitation: async ({ organization }) => {
+          await assertCanInvite(organization.id)
+        },
+      },
     }),
     admin(),
     /** The last login method lives only in a cookie (no database column). */

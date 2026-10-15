@@ -1,11 +1,14 @@
 "use server"
 
 import { headers } from "next/headers"
+import { isAPIError } from "better-auth/api"
 
 import { auth } from "@/lib/auth/server"
 import { getSession } from "@/lib/auth/session"
 
 import { insertDefaultCategories } from "@/server/categories/insert-default-categories"
+import { getUserVerification } from "@/server/verification/get-organization-access"
+import { releaseTrial } from "@/server/verification/start-trial"
 
 import { createDefaultOrganizationLogo } from "@/lib/organizations/default-organization-logo"
 import { generateUniqueSlug } from "./generate-slug"
@@ -30,6 +33,12 @@ export async function createOrganization(
   if (!session) {
     return { error: "Não autorizado" }
   }
+
+  // The organization plugin claims the trial; knowing it was free before lets
+  // a failed create hand it back.
+  const verification = await getUserVerification(session.user.id)
+  const mayClaimTrial =
+    !verification?.verifiedAt && !verification?.trialStartedAt
 
   const name = result.data.name
   const slug = await generateUniqueSlug(name)
@@ -70,7 +79,18 @@ export async function createOrganization(
         logo: organization.logo ?? null,
       },
     }
-  } catch {
+  } catch (error) {
+    // A refused claim means another request holds the trial; leave it there.
+    if (isAPIError(error) && error.status === "FORBIDDEN") {
+      return {
+        error: error.body?.message ?? "Não foi possível criar a empresa",
+      }
+    }
+
+    if (mayClaimTrial) {
+      await releaseTrial(session.user.id).catch(() => {})
+    }
+
     return { error: "Não foi possível criar a empresa" }
   }
 }

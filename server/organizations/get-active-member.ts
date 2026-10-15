@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members } from "@/lib/db/schema"
+import { getOrganizationAccess } from "@/server/verification/get-organization-access"
 
 export type ActiveMemberContext = {
   userId: string
@@ -28,19 +29,27 @@ export async function getActiveMemberContext(): Promise<
     return { error: "Nenhuma empresa ativa" }
   }
 
-  const [member] = await db
-    .select({ id: members.id, role: members.role })
-    .from(members)
-    .where(
-      and(
-        eq(members.organizationId, organizationId),
-        eq(members.userId, session.user.id)
+  const [[member], access] = await Promise.all([
+    db
+      .select({ id: members.id, role: members.role })
+      .from(members)
+      .where(
+        and(
+          eq(members.organizationId, organizationId),
+          eq(members.userId, session.user.id)
+        )
       )
-    )
-    .limit(1)
+      .limit(1),
+    getOrganizationAccess(organizationId),
+  ])
 
   if (!member) {
     return { error: "Você não é membro desta empresa" }
+  }
+
+  // A blocked organization (owner unverified past the trial) stops every org-scoped action here.
+  if (access.status === "blocked") {
+    return { error: "Sua conta precisa ser verificada para continuar" }
   }
 
   return {

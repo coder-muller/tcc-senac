@@ -20,6 +20,10 @@ export const getAdminListSchema = z.object({
     .default(10),
 })
 
+export const getAdminUsersSchema = getAdminListSchema.extend({
+  verification: z.enum(["all", "unverified"]).default("all"),
+})
+
 export const adminUserIdSchema = z.object({
   userId: z.string().min(1, "Usuário inválido"),
 })
@@ -30,6 +34,8 @@ export const adminOrganizationIdSchema = z.object({
 
 export type GetAdminListInput = z.input<typeof getAdminListSchema>
 export type GetAdminListData = z.output<typeof getAdminListSchema>
+export type GetAdminUsersInput = z.input<typeof getAdminUsersSchema>
+export type GetAdminUsersData = z.output<typeof getAdminUsersSchema>
 export type AdminUserIdInput = z.input<typeof adminUserIdSchema>
 export type AdminOrganizationIdInput = z.input<typeof adminOrganizationIdSchema>
 
@@ -41,6 +47,8 @@ export type AdminUserListItem = {
   role: string | null
   banned: boolean
   createdAt: Date
+  verifiedAt: Date | null
+  trialEndsAt: Date | null
 }
 
 export type AdminOrganizationListItem = {
