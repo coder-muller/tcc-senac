@@ -45,12 +45,15 @@ export default async function ProtectedLayout({
   const openRows = membershipRows.filter(
     (org) => access.get(org.id)?.status !== "blocked"
   )
-  const verificationReason =
-    membershipRows.length > 0
+  // The create form depends on this user alone: a verified member, or one
+  // whose own trial is still unclaimed, can always start a company.
+  const canCreateOrganization =
+    Boolean(verification?.verifiedAt) || !verification?.trialStartedAt
+  const verificationReason = canCreateOrganization
+    ? null
+    : membershipRows.length > 0
       ? "trial-ended"
-      : !verification?.verifiedAt && verification?.trialStartedAt
-        ? "trial-used"
-        : null
+      : "trial-used"
 
   if (openRows.length === 0) {
     const invitations = await getPendingInvitations({ limit: 100 })
