@@ -54,7 +54,8 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             to={to}
             onChange={handlePeriodChange}
             align="end"
-            className="self-start sm:-mr-2 sm:self-auto"
+            appearance="outlined"
+            className="self-start sm:self-auto"
           />
         ) : null}
       </div>
