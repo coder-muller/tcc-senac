@@ -13,6 +13,7 @@ import {
   buildCategoryBreakdown,
   categoryKeyToIds,
   isCategoryBreakdownEmpty,
+  MAX_NAMED_CATEGORY_SLICES,
   OTHER_CATEGORY_KEY,
   parseReportCategoryKey,
   REPORT_CATEGORY_PARAM,
@@ -81,6 +82,11 @@ type CategoryRibbonProps = {
  * The whole period as one strip, each category taking its share of the width.
  * It is a pointer shortcut only: the list below carries the same choices to
  * keyboards and screen readers, so the strip stays out of the tab order.
+ *
+ * Segments are keyed by rank, not by category, and every slot always exists:
+ * switching between income and expenses, or to another period, reshapes the
+ * same five segments instead of drawing a new strip. An unused slot collapses
+ * to nothing, its leading gap included.
  */
 function CategoryRibbon({
   slices,
@@ -92,22 +98,37 @@ function CategoryRibbon({
     <div
       aria-hidden
       style={{ animationDelay: "120ms" }}
-      className="flex h-10 animate-bar-draw gap-0.5 motion-reduce:animate-quiet-fade"
+      className="flex h-10 animate-bar-draw motion-reduce:animate-quiet-fade"
     >
-      {slices.map((slice) => (
-        <div
-          key={slice.key}
-          className="min-w-1 cursor-pointer rounded-md transition-[opacity,flex-grow] duration-150 ease-out motion-reduce:transition-none"
-          style={{
-            flexGrow: slice.cents,
-            flexBasis: 0,
-            backgroundColor: slice.color,
-            opacity: highlightKey && slice.key !== highlightKey ? 0.28 : 1,
-          }}
-          onMouseEnter={() => onActiveKeyChange(slice.key)}
-          onClick={() => onSelect(slice.key)}
-        />
-      ))}
+      {Array.from({ length: MAX_NAMED_CATEGORY_SLICES }, (_, index) => {
+        const slice = slices[index]
+
+        return (
+          <div
+            key={index}
+            className={cn(
+              "rounded-md border-transparent bg-clip-padding",
+              "[transition:opacity_150ms_var(--ease-out-strong),flex-grow_500ms_var(--ease-in-out-strong),background-color_500ms_var(--ease-in-out-strong),border-width_500ms_var(--ease-in-out-strong)]",
+              "motion-reduce:[transition:opacity_150ms_ease-out]",
+              slice && "cursor-pointer"
+            )}
+            style={{
+              flexGrow: slice ? Math.max(slice.percent, 0.1) : 0,
+              flexBasis: 0,
+              minWidth: slice ? 4 : 0,
+              borderInlineStartWidth: slice && index > 0 ? 2 : 0,
+              backgroundColor:
+                slice?.color ??
+                slices.at(-1)?.color ??
+                "var(--muted-foreground)",
+              opacity:
+                highlightKey && slice && slice.key !== highlightKey ? 0.28 : 1,
+            }}
+            onMouseEnter={() => onActiveKeyChange(slice?.key ?? null)}
+            onClick={() => (slice ? onSelect(slice.key) : undefined)}
+          />
+        )
+      })}
     </div>
   )
 }
