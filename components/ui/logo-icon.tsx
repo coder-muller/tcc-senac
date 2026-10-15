@@ -1,7 +1,5 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
-
 /**
  * The Moment mark: seven bars spiralling inward, the shape of event blocks
  * stacked on a calendar grid.
@@ -11,6 +9,9 @@ import { cn } from "@/lib/utils"
  * drifting between 13 and 15 and put the centre bar 15 units off the column it
  * shares with the tooth above it, which is what made it read slightly crooked.
  * Density is unchanged.
+ *
+ * It takes the colour of the text around it - ink beside the wordmark, white
+ * on a dark avatar - so it never reads as a second accent next to the name.
  */
 export type LogoIconProps = React.ComponentPropsWithoutRef<"svg"> & {
   title?: string
@@ -27,7 +28,7 @@ export const LogoIcon = React.forwardRef<SVGSVGElement, LogoIconProps>(
         ref={ref}
         viewBox="0 0 165 165"
         fill="currentColor"
-        className={cn("text-brand", className)}
+        className={className}
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden={title ? undefined : true}
         role={title ? "img" : "presentation"}
