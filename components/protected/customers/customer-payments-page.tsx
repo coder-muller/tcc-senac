@@ -9,12 +9,12 @@ import {
 } from "react"
 import { useParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import type { RowSelectionState } from "@tanstack/react-table"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { useCustomerPayments } from "@/hooks/use-customer-payments"
-import { formatBRL, toDateValue } from "@/lib/formatters"
+import { toDateValue } from "@/lib/formatters"
+import { cn } from "@/lib/utils"
 import {
   installmentEditFormSchema,
   installmentPayFormSchema,
@@ -49,10 +49,11 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { useHotkey } from "@/hooks/use-hotkey"
 
 import {
-  buildCustomerPaymentColumns,
-  CustomerPaymentSkeletonRows,
-  paymentColumnClassName,
-} from "./customer-payment-columns"
+  CustomerPaymentBalanceBoard,
+  CustomerPaymentBalanceBoardSkeleton,
+  CustomerPaymentLedger,
+  CustomerPaymentLedgerSkeleton,
+} from "./customer-payment-ledger"
 import {
   CustomerPaymentCreateDialog,
   type CustomerPaymentFormValues,
@@ -69,11 +70,11 @@ import {
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
 import { CustomerSectionHeader } from "./customer-section-header"
+import { SelectPageButton } from "./list-select-page-button"
 import { ListPagination } from "@/components/protected/list/list-pagination"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
 import { ListFilterMenu } from "@/components/protected/list/list-filter-menu"
-import { ListTable } from "@/components/protected/list/list-table"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -150,7 +151,7 @@ export function CustomerPaymentsPage() {
     deleteManyMutation,
   } = useCustomerPayments(customerId, { today })
 
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
 
   // The rows on screen are the only ones the toolbar can count and the
   // dialog can name, so the selection lives on one page under one filter.
@@ -225,11 +226,6 @@ export function CustomerPaymentsPage() {
       permissions.canUpdateUnlinked,
     ]
   )
-  const canSelect =
-    permissions.canDelete ||
-    permissions.canDeleteUnlinked ||
-    permissions.canUpdate
-
   const paymentById = useMemo(
     () => new Map((payments ?? []).map((payment) => [payment.id, payment])),
     [payments]
@@ -558,26 +554,15 @@ export function CustomerPaymentsPage() {
     }
   }
 
-  const columns = useMemo(
-    () =>
-      buildCustomerPaymentColumns({
-        permissions: rowPermissions,
-        canSelect,
-        busyPaymentIds,
-        onPay: handleOpenPay,
-        onEdit: handleOpenEdit,
-        onUnpay: (payment) => void handleUnpay(payment),
-        onDelete: handleRequestDelete,
-      }),
-    [
-      busyPaymentIds,
-      canSelect,
-      handleOpenEdit,
-      handleOpenPay,
-      handleRequestDelete,
-      handleUnpay,
-      rowPermissions,
-    ]
+  const isSelectable = useCallback(
+    (payment: CustomerPayment) =>
+      canRemovePayment(payment, rowPermissions) ||
+      canPayPayment(payment, rowPermissions),
+    [rowPermissions]
+  )
+  const selectablePayments = useMemo(
+    () => (payments ?? []).filter(isSelectable),
+    [isSelectable, payments]
   )
 
   const isDeleting =
@@ -586,31 +571,19 @@ export function CustomerPaymentsPage() {
     deleteCustomerMutation.isPending ||
     deleteManyMutation.isPending
 
-  const openCount = totals.overdue.count + totals.upcoming.count
-  // The totals span every payment, so they only describe the list while
-  // nothing narrows it; a filtered list is summed up by its own count.
+  // The board carries the money; the line under the title only counts.
   const summary =
     isLoading || error
       ? undefined
-      : isFiltering
-        ? `${formatPaymentCount(total)} ${
-            filter === "all"
+      : `${formatPaymentCount(total)} ${
+          filter === "all"
+            ? isFiltering
               ? "encontrados"
-              : customerPaymentFilterLabels[filter].toLowerCase()
-          }`
-        : isLoadingTotals
-          ? undefined
-          : totals.overdue.count > 0
-            ? `${formatPaymentCount(totals.overdue.count)} ${
-                totals.overdue.count === 1 ? "vencido" : "vencidos"
-              } · ${formatBRL(totals.overdue.amount)}`
-            : openCount > 0
-              ? `${formatPaymentCount(totals.upcoming.count)} a vencer · ${formatBRL(
-                  totals.upcoming.amount
-                )}`
-              : totals.paid.count > 0
-                ? `Tudo em dia · ${formatBRL(totals.paid.amount)} recebidos`
-                : undefined
+              : "no total"
+            : customerPaymentFilterLabels[filter].toLowerCase()
+        }`
+  const hasAnyPayment =
+    totals.overdue.count + totals.upcoming.count + totals.paid.count > 0
 
   const emptyState = isFiltering ? (
     <ListNoResults
@@ -668,6 +641,18 @@ export function CustomerPaymentsPage() {
           </CustomerSectionHeader>
         </div>
 
+        {isLoadingTotals ? (
+          <CustomerPaymentBalanceBoardSkeleton />
+        ) : hasAnyPayment ? (
+          <div className="list-enter" style={enterStyle(2)}>
+            <CustomerPaymentBalanceBoard
+              totals={totals}
+              filter={filter}
+              onFilterChange={setFilter}
+            />
+          </div>
+        ) : null}
+
         <div className="list-enter" style={enterStyle(2)}>
           <ListToolbar
             search={searchInput}
@@ -684,24 +669,37 @@ export function CustomerPaymentsPage() {
             onClearSelection={() => setRowSelection({})}
             hotkeysEnabled={!isOverlayOpen}
             selectionActions={
-              payableSelected.length > 0 ? (
-                <Button
-                  size="sm"
-                  onClick={() => handleOpenPayMany(payableSelected)}
-                >
-                  <HugeiconsIcon
-                    icon={Cash01Icon}
-                    strokeWidth={2}
-                    data-icon="inline-start"
-                  />
-                  Pagar
-                  {payableSelected.length !== selectedPayments.length ? (
-                    <span className="tabular-nums">
-                      ({payableSelected.length})
-                    </span>
-                  ) : null}
-                </Button>
-              ) : null
+              <>
+                <SelectPageButton
+                  selectedCount={selectedPayments.length}
+                  eligibleCount={selectablePayments.length}
+                  onSelectPage={() =>
+                    setRowSelection(
+                      Object.fromEntries(
+                        selectablePayments.map((payment) => [payment.id, true])
+                      )
+                    )
+                  }
+                />
+                {payableSelected.length > 0 ? (
+                  <Button
+                    size="sm"
+                    onClick={() => handleOpenPayMany(payableSelected)}
+                  >
+                    <HugeiconsIcon
+                      icon={Cash01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                    />
+                    Pagar
+                    {payableSelected.length !== selectedPayments.length ? (
+                      <span className="tabular-nums">
+                        ({payableSelected.length})
+                      </span>
+                    ) : null}
+                  </Button>
+                ) : null}
+              </>
             }
           >
             <ListFilterMenu
@@ -726,7 +724,12 @@ export function CustomerPaymentsPage() {
         </div>
 
         <div className="list-enter" style={enterStyle(3)}>
-          <ListCard>
+          <ListCard
+            className={cn(
+              "transition-opacity duration-150 ease-out",
+              isFetching && !isLoading && "opacity-70"
+            )}
+          >
             {error && !payments ? (
               <ListErrorState
                 title="Não foi possível carregar os pagamentos"
@@ -734,22 +737,32 @@ export function CustomerPaymentsPage() {
               />
             ) : (
               <>
-                <ListTable
-                  columns={columns}
-                  data={payments}
-                  getRowId={(payment) => payment.id}
-                  isLoading={isLoading || isLoadingPermissions}
-                  isFetching={isFetching}
-                  rowSelection={rowSelection}
-                  onRowSelectionChange={setRowSelection}
-                  enableRowSelection={(row) =>
-                    canRemovePayment(row.original, rowPermissions) ||
-                    canPayPayment(row.original, rowPermissions)
-                  }
-                  columnClassName={paymentColumnClassName}
-                  skeletonRows={<CustomerPaymentSkeletonRows />}
-                  emptyState={emptyState}
-                />
+                {isLoading || isLoadingPermissions ? (
+                  <CustomerPaymentLedgerSkeleton />
+                ) : payments && payments.length > 0 ? (
+                  <CustomerPaymentLedger
+                    payments={payments}
+                    sort={sort}
+                    permissions={rowPermissions}
+                    isSelectable={isSelectable}
+                    selection={rowSelection}
+                    onSelectionChange={(id, selected) =>
+                      setRowSelection((current) => {
+                        const next = { ...current }
+                        if (selected) next[id] = true
+                        else delete next[id]
+                        return next
+                      })
+                    }
+                    busyPaymentIds={busyPaymentIds}
+                    onPay={handleOpenPay}
+                    onEdit={handleOpenEdit}
+                    onUnpay={(payment) => void handleUnpay(payment)}
+                    onDelete={handleRequestDelete}
+                  />
+                ) : (
+                  emptyState
+                )}
 
                 {payments ? (
                   <ListPagination

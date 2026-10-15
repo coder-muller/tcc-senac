@@ -40,14 +40,15 @@ function HistoryThreadSkeleton() {
   return (
     <div className="flex flex-col">
       {Array.from({ length: 3 }, (_, index) => (
-        <div
-          key={index}
-          className="flex gap-3 border-b px-4 py-3 last:border-b-0"
-        >
+        <div key={index} className="flex gap-3 py-2.5 pr-3 pl-4">
           <Skeleton className="size-6 rounded-full" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-3.5 w-28" />
-            <Skeleton className={index === 1 ? "h-3.5 w-3/5" : "h-3.5 w-4/5"} />
+            <Skeleton
+              className={
+                index === 1 ? "h-10 w-3/5 rounded-lg" : "h-10 w-4/5 rounded-lg"
+              }
+            />
           </div>
         </div>
       ))}
@@ -78,6 +79,7 @@ export function CustomerHistoryPage() {
   const bounds = useHistoryDateBounds()
 
   const groups = groupHistoryByDay(entries)
+  const entryIndex = new Map(entries.map((entry, index) => [entry.id, index]))
   const isEmpty = !isLoading && !error && entries.length === 0
 
   return (
@@ -133,21 +135,36 @@ export function CustomerHistoryPage() {
 
           {groups.length > 0 ? (
             <div className="flex flex-col">
-              {groups.map((group) => (
-                <section
-                  key={group.occurredOn}
-                  className="border-b last:border-b-0"
-                >
+              {groups.map((group, groupIndex) => (
+                <section key={group.occurredOn} className="relative pb-2">
+                  {/* The rail runs behind the avatars, one per day. */}
+                  <span
+                    aria-hidden
+                    className="absolute top-9 bottom-0 left-7 w-px bg-border"
+                  />
                   {/* The day sticks under the app header while its entries scroll. */}
-                  <h3 className="sticky top-14 z-10 border-b bg-card/95 px-4 py-2 text-xs font-medium text-muted-foreground tabular-nums backdrop-blur-sm">
-                    <time dateTime={group.occurredOn}>
+                  <h3 className="sticky top-14 z-20 flex h-9 items-center gap-3 bg-card/90 pr-4 pl-[1.4375rem] text-xs text-muted-foreground tabular-nums backdrop-blur-sm">
+                    <span
+                      aria-hidden
+                      className={
+                        groupIndex === 0
+                          ? "size-2.5 rounded-full bg-brand ring-4 ring-brand/15"
+                          : "size-2.5 rounded-full border-2 border-muted-foreground/40 bg-card"
+                      }
+                    />
+                    <time
+                      dateTime={group.occurredOn}
+                      className="font-medium text-foreground"
+                    >
                       {formatHistoryDayLabel(group.occurredOn)}
                     </time>
+                    <span>{formatEntryCount(group.entries.length)}</span>
                   </h3>
-                  <ol className="flex flex-col divide-y">
+                  <ol className="flex flex-col">
                     {group.entries.map((entry) => (
                       <CustomerHistoryEntryItem
                         key={entry.id}
+                        index={entryIndex.get(entry.id) ?? 0}
                         customerId={customerId}
                         entry={entry}
                         canUpdate={canUpdate}
