@@ -108,7 +108,7 @@ function CategoryRibbon({
             key={index}
             className={cn(
               "rounded-md border-transparent bg-clip-padding",
-              "[transition:opacity_150ms_var(--ease-out-strong),flex-grow_500ms_var(--ease-in-out-strong),background-color_500ms_var(--ease-in-out-strong),border-width_500ms_var(--ease-in-out-strong)]",
+              "[transition:opacity_150ms_var(--ease-out-strong),flex-grow_500ms_var(--ease-in-out-strong),min-width_500ms_var(--ease-in-out-strong),background-color_500ms_var(--ease-in-out-strong),border-width_500ms_var(--ease-in-out-strong)]",
               "motion-reduce:[transition:opacity_150ms_ease-out]",
               slice && "cursor-pointer"
             )}
@@ -425,7 +425,6 @@ export function CategoryBreakdownChart({
             <ReportTypeToggle value={type} onChange={handleTypeChange} />
           </div>
           <div
-            key={type}
             className="flex flex-col gap-5"
             onMouseLeave={() => setActiveKey(null)}
           >
