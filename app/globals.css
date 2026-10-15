@@ -69,6 +69,9 @@
   --animate-bar-marker: bar-marker 320ms var(--ease-out-strong) 520ms backwards;
   --animate-rise: rise 300ms var(--ease-out-strong) backwards;
   --animate-quiet-fade: step-fade 300ms var(--ease-out-strong) backwards;
+  /* Onboarding only: each bar of the mark lands like an event dropped on the
+     grid. Seen once per account, so it can take its time. */
+  --animate-mark-place: mark-place 420ms var(--ease-out-strong) backwards;
 
   @keyframes step-forward {
     from {
@@ -129,6 +132,17 @@
     to {
       opacity: 1;
       scale: 1 1;
+    }
+  }
+
+  @keyframes mark-place {
+    from {
+      opacity: 0;
+      scale: 0.82;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
     }
   }
 
