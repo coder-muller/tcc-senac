@@ -10,6 +10,7 @@ import {
   UsersSkeletonRows,
   buildUsersColumns,
   usersColumnClassName,
+  type AdminUserPendingAction,
 } from "./users-columns"
 
 export type AdminUsersTableProps = {
@@ -17,10 +18,12 @@ export type AdminUsersTableProps = {
   isLoading: boolean
   isFetching: boolean
   viewerId: string
-  pendingAction: "ban" | "unban" | "revoke" | "delete" | null
+  pendingAction: AdminUserPendingAction
   pendingUserId: string | null
   onBan: (userId: string, onSuccess: () => void) => void
   onUnban: (userId: string, onSuccess: () => void) => void
+  onVerify: (userId: string, onSuccess: () => void) => void
+  onUnverify: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
   rowSelection: RowSelectionState
@@ -37,6 +40,8 @@ export function AdminUsersTable({
   pendingUserId,
   onBan,
   onUnban,
+  onVerify,
+  onUnverify,
   onRevokeSessions,
   onDelete,
   rowSelection,
@@ -51,6 +56,8 @@ export function AdminUsersTable({
         pendingUserId,
         onBan,
         onUnban,
+        onVerify,
+        onUnverify,
         onRevokeSessions,
         onDelete,
       }),
@@ -60,6 +67,8 @@ export function AdminUsersTable({
       pendingUserId,
       onBan,
       onUnban,
+      onVerify,
+      onUnverify,
       onRevokeSessions,
       onDelete,
     ]

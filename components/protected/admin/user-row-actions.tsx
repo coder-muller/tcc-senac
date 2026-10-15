@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
+  CheckmarkBadge01Icon,
   Logout01Icon,
   MoreHorizontalCircle01Icon,
   DeleteIcon,
@@ -26,10 +27,14 @@ type AdminUserRowActionsProps = {
   user: AdminUserListItem
   onBan: (userId: string, onSuccess: () => void) => void
   onUnban: (userId: string, onSuccess: () => void) => void
+  onVerify: (userId: string, onSuccess: () => void) => void
+  onUnverify: (userId: string, onSuccess: () => void) => void
   onRevokeSessions: (userId: string, onSuccess: () => void) => void
   onDelete: (userId: string, onSuccess: () => void) => void
   isBanning: boolean
   isUnbanning: boolean
+  isVerifying: boolean
+  isUnverifying: boolean
   isRevokingSessions: boolean
   isDeleting: boolean
 }
@@ -38,15 +43,21 @@ export function AdminUserRowActions({
   user,
   onBan,
   onUnban,
+  onVerify,
+  onUnverify,
   onRevokeSessions,
   onDelete,
   isBanning,
   isUnbanning,
+  isVerifying,
+  isUnverifying,
   isRevokingSessions,
   isDeleting,
 }: AdminUserRowActionsProps) {
   const [banOpen, setBanOpen] = useState(false)
   const [unbanOpen, setUnbanOpen] = useState(false)
+  const [verifyOpen, setVerifyOpen] = useState(false)
+  const [unverifyOpen, setUnverifyOpen] = useState(false)
   const [revokeOpen, setRevokeOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -70,6 +81,17 @@ export function AdminUserRowActions({
         />
         <DropdownMenuContent align="end">
           <DropdownMenuGroup>
+            {user.verifiedAt ? (
+              <DropdownMenuItem onClick={() => setUnverifyOpen(true)}>
+                <HugeiconsIcon icon={Undo02Icon} strokeWidth={2} />
+                Remover verificação
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => setVerifyOpen(true)}>
+                <HugeiconsIcon icon={CheckmarkBadge01Icon} strokeWidth={2} />
+                Verificar conta
+              </DropdownMenuItem>
+            )}
             {user.banned ? (
               <DropdownMenuItem onClick={() => setUnbanOpen(true)}>
                 <HugeiconsIcon icon={Undo02Icon} strokeWidth={2} />
@@ -125,6 +147,39 @@ export function AdminUserRowActions({
           onUnban(user.id, () => {
             toast.success(`${user.name} foi desbanido`)
             setUnbanOpen(false)
+          })
+        }
+      />
+
+      <CustomAlertDialog
+        open={verifyOpen}
+        onOpenChange={setVerifyOpen}
+        title="Verificar conta?"
+        description={`${user.name} e as empresas das quais é proprietário passam a funcionar sem limite de tempo, e convites ficam liberados.`}
+        confirmLabel="Verificar"
+        pendingLabel="Verificando..."
+        confirmVariant="default"
+        isPending={isVerifying}
+        onConfirm={() =>
+          onVerify(user.id, () => {
+            toast.success(`${user.name} foi verificado`)
+            setVerifyOpen(false)
+          })
+        }
+      />
+
+      <CustomAlertDialog
+        open={unverifyOpen}
+        onOpenChange={setUnverifyOpen}
+        title="Remover verificação?"
+        description={`As empresas das quais ${user.name} é proprietário ficam bloqueadas até a conta ser verificada de novo. O período de teste não recomeça.`}
+        confirmLabel="Remover verificação"
+        pendingLabel="Removendo..."
+        isPending={isUnverifying}
+        onConfirm={() =>
+          onUnverify(user.id, () => {
+            toast.success(`Verificação de ${user.name} removida`)
+            setUnverifyOpen(false)
           })
         }
       />

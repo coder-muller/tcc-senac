@@ -9,6 +9,8 @@ import { deleteAdminUser } from "@/server/admin/delete-admin-user"
 import { getAdminUsers } from "@/server/admin/get-admin-users"
 import { revokeAdminUserSessions } from "@/server/admin/revoke-admin-user-sessions"
 import { unbanAdminUser } from "@/server/admin/unban-admin-user"
+import { unverifyAdminUser } from "@/server/admin/unverify-admin-user"
+import { verifyAdminUser } from "@/server/admin/verify-admin-user"
 import type { AdminUserIdInput } from "@/server/admin/admin-schema"
 
 /** What the selection toolbar can do to many users at once. */
@@ -27,8 +29,12 @@ const SEARCH_DEBOUNCE_MS = 300
 export const adminUsersKeys = {
   all: ["admin-users"] as const,
   lists: () => ["admin-users", "list"] as const,
-  list: (params: { search: string; page: number; limit: number }) =>
-    ["admin-users", "list", params] as const,
+  list: (params: {
+    search: string
+    page: number
+    limit: number
+    unverifiedOnly: boolean
+  }) => ["admin-users", "list", params] as const,
 }
 
 function parsePage(value: string | null): number {
@@ -50,6 +56,7 @@ export function useAdminUsers() {
   const limit = DEFAULT_LIMIT
   const search = parseSearch(searchParams.get("q"))
   const page = parsePage(searchParams.get("page"))
+  const unverifiedOnly = searchParams.get("status") === "unverified"
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -59,14 +66,22 @@ export function useAdminUsers() {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: { q?: string; page?: number }) {
+  function replaceListParams(next: {
+    q?: string
+    page?: number
+    unverifiedOnly?: boolean
+  }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextPage = next.page !== undefined ? next.page : page
+    const nextUnverifiedOnly = next.unverifiedOnly ?? unverifiedOnly
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
+
+    if (nextUnverifiedOnly) params.set("status", "unverified")
+    else params.delete("status")
 
     if (nextPage > 1) params.set("page", String(nextPage))
     else params.delete("page")
@@ -98,9 +113,14 @@ export function useAdminUsers() {
     error: errorUsers,
     refetch: refetchUsers,
   } = useQuery({
-    queryKey: adminUsersKeys.list({ search, page, limit }),
+    queryKey: adminUsersKeys.list({ search, page, limit, unverifiedOnly }),
     queryFn: async () => {
-      const response = await getAdminUsers({ search, page, limit })
+      const response = await getAdminUsers({
+        search,
+        page,
+        limit,
+        verification: unverifiedOnly ? "unverified" : "all",
+      })
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -130,6 +150,32 @@ export function useAdminUsers() {
   const unbanUserMutation = useMutation({
     mutationFn: async (input: AdminUserIdInput) => {
       const response = await unbanAdminUser(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidate,
+  })
+
+  const verifyUserMutation = useMutation({
+    mutationFn: async (input: AdminUserIdInput) => {
+      const response = await verifyAdminUser(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: invalidate,
+  })
+
+  const unverifyUserMutation = useMutation({
+    mutationFn: async (input: AdminUserIdInput) => {
+      const response = await unverifyAdminUser(input)
 
       if ("error" in response) {
         throw new Error(response.error)
@@ -207,6 +253,8 @@ export function useAdminUsers() {
 
     banUserMutation,
     unbanUserMutation,
+    verifyUserMutation,
+    unverifyUserMutation,
     revokeSessionsMutation,
     deleteUserMutation,
     bulkUsersMutation,
@@ -214,11 +262,14 @@ export function useAdminUsers() {
     handlePageChange: (nextPage: number) =>
       replaceListParams({ page: nextPage }),
     handleSearchChange: (value: string) => setSearchInput(value),
+    handleUnverifiedOnlyChange: (value: boolean) =>
+      replaceListParams({ unverifiedOnly: value, page: 1 }),
 
     page,
     limit,
     search,
     searchInput,
+    unverifiedOnly,
     hasUsers,
     totalPages,
     hasNextPage: page < totalPages,
