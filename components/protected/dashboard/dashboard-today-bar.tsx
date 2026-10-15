@@ -187,15 +187,15 @@ export function DashboardTodayBar({
 }: DashboardTodayBarProps) {
   const range = useMemo(() => dayBarRange(timed, today), [timed, today])
   const blocks = useMemo(
-    () => (range ? layoutDayBar(timed, today, range) : []),
+    () => layoutDayBar(timed, today, range),
     [range, timed, today]
   )
   const focus = pickDayFocus(sections)
   const copy = describeFocus(focus, now)
   const doneCount = timed.filter((event) => event.end <= now).length
-  const nowOffset = range ? dayBarOffset(now, range) : null
-  const showMarker = nowOffset !== null && nowOffset >= 0 && nowOffset <= 100
-  const elapsed = Math.min(100, Math.max(0, nowOffset ?? 0))
+  const nowOffset = dayBarOffset(now, range)
+  const showMarker = nowOffset >= 0 && nowOffset <= 100
+  const elapsed = Math.min(100, Math.max(0, nowOffset))
   /** Replays the entrance only when the subject of the line changes. */
   const focusKey = copy.event ? `${focus.kind}:${copy.event.id}` : focus.kind
 
@@ -277,58 +277,56 @@ export function DashboardTodayBar({
         </div>
       </div>
 
-      {range ? (
-        <div className="relative flex flex-col">
-          <div className="h-5" />
+      <div className="relative flex flex-col">
+        <div className="h-5" />
 
-          <div className="relative h-8 animate-bar-draw motion-reduce:animate-quiet-fade">
-            <span
-              aria-hidden
-              className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-muted"
-            />
-            {/* The stretch of the day already behind us, shaded a step darker
+        <div className="relative h-8 animate-bar-draw motion-reduce:animate-quiet-fade">
+          <span
+            aria-hidden
+            className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-muted"
+          />
+          {/* The stretch of the day already behind us, shaded a step darker
                 so the bar reads as progress before any label does. */}
-            <span
-              aria-hidden
-              style={{ clipPath: `inset(0 ${100 - elapsed}% 0 0)` }}
-              className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-foreground/8 transition-[clip-path] duration-700 ease-in-out-strong"
+          <span
+            aria-hidden
+            style={{ clipPath: `inset(0 ${100 - elapsed}% 0 0)` }}
+            className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-foreground/8 transition-[clip-path] duration-700 ease-in-out-strong"
+          />
+          {blocks.map((block) => (
+            <DayBarSegment
+              key={block.event.id}
+              block={block}
+              now={now}
+              handlers={handlers}
             />
-            {blocks.map((block) => (
-              <DayBarSegment
-                key={block.event.id}
-                block={block}
-                now={now}
-                handlers={handlers}
-              />
-            ))}
-          </div>
-
-          <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
-            <span>{format(range.start, "HH:mm")}</span>
-            <span>{format(range.end, "HH:mm")}</span>
-          </div>
-
-          {showMarker ? (
-            // Moved with translate on a full-width layer, so the clock ticking
-            // forward glides the marker instead of reflowing it.
-            <div
-              aria-hidden
-              style={{ translate: `${nowOffset}% 0` }}
-              className="pointer-events-none absolute inset-x-0 top-0 h-13 transition-[translate] duration-700 ease-in-out-strong"
-            >
-              <div className="absolute top-0 left-0 flex -translate-x-1/2 flex-col items-center">
-                <span
-                  style={{ animationDelay: "520ms" }}
-                  className="h-5 animate-quiet-fade text-[11px] leading-none font-medium text-calendar-now tabular-nums"
-                >
-                  {formatNowLabel(now)}
-                </span>
-                <span className="mt-1 h-6 w-0.5 animate-bar-marker rounded-full bg-calendar-now ring-2 ring-card motion-reduce:animate-quiet-fade" />
-              </div>
-            </div>
-          ) : null}
+          ))}
         </div>
-      ) : null}
+
+        <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>{format(range.start, "HH:mm")}</span>
+          <span>{format(range.end, "HH:mm")}</span>
+        </div>
+
+        {showMarker ? (
+          // Moved with translate on a full-width layer, so the clock ticking
+          // forward glides the marker instead of reflowing it.
+          <div
+            aria-hidden
+            style={{ translate: `${nowOffset}% 0` }}
+            className="pointer-events-none absolute inset-x-0 top-0 h-13 transition-[translate] duration-700 ease-in-out-strong"
+          >
+            <div className="absolute top-0 left-0 flex -translate-x-1/2 flex-col items-center">
+              <span
+                style={{ animationDelay: "520ms" }}
+                className="h-5 animate-quiet-fade text-[11px] leading-none font-medium text-calendar-now tabular-nums"
+              >
+                {formatNowLabel(now)}
+              </span>
+              <span className="mt-1 h-6 w-0.5 animate-bar-marker rounded-full bg-calendar-now ring-2 ring-card motion-reduce:animate-quiet-fade" />
+            </div>
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }

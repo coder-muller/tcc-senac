@@ -1,4 +1,4 @@
-import { addDays, startOfDay } from "date-fns"
+import { addDays, addHours, startOfDay, startOfHour } from "date-fns"
 
 import { isEventCanceled, type CalendarEvent } from "@/lib/calendar"
 
@@ -34,28 +34,31 @@ function clampToDay(date: Date, day: Date) {
   return date
 }
 
-/**
- * The bar runs from the first booking of the day to the end of the last, so
- * its two ends are the day's real opening and closing times.
- */
-export function dayBarRange(
-  timed: CalendarEvent[],
-  day: Date
-): DayBarRange | null {
-  if (timed.length === 0) return null
+/** The working day the bar always shows, in hours. */
+const DAY_BAR_OPENS_AT = 8
+const DAY_BAR_CLOSES_AT = 18
 
-  let start = clampToDay(timed[0].start, day)
-  let end = clampToDay(timed[0].end, day)
+/**
+ * The bar keeps a fixed 08:00–18:00 scale, so every day reads the same. An
+ * event outside it stretches that end out to the whole hour that covers it.
+ */
+export function dayBarRange(timed: CalendarEvent[], day: Date): DayBarRange {
+  const from = startOfDay(day)
+  let start = addHours(from, DAY_BAR_OPENS_AT)
+  let end = addHours(from, DAY_BAR_CLOSES_AT)
 
   for (const event of timed) {
-    const eventStart = clampToDay(event.start, day)
+    const eventStart = startOfHour(clampToDay(event.start, day))
     const eventEnd = clampToDay(event.end, day)
+    const eventEndHour = startOfHour(eventEnd)
+    const coveredEnd =
+      eventEndHour < eventEnd ? addHours(eventEndHour, 1) : eventEndHour
 
     if (eventStart < start) start = eventStart
-    if (eventEnd > end) end = eventEnd
+    if (coveredEnd > end) end = coveredEnd
   }
 
-  return end > start ? { start, end } : null
+  return { start, end }
 }
 
 /** Where a moment falls on the bar, as a percentage; may leave 0–100. */
