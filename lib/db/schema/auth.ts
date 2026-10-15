@@ -22,6 +22,8 @@ export const users = pgTable("users", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  verifiedAt: timestamp("verified_at"),
+  trialStartedAt: timestamp("trial_started_at"),
 })
 
 export const sessions = pgTable(

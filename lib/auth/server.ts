@@ -45,6 +45,11 @@ export const auth = betterAuth({
   },
 
   user: {
+    /** Set by a platform admin; until then the user runs on a 7-day trial. */
+    additionalFields: {
+      verifiedAt: { type: "date", required: false, input: false },
+      trialStartedAt: { type: "date", required: false, input: false },
+    },
     deleteUser: {
       enabled: true,
       beforeDelete: async (user) => {
