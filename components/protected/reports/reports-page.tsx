@@ -45,7 +45,7 @@ export function ReportsPage({ canRead, error }: ReportsPageProps) {
             Relatórios
           </h1>
           <p className="text-sm text-pretty text-muted-foreground">
-            Indicadores e relatórios da empresa.
+            Quanto entrou, quanto saiu e para onde foi.
           </p>
         </div>
         {showSummary ? (
