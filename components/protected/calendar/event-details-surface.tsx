@@ -60,9 +60,12 @@ export function EventDetailsSurface({
       <DialogContent
         showCloseButton={false}
         data-event-tone={tone}
-        className="gap-0 overflow-hidden rounded-2xl p-0 duration-150 sm:max-w-md"
+        className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 duration-150 sm:max-w-md"
       >
-        {children}
+        {/* A long note scrolls here, so the footer actions stay on screen. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {children}
+        </div>
         {footer}
       </DialogContent>
     </Dialog>
