@@ -23,13 +23,16 @@ import {
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Calendar03Icon } from "@hugeicons/core-free-icons"
 
 type PeriodControlProps = {
   from: string
   to: string
   onChange: (range: DateOnlyRange) => void
   align?: "start" | "center" | "end"
+  /** "quiet" reads as a line of text; "outlined" stands on its own as a
+   *  control, for pages where the period is the main thing to change. */
+  appearance?: "quiet" | "outlined"
   className?: string
 }
 
@@ -38,8 +41,10 @@ export function PeriodControl({
   to,
   onChange,
   align = "start",
+  appearance = "quiet",
   className,
 }: PeriodControlProps) {
+  const outlined = appearance === "outlined"
   const labelId = useId()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<DateRange | undefined>()
@@ -83,16 +88,28 @@ export function PeriodControl({
         render={
           <Button
             type="button"
-            size="sm"
-            variant="ghost"
+            size={outlined ? "default" : "sm"}
+            variant={outlined ? "outline" : "ghost"}
             aria-label="Escolher período"
             className={cn(
-              "h-8 w-auto gap-0.5 px-2 text-sm font-normal text-muted-foreground hover:text-foreground active:scale-[0.97] motion-reduce:active:scale-100",
+              "w-auto text-sm active:scale-[0.97] motion-reduce:active:scale-100",
+              outlined
+                ? "gap-2 bg-card font-medium text-foreground"
+                : "h-8 gap-0.5 px-2 font-normal text-muted-foreground hover:text-foreground",
               className
             )}
           />
         }
       >
+        {outlined ? (
+          <HugeiconsIcon
+            icon={Calendar03Icon}
+            strokeWidth={2}
+            aria-hidden
+            data-icon="inline-start"
+            className="text-muted-foreground"
+          />
+        ) : null}
         <span className="truncate tabular-nums">{label}</span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
