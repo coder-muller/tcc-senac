@@ -10,7 +10,12 @@ import { auth } from "@/lib/auth/server"
 import { requireSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members, organizations } from "@/lib/db/schema"
+import { env } from "@/lib/env"
 import { getPendingInvitations } from "@/server/organizations/get-pending-invitations"
+import {
+  getOrganizationsAccess,
+  getUserVerification,
+} from "@/server/verification/get-organization-access"
 
 export default async function ProtectedLayout({
   children,
@@ -31,7 +36,23 @@ export default async function ProtectedLayout({
     .where(eq(members.userId, user.id))
     .orderBy(asc(members.createdAt))
 
-  if (membershipRows.length === 0) {
+  // An organization whose owner is unverified past the trial drops out of the
+  // shell; with none left, the user lands on the verification screen.
+  const [access, verification] = await Promise.all([
+    getOrganizationsAccess(membershipRows.map((org) => org.id)),
+    getUserVerification(user.id),
+  ])
+  const openRows = membershipRows.filter(
+    (org) => access.get(org.id)?.status !== "blocked"
+  )
+  const verificationReason =
+    membershipRows.length > 0
+      ? "trial-ended"
+      : !verification?.verifiedAt && verification?.trialStartedAt
+        ? "trial-used"
+        : null
+
+  if (openRows.length === 0) {
     const invitations = await getPendingInvitations({ limit: 100 })
 
     return (
@@ -39,6 +60,14 @@ export default async function ProtectedLayout({
         <Onboarding
           user={{ name: user.name, email: user.email, image: user.image }}
           invitations={"data" in invitations ? invitations.data : []}
+          verification={
+            verificationReason
+              ? {
+                  reason: verificationReason,
+                  supportWhatsapp: env.SUPPORT_WHATSAPP ?? null,
+                }
+              : undefined
+          }
         />
       </QueryProvider>
     )
@@ -47,10 +76,10 @@ export default async function ProtectedLayout({
   let activeOrganizationId = session.activeOrganizationId
   const activeIsValid =
     activeOrganizationId &&
-    membershipRows.some((org) => org.id === activeOrganizationId)
+    openRows.some((org) => org.id === activeOrganizationId)
 
   if (!activeIsValid) {
-    activeOrganizationId = membershipRows[0].id
+    activeOrganizationId = openRows[0].id
     try {
       await auth.api.setActiveOrganization({
         body: { organizationId: activeOrganizationId },
@@ -61,7 +90,7 @@ export default async function ProtectedLayout({
     }
   }
 
-  const resolvedOrganizationId = activeOrganizationId ?? membershipRows[0].id
+  const resolvedOrganizationId = activeOrganizationId ?? openRows[0].id
   const cookieStore = await cookies()
   const defaultSidebarOpen = cookieStore.get("sidebar_state")?.value !== "false"
 
@@ -76,7 +105,7 @@ export default async function ProtectedLayout({
             image: user.image,
             role: user.role,
           }}
-          organizations={membershipRows}
+          organizations={openRows}
           activeOrganizationId={resolvedOrganizationId}
           defaultSidebarOpen={defaultSidebarOpen}
         >
