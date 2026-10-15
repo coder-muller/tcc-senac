@@ -14,7 +14,7 @@ import {
  * screen moves. Each step gets a mini mock built from the same tokens the
  * real chrome uses, so it ages with the theme instead of against it.
  */
-function Figure({
+export function Figure({
   children,
   className,
 }: {
@@ -38,10 +38,10 @@ function Figure({
  * Parts enter one after the other, and `both` holds them out of sight until
  * their delay lands. Reduced motion skips straight to the finished drawing.
  */
-const enter =
+export const enter =
   "animate-in fill-mode-both duration-500 ease-out-strong motion-reduce:animate-none"
 
-function delay(ms: number) {
+export function delay(ms: number) {
   return { animationDelay: `${ms}ms` }
 }
 

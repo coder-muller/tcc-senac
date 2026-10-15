@@ -1,7 +1,5 @@
 "use client"
 
-import type { ReactNode } from "react"
-
 import { useIsMac } from "@/hooks/use-is-mac"
 import { Kbd } from "@/components/ui/kbd"
 
@@ -15,6 +13,7 @@ import {
   SidebarFigure,
   WelcomeFigure,
 } from "./guide-figures"
+import type { DialogStep } from "./steps-dialog"
 
 /**
  * The shortcut sits inside a sentence, so it cannot borrow ShortcutKbd: that
@@ -26,14 +25,7 @@ function ModKey() {
   return <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
 }
 
-export type GuideStep = {
-  key: string
-  title: string
-  body: ReactNode
-  figure: () => ReactNode
-}
-
-export const GUIDE_STEPS: GuideStep[] = [
+export const GUIDE_STEPS: DialogStep[] = [
   {
     key: "welcome",
     title: "Bem-vindo ao Moment",

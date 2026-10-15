@@ -3,8 +3,8 @@
 import { useState } from "react"
 
 import {
+  GuideDots,
   GuideDialog,
-  StepDots,
 } from "@/components/protected/guide/welcome-guide"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -35,7 +35,7 @@ export function WelcomeGuideCard() {
         <div className="flex min-w-0 flex-col gap-3">
           {/* The dialog's own step dots, so the card reads as the guide. */}
           <div aria-hidden>
-            <StepDots current={0} />
+            <GuideDots current={0} />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-medium">Bem-vindo ao Moment</p>
