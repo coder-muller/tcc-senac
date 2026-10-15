@@ -30,6 +30,8 @@ import type { EventRowHandlers } from "./dashboard-day-agenda"
 
 /** The bar's thickness; overlapping events split it between them. */
 const BAR_HEIGHT = 10
+/** The tap target around the bar; split per lane like the bar itself. */
+const HIT_HEIGHT = 32
 const RISE_STAGGER_MS = 80
 
 type DashboardTodayBarProps = {
@@ -114,6 +116,10 @@ function DayBarSegment({
   const live = event.start <= now && event.end > now
   const past = event.end <= now
   const thickness = BAR_HEIGHT / lanes
+  const band = HIT_HEIGHT / lanes
+  /** Where this lane's stripe sits inside its own band of the hit area. */
+  const stripeOffset =
+    (HIT_HEIGHT - BAR_HEIGHT) / 2 + lane * thickness - lane * band
 
   return (
     <CalendarEventChrome
@@ -129,9 +135,16 @@ function DayBarSegment({
       isRemovingPayment={handlers.removingPaymentEventId === event.id}
       isRemovingInstallments={handlers.removingInstallmentsEventId === event.id}
       isDeletingSeries={handlers.deletingSeriesId === event.id}
-      triggerStyle={{ left: `${left}%`, width: `${width}%` }}
+      // Each lane owns its slice of the hit area, so overlapping events
+      // never cover one another's clicks.
+      triggerStyle={{
+        left: `${left}%`,
+        width: `${width}%`,
+        top: `calc(50% - ${HIT_HEIGHT / 2}px + ${lane * band}px)`,
+        height: `${band}px`,
+      }}
       triggerClassName={cn(
-        "group/segment absolute inset-y-0 min-w-3 cursor-pointer rounded-md outline-none",
+        "group/segment absolute min-w-3 cursor-pointer rounded-md outline-none",
         "focus-visible:ring-2 focus-visible:ring-ring/50"
       )}
       onEdit={handlers.onEdit}
@@ -148,7 +161,7 @@ function DayBarSegment({
       <span
         aria-hidden
         style={{
-          top: `calc(50% - ${BAR_HEIGHT / 2}px + ${lane * thickness}px)`,
+          top: `${stripeOffset}px`,
           height: `${thickness - (lanes > 1 ? 1 : 0)}px`,
         }}
         className={cn(
