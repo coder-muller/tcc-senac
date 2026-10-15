@@ -556,7 +556,9 @@ export function DashboardPage({
       </div>
 
       {canReadReports ? (
-        <div className={gutter}>
+        // A dismissed banner renders nothing; hide the empty wrapper so it
+        // doesn't leave a second gap between the greeting and today.
+        <div className={cn(gutter, "empty:hidden")}>
           <DashboardReportsBanner />
         </div>
       ) : null}
