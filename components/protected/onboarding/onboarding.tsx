@@ -9,18 +9,31 @@ import { authClient } from "@/lib/auth/client"
 import type { PendingInvitation } from "@/server/organizations/organization-schema"
 
 import { InvitationList } from "./invitation-list"
+import {
+  VerificationNotice,
+  type VerificationReason,
+} from "./verification-notice"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
 
 type OnboardingProps = {
   user: { name: string; email: string; image?: string | null }
   invitations: PendingInvitation[]
+  /** Set when the user cannot create an organization until verified. */
+  verification?: {
+    reason: VerificationReason
+    supportWhatsapp: string | null
+  }
 }
 
 const enterClassName =
   "animate-in duration-500 ease-out-quart fade-in-0 slide-in-from-bottom-3 [animation-fill-mode:backwards] motion-reduce:animate-none"
 
-export function Onboarding({ user, invitations }: OnboardingProps) {
+export function Onboarding({
+  user,
+  invitations,
+  verification,
+}: OnboardingProps) {
   const router = useRouter()
   const { data } = usePendingInvitations(invitations)
   const pendingInvitations = data ?? invitations
@@ -74,19 +87,33 @@ export function Onboarding({ user, invitations }: OnboardingProps) {
             <h1
               className={`text-3xl leading-none font-semibold tracking-tight ${enterClassName}`}
             >
-              {hasInvitations
-                ? `Bem-vindo, ${user.name.split(" ")[0]}!`
-                : "Crie sua empresa"}
+              {verification
+                ? "Vamos verificar sua conta"
+                : hasInvitations
+                  ? `Bem-vindo, ${user.name.split(" ")[0]}!`
+                  : "Crie sua empresa"}
             </h1>
-            <p
-              className={`text-pretty text-muted-foreground ${enterClassName}`}
-              style={{ animationDelay: "75ms" }}
-            >
-              {hasInvitations
-                ? "Entre em uma empresa existente ou crie a sua."
-                : "É onde sua equipe e seus agendamentos vão morar."}
-            </p>
+            {verification ? null : (
+              <p
+                className={`text-pretty text-muted-foreground ${enterClassName}`}
+                style={{ animationDelay: "75ms" }}
+              >
+                {hasInvitations
+                  ? "Entre em uma empresa existente ou crie a sua."
+                  : "É onde sua equipe e seus agendamentos vão morar."}
+              </p>
+            )}
           </div>
+
+          {verification ? (
+            <div className={enterClassName} style={{ animationDelay: "75ms" }}>
+              <VerificationNotice
+                reason={verification.reason}
+                email={user.email}
+                supportWhatsapp={verification.supportWhatsapp}
+              />
+            </div>
+          ) : null}
 
           {hasInvitations ? (
             <>
@@ -106,19 +133,23 @@ export function Onboarding({ user, invitations }: OnboardingProps) {
               >
                 <div className="h-px flex-1 bg-border" />
                 <span className="text-xs text-muted-foreground">
-                  ou crie uma nova empresa
+                  {verification
+                    ? "ou entre em uma empresa"
+                    : "ou crie uma nova empresa"}
                 </span>
                 <div className="h-px flex-1 bg-border" />
               </div>
             </>
           ) : null}
 
-          <div
-            className={enterClassName}
-            style={{ animationDelay: hasInvitations ? "300ms" : "150ms" }}
-          >
-            <CreateOrganizationForm autoFocus={!hasInvitations} />
-          </div>
+          {verification ? null : (
+            <div
+              className={enterClassName}
+              style={{ animationDelay: hasInvitations ? "300ms" : "150ms" }}
+            >
+              <CreateOrganizationForm autoFocus={!hasInvitations} />
+            </div>
+          )}
         </div>
       </main>
     </div>
