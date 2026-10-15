@@ -39,10 +39,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
 
 import { EventDetailsSurface } from "./event-details-surface"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   Tick02Icon,
   EditIcon,
@@ -52,6 +51,7 @@ import {
   UnavailableIcon,
   Cancel01Icon,
   ArrowUpRight01Icon,
+  Clock01Icon,
   MoreHorizontalIcon,
 } from "@hugeicons/core-free-icons"
 
@@ -61,39 +61,86 @@ function capitalizeFirst(value: string) {
 
 function DetailRow({
   label,
-  action,
   children,
 }: {
   label: string
-  action?: ReactNode
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-10 items-center gap-4">
+    <div className="flex min-h-9 items-center gap-4">
       <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 flex-1 items-center gap-2">{children}</dd>
-      {action ? <dd className="-me-2.5 shrink-0">{action}</dd> : null}
     </div>
   )
 }
 
-function RowAction({
+type ActionTileTone = "brand" | "waiting"
+
+/**
+ * One quick action as a block: what it is, and where it stands now. A toggle
+ * that is on takes its colour - steel for an answer, amber for the wait - so
+ * the state reads before the words do.
+ */
+function ActionTile({
+  icon,
+  label,
+  state,
+  active = false,
+  tone = "brand",
   pending = false,
-  children,
   ...props
-}: React.ComponentProps<typeof Button> & { pending?: boolean }) {
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  icon: IconSvgElement
+  label: string
+  state: string
+  active?: boolean
+  tone?: ActionTileTone
+  pending?: boolean
+}) {
   return (
-    <Button
+    <button
       type="button"
-      variant="link"
-      size="sm"
       disabled={pending}
-      className="no-underline hover:underline"
+      className={cn(
+        "group/tile flex min-w-0 flex-col items-start gap-3 rounded-xl border bg-card p-3 text-left outline-none",
+        "transition-[background-color,border-color,color,scale] duration-150 ease-out",
+        "hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 enabled:active:scale-[0.96]",
+        "disabled:cursor-progress",
+        active &&
+          tone === "brand" &&
+          "border-brand/25 bg-brand-muted text-brand-muted-foreground hover:bg-brand-muted",
+        active &&
+          tone === "waiting" &&
+          "border-calendar-waiting/30 bg-calendar-waiting/10 text-calendar-waiting hover:bg-calendar-waiting/15"
+      )}
       {...props}
     >
-      {pending ? <Spinner data-icon="inline-start" /> : null}
-      {children}
-    </Button>
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-7 place-items-center rounded-full bg-muted text-foreground transition-colors duration-150 ease-out",
+          active && tone === "brand" && "bg-brand text-brand-foreground",
+          active && tone === "waiting" && "bg-calendar-waiting text-background"
+        )}
+      >
+        {pending ? (
+          <Spinner className="size-3.5" />
+        ) : (
+          <HugeiconsIcon icon={icon} strokeWidth={2} className="size-3.5" />
+        )}
+      </span>
+      <span className="flex w-full min-w-0 flex-col gap-0.5">
+        <span className="truncate text-sm font-medium">{label}</span>
+        <span
+          className={cn(
+            "truncate text-xs tabular-nums",
+            active ? "opacity-80" : "text-muted-foreground"
+          )}
+        >
+          {state}
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -204,6 +251,21 @@ export function CalendarEventChrome({
         : event.customerId || canPay
           ? "Em aberto"
           : null
+
+  const showConfirmation =
+    confirmationsEnabled && Boolean(event.customerId) && !event.canceledAt
+  const canWait = waitingEnabled && canUpdate && !event.canceledAt
+  /** Short enough for a tile; the row, when shown instead, adds the date. */
+  const confirmationState = confirmed
+    ? event.confirmedBy === "organization"
+      ? "Por você"
+      : "Pelo cliente"
+    : "Pendente"
+  const waitingState = waiting
+    ? event.waitingAt
+      ? capitalizeFirst(formatWaitingWait(event.waitingAt, new Date()))
+      : "Agora"
+    : "Não"
 
   /** The dialog steps aside before another one takes the stage. */
   function handOff(action: () => void) {
@@ -383,9 +445,7 @@ export function CalendarEventChrome({
         </DialogClose>
       </div>
 
-      {/* Each action sits on the row of the thing it changes, so the footer
-          is left with the two that are about the event as a whole. */}
-      <dl className="flex flex-col px-6 pb-5 text-sm empty:hidden">
+      <dl className="flex flex-col px-6 pb-4 text-sm empty:hidden">
         {event.customer ? (
           <DetailRow label="Cliente">
             {event.customerId ? (
@@ -414,85 +474,25 @@ export function CalendarEventChrome({
             </span>
           </DetailRow>
         ) : null}
-        {paymentLabel ? (
-          <DetailRow
-            label="Pagamento"
-            action={
-              canPay ? (
-                <RowAction onClick={() => handOff(() => onAddPayment(event))}>
-                  Adicionar
-                </RowAction>
-              ) : null
-            }
-          >
+        {paymentLabel && !canPay ? (
+          <DetailRow label="Pagamento">
             <span className="tabular-nums">{paymentLabel}</span>
           </DetailRow>
         ) : null}
-        {confirmationsEnabled && event.customerId && !event.canceledAt ? (
-          <DetailRow
-            label="Confirmação"
-            action={
-              canConfirm ? (
-                <RowAction
-                  pending={isTogglingConfirmed}
-                  aria-pressed={confirmed}
-                  onClick={() => {
-                    void onToggleConfirmed(event, !confirmed).catch(() => {})
-                  }}
-                >
-                  {confirmed ? "Desfazer" : "Confirmar"}
-                </RowAction>
-              ) : null
-            }
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "size-2 shrink-0 rounded-full",
-                confirmed
-                  ? "bg-brand"
-                  : "border border-dashed border-muted-foreground/70"
-              )}
-            />
-            <span className="truncate">
+        {showConfirmation && !canConfirm ? (
+          <DetailRow label="Confirmação">
+            <span>
+              {confirmationState}
               {confirmed && event.confirmedAt
-                ? `${event.confirmedBy === "organization" ? "Por você" : "Pelo cliente"}, ${format(event.confirmedAt, "dd/MM 'às' HH:mm")}`
-                : "Pendente"}
+                ? `, ${format(event.confirmedAt, "dd/MM 'às' HH:mm")}`
+                : ""}
             </span>
           </DetailRow>
         ) : null}
-        {waitingEnabled && !event.canceledAt && (canUpdate || waiting) ? (
-          <DetailRow
-            label="Aguardando"
-            action={
-              canUpdate ? (
-                <Switch
-                  checked={waiting}
-                  disabled={isTogglingWaiting}
-                  aria-label={
-                    waiting ? "Marcar como atendido" : "Marcar como aguardando"
-                  }
-                  onCheckedChange={(next) => {
-                    void onToggleWaiting(event, next).catch(() => {})
-                  }}
-                />
-              ) : null
-            }
-          >
-            <span
-              className={cn(
-                waiting
-                  ? "font-medium text-calendar-waiting"
-                  : "text-muted-foreground"
-              )}
-            >
-              {waiting
-                ? event.waitingAt
-                  ? capitalizeFirst(
-                      formatWaitingWait(event.waitingAt, new Date())
-                    )
-                  : "Sim"
-                : "Não"}
+        {waiting && !canWait ? (
+          <DetailRow label="Aguardando">
+            <span className="font-medium text-calendar-waiting">
+              {waitingState}
             </span>
           </DetailRow>
         ) : null}
@@ -502,6 +502,53 @@ export function CalendarEventChrome({
           </DetailRow>
         ) : null}
       </dl>
+
+      {canConfirm || canWait || canPay ? (
+        <div className="grid auto-cols-fr grid-flow-col gap-2 px-6 pb-5">
+          {canConfirm ? (
+            <ActionTile
+              icon={Tick02Icon}
+              label="Confirmação"
+              state={confirmationState}
+              active={confirmed}
+              pending={isTogglingConfirmed}
+              aria-pressed={confirmed}
+              aria-label={
+                confirmed ? "Desfazer confirmação" : "Marcar como confirmado"
+              }
+              onClick={() => {
+                void onToggleConfirmed(event, !confirmed).catch(() => {})
+              }}
+            />
+          ) : null}
+          {canWait ? (
+            <ActionTile
+              icon={Clock01Icon}
+              label="Aguardando"
+              state={waitingState}
+              tone="waiting"
+              active={waiting}
+              pending={isTogglingWaiting}
+              aria-pressed={waiting}
+              aria-label={
+                waiting ? "Marcar como atendido" : "Marcar como aguardando"
+              }
+              onClick={() => {
+                void onToggleWaiting(event, !waiting).catch(() => {})
+              }}
+            />
+          ) : null}
+          {canPay ? (
+            <ActionTile
+              icon={Cash01Icon}
+              label="Pagamento"
+              state="Em aberto"
+              aria-label="Adicionar pagamento"
+              onClick={() => handOff(() => onAddPayment(event))}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       {event.description ? (
         <p className="mx-6 mb-6 rounded-xl bg-muted/50 px-4 py-3 text-sm text-pretty whitespace-pre-line">
