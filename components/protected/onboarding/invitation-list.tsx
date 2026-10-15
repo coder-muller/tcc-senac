@@ -41,7 +41,7 @@ export function InvitationList({
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
+    <ul className="divide-y divide-border overflow-hidden rounded-2xl border bg-card shadow-xs">
       {invitations.map((invitation) => {
         const isAccepting = acceptingId === invitation.id
         const role = invitation.role
