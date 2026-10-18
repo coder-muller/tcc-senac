@@ -1,6 +1,6 @@
 "use server"
 
-import { and, asc, count, desc, eq, like, or, sum, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, like, or, type SQL } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
@@ -15,19 +15,8 @@ import {
   type OrganizationStorage,
   type OrganizationStorageSort,
 } from "./document-schema"
+import { getStorageQuota } from "./get-storage-quota"
 import { toDocumentListItem } from "./map-document-list-item"
-
-function toUsedBytes(value: string | number | null | undefined) {
-  if (value == null) return 0
-
-  const usedBytes = Number(value)
-
-  if (!Number.isFinite(usedBytes) || usedBytes < 0) {
-    return 0
-  }
-
-  return usedBytes
-}
 
 function orderClause(sort: OrganizationStorageSort) {
   switch (sort) {
@@ -89,7 +78,7 @@ export async function getOrganizationStorage(
   const where = and(...filters)
 
   try {
-    const [rows, totalRows, usageRows] = await Promise.all([
+    const [rows, totalRows, fileCountRows, quota] = await Promise.all([
       db
         .select({
           id: customerDocuments.id,
@@ -118,11 +107,11 @@ export async function getOrganizationStorage(
         .where(where),
       db
         .select({
-          usedBytes: sum(customerDocuments.sizeBytes),
           fileCount: count(),
         })
         .from(customerDocuments)
         .where(eq(customerDocuments.organizationId, organizationId)),
+      getStorageQuota(organizationId),
     ])
 
     const data = await Promise.all(
@@ -133,9 +122,10 @@ export async function getOrganizationStorage(
     )
 
     return {
-      usedBytes: toUsedBytes(usageRows[0]?.usedBytes),
+      usedBytes: quota.usedBytes,
+      limitBytes: quota.limitBytes,
       // The usage card counts the whole organization; `total` is the filtered list.
-      fileCount: usageRows[0]?.fileCount ?? 0,
+      fileCount: fileCountRows[0]?.fileCount ?? 0,
       data,
       total: totalRows[0]?.total ?? 0,
     }
