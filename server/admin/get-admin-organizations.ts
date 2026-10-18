@@ -1,10 +1,16 @@
 "use server"
 
-import { and, count, desc, eq, or, sql } from "drizzle-orm"
+import { and, count, desc, eq, or, sql, sum } from "drizzle-orm"
 
 import { requirePlatformAdmin } from "@/lib/auth/session"
 import { db } from "@/lib/db"
-import { members, organizations } from "@/lib/db/schema"
+import {
+  customerDocuments,
+  members,
+  organizationSettings,
+  organizations,
+} from "@/lib/db/schema"
+import { DEFAULT_STORAGE_LIMIT_BYTES } from "@/lib/storage/storage-limit"
 
 import {
   getAdminListSchema,
@@ -54,6 +60,14 @@ export async function getAdminOrganizations(
     .from(members)
     .groupBy(members.organizationId)
     .as("member_counts")
+  const documentUsage = db
+    .select({
+      organizationId: customerDocuments.organizationId,
+      usedBytes: sum(customerDocuments.sizeBytes).as("used_bytes"),
+    })
+    .from(customerDocuments)
+    .groupBy(customerDocuments.organizationId)
+    .as("document_usage")
 
   const [rows, totalRows] = await Promise.all([
     db
@@ -65,9 +79,24 @@ export async function getAdminOrganizations(
         createdAt: organizations.createdAt,
         memberCount:
           sql<number>`coalesce(${memberCounts.memberCount}, 0)`.mapWith(Number),
+        usedBytes: sql<number>`coalesce(${documentUsage.usedBytes}, 0)`.mapWith(
+          Number
+        ),
+        storageLimitBytes:
+          sql<number>`coalesce(${organizationSettings.storageLimitBytes}, ${DEFAULT_STORAGE_LIMIT_BYTES})`.mapWith(
+            Number
+          ),
       })
       .from(organizations)
       .leftJoin(memberCounts, eq(memberCounts.organizationId, organizations.id))
+      .leftJoin(
+        documentUsage,
+        eq(documentUsage.organizationId, organizations.id)
+      )
+      .leftJoin(
+        organizationSettings,
+        eq(organizationSettings.organizationId, organizations.id)
+      )
       .where(where)
       .orderBy(desc(organizations.createdAt), desc(organizations.id))
       .limit(limit)
