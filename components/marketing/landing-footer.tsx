@@ -58,8 +58,11 @@ function FooterWordmark() {
   // target jumps with the pointer; the lamp itself trails it on a spring.
   const targetX = useMotionValue(0)
   const targetY = useMotionValue(120)
-  const x = useSpring(targetX, LAMP_SPRING)
-  const y = useSpring(targetY, LAMP_SPRING)
+  const springX = useSpring(targetX, LAMP_SPRING)
+  const springY = useSpring(targetY, LAMP_SPRING)
+  // With reduced motion the lamp sits exactly under the pointer, no trail.
+  const x = reduce ? targetX : springX
+  const y = reduce ? targetY : springY
   // 0 is dark, 1 is fully lit.
   const light = useMotionValue(0)
   // The glow layer reaches 12rem above the band so its light has room to
