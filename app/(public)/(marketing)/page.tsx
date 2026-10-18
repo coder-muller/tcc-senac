@@ -8,16 +8,18 @@ import { LandingFooter } from "@/components/marketing/landing-footer"
 import { LandingHeader } from "@/components/marketing/landing-header"
 import { LandingHero } from "@/components/marketing/landing-hero"
 import { ReportsSection } from "@/components/marketing/reports-section"
+import { StructuredData } from "@/components/marketing/structured-data"
+import { siteTitle } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: "Moment. Seu negócio cabe em um calendário.",
-  description:
-    "Agenda, clientes e finanças no mesmo lugar. Marque o horário, confirme pelo WhatsApp e veja o mês fechar em Relatórios.",
+  title: { absolute: siteTitle },
+  alternates: { canonical: "/" },
 }
 
 export default function Page() {
   return (
     <>
+      <StructuredData />
       <LandingHeader />
       <main className="flex min-h-svh flex-col overflow-x-clip">
         <LandingHero />

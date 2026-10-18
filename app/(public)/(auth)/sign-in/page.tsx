@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -6,6 +7,12 @@ import { SignInErrorToast } from "@/components/auth/sign-in-error-toast"
 import { SocialSignInButtons } from "@/components/auth/social-sign-in-buttons"
 import { LogoIcon } from "@/components/ui/logo-icon"
 import { getSession } from "@/lib/auth/session"
+
+export const metadata: Metadata = {
+  title: "Entrar",
+  description: "Entre no Moment com sua conta Google ou GitHub.",
+  alternates: { canonical: "/sign-in" },
+}
 
 export default async function SignInPage() {
   const session = await getSession()
