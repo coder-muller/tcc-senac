@@ -445,48 +445,55 @@ export function PhoneScreen({
   return (
     <div
       className={cn(
-        "absolute inset-y-3 left-1/2 flex w-[min(17rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-[1.6rem] border bg-background text-foreground shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_24px_48px_-28px_oklch(0_0_0/0.35)]",
+        "absolute inset-y-3 left-1/2 w-[min(18rem,calc(100%-1.5rem))] -translate-x-1/2 overflow-hidden rounded-[1.75rem] border bg-background text-foreground shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_24px_48px_-28px_oklch(0_0_0/0.35)]",
         className
       )}
     >
-      <div className="flex h-9 shrink-0 items-center gap-1.5 px-3.5">
-        <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-foreground font-heading text-[8px] font-semibold text-background">
-          S
-        </span>
-        <span className="truncate text-[11px] font-semibold">
-          {ORGANIZATION}
-        </span>
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden">{children}</div>
-      {dock ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center">
-          <span className="flex h-8 items-center rounded-full border bg-popover/90 p-0.5 shadow-md backdrop-blur-md">
-            <span
-              data-target="dock-search"
-              className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] text-muted-foreground"
-            >
-              <HugeiconsIcon
-                icon={SearchIcon}
-                strokeWidth={2}
-                className="size-3"
-              />
-              Buscar
-            </span>
-            <span className="mx-0.5 h-3.5 w-px bg-border" />
-            <span
-              data-target="dock-menu"
-              className="flex size-7 items-center justify-center rounded-full"
-            >
-              <HugeiconsIcon
-                icon={Menu09Icon}
-                strokeWidth={2}
-                className="size-3.5"
-              />
-            </span>
+      {/* Drawn at the desktop mock's size and blown up by a fifth, so the
+          words read on a real phone. A transform, not a resize: the hand
+          measures what is on screen, so it still lands on its target. */}
+      <div className="absolute top-0 left-0 flex h-[83.334%] w-[83.334%] origin-top-left scale-[1.2] flex-col">
+        <div className="flex h-9 shrink-0 items-center gap-1.5 px-3.5">
+          <span className="flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-foreground font-heading text-[8px] font-semibold text-background">
+            S
+          </span>
+          <span className="truncate text-[11px] font-semibold">
+            {ORGANIZATION}
           </span>
         </div>
-      ) : null}
-      {overlay}
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {children}
+        </div>
+        {dock ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center">
+            <span className="flex h-8 items-center rounded-full border bg-popover/90 p-0.5 shadow-md backdrop-blur-md">
+              <span
+                data-target="dock-search"
+                className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] text-muted-foreground"
+              >
+                <HugeiconsIcon
+                  icon={SearchIcon}
+                  strokeWidth={2}
+                  className="size-3"
+                />
+                Buscar
+              </span>
+              <span className="mx-0.5 h-3.5 w-px bg-border" />
+              <span
+                data-target="dock-menu"
+                className="flex size-7 items-center justify-center rounded-full"
+              >
+                <HugeiconsIcon
+                  icon={Menu09Icon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+              </span>
+            </span>
+          </div>
+        ) : null}
+        {overlay}
+      </div>
     </div>
   )
 }
