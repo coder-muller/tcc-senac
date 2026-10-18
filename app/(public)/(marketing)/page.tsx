@@ -8,6 +8,7 @@ import { LandingFooter } from "@/components/marketing/landing-footer"
 import { LandingHeader } from "@/components/marketing/landing-header"
 import { LandingHero } from "@/components/marketing/landing-hero"
 import { ReportsSection } from "@/components/marketing/reports-section"
+import { StructuredData } from "@/components/marketing/structured-data"
 import { siteTitle } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
+      <StructuredData />
       <LandingHeader />
       <main className="flex min-h-svh flex-col overflow-x-clip">
         <LandingHero />
