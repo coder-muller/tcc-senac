@@ -7,13 +7,13 @@ import { useHotkey } from "@/hooks/use-hotkey"
 import type { AnamnesisSectionFormInput } from "@/server/anamnesis/anamnesis-schema"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -60,7 +60,7 @@ export function AnamnesisSectionDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -71,13 +71,15 @@ export function AnamnesisSectionDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Editar seção" : "Nova seção"}</DialogTitle>
-          <DialogDescription>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
+            {isEditing ? "Editar seção" : "Nova seção"}
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             Seções agrupam as perguntas na ficha e na impressão.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
@@ -104,7 +106,7 @@ export function AnamnesisSectionDialog({
               )}
             />
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button
                 type="submit"
                 disabled={isSubmitting}
@@ -124,10 +126,10 @@ export function AnamnesisSectionDialog({
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 )}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

@@ -5,7 +5,9 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
-import { Metadata } from "next"
+import { Metadata, Viewport } from "next"
+
+import { KeyboardInset } from "@/components/keyboard-inset"
 
 // Cal Sans UI, Cal.com's open UI face (OFL, app/fonts/OFL.txt). Not on Google
 // Fonts, so it ships from here; one variable file covers weights 300-700.
@@ -23,6 +25,12 @@ const fontMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Moment",
   description: "Um calendário minimalista para gerenciar seu negócio",
+}
+
+// Android shrinks the page under its keyboard with this; iOS ignores it and
+// is handled by KeyboardInset.
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
 }
 
 export default function RootLayout({
@@ -45,6 +53,7 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
           <Toaster />
+          <KeyboardInset />
         </ThemeProvider>
       </body>
     </html>

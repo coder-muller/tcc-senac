@@ -14,13 +14,13 @@ import {
 } from "@/server/organizations/organization-schema"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -29,14 +29,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ResponsiveSelect } from "@/components/ui/responsive-select"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -127,7 +120,7 @@ export function InviteMemberDialog({
         <ShortcutKbd keys={["n"]} data-icon="inline-end" />
       </Button>
 
-      <Dialog
+      <ResponsiveDialog
         open={isOpen}
         onOpenChange={(open, eventDetails) => {
           if (!open && isSubmitting) {
@@ -138,13 +131,13 @@ export function InviteMemberDialog({
           if (!open) handleClose()
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Convidar membro</DialogTitle>
-            <DialogDescription>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Convidar membro</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               A pessoa vê o convite ao entrar com este e-mail.
-            </DialogDescription>
-          </DialogHeader>
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <FieldGroup>
               <Controller
@@ -178,29 +171,16 @@ export function InviteMemberDialog({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={field.name}>Papel</FieldLabel>
                     <FieldContent>
-                      <Select
+                      <ResponsiveSelect
+                        id={field.name}
+                        title="Papel"
                         items={assignableRoles}
                         value={field.value}
                         onValueChange={field.onChange}
                         disabled={isSubmitting}
-                      >
-                        <SelectTrigger
-                          id={field.name}
-                          className="w-full"
-                          aria-invalid={fieldState.invalid}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                          <SelectGroup>
-                            {assignableRoles.map((role) => (
-                              <SelectItem key={role.value} value={role.value}>
-                                {role.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
+                        aria-invalid={fieldState.invalid}
+                        className="w-full"
+                      />
                     </FieldContent>
                     {fieldState.error ? (
                       <FieldError>{fieldState.error.message}</FieldError>
@@ -209,7 +189,7 @@ export function InviteMemberDialog({
                 )}
               />
 
-              <DialogFooter>
+              <ResponsiveDialogFooter>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
@@ -224,11 +204,11 @@ export function InviteMemberDialog({
                     />
                   )}
                 </Button>
-              </DialogFooter>
+              </ResponsiveDialogFooter>
             </FieldGroup>
           </form>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </>
   )
 }

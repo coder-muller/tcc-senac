@@ -9,13 +9,13 @@ import { applyMask } from "@/lib/masks"
 import type { CustomerFormInput } from "@/server/customers/customer-schema"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -65,7 +65,7 @@ export function CustomersDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -76,17 +76,17 @@ export function CustomersDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-md md:max-w-lg lg:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
+      <ResponsiveDialogContent className="sm:max-w-md md:max-w-lg lg:max-w-xl">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {selectedCustomer ? "Editar cliente" : "Novo cliente"}
-          </DialogTitle>
-          <DialogDescription>
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {selectedCustomer
               ? "Atualize as informações do cliente."
               : "Preencha os dados para cadastrar um cliente."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
@@ -237,7 +237,7 @@ export function CustomersDialog({
               )}
             />
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button
                 type="submit"
                 disabled={isSubmitting}
@@ -257,10 +257,10 @@ export function CustomersDialog({
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 )}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
