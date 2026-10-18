@@ -118,6 +118,9 @@ export function CalendarEventDialog({
   const [direction, setDirection] = useState<"forward" | "back">("forward")
   const [pending, setPending] = useState<PendingEdit | null>(null)
   const [scope, setScope] = useState<SeriesEditScope>("one")
+  // "Outro" stays chosen apart from the value, so stepping through a preset
+  // length (1 h 30 on the way down to 45 min) keeps the stepper on screen.
+  const [customDuration, setCustomDuration] = useState(false)
 
   // Fetched as soon as a session opens, so the scope step has its counts
   // ready by the time anyone reaches it.
@@ -137,6 +140,7 @@ export function CalendarEventDialog({
       setDirection("forward")
       setPending(null)
       setScope("one")
+      setCustomDuration(!isPresetDuration(form.getValues("duration")))
     }
   }
 
@@ -476,7 +480,8 @@ export function CalendarEventDialog({
                     control={form.control}
                     name="duration"
                     render={({ field, fieldState }) => {
-                      const preset = isPresetDuration(field.value)
+                      const custom =
+                        customDuration || !isPresetDuration(field.value)
                       const endTime = formatEndTime(
                         String(startTime),
                         field.value
@@ -487,7 +492,7 @@ export function CalendarEventDialog({
                           <FieldLabel>Duração</FieldLabel>
                           <FieldContent>
                             <ToggleGroup
-                              value={[preset ? String(field.value) : "custom"]}
+                              value={[custom ? "custom" : String(field.value)]}
                               variant="outline"
                               size="sm"
                               spacing={0}
@@ -496,11 +501,13 @@ export function CalendarEventDialog({
                               onValueChange={(next) => {
                                 const selected = next[0]
                                 if (selected === "custom") {
-                                  if (preset) field.onChange(120)
+                                  if (!custom) field.onChange(120)
+                                  setCustomDuration(true)
                                   return
                                 }
                                 const parsed = Number(selected)
                                 if (isPresetDuration(parsed)) {
+                                  setCustomDuration(false)
                                   field.onChange(parsed)
                                 }
                               }}
@@ -523,7 +530,7 @@ export function CalendarEventDialog({
                                 Outro
                               </ToggleGroupItem>
                             </ToggleGroup>
-                            {preset ? (
+                            {!custom ? (
                               endTime ? (
                                 <p className="text-xs text-muted-foreground">
                                   Termina às {endTime}
