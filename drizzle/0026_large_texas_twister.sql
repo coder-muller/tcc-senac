@@ -1,0 +1,1 @@
+ALTER TABLE "organization_settings" ADD COLUMN "storage_limit_bytes" bigint DEFAULT 107374182 NOT NULL;

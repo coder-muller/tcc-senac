@@ -80,6 +80,7 @@ export function StorageSettings() {
   const {
     documents,
     usedBytes,
+    limitBytes,
     fileCount,
     total,
     page,
@@ -173,9 +174,13 @@ export function StorageSettings() {
       context={<OrganizationPill />}
       actions={
         isLoadingPermissions || (canManageStorage && isLoading) ? (
-          <Skeleton className="h-14 w-28" />
+          <Skeleton className="h-16 w-full sm:w-60" />
         ) : canManageStorage ? (
-          <StorageUsage usedBytes={usedBytes} fileCount={fileCount} />
+          <StorageUsage
+            usedBytes={usedBytes}
+            limitBytes={limitBytes}
+            fileCount={fileCount}
+          />
         ) : undefined
       }
     />

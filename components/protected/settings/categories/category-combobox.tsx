@@ -17,10 +17,10 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTrigger,
+} from "@/components/ui/responsive-popover"
 import { Spinner } from "@/components/ui/spinner"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -192,8 +192,8 @@ export function CategoryCombobox({
 
   return (
     <div className="flex w-full items-center gap-1">
-      <Popover open={open} onOpenChange={handleOpenChange}>
-        <PopoverTrigger
+      <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
+        <ResponsivePopoverTrigger
           disabled={disabled}
           render={
             <Button
@@ -216,8 +216,11 @@ export function CategoryCombobox({
             data-icon="inline-end"
             className="opacity-50"
           />
-        </PopoverTrigger>
-        <PopoverContent
+        </ResponsivePopoverTrigger>
+        <ResponsivePopoverContent
+          title="Categoria"
+          sheetClassName="h-[calc(100dvh-6rem)]"
+          sheetInitialFocus
           align="start"
           className="w-[var(--anchor-width)] gap-0 p-0"
         >
@@ -277,8 +280,8 @@ export function CategoryCombobox({
               )}
             </CommandList>
           </Command>
-        </PopoverContent>
-      </Popover>
+        </ResponsivePopoverContent>
+      </ResponsivePopover>
       {value ? (
         <Button
           type="button"

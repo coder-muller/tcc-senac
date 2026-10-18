@@ -17,10 +17,10 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTrigger,
+} from "@/components/ui/responsive-popover"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { UnfoldMoreIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 
@@ -79,8 +79,8 @@ export function PaymentMethodCombobox({
 
   return (
     <div className="flex w-full items-center gap-1">
-      <Popover open={open} onOpenChange={handleOpenChange}>
-        <PopoverTrigger
+      <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
+        <ResponsivePopoverTrigger
           disabled={disabled}
           render={
             <Button
@@ -103,8 +103,9 @@ export function PaymentMethodCombobox({
             data-icon="inline-end"
             className="opacity-50"
           />
-        </PopoverTrigger>
-        <PopoverContent
+        </ResponsivePopoverTrigger>
+        <ResponsivePopoverContent
+          title="Método de pagamento"
           align="start"
           className="w-[var(--anchor-width)] gap-0 p-0"
         >
@@ -136,8 +137,8 @@ export function PaymentMethodCombobox({
               )}
             </CommandList>
           </Command>
-        </PopoverContent>
-      </Popover>
+        </ResponsivePopoverContent>
+      </ResponsivePopover>
       {value ? (
         <Button
           type="button"

@@ -3,9 +3,10 @@
 import { useState } from "react"
 
 import {
-  GuideDots,
   GuideDialog,
+  useGuideLength,
 } from "@/components/protected/guide/welcome-guide"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
@@ -23,6 +24,7 @@ export function WelcomeGuideCard() {
    * closing animation from flashing step one.
    */
   const [run, setRun] = useState(0)
+  const length = useGuideLength()
 
   function openGuide() {
     setRun((current) => current + 1)
@@ -33,14 +35,22 @@ export function WelcomeGuideCard() {
     <Card>
       <CardContent className="gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-3">
-          {/* The dialog's own step dots, so the card reads as the guide. */}
-          <div aria-hidden>
-            <GuideDots current={0} />
+          {/* The guide's own progress segments, so the card reads as it. */}
+          <div aria-hidden className="flex w-40 gap-1">
+            {Array.from({ length }).map((_, index) => (
+              <span
+                key={index}
+                className={cn(
+                  "h-[3px] flex-1 rounded-full",
+                  index === 0 ? "bg-foreground" : "bg-foreground/12"
+                )}
+              />
+            ))}
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-medium">Bem-vindo ao Moment</p>
             <p className="text-sm text-pretty text-muted-foreground">
-              Oito passos, dos clientes aos relatórios.
+              {length} capítulos, do menu aos relatórios, com o app em ação.
             </p>
           </div>
         </div>

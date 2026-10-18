@@ -12,13 +12,13 @@ import { PaymentMethodCombobox } from "@/components/protected/finances/payment-m
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -84,7 +84,7 @@ export function TransactionsDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -95,17 +95,17 @@ export function TransactionsDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {selectedTransaction ? "Editar transação" : "Nova transação"}
-          </DialogTitle>
-          <DialogDescription>
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {selectedTransaction
               ? "Atualize os dados deste lançamento."
               : "Informe se é uma receita ou despesa e o valor."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
@@ -262,7 +262,7 @@ export function TransactionsDialog({
               />
             </div>
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button
                 type="submit"
                 disabled={isSubmitting}
@@ -282,10 +282,10 @@ export function TransactionsDialog({
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 )}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

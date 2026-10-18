@@ -18,13 +18,13 @@ import { PaymentMethodCombobox } from "@/components/protected/finances/payment-m
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -134,7 +134,7 @@ export function CustomerPaymentPayDialog({
   form: UseFormReturn<InstallmentPayFormValues>
 }) {
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -145,15 +145,15 @@ export function CustomerPaymentPayDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Registrar pagamento</DialogTitle>
-          <DialogDescription>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Registrar pagamento</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {payment
               ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
               : "Informe a data, o valor e o método de pagamento."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
@@ -214,17 +214,17 @@ export function CustomerPaymentPayDialog({
               )}
             />
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <SubmitButton
                 isSubmitting={isSubmitting}
                 label="Registrar"
                 pendingLabel="Registrando..."
               />
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -253,7 +253,7 @@ export function CustomerPaymentPayManyDialog({
   const count = payments.length
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -264,19 +264,19 @@ export function CustomerPaymentPayManyDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {count === 1
               ? "Registrar pagamento"
               : `Registrar ${count} pagamentos`}
-          </DialogTitle>
-          <DialogDescription>
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {count === 1
               ? `${describePayment(payments[0]!)}, pelo valor em aberto.`
               : `${formatBRL(sumAmounts(payments))} no total, cada parcela pelo seu valor. Ou tudo entra, ou nada.`}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
@@ -330,17 +330,17 @@ export function CustomerPaymentPayManyDialog({
               />
             </div>
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <SubmitButton
                 isSubmitting={isSubmitting}
                 label="Registrar"
                 pendingLabel="Registrando..."
               />
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -360,7 +360,7 @@ export function CustomerPaymentEditDialog({
   form: UseFormReturn<InstallmentEditFormValues>
 }) {
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -371,15 +371,15 @@ export function CustomerPaymentEditDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Editar parcela</DialogTitle>
-          <DialogDescription>
+      <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Editar parcela</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {payment
               ? `${describePayment(payment)} em ${payment.title}.`
               : "Ajuste o vencimento e o valor da parcela."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
@@ -416,16 +416,16 @@ export function CustomerPaymentEditDialog({
               />
             </div>
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <SubmitButton
                 isSubmitting={isSubmitting}
                 label="Salvar"
                 pendingLabel="Salvando..."
               />
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

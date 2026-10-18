@@ -11,7 +11,6 @@ import { useHotkey } from "@/hooks/use-hotkey"
 import {
   createEventFormSchema,
   createEventFromForm,
-  durationFromTimes,
   eventDurations,
   eventTones,
   formatEndTime,
@@ -27,23 +26,25 @@ import {
   type CalendarEvent,
   type CreateEventFormInput,
   type EventDuration,
+  type EventTone,
   type SeriesEditScope,
   type SeriesPropagatedChange,
   type SeriesSessionSummary,
 } from "@/lib/calendar"
 import { parseDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+import { DurationStepper } from "@/components/protected/calendar/duration-stepper"
 import { CustomerCombobox } from "@/components/protected/customers/customer-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -61,6 +62,8 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { TimePickerInput } from "@/components/ui/time-picker-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Radio as RadioPrimitive } from "@base-ui/react/radio"
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
@@ -118,6 +121,9 @@ export function CalendarEventDialog({
   const [direction, setDirection] = useState<"forward" | "back">("forward")
   const [pending, setPending] = useState<PendingEdit | null>(null)
   const [scope, setScope] = useState<SeriesEditScope>("one")
+  // "Outro" stays chosen apart from the value, so stepping through a preset
+  // length (1 h 30 on the way down to 45 min) keeps the stepper on screen.
+  const [customDuration, setCustomDuration] = useState(false)
 
   // Fetched as soon as a session opens, so the scope step has its counts
   // ready by the time anyone reaches it.
@@ -137,6 +143,7 @@ export function CalendarEventDialog({
       setDirection("forward")
       setPending(null)
       setScope("one")
+      setCustomDuration(!isPresetDuration(form.getValues("duration")))
     }
   }
 
@@ -193,7 +200,7 @@ export function CalendarEventDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -211,7 +218,7 @@ export function CalendarEventDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
+      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
         {step === "scope" && pending && session ? (
           <ScopeStep
             key="scope"
@@ -236,22 +243,22 @@ export function CalendarEventDialog({
                 : "animate-step-back"
             )}
           >
-            <DialogHeader>
-              <DialogTitle>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>
                 {session
                   ? "Editar sessão"
                   : selectedEvent
                     ? "Editar evento"
                     : "Novo evento"}
-              </DialogTitle>
-              <DialogDescription>
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 {session
                   ? "Atualize as informações da sessão. Ao salvar, você escolhe se a mudança vale para as outras sessões do pacote."
                   : selectedEvent
                     ? "Atualize as informações do evento."
                     : "Preencha os dados para adicionar um evento ao calendário."}
-              </DialogDescription>
-            </DialogHeader>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
             <form onSubmit={form.handleSubmit(submitForm)}>
               <FieldGroup>
                 <Controller
@@ -476,7 +483,8 @@ export function CalendarEventDialog({
                     control={form.control}
                     name="duration"
                     render={({ field, fieldState }) => {
-                      const preset = isPresetDuration(field.value)
+                      const custom =
+                        customDuration || !isPresetDuration(field.value)
                       const endTime = formatEndTime(
                         String(startTime),
                         field.value
@@ -487,7 +495,7 @@ export function CalendarEventDialog({
                           <FieldLabel>Duração</FieldLabel>
                           <FieldContent>
                             <ToggleGroup
-                              value={[preset ? String(field.value) : "custom"]}
+                              value={[custom ? "custom" : String(field.value)]}
                               variant="outline"
                               size="sm"
                               spacing={0}
@@ -496,11 +504,13 @@ export function CalendarEventDialog({
                               onValueChange={(next) => {
                                 const selected = next[0]
                                 if (selected === "custom") {
-                                  if (preset) field.onChange(120)
+                                  if (!custom) field.onChange(120)
+                                  setCustomDuration(true)
                                   return
                                 }
                                 const parsed = Number(selected)
                                 if (isPresetDuration(parsed)) {
+                                  setCustomDuration(false)
                                   field.onChange(parsed)
                                 }
                               }}
@@ -523,34 +533,20 @@ export function CalendarEventDialog({
                                 Outro
                               </ToggleGroupItem>
                             </ToggleGroup>
-                            {preset ? (
+                            {!custom ? (
                               endTime ? (
                                 <p className="text-xs text-muted-foreground">
                                   Termina às {endTime}
                                 </p>
                               ) : null
                             ) : (
-                              <div className="grid gap-1.5">
-                                <p className="text-xs text-muted-foreground">
-                                  Término
-                                </p>
-                                <TimePickerInput
-                                  id="endTime"
-                                  name="endTime"
-                                  value={endTime ?? ""}
-                                  disabled={isSubmitting}
-                                  aria-invalid={fieldState.invalid}
-                                  onChange={(next) => {
-                                    const minutes = durationFromTimes(
-                                      String(startTime),
-                                      next
-                                    )
-                                    if (minutes != null) {
-                                      field.onChange(minutes)
-                                    }
-                                  }}
-                                />
-                              </div>
+                              <DurationStepper
+                                value={field.value}
+                                startTime={String(startTime)}
+                                onChange={field.onChange}
+                                disabled={isSubmitting}
+                                aria-invalid={fieldState.invalid}
+                              />
                             )}
                           </FieldContent>
                           {fieldState.error ? (
@@ -569,32 +565,53 @@ export function CalendarEventDialog({
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel>Cor</FieldLabel>
                       <FieldContent>
-                        <div className="flex items-center gap-2">
+                        {/* Each color as a tiny event, tint and edge, so the
+                            choice reads as it will on the calendar. */}
+                        <RadioGroupPrimitive
+                          aria-label="Cor"
+                          value={field.value}
+                          onValueChange={(next) =>
+                            field.onChange(next as EventTone)
+                          }
+                          disabled={isSubmitting}
+                          className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                        >
                           {eventTones.map((tone) => {
                             const selected = field.value === tone
 
                             return (
-                              <button
+                              <RadioPrimitive.Root
                                 key={tone}
-                                type="button"
+                                value={tone}
                                 data-event-tone={tone}
-                                aria-label={TONE_COLOR_LABELS[tone]}
-                                aria-pressed={selected}
-                                disabled={isSubmitting}
-                                onClick={() => field.onChange(tone)}
                                 className={cn(
-                                  "size-7 rounded-full bg-(--event-accent) outline-none",
-                                  "transition-[box-shadow] duration-150",
-                                  "focus-visible:ring-2 focus-visible:ring-ring/50",
-                                  "disabled:opacity-50",
+                                  "relative flex h-10 min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-(--event-bg) pr-2 pl-3 text-left text-sm font-medium text-(--event-fg) outline-none",
+                                  "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-(--event-accent)",
+                                  "transition-[box-shadow,scale] duration-150 ease-out-strong active:scale-[0.97] motion-reduce:active:scale-100",
+                                  "focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:opacity-50",
                                   selected
-                                    ? "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
-                                    : "hover:ring-2 hover:ring-foreground/20"
+                                    ? "ring-2 ring-(--event-accent)"
+                                    : "ring-1 ring-(--event-accent)/15 hover:ring-(--event-accent)/40"
                                 )}
-                              />
+                              >
+                                <span className="truncate">
+                                  {TONE_COLOR_LABELS[tone]}
+                                </span>
+                                <HugeiconsIcon
+                                  icon={Tick02Icon}
+                                  strokeWidth={2.5}
+                                  aria-hidden
+                                  className={cn(
+                                    "ml-auto size-3.5 shrink-0 transition-[opacity,scale] duration-150 ease-out-strong",
+                                    selected
+                                      ? "scale-100 opacity-100"
+                                      : "scale-75 opacity-0"
+                                  )}
+                                />
+                              </RadioPrimitive.Root>
                             )
                           })}
-                        </div>
+                        </RadioGroupPrimitive>
                       </FieldContent>
                       {fieldState.error ? (
                         <FieldError>{fieldState.error.message}</FieldError>
@@ -603,7 +620,7 @@ export function CalendarEventDialog({
                   )}
                 />
 
-                <DialogFooter>
+                <ResponsiveDialogFooter>
                   <Button
                     type="submit"
                     disabled={isSubmitting}
@@ -626,13 +643,13 @@ export function CalendarEventDialog({
                       />
                     )}
                   </Button>
-                </DialogFooter>
+                </ResponsiveDialogFooter>
               </FieldGroup>
             </form>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -763,13 +780,13 @@ function ScopeStep({
         direction === "forward" ? "animate-step-forward" : "animate-step-back"
       )}
     >
-      <DialogHeader>
-        <DialogTitle>Aplicar a quais sessões?</DialogTitle>
-        <DialogDescription className="text-pretty">
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>Aplicar a quais sessões?</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription className="text-pretty">
           Você mudou {describeChanges(pending, session)}. A data, o cliente e o
           título ficam com cada sessão.
-        </DialogDescription>
-      </DialogHeader>
+        </ResponsiveDialogDescription>
+      </ResponsiveDialogHeader>
 
       <RadioGroup
         aria-label="Alcance da edição"
@@ -833,7 +850,7 @@ function ScopeStep({
         })}
       </RadioGroup>
 
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button
           type="button"
           variant="ghost"
@@ -867,7 +884,7 @@ function ScopeStep({
             <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
           )}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </div>
   )
 }
