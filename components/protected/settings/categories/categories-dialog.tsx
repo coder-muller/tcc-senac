@@ -8,13 +8,13 @@ import type { Category } from "@/lib/db/schema"
 import type { CategoryFormInput } from "@/server/categories/category-schema"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -63,7 +63,7 @@ export function CategoriesDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -74,17 +74,17 @@ export function CategoriesDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {selectedCategory ? "Editar categoria" : "Nova categoria"}
-          </DialogTitle>
-          <DialogDescription>
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {selectedCategory
               ? "Atualize o nome desta categoria."
               : "Informe o nome para cadastrar uma categoria."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
@@ -111,7 +111,7 @@ export function CategoriesDialog({
               )}
             />
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button
                 type="submit"
                 disabled={isSubmitting}
@@ -131,10 +131,10 @@ export function CategoriesDialog({
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 )}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
