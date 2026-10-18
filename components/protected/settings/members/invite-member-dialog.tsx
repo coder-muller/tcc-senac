@@ -29,14 +29,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ResponsiveSelect } from "@/components/ui/responsive-select"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -178,29 +171,16 @@ export function InviteMemberDialog({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={field.name}>Papel</FieldLabel>
                     <FieldContent>
-                      <Select
+                      <ResponsiveSelect
+                        id={field.name}
+                        title="Papel"
                         items={assignableRoles}
                         value={field.value}
                         onValueChange={field.onChange}
                         disabled={isSubmitting}
-                      >
-                        <SelectTrigger
-                          id={field.name}
-                          className="w-full"
-                          aria-invalid={fieldState.invalid}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                          <SelectGroup>
-                            {assignableRoles.map((role) => (
-                              <SelectItem key={role.value} value={role.value}>
-                                {role.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
+                        aria-invalid={fieldState.invalid}
+                        className="w-full"
+                      />
                     </FieldContent>
                     {fieldState.error ? (
                       <FieldError>{fieldState.error.message}</FieldError>

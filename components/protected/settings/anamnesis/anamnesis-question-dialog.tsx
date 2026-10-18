@@ -28,14 +28,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ResponsiveSelect } from "@/components/ui/responsive-select"
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -136,25 +129,15 @@ export function AnamnesisQuestionDialog({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={field.name}>Tipo de resposta</FieldLabel>
                   <FieldContent>
-                    <Select
+                    <ResponsiveSelect
+                      id={field.name}
+                      title="Tipo de resposta"
                       items={typeItems}
                       value={field.value}
                       onValueChange={field.onChange}
                       disabled={isSubmitting}
-                    >
-                      <SelectTrigger id={field.name} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectGroup>
-                          {typeItems.map((item) => (
-                            <SelectItem key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                      className="w-full"
+                    />
                     <p className="text-sm text-muted-foreground">
                       {
                         anamnesisQuestionTypeHints[
