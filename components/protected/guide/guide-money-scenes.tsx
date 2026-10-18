@@ -569,7 +569,7 @@ function DesktopPayment() {
                 {menu ? (
                   <motion.span
                     key="menu"
-                    className="absolute top-3 left-[calc(100%+4px)] z-30 flex w-32 flex-col gap-px rounded-lg bg-popover p-1 text-[9.5px] text-popover-foreground shadow-lg ring-1 ring-foreground/10"
+                    className="absolute top-3 left-[calc(100%+4px)] z-30 flex w-max flex-col gap-px rounded-lg bg-popover p-1 text-[9.5px] text-popover-foreground shadow-lg ring-1 ring-foreground/10"
                     style={{ transformOrigin: "top left" }}
                     {...popIn(reduce)}
                   >
@@ -581,7 +581,7 @@ function DesktopPayment() {
                         <span
                           data-target={item.target}
                           className={cn(
-                            "flex items-center gap-1.5 rounded-md px-1.5 py-1",
+                            "flex items-center gap-1.5 rounded-md px-1.5 py-1 whitespace-nowrap",
                             item.target && phase >= 4 && "bg-accent",
                             item.destructive && "text-destructive"
                           )}
@@ -846,16 +846,14 @@ function Ledger({
 function TransactionForm({ expense }: { expense: boolean }) {
   return (
     <>
-      <span
-        data-target="expense"
-        className="grid grid-cols-2 rounded-md bg-muted p-0.5 text-[9.5px]"
-      >
+      <span className="grid grid-cols-2 rounded-md bg-muted p-0.5 text-[9.5px]">
         {["Receita", "Despesa"].map((label, index) => {
           const active = expense ? index === 1 : index === 0
 
           return (
             <span
               key={label}
+              data-target={index === 1 ? "expense" : undefined}
               className={cn(
                 "flex h-5 items-center justify-center rounded-[5px] transition-[background-color,color,box-shadow] duration-200",
                 active
@@ -1064,11 +1062,11 @@ function ReportsBody({ compact }: { compact: boolean }) {
 
       <div className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card p-2 shadow-xs">
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 items-end gap-1.5">
+          <div className="flex flex-1 items-end gap-2.5 px-1">
             {INCOME.map((value, index) => (
               <motion.span
                 key={index}
-                className="flex-1 rounded-t-[3px] bg-brand"
+                className="flex-1 rounded-t-[3px] bg-brand/75"
                 style={{
                   height: `${(value / PEAK) * 100}%`,
                   transformOrigin: "bottom",
@@ -1086,7 +1084,7 @@ function ReportsBody({ compact }: { compact: boolean }) {
             ))}
           </div>
           <span className="h-px shrink-0 bg-border" />
-          <div className="flex h-[38%] items-start gap-1.5">
+          <div className="flex h-[38%] items-start gap-2.5 px-1">
             {EXPENSES.map((value, index) => (
               <motion.span
                 key={index}

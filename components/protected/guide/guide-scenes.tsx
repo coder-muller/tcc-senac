@@ -83,7 +83,7 @@ export function WelcomeScene({ device }: SceneProps) {
   const columns = device === "desktop" ? 5 : 3
 
   return (
-    <Stage className="h-full">
+    <Stage className={device === "desktop" ? "aspect-16/9" : "h-full"}>
       <div className="absolute inset-4 flex gap-1.5">
         {Array.from({ length: columns }).map((_, column) => (
           <div
@@ -1072,8 +1072,8 @@ export function ReadyScene({ device }: SceneProps) {
   return (
     <Stage className={device === "desktop" ? "aspect-16/9" : "h-full"}>
       <div className="absolute inset-0 grid place-items-center p-4">
-        <div className="flex w-full max-w-60 flex-col gap-1 rounded-2xl border bg-card p-2 shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_16px_40px_-24px_oklch(0_0_0/0.25)]">
-          <span className="px-2 pt-1 pb-1.5 text-[10px] font-medium text-muted-foreground">
+        <div className="flex w-full max-w-72 flex-col gap-1 rounded-2xl border bg-card p-2.5 shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_16px_40px_-24px_oklch(0_0_0/0.25)]">
+          <span className="px-2 pt-1 pb-2 text-[11px] font-medium text-muted-foreground">
             {ORGANIZATION}
           </span>
           {CHECKLIST.map((item, index) => {
@@ -1083,7 +1083,7 @@ export function ReadyScene({ device }: SceneProps) {
               <span
                 key={item.label}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors duration-300",
+                  "flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors duration-300",
                   done && "bg-muted/60"
                 )}
               >
@@ -1092,9 +1092,7 @@ export function ReadyScene({ device }: SceneProps) {
                   strokeWidth={2}
                   className="size-3.5 shrink-0 text-muted-foreground"
                 />
-                <span className="flex-1 text-[11px] font-medium">
-                  {item.label}
-                </span>
+                <span className="flex-1 text-xs font-medium">{item.label}</span>
                 <span
                   className={cn(
                     "flex size-4 items-center justify-center rounded-full transition-colors duration-200",
