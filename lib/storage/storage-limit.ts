@@ -1,5 +1,7 @@
-export const DEFAULT_STORAGE_LIMIT_BYTES = 1024 * 1024 * 1024
-export const MAX_STORAGE_LIMIT_BYTES = 1024 * DEFAULT_STORAGE_LIMIT_BYTES
+const BYTES_PER_GB = 1024 * 1024 * 1024
+
+export const DEFAULT_STORAGE_LIMIT_BYTES = Math.round(0.1 * BYTES_PER_GB)
+export const MAX_STORAGE_LIMIT_BYTES = 1024 * BYTES_PER_GB
 
 export function exceedsStorageLimit(input: {
   usedBytes: number

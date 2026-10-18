@@ -1,5 +1,5 @@
 {
-  "id": "ff52b867-270a-4dcf-b413-25fa3cf28ebc",
+  "id": "4389772a-fa47-43b0-889b-a610ea180ad3",
   "prevId": "4be6083a-4f35-401e-8a45-9b8a93b8143f",
   "version": "7",
   "dialect": "postgresql",
@@ -2520,7 +2520,7 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": true,
-          "default": 1073741824
+          "default": 107374182
         },
         "created_at": {
           "name": "created_at",
