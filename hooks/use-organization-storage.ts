@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { DEFAULT_STORAGE_LIMIT_BYTES } from "@/lib/storage/storage-limit"
 import { searchKeys } from "@/hooks/use-global-search"
 import { customersKeys } from "@/hooks/use-customers"
 import { deleteDocument } from "@/server/documents/delete-document"
@@ -329,6 +330,7 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
   return {
     documents: query.data?.data,
     usedBytes: query.data?.usedBytes ?? 0,
+    limitBytes: query.data?.limitBytes ?? DEFAULT_STORAGE_LIMIT_BYTES,
     fileCount: query.data?.fileCount ?? 0,
     total,
     page,

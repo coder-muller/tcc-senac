@@ -1,0 +1,169 @@
+"use client"
+
+import { useState, type FormEvent } from "react"
+import { toast } from "sonner"
+
+import { useUpdateAdminStorageLimit } from "@/hooks/use-admin-organizations"
+import { formatFileSize } from "@/lib/formatters"
+import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
+import { Button } from "@/components/ui/button"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
+import { Spinner } from "@/components/ui/spinner"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+
+const BYTES_PER_GB = 1024 * 1024 * 1024
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
+}
+
+function toGigabytes(bytes: number) {
+  return String(Math.round((bytes / BYTES_PER_GB) * 100) / 100)
+}
+
+type OrganizationStorageLimitDialogProps = {
+  organization: AdminOrganizationListItem
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function OrganizationStorageLimitDialog({
+  organization,
+  open,
+  onOpenChange,
+}: OrganizationStorageLimitDialogProps) {
+  const mutation = useUpdateAdminStorageLimit()
+  const [value, setValue] = useState(() =>
+    toGigabytes(organization.storageLimitBytes)
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [wasOpen, setWasOpen] = useState(open)
+
+  // Each opening starts from the saved limit, not what was last typed.
+  if (open !== wasOpen) {
+    setWasOpen(open)
+
+    if (open) {
+      setValue(toGigabytes(organization.storageLimitBytes))
+      setError(null)
+    }
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (!next && mutation.isPending) return
+
+    onOpenChange(next)
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const gigabytes = Number(value.replace(",", "."))
+
+    if (!Number.isFinite(gigabytes) || gigabytes <= 0) {
+      setError("Informe um limite válido")
+      return
+    }
+
+    mutation.mutate(
+      {
+        organizationId: organization.id,
+        limitBytes: Math.round(gigabytes * BYTES_PER_GB),
+      },
+      {
+        onSuccess: () => {
+          toast.success(`Limite de ${organization.name} atualizado`)
+          onOpenChange(false)
+        },
+        onError: (mutationError) => {
+          setError(
+            getErrorMessage(
+              mutationError,
+              "Não foi possível atualizar o limite de armazenamento"
+            )
+          )
+        },
+      }
+    )
+  }
+
+  return (
+    <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Limite de armazenamento</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {organization.name} usa {formatFileSize(organization.usedBytes)}.
+            Acima do limite, novos envios são recusados.
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <Field data-invalid={error ? true : undefined}>
+            <FieldLabel htmlFor="storage-limit">Limite</FieldLabel>
+            <FieldContent>
+              <InputGroup>
+                <InputGroupInput
+                  id="storage-limit"
+                  inputMode="decimal"
+                  value={value}
+                  onChange={(event) => {
+                    setValue(event.target.value)
+                    setError(null)
+                  }}
+                  aria-invalid={error ? true : undefined}
+                  disabled={mutation.isPending}
+                  autoFocus
+                  className="tabular-nums"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>GB</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+            </FieldContent>
+            {error ? (
+              <FieldError>{error}</FieldError>
+            ) : (
+              <FieldDescription>Entre 0,1 e 1024 GB.</FieldDescription>
+            )}
+          </Field>
+
+          <ResponsiveDialogFooter>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending ? (
+                <Spinner />
+              ) : (
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                />
+              )}
+              {mutation.isPending ? "Salvando..." : "Salvar"}
+            </Button>
+          </ResponsiveDialogFooter>
+        </form>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}

@@ -11,13 +11,17 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   MoreHorizontalCircle01Icon,
   DeleteIcon,
+  HardDriveIcon,
 } from "@hugeicons/core-free-icons"
+
+import { OrganizationStorageLimitDialog } from "./organization-storage-limit-dialog"
 
 type AdminOrganizationRowActionsProps = {
   organization: AdminOrganizationListItem
@@ -31,6 +35,7 @@ export function AdminOrganizationRowActions({
   isDeleting,
 }: AdminOrganizationRowActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [limitOpen, setLimitOpen] = useState(false)
 
   return (
     <>
@@ -52,6 +57,13 @@ export function AdminOrganizationRowActions({
         />
         <DropdownMenuContent align="end">
           <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setLimitOpen(true)}>
+              <HugeiconsIcon icon={HardDriveIcon} strokeWidth={2} />
+              Ajustar limite
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
             <DropdownMenuItem
               variant="destructive"
               onClick={() => setDeleteOpen(true)}
@@ -62,6 +74,12 @@ export function AdminOrganizationRowActions({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <OrganizationStorageLimitDialog
+        organization={organization}
+        open={limitOpen}
+        onOpenChange={setLimitOpen}
+      />
 
       <CustomAlertDialog
         open={deleteOpen}

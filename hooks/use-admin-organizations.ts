@@ -6,7 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { deleteAdminOrganization } from "@/server/admin/delete-admin-organization"
 import { getAdminOrganizations } from "@/server/admin/get-admin-organizations"
-import type { AdminOrganizationIdInput } from "@/server/admin/admin-schema"
+import { updateAdminOrganizationStorageLimit } from "@/server/admin/update-admin-organization-storage-limit"
+import type {
+  AdminOrganizationIdInput,
+  UpdateAdminStorageLimitInput,
+} from "@/server/admin/admin-schema"
 
 const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
@@ -169,4 +173,25 @@ export function useAdminOrganizations() {
     hasNextPage: page < totalPages,
     hasPreviousPage: page > 1,
   }
+}
+
+export function useUpdateAdminStorageLimit() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: UpdateAdminStorageLimitInput) => {
+      const response = await updateAdminOrganizationStorageLimit(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: adminOrganizationsKeys.lists(),
+      })
+    },
+  })
 }
