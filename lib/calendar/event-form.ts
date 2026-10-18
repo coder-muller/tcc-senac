@@ -170,25 +170,3 @@ export function formatEndTime(
 
   return toTimeValue(end.getHours(), end.getMinutes())
 }
-
-export function durationFromTimes(
-  startTime: string,
-  endTime: string
-): number | null {
-  const start = parseTimeValue(startTime)
-  const end = parseTimeValue(endTime)
-
-  if (!start || !end) return null
-
-  let diff = end.hours * 60 + end.minutes - (start.hours * 60 + start.minutes)
-
-  if (diff <= 0) {
-    diff += 24 * 60
-  }
-
-  if (diff < MIN_EVENT_DURATION_MINUTES || diff > MAX_EVENT_DURATION_MINUTES) {
-    return null
-  }
-
-  return diff
-}

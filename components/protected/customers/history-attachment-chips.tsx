@@ -22,12 +22,12 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -305,16 +305,16 @@ export function HistoryAttachmentChips({
         })}
       </ul>
 
-      <Dialog
+      <ResponsiveDialog
         open={renaming != null}
         onOpenChange={(open) => {
           if (!open && !isRenaming) setRenaming(null)
         }}
       >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Renomear documento</DialogTitle>
-          </DialogHeader>
+        <ResponsiveDialogContent className="sm:max-w-sm">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Renomear documento</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           <Input
             value={renameValue}
             maxLength={MAX_LABEL_LENGTH}
@@ -328,7 +328,7 @@ export function HistoryAttachmentChips({
               }
             }}
           />
-          <DialogFooter>
+          <ResponsiveDialogFooter>
             <Button
               type="button"
               variant="ghost"
@@ -346,9 +346,9 @@ export function HistoryAttachmentChips({
               {isRenaming ? <Spinner /> : null}
               Salvar
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <CustomAlertDialog
         open={deleting != null}

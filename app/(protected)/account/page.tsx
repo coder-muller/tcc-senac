@@ -7,7 +7,6 @@ import { LoginMethodsCard } from "@/components/protected/account/login-methods-c
 import { ProfileCard } from "@/components/protected/account/profile-card"
 import { SessionsCard } from "@/components/protected/account/sessions-card"
 import { WelcomeGuideCard } from "@/components/protected/account/welcome-guide-card"
-import { WhatsNewCard } from "@/components/protected/account/whats-new-card"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { SettingsSection } from "@/components/protected/settings/shared/settings-section"
 import { requireSession } from "@/lib/auth/session"
@@ -80,17 +79,8 @@ export default async function AccountPage() {
         </SettingsSection>
 
         <SettingsSection
-          id="account-whats-new"
-          index={6}
-          title="Novidades"
-          description="O que mudou na última versão do Moment."
-        >
-          <WhatsNewCard />
-        </SettingsSection>
-
-        <SettingsSection
           id="account-danger"
-          index={7}
+          index={6}
           title="Zona de perigo"
           description="Ações permanentes que não podem ser desfeitas."
         >

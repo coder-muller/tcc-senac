@@ -22,13 +22,13 @@ import { CategoryCombobox } from "@/components/protected/settings/categories/cat
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -154,7 +154,7 @@ export function CustomerPaymentCreateDialog({
   const canSubmit = !isSubmitting && !hasDifference
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -165,11 +165,13 @@ export function CustomerPaymentCreateDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-lg md:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Novo pagamento</DialogTitle>
-          <DialogDescription>{DESCRIPTION[kind]}</DialogDescription>
-        </DialogHeader>
+      <ResponsiveDialogContent className="sm:max-w-lg md:max-w-xl">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Novo pagamento</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {DESCRIPTION[kind]}
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form
           onSubmit={form.handleSubmit((data) =>
             onSubmit({ ...data, installments: drafts })
@@ -356,7 +358,7 @@ export function CustomerPaymentCreateDialog({
               />
             ) : null}
 
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button
                 type="submit"
                 disabled={!canSubmit}
@@ -376,10 +378,10 @@ export function CustomerPaymentCreateDialog({
                   <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
                 )}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

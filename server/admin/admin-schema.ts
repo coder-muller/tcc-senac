@@ -1,5 +1,10 @@
 import { z } from "zod"
 
+import {
+  MAX_STORAGE_LIMIT_BYTES,
+  MIN_STORAGE_LIMIT_BYTES,
+} from "@/lib/storage/storage-limit"
+
 export const getAdminListSchema = z.object({
   search: z
     .string()
@@ -32,12 +37,23 @@ export const adminOrganizationIdSchema = z.object({
   organizationId: z.string().min(1, "Empresa inválida"),
 })
 
+export const updateAdminStorageLimitSchema = adminOrganizationIdSchema.extend({
+  limitBytes: z.coerce
+    .number()
+    .int("O limite deve ser um número inteiro")
+    .min(MIN_STORAGE_LIMIT_BYTES, "O limite deve ser de pelo menos 0,1 GB")
+    .max(MAX_STORAGE_LIMIT_BYTES, "O limite deve ser de no máximo 1024 GB"),
+})
+
 export type GetAdminListInput = z.input<typeof getAdminListSchema>
 export type GetAdminListData = z.output<typeof getAdminListSchema>
 export type GetAdminUsersInput = z.input<typeof getAdminUsersSchema>
 export type GetAdminUsersData = z.output<typeof getAdminUsersSchema>
 export type AdminUserIdInput = z.input<typeof adminUserIdSchema>
 export type AdminOrganizationIdInput = z.input<typeof adminOrganizationIdSchema>
+export type UpdateAdminStorageLimitInput = z.input<
+  typeof updateAdminStorageLimitSchema
+>
 
 export type AdminUserListItem = {
   id: string
@@ -57,6 +73,8 @@ export type AdminOrganizationListItem = {
   slug: string
   logo: string | null
   memberCount: number
+  usedBytes: number
+  storageLimitBytes: number
   createdAt: Date
 }
 

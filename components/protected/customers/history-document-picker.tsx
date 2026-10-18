@@ -8,13 +8,13 @@ import type { CustomerDocumentListItem } from "@/server/documents/document-schem
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 
 import { CustomerDocumentThumb } from "./customer-document-thumb"
@@ -75,15 +75,15 @@ export function HistoryDocumentPicker({
   const overLimit = selectedDocuments.length > remainingSlots
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Escolher documento</DialogTitle>
-          <DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Escolher documento</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             Vincule um arquivo já enviado neste cliente. Documentos de outro
             registro ficam visíveis, mas não podem ser escolhidos.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
         <div className="max-h-80 overflow-y-auto overscroll-contain rounded-md border">
           {library.isLoading ? (
@@ -138,7 +138,7 @@ export function HistoryDocumentPicker({
           {`${selectedDocuments.length} selecionado${selectedDocuments.length === 1 ? "" : "s"} · até ${remainingSlots} anexo${remainingSlots === 1 ? "" : "s"}`}
         </p>
 
-        <DialogFooter>
+        <ResponsiveDialogFooter>
           <Button
             type="button"
             variant="ghost"
@@ -160,8 +160,8 @@ export function HistoryDocumentPicker({
               ? ` (${selectedDocuments.length})`
               : null}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

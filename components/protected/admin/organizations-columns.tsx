@@ -8,6 +8,8 @@ import { OrgAvatar } from "@/components/layout/org-avatar"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Skeleton } from "@/components/ui/skeleton"
+import { formatFileSize } from "@/lib/formatters"
+import { cn } from "@/lib/utils"
 import { TableCell, TableRow } from "@/components/ui/table"
 import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
 
@@ -23,9 +25,10 @@ const SKELETON_ROWS = 5
 // Shared with the skeleton rows so they swap in place once data lands.
 export const organizationsColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
-  organization: "min-w-56 md:w-[52%]",
-  members: "w-[16%] whitespace-nowrap text-right",
-  created: "hidden w-[18%] sm:table-cell whitespace-nowrap",
+  organization: "min-w-56 md:w-[40%]",
+  members: "w-[12%] whitespace-nowrap text-right",
+  storage: "hidden w-[22%] md:table-cell whitespace-nowrap",
+  created: "hidden w-[16%] sm:table-cell whitespace-nowrap",
   actions: "w-14 pr-3 text-right",
 }
 
@@ -82,6 +85,26 @@ export function buildOrganizationsColumns({
         <span className="tabular-nums">{getValue()}</span>
       ),
     }),
+    columnHelper.accessor("usedBytes", {
+      id: "storage",
+      header: "Armazenamento",
+      cell: ({ row }) => {
+        const { usedBytes, storageLimitBytes } = row.original
+        const isFull = usedBytes >= storageLimitBytes
+
+        return (
+          <span className="tabular-nums">
+            <span className={cn(isFull && "text-destructive")}>
+              {formatFileSize(usedBytes)}
+            </span>
+            <span className="text-muted-foreground">
+              {" "}
+              de {formatFileSize(storageLimitBytes)}
+            </span>
+          </span>
+        )
+      },
+    }),
     columnHelper.accessor("createdAt", {
       id: "created",
       header: "Criada em",
@@ -137,6 +160,9 @@ export function OrganizationsSkeletonRows() {
       </TableCell>
       <TableCell className={organizationsColumnClassName.members}>
         <Skeleton className="ml-auto h-3.5 w-8" />
+      </TableCell>
+      <TableCell className={organizationsColumnClassName.storage}>
+        <Skeleton className="h-3.5 w-28" />
       </TableCell>
       <TableCell className={organizationsColumnClassName.created}>
         <Skeleton className="h-3.5 w-20" />

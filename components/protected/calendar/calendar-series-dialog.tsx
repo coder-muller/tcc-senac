@@ -38,11 +38,12 @@ import { PaymentMethodCombobox } from "@/components/protected/finances/payment-m
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -422,7 +423,7 @@ export function CalendarSeriesDialog({
     : "Continuar"
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -433,19 +434,19 @@ export function CalendarSeriesDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg">
+      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg">
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-4">
             <StepIndicator current={stepIndex} />
             <div className="flex flex-col gap-1">
-              <DialogTitle>Novo pacote</DialogTitle>
-              <DialogDescription>
+              <ResponsiveDialogTitle>Novo pacote</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 {step === "schedule"
                   ? "Para quem, em que período e em quais dias."
                   : step === "billing"
                     ? "Quanto custa cada sessão e quando vence."
                     : "Confira as sessões antes de criar."}
-              </DialogDescription>
+              </ResponsiveDialogDescription>
             </div>
           </div>
 
@@ -502,7 +503,7 @@ export function CalendarSeriesDialog({
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <ResponsiveDialogFooter className="flex-row items-center justify-between sm:flex-row sm:justify-between">
               <Button
                 type="button"
                 variant="ghost"
@@ -542,11 +543,11 @@ export function CalendarSeriesDialog({
                   />
                 )}
               </Button>
-            </div>
+            </ResponsiveDialogFooter>
           </form>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 

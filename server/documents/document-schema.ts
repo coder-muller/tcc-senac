@@ -173,6 +173,7 @@ export type OrganizationStorageDocument = CustomerDocumentListItem & {
 
 export type OrganizationStorage = {
   usedBytes: number
+  limitBytes: number
   fileCount: number
   data: OrganizationStorageDocument[]
   total: number

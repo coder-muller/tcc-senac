@@ -4,8 +4,11 @@ import localFont from "next/font/local"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
+import { siteDescription, siteName, siteUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
+
+import { KeyboardInset } from "@/components/keyboard-inset"
 
 // Cal Sans UI, Cal.com's open UI face (OFL, app/fonts/OFL.txt). Not on Google
 // Fonts, so it ships from here; one variable file covers weights 300-700.
@@ -20,9 +23,25 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = {
-  title: "Moment",
-  description: "Um calendário minimalista para gerenciar seu negócio",
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: siteUrl(),
+    title: { default: siteName, template: `%s · ${siteName}` },
+    description: siteDescription,
+    applicationName: siteName,
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      siteName,
+    },
+    twitter: { card: "summary_large_image" },
+  }
+}
+
+// Android shrinks the page under its keyboard with this; iOS ignores it and
+// is handled by KeyboardInset.
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
 }
 
 export default function RootLayout({
@@ -45,6 +64,7 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
           <Toaster />
+          <KeyboardInset />
         </ThemeProvider>
       </body>
     </html>

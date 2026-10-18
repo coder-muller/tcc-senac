@@ -26,13 +26,13 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -332,7 +332,7 @@ export function CalendarEventPaymentDialog({
   )
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -346,24 +346,24 @@ export function CalendarEventPaymentDialog({
         }
       }}
     >
-      <DialogContent
+      <ResponsiveDialogContent
         className={cn(
           "transition-[max-width] duration-200 ease-out-strong motion-reduce:transition-none",
           installmentsEnabled ? "sm:max-w-lg" : "sm:max-w-md"
         )}
       >
-        <DialogHeader>
-          <DialogTitle>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>
             {isPending ? "Marcar como em aberto" : "Adicionar pagamento"}
-          </DialogTitle>
-          <DialogDescription>
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {isPending
               ? "Registre a data combinada e o valor. Fica em aberto até o acerto."
               : installmentsEnabled
                 ? "Informe o valor total e ajuste as parcelas como preferir."
                 : "Informe a data, o valor e, se quiser, o método de pagamento."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form
           onSubmit={form.handleSubmit((data) =>
             onSubmit({ ...data, installments: drafts, mode })
@@ -521,10 +521,10 @@ export function CalendarEventPaymentDialog({
               />
             ) : null}
 
-            <DialogFooter>{footer}</DialogFooter>
+            <ResponsiveDialogFooter>{footer}</ResponsiveDialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

@@ -21,6 +21,7 @@ const overlaySelector = [
   '[data-slot="popover-content"]',
   '[data-slot="select-content"]',
   '[data-slot="sheet-content"]',
+  '[data-slot="drawer-popup"]',
   '[role="dialog"]',
   '[role="alertdialog"]',
 ].join(",")
