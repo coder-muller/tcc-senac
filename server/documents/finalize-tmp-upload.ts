@@ -44,7 +44,7 @@ async function findDocumentByStorageKey(input: {
   return document ?? null
 }
 
-async function deleteTmpObject(key: string) {
+export async function deleteTmpObject(key: string) {
   try {
     await deleteObject(key)
   } catch {
@@ -60,12 +60,17 @@ export type FinalizeTmpUploadInput = {
   originalName: string
   label?: string
   historyId?: string | null
+  /** Leaves the tmp object to the caller, which removes it once its whole
+   *  batch is saved; a refused batch can then be retried as is. */
+  keepTmp?: boolean
 }
 
 export async function finalizeTmpUpload(
   input: FinalizeTmpUploadInput
 ): Promise<{ data: CustomerDocument } | { error: string }> {
   const parsedKey = parseTmpKey(input.key, input.organizationId)
+  const releaseTmp = () =>
+    input.keepTmp ? Promise.resolve() : deleteTmpObject(input.key)
 
   if (!parsedKey) {
     return { error: "Arquivo inválido" }
@@ -117,7 +122,7 @@ export async function finalizeTmpUpload(
   })
 
   if (existing) {
-    await deleteTmpObject(input.key)
+    await releaseTmp()
 
     if (historyId && existing.historyId == null) {
       const [linked] = await db
@@ -216,7 +221,7 @@ export async function finalizeTmpUpload(
       return { error: "Não foi possível salvar o arquivo. Tente novamente." }
     }
 
-    await deleteTmpObject(input.key)
+    await releaseTmp()
 
     return { data: document }
   } catch (error) {
@@ -228,7 +233,7 @@ export async function finalizeTmpUpload(
       })
 
       if (existingDocument) {
-        await deleteTmpObject(input.key)
+        await releaseTmp()
         return { data: existingDocument }
       }
 
