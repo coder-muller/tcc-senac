@@ -9,9 +9,6 @@ const MIN_KEYBOARD_HEIGHT = 120
 // measurement wins; a little over its own animation.
 const SETTLE_MS = 700
 
-// When what rose has finished moving, so the focused field can be found.
-const RISE_MS = 320
-
 const NON_TEXT_INPUTS = new Set([
   "button",
   "checkbox",
@@ -79,6 +76,9 @@ function writeKnownHeight(height: number) {
  * waiting for it leaves a sheet chasing the keyboard. Instead the keyboard is
  * expected the moment a field takes or loses focus, at the height it had
  * before, and the real measurement corrects the guess when it lands.
+ *
+ * Bringing the field into view is the sheet's own job (the drawer's keyboard
+ * provider): scrolling to it from here pans the whole page under the sheet.
  */
 export function KeyboardInset() {
   useEffect(() => {
@@ -94,7 +94,6 @@ export function KeyboardInset() {
     let known = readKnownHeight()
     let expected: "open" | "closed" | null = null
     let settleTimer = 0
-    let scrollTimer = 0
 
     function measure() {
       // A pinch zoom shrinks the visual viewport too, and is not a keyboard.
@@ -119,22 +118,7 @@ export function KeyboardInset() {
         delete root.dataset.keyboard
       }
 
-      const opened = applied === 0 && inset > 0
-
       applied = inset
-
-      // What rose may have covered the field being typed in, so once it has
-      // finished moving the field is brought back into view.
-      if (opened) {
-        window.clearTimeout(scrollTimer)
-        scrollTimer = window.setTimeout(() => {
-          const active = document.activeElement
-
-          if (active instanceof HTMLElement && active !== document.body) {
-            active.scrollIntoView({ block: "nearest" })
-          }
-        }, RISE_MS)
-      }
     }
 
     function sync() {
@@ -206,7 +190,6 @@ export function KeyboardInset() {
       document.removeEventListener("focusin", handleFocusIn)
       document.removeEventListener("focusout", handleFocusOut)
       window.clearTimeout(settleTimer)
-      window.clearTimeout(scrollTimer)
       if (frame) cancelAnimationFrame(frame)
     }
   }, [])

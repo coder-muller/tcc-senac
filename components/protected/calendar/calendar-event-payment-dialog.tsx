@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { addDays } from "date-fns"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { EventPaymentFormValues } from "@/lib/calendar"
 import { canonicalAmountToCents, toDateValue } from "@/lib/formatters"
@@ -93,6 +94,7 @@ export function CalendarEventPaymentDialog({
   form,
   canUseInstallments,
 }: CalendarEventPaymentDialogProps) {
+  const isMobile = useIsMobile()
   const [count, setCount] = useState(MIN_INSTALLMENT_COUNT)
   // Only the rows the user touched are stored; the plan itself is derived, so
   // changing the total or the count never needs an effect to resync.
@@ -426,7 +428,7 @@ export function CalendarEventPaymentDialog({
                           name={field.name}
                           inputMode="numeric"
                           autoComplete="off"
-                          autoFocus
+                          autoFocus={!isMobile}
                           aria-invalid={fieldState.invalid}
                           placeholder="0,00"
                           disabled={isSubmitting}

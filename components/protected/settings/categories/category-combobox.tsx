@@ -220,7 +220,6 @@ export function CategoryCombobox({
         <ResponsivePopoverContent
           title="Categoria"
           sheetClassName="h-[calc(100dvh-6rem)]"
-          sheetInitialFocus
           align="start"
           className="w-[var(--anchor-width)] gap-0 p-0"
         >

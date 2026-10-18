@@ -5,6 +5,7 @@ import { differenceInMinutes, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useEventSeriesSessions } from "@/hooks/use-events"
 import { useHotkey } from "@/hooks/use-hotkey"
 
@@ -104,6 +105,7 @@ export function CalendarEventDialog({
   selectedEvent,
   form,
 }: CalendarEventDialogProps) {
+  const isMobile = useIsMobile()
   const customer = form.watch("customer")
   const allDay = form.watch("allDay")
   const date = form.watch("date")
@@ -314,7 +316,7 @@ export function CalendarEventDialog({
                           aria-invalid={fieldState.invalid}
                           placeholder="Nome do evento"
                           disabled={isSubmitting || titleLocked}
-                          autoFocus={!titleLocked}
+                          autoFocus={!isMobile && !titleLocked}
                           value={
                             typeof field.value === "string" ? field.value : ""
                           }

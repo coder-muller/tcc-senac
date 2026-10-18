@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { PaymentMethod } from "@/lib/db/schema"
 import { canonicalAmountToCents, toDateValue } from "@/lib/formatters"
@@ -91,6 +92,7 @@ export function CustomerPaymentCreateDialog({
   isSubmitting,
   form,
 }: CustomerPaymentCreateDialogProps) {
+  const isMobile = useIsMobile()
   const [count, setCount] = useState(MIN_INSTALLMENT_COUNT)
   // Only the rows the user touched are stored; the plan itself is derived, so
   // changing the total or the count never needs an effect to resync.
@@ -212,7 +214,7 @@ export function CustomerPaymentCreateDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Pacote de sessões, produto, acerto"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                       maxLength={200}
                     />
                   </FieldContent>

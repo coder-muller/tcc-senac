@@ -7,6 +7,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { CreateOrganizationForm } from "@/components/protected/organizations/create-organization-form"
 
 type CreateOrganizationDialogProps = {
@@ -18,6 +19,7 @@ export function CreateOrganizationDialog({
   open,
   onOpenChange,
 }: CreateOrganizationDialogProps) {
+  const isMobile = useIsMobile()
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-sm">
@@ -28,7 +30,7 @@ export function CreateOrganizationDialog({
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <CreateOrganizationForm
-          autoFocus
+          autoFocus={!isMobile}
           onSuccess={() => onOpenChange(false)}
         />
       </ResponsiveDialogContent>

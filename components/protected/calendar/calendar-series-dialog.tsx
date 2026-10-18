@@ -5,6 +5,7 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import {
   buildSeriesSessions,
@@ -836,6 +837,7 @@ function BillingStep({
   dueMode,
   paid,
 }: BillingStepProps) {
+  const isMobile = useIsMobile()
   return (
     <>
       <Section title="Valor">
@@ -862,7 +864,7 @@ function BillingStep({
                     name={field.name}
                     inputMode="numeric"
                     autoComplete="off"
-                    autoFocus
+                    autoFocus={!isMobile}
                     aria-invalid={fieldState.invalid}
                     placeholder="0,00"
                     disabled={isSubmitting}

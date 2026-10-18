@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import {
   anamnesisQuestionTypeHints,
@@ -58,6 +59,7 @@ export function AnamnesisQuestionDialog({
   onClose,
   onSubmit,
 }: AnamnesisQuestionDialogProps) {
+  const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
     if (isSubmitting) return
 
@@ -111,7 +113,7 @@ export function AnamnesisQuestionDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Está em tratamento médico?"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                       maxLength={200}
                     />
                   </FieldContent>

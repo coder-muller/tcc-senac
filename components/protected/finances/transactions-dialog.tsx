@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { PaymentMethod } from "@/lib/db/schema"
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
@@ -66,6 +67,7 @@ export function TransactionsDialog({
   selectedTransaction,
   form,
 }: TransactionsDialogProps) {
+  const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -142,7 +144,7 @@ export function TransactionsDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Pagamento do evento, aluguel, material"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                       maxLength={200}
                     />
                   </FieldContent>

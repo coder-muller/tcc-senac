@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useUpdateAdminStorageLimit } from "@/hooks/use-admin-organizations"
 import { formatFileSize } from "@/lib/formatters"
 import {
@@ -59,6 +60,7 @@ export function OrganizationStorageLimitDialog({
   open,
   onOpenChange,
 }: OrganizationStorageLimitDialogProps) {
+  const isMobile = useIsMobile()
   const mutation = useUpdateAdminStorageLimit()
   const [value, setValue] = useState(() =>
     toGigabytes(organization.storageLimitBytes)
@@ -142,7 +144,7 @@ export function OrganizationStorageLimitDialog({
                   }}
                   aria-invalid={error ? true : undefined}
                   disabled={mutation.isPending}
-                  autoFocus
+                  autoFocus={!isMobile}
                   className="tabular-nums"
                 />
                 <InputGroupAddon align="inline-end">
