@@ -62,16 +62,12 @@ type ResponsivePopoverContentProps = React.ComponentProps<
   description?: string
   /** For the sheet only, as `className` styles the popover. */
   sheetClassName?: string
-  /** Where focus lands as the sheet opens; nowhere by default, so the
-   *  keyboard stays down until a field is tapped. */
-  sheetInitialFocus?: DrawerPrimitive.Popup.Props["initialFocus"]
 }
 
 function ResponsivePopoverContent({
   title,
   description,
   sheetClassName,
-  sheetInitialFocus = false,
   className,
   children,
   ...props
@@ -86,8 +82,10 @@ function ResponsivePopoverContent({
     )
   }
 
+  // Focus stays where it was as the sheet opens, so the keyboard waits for a
+  // field to be tapped instead of racing the sheet up.
   return (
-    <DrawerContent initialFocus={sheetInitialFocus} className={sheetClassName}>
+    <DrawerContent initialFocus={false} className={sheetClassName}>
       <DrawerHeader>
         <DrawerTitle>{title}</DrawerTitle>
         {description ? (
