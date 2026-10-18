@@ -107,7 +107,7 @@ function ResponsiveDialogContent({
     <DrawerContent {...(props as DrawerPrimitive.Popup.Props)}>
       <div
         data-slot="responsive-dialog-body"
-        className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:pb-5"
+        className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:pb-5 has-data-[slot=dialog-footer]:pb-0!"
       >
         {content}
       </div>
@@ -132,9 +132,10 @@ function ResponsiveDialogFooter({
     <DialogFooter
       className={cn(
         isMobile &&
-          // Pinned to the bottom of the scrolling body, over the body's own
-          // bottom padding; the fields slide under its solid edge.
-          "sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex-col-reverse bg-popover px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:-mb-5 in-data-[keyboard=open]:pb-5 *:data-[slot=button]:h-11 sm:flex-col-reverse",
+          // Pinned to the bottom of the scrolling body, which drops its own
+          // bottom padding for it: a sticky box stops short of the padding,
+          // and the fields would show through underneath.
+          "sticky bottom-0 z-10 -mx-5 flex-col-reverse bg-popover px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:pb-5 *:data-[slot=button]:h-11 sm:flex-col-reverse",
         className
       )}
       {...props}
