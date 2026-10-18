@@ -162,7 +162,7 @@ function Beam({ firing, lit }: { firing: boolean; lit: boolean }) {
               opacity: { duration: 0.7, times: [0, 0.15, 0.8, 1] },
             }}
           >
-            <span className="absolute top-1/2 left-0 h-[3px] w-12 -translate-y-1/2 rounded-full bg-black" />
+            <span className="absolute top-1/2 left-0 h-[3px] w-12 -translate-y-1/2 rounded-full bg-foreground" />
           </motion.span>
         ) : null}
       </div>
@@ -181,7 +181,7 @@ function Beam({ firing, lit }: { firing: boolean; lit: boolean }) {
             animate={{ transform: "translateY(100%)" }}
             transition={{ duration: 0.6, ease: easeInOutStrong }}
           >
-            <span className="absolute inset-x-0 top-0 h-6 rounded-full bg-black" />
+            <span className="absolute inset-x-0 top-0 h-6 rounded-full bg-foreground" />
           </motion.span>
         ) : null}
       </div>
