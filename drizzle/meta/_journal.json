@@ -183,6 +183,13 @@
       "when": 1792088681064,
       "tag": "0025_brief_magus",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792326950557,
+      "tag": "0026_ambiguous_vampiro",
+      "breakpoints": true
     }
   ]
 }

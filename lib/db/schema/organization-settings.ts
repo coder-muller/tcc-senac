@@ -1,5 +1,7 @@
 import { relations } from "drizzle-orm"
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { bigint, boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
+import { DEFAULT_STORAGE_LIMIT_BYTES } from "@/lib/storage/storage-limit"
 
 import { organizations } from "./auth"
 
@@ -15,6 +17,9 @@ export const organizationSettings = pgTable("organization_settings", {
     .notNull(),
   eventOverlapAllowed: boolean("event_overlap_allowed")
     .default(false)
+    .notNull(),
+  storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" })
+    .default(DEFAULT_STORAGE_LIMIT_BYTES)
     .notNull(),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at")
