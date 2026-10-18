@@ -18,7 +18,7 @@ import { exceedsStorageLimit } from "@/lib/storage/storage-limit"
 import { getStorageQuota } from "./get-storage-quota"
 
 export const STORAGE_LIMIT_ERROR =
-  "Limite de armazenamento atingido. Exclua arquivos para liberar espaço."
+  "Limite de armazenamento atingido. Fale com o suporte."
 
 async function findDocumentByStorageKey(input: {
   storageKey: string
