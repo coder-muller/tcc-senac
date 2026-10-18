@@ -41,6 +41,7 @@ import {
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import {
@@ -502,7 +503,7 @@ export function CalendarSeriesDialog({
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <ResponsiveDialogFooter className="flex-row items-center justify-between sm:flex-row sm:justify-between">
               <Button
                 type="button"
                 variant="ghost"
@@ -542,7 +543,7 @@ export function CalendarSeriesDialog({
                   />
                 )}
               </Button>
-            </div>
+            </ResponsiveDialogFooter>
           </form>
         </div>
       </ResponsiveDialogContent>

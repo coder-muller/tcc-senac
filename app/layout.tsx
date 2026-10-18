@@ -4,7 +4,7 @@ import localFont from "next/font/local"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
-import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site"
+import { siteDescription, siteName, siteUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import type { Metadata, Viewport } from "next"
 
@@ -33,8 +33,6 @@ export function generateMetadata(): Metadata {
       type: "website",
       locale: "pt_BR",
       siteName,
-      title: siteTitle,
-      description: siteDescription,
     },
     twitter: { card: "summary_large_image" },
   }

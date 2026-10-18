@@ -39,8 +39,12 @@ export const ORGANIZATION = "Studio Aurora"
  * again: the guide is read at the reader's pace, and a loop means nobody has
  * to catch the first take.
  */
-export function useScene(marks: readonly number[], loopAfter = 2600) {
-  return useSequence(marks, true, { loopAfter })
+export function useScene(
+  marks: readonly number[],
+  loopAfter = 2600,
+  rest?: number
+) {
+  return useSequence(marks, true, { loopAfter, rest })
 }
 
 const StageContext = createContext<RefObject<HTMLDivElement | null> | null>(
@@ -182,15 +186,14 @@ export function Cursor({
 
 /**
  * A fingertip. It is not a pointer that travels — a finger lifts and lands —
- * so it appears where it touches. A tap swells and fades; a hold keeps the
- * disc down while a ring closes around it.
+ * so it appears where it touches. A tap swells and fades; a drag slides down.
  */
 export function Touch({
   target,
   kind = "tap",
 }: {
   target: string | null
-  kind?: "tap" | "hold" | "drag"
+  kind?: "tap" | "drag"
 }) {
   const reduce = useReducedMotion()
   const point = usePoint(target, "center")
@@ -209,42 +212,22 @@ export function Touch({
               opacity: [0, 1, 0],
               transform: ["scale(0.6)", "scale(1)", "scale(1.25)"],
             }
-          : kind === "drag"
-            ? {
-                opacity: [0, 1, 1, 0],
-                transform: [
-                  "translateY(0px) scale(0.8)",
-                  "translateY(0px) scale(1)",
-                  "translateY(96px) scale(1)",
-                  "translateY(110px) scale(1.1)",
-                ],
-              }
-            : { opacity: 1, transform: "scale(1)" }
+          : {
+              opacity: [0, 1, 1, 0],
+              transform: [
+                "translateY(0px) scale(0.8)",
+                "translateY(0px) scale(1)",
+                "translateY(96px) scale(1)",
+                "translateY(110px) scale(1.1)",
+              ],
+            }
       }
       transition={
         kind === "tap"
           ? { duration: 0.55, ease: easeOutStrong }
-          : kind === "drag"
-            ? { duration: 0.9, ease: easeOutStrong, times: [0, 0.15, 0.8, 1] }
-            : { duration: 0.2, ease: easeOutStrong }
+          : { duration: 0.9, ease: easeOutStrong, times: [0, 0.15, 0.8, 1] }
       }
-    >
-      {kind === "hold" ? (
-        <svg viewBox="0 0 40 40" className="absolute -inset-1.5 -rotate-90">
-          <motion.circle
-            cx="20"
-            cy="20"
-            r="18"
-            fill="none"
-            strokeWidth="2"
-            className="stroke-foreground/60"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.6, ease: "linear" }}
-          />
-        </svg>
-      ) : null}
-    </motion.span>
+    />
   )
 }
 
@@ -302,7 +285,6 @@ export function DesktopWindow({
             return (
               <span
                 key={item.href}
-                data-target={`nav-${item.href.slice(1)}`}
                 className={cn(
                   "flex h-5 items-center gap-1.5 rounded-md px-1.5 text-[9.5px]",
                   isActive
@@ -433,13 +415,11 @@ export function MockSwitch({ on }: { on: boolean }) {
 export function PhoneScreen({
   children,
   overlay,
-  dock = true,
   className,
 }: {
   children: ReactNode
   /** Sheets and menus, drawn above the dock like the real ones. */
   overlay?: ReactNode
-  dock?: boolean
   className?: string
 }) {
   return (
@@ -464,34 +444,32 @@ export function PhoneScreen({
         <div className="relative min-h-0 flex-1 overflow-hidden">
           {children}
         </div>
-        {dock ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center">
-            <span className="flex h-8 items-center rounded-full border bg-popover/90 p-0.5 shadow-md backdrop-blur-md">
-              <span
-                data-target="dock-search"
-                className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] text-muted-foreground"
-              >
-                <HugeiconsIcon
-                  icon={SearchIcon}
-                  strokeWidth={2}
-                  className="size-3"
-                />
-                Buscar
-              </span>
-              <span className="mx-0.5 h-3.5 w-px bg-border" />
-              <span
-                data-target="dock-menu"
-                className="flex size-7 items-center justify-center rounded-full"
-              >
-                <HugeiconsIcon
-                  icon={Menu09Icon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
-              </span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center">
+          <span className="flex h-8 items-center rounded-full border bg-popover/90 p-0.5 shadow-md backdrop-blur-md">
+            <span
+              data-target="dock-search"
+              className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[10px] text-muted-foreground"
+            >
+              <HugeiconsIcon
+                icon={SearchIcon}
+                strokeWidth={2}
+                className="size-3"
+              />
+              Buscar
             </span>
-          </div>
-        ) : null}
+            <span className="mx-0.5 h-3.5 w-px bg-border" />
+            <span
+              data-target="dock-menu"
+              className="flex size-7 items-center justify-center rounded-full"
+            >
+              <HugeiconsIcon
+                icon={Menu09Icon}
+                strokeWidth={2}
+                className="size-3.5"
+              />
+            </span>
+          </span>
+        </div>
         {overlay}
       </div>
     </div>
@@ -537,14 +515,16 @@ export function MockSheet({
   )
 }
 
-/** Brazilian money, the way every money figure in the app is written. */
+const wholeReais = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+
+/** Brazilian money in whole reais: cents would only crowd a mock this small. */
 export function brl(value: number, options?: { signed?: boolean }) {
-  const formatted = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Math.abs(value))
+  const formatted = wholeReais.format(Math.abs(value))
 
   if (!options?.signed) return formatted
 

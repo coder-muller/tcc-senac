@@ -15,7 +15,11 @@ import {
 } from "@/lib/storage/upload-policy"
 import { exceedsStorageLimit } from "@/lib/storage/storage-limit"
 
-import { getStorageQuota, lockStorageQuota } from "./get-storage-quota"
+import {
+  getStorageQuota,
+  lockStorageQuota,
+  type StorageQuota,
+} from "./get-storage-quota"
 
 export const STORAGE_LIMIT_ERROR =
   "Limite de armazenamento atingido. Fale com o suporte."
@@ -128,7 +132,7 @@ export async function finalizeTmpUpload(
     return { data: existing }
   }
 
-  let quota: Awaited<ReturnType<typeof getStorageQuota>>
+  let quota: StorageQuota
 
   try {
     quota = await getStorageQuota(input.organizationId)

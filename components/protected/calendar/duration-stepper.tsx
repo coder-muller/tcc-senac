@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Add01Icon, MinusSignIcon } from "@hugeicons/core-free-icons"
 
-const STEP_MINUTES = 15
+const STEP_MINUTES = 5
 
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60)
@@ -30,9 +30,9 @@ type DurationStepperProps = {
 }
 
 /**
- * A duration off the presets, nudged a quarter hour at a time, with where it
- * lands right under it. An odd length from an old event (50 min) snaps to the
- * quarter on its first step.
+ * A duration off the presets, nudged five minutes at a time so a 50-minute
+ * session is reachable, with where it lands right under it. An odd length
+ * from an old event (52 min) snaps to the step on its first press.
  */
 export function DurationStepper({
   value,
@@ -62,7 +62,7 @@ export function DurationStepper({
         type="button"
         variant="ghost"
         size="icon-lg"
-        aria-label="Menos 15 minutos"
+        aria-label="Menos 5 minutos"
         disabled={disabled || value <= MIN_EVENT_DURATION_MINUTES}
         onClick={() => onChange(lower)}
         className="bg-background shadow-xs ring-1 ring-foreground/10 active:scale-[0.96] motion-reduce:active:scale-100"
@@ -86,7 +86,7 @@ export function DurationStepper({
         type="button"
         variant="ghost"
         size="icon-lg"
-        aria-label="Mais 15 minutos"
+        aria-label="Mais 5 minutos"
         disabled={disabled || value >= MAX_EVENT_DURATION_MINUTES}
         onClick={() => onChange(higher)}
         className="bg-background shadow-xs ring-1 ring-foreground/10 active:scale-[0.96] motion-reduce:active:scale-100"
