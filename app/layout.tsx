@@ -4,8 +4,9 @@ import localFont from "next/font/local"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
+import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { Metadata } from "next"
+import type { Metadata } from "next"
 
 // Cal Sans UI, Cal.com's open UI face (OFL, app/fonts/OFL.txt). Not on Google
 // Fonts, so it ships from here; one variable file covers weights 300-700.
@@ -20,9 +21,21 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = {
-  title: "Moment",
-  description: "Um calendário minimalista para gerenciar seu negócio",
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: siteUrl(),
+    title: { default: siteName, template: `%s · ${siteName}` },
+    description: siteDescription,
+    applicationName: siteName,
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      siteName,
+      title: siteTitle,
+      description: siteDescription,
+    },
+    twitter: { card: "summary_large_image" },
+  }
 }
 
 export default function RootLayout({
