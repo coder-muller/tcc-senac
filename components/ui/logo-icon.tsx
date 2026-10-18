@@ -13,6 +13,17 @@ import * as React from "react"
  * It takes the colour of the text around it - ink beside the wordmark, white
  * on a dark avatar - so it never reads as a second accent next to the name.
  */
+/** The bars on the 165-unit grid, shared with the Open Graph image. */
+export const LOGO_BARS = [
+  { x: 0, y: 0, width: 135, height: 30 },
+  { x: 90, y: 0, width: 30, height: 75 },
+  { x: 135, y: 30, width: 30, height: 135 },
+  { x: 0, y: 45, width: 75, height: 30 },
+  { x: 0, y: 90, width: 30, height: 75 },
+  { x: 90, y: 90, width: 30, height: 75 },
+  { x: 0, y: 135, width: 75, height: 30 },
+] as const
+
 export type LogoIconProps = React.ComponentPropsWithoutRef<"svg"> & {
   title?: string
   titleId?: string
@@ -37,13 +48,9 @@ export const LogoIcon = React.forwardRef<SVGSVGElement, LogoIconProps>(
       >
         {title ? <title id={resolvedTitleId}>{title}</title> : null}
 
-        <rect x="0" y="0" width="135" height="30" rx="5" />
-        <rect x="90" y="0" width="30" height="75" rx="5" />
-        <rect x="135" y="30" width="30" height="135" rx="5" />
-        <rect x="0" y="45" width="75" height="30" rx="5" />
-        <rect x="0" y="90" width="30" height="75" rx="5" />
-        <rect x="90" y="90" width="30" height="75" rx="5" />
-        <rect x="0" y="135" width="75" height="30" rx="5" />
+        {LOGO_BARS.map((bar) => (
+          <rect key={`${bar.x}-${bar.y}`} rx="5" {...bar} />
+        ))}
       </svg>
     )
   }

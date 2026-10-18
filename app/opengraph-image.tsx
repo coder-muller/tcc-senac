@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
+import { LOGO_BARS } from "@/components/ui/logo-icon"
 import { siteTitle } from "@/lib/site"
 
 export const alt = siteTitle
@@ -17,16 +18,6 @@ const paper = "#f8f9fa"
 const ink = "#16181b"
 const muted = "#6b6f74"
 const rule = "#e8eaec"
-
-const bars = [
-  [0, 0, 135, 30],
-  [90, 0, 30, 75],
-  [135, 30, 30, 135],
-  [0, 45, 75, 30],
-  [0, 90, 30, 75],
-  [90, 90, 30, 75],
-  [0, 135, 75, 30],
-]
 
 export default async function OpengraphImage() {
   const calSans = await readFile(fontPath)
@@ -70,16 +61,8 @@ export default async function OpengraphImage() {
 
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <svg width="44" height="44" viewBox="0 0 165 165">
-          {bars.map(([x, y, width, height]) => (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              rx={5}
-              fill={ink}
-            />
+          {LOGO_BARS.map((bar) => (
+            <rect key={`${bar.x}-${bar.y}`} rx={5} fill={ink} {...bar} />
           ))}
         </svg>
         <div style={{ fontSize: 24, letterSpacing: "0.2em" }}>MOMENT</div>

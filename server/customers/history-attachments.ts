@@ -4,7 +4,10 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { deleteObject } from "@/lib/storage/objects"
 import { MAX_FILES_PER_DROP } from "@/lib/storage/upload-policy"
-import { finalizeTmpUpload } from "@/server/documents/finalize-tmp-upload"
+import {
+  deleteTmpObject,
+  finalizeTmpUpload,
+} from "@/server/documents/finalize-tmp-upload"
 
 import type { HistoryAttachment } from "./customer-history-schema"
 
@@ -153,6 +156,7 @@ export async function syncHistoryAttachments(input: {
       userId: input.userId,
       key: upload.key,
       originalName: upload.originalName,
+      keepTmp: true,
     })
 
     if ("error" in finalized) {
@@ -230,6 +234,8 @@ export async function syncHistoryAttachments(input: {
     })
     return { error: "Não foi possível salvar os anexos. Tente novamente." }
   }
+
+  await Promise.all(input.uploads.map((upload) => deleteTmpObject(upload.key)))
 
   const attachments = await listHistoryAttachments({
     organizationId: input.organizationId,

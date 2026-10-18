@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-import { MAX_STORAGE_LIMIT_BYTES } from "@/lib/storage/storage-limit"
+import {
+  MAX_STORAGE_LIMIT_BYTES,
+  MIN_STORAGE_LIMIT_BYTES,
+} from "@/lib/storage/storage-limit"
 
 export const getAdminListSchema = z.object({
   search: z
@@ -38,7 +41,7 @@ export const updateAdminStorageLimitSchema = adminOrganizationIdSchema.extend({
   limitBytes: z.coerce
     .number()
     .int("O limite deve ser um número inteiro")
-    .min(1024 * 1024 * 100, "O limite deve ser de pelo menos 100 MB")
+    .min(MIN_STORAGE_LIMIT_BYTES, "O limite deve ser de pelo menos 0,1 GB")
     .max(MAX_STORAGE_LIMIT_BYTES, "O limite deve ser de no máximo 1024 GB"),
 })
 

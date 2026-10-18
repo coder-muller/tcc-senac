@@ -183,7 +183,8 @@ const DESKTOP: GuideChapter[] = [
     body: (
       <>
         Quase toda tela responde ao teclado, e os botões mostram a própria tecla
-        ao lado do nome. Nenhum atalho dispara enquanto você digita num campo.
+        ao lado do nome. Os de uma letra só não disparam enquanto você digita
+        num campo.
       </>
     ),
     scene: () => <ShortcutsScene />,

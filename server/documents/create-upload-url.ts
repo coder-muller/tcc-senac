@@ -10,7 +10,7 @@ import {
   createUploadUrlSchema,
   type CreateUploadUrlInput,
 } from "./document-schema"
-import { getStorageQuota } from "./get-storage-quota"
+import { getStorageQuota, type StorageQuota } from "./get-storage-quota"
 import { STORAGE_LIMIT_ERROR } from "./finalize-tmp-upload"
 
 export async function createUploadUrl(
@@ -46,7 +46,7 @@ export async function createUploadUrl(
     return { error: upload.error }
   }
 
-  let quota: Awaited<ReturnType<typeof getStorageQuota>>
+  let quota: StorageQuota
 
   try {
     quota = await getStorageQuota(context.data.organizationId)
