@@ -11,7 +11,7 @@ function StorageSettingsFallback() {
           <Skeleton className="h-7 w-44" />
           <Skeleton className="h-6 w-80 max-w-full" />
         </div>
-        <Skeleton className="h-14 w-28 max-sm:hidden" />
+        <Skeleton className="h-16 w-60 max-sm:hidden" />
       </div>
       <Skeleton className="h-80 w-full rounded-xl" />
     </div>
