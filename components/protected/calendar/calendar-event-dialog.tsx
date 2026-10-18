@@ -569,7 +569,13 @@ export function CalendarEventDialog({
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel>Cor</FieldLabel>
                       <FieldContent>
-                        <div className="flex items-center gap-2">
+                        {/* Each color as a tiny event, tint and edge, so the
+                            choice reads as it will on the calendar. */}
+                        <div
+                          role="radiogroup"
+                          aria-label="Cor"
+                          className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                        >
                           {eventTones.map((tone) => {
                             const selected = field.value === tone
 
@@ -577,21 +583,36 @@ export function CalendarEventDialog({
                               <button
                                 key={tone}
                                 type="button"
+                                role="radio"
                                 data-event-tone={tone}
-                                aria-label={TONE_COLOR_LABELS[tone]}
-                                aria-pressed={selected}
+                                aria-checked={selected}
                                 disabled={isSubmitting}
                                 onClick={() => field.onChange(tone)}
                                 className={cn(
-                                  "size-7 rounded-full bg-(--event-accent) outline-none",
-                                  "transition-[box-shadow] duration-150",
-                                  "focus-visible:ring-2 focus-visible:ring-ring/50",
-                                  "disabled:opacity-50",
+                                  "relative flex h-10 min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-(--event-bg) pr-2 pl-3 text-left text-sm font-medium text-(--event-fg) outline-none",
+                                  "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-(--event-accent)",
+                                  "transition-[box-shadow,scale] duration-150 ease-out-strong active:scale-[0.97] motion-reduce:active:scale-100",
+                                  "focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
                                   selected
-                                    ? "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background"
-                                    : "hover:ring-2 hover:ring-foreground/20"
+                                    ? "ring-2 ring-(--event-accent)"
+                                    : "ring-1 ring-(--event-accent)/15 hover:ring-(--event-accent)/40"
                                 )}
-                              />
+                              >
+                                <span className="truncate">
+                                  {TONE_COLOR_LABELS[tone]}
+                                </span>
+                                <HugeiconsIcon
+                                  icon={Tick02Icon}
+                                  strokeWidth={2.5}
+                                  aria-hidden
+                                  className={cn(
+                                    "ml-auto size-3.5 shrink-0 transition-[opacity,scale] duration-150 ease-out-strong",
+                                    selected
+                                      ? "scale-100 opacity-100"
+                                      : "scale-75 opacity-0"
+                                  )}
+                                />
+                              </button>
                             )
                           })}
                         </div>
