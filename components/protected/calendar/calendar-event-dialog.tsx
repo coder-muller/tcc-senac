@@ -26,6 +26,7 @@ import {
   type CalendarEvent,
   type CreateEventFormInput,
   type EventDuration,
+  type EventTone,
   type SeriesEditScope,
   type SeriesPropagatedChange,
   type SeriesSessionSummary,
@@ -61,6 +62,8 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { TimePickerInput } from "@/components/ui/time-picker-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Radio as RadioPrimitive } from "@base-ui/react/radio"
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
@@ -564,28 +567,28 @@ export function CalendarEventDialog({
                       <FieldContent>
                         {/* Each color as a tiny event, tint and edge, so the
                             choice reads as it will on the calendar. */}
-                        <div
-                          role="radiogroup"
+                        <RadioGroupPrimitive
                           aria-label="Cor"
+                          value={field.value}
+                          onValueChange={(next) =>
+                            field.onChange(next as EventTone)
+                          }
+                          disabled={isSubmitting}
                           className="grid grid-cols-3 gap-2 sm:grid-cols-6"
                         >
                           {eventTones.map((tone) => {
                             const selected = field.value === tone
 
                             return (
-                              <button
+                              <RadioPrimitive.Root
                                 key={tone}
-                                type="button"
-                                role="radio"
+                                value={tone}
                                 data-event-tone={tone}
-                                aria-checked={selected}
-                                disabled={isSubmitting}
-                                onClick={() => field.onChange(tone)}
                                 className={cn(
                                   "relative flex h-10 min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-(--event-bg) pr-2 pl-3 text-left text-sm font-medium text-(--event-fg) outline-none",
                                   "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-(--event-accent)",
                                   "transition-[box-shadow,scale] duration-150 ease-out-strong active:scale-[0.97] motion-reduce:active:scale-100",
-                                  "focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+                                  "focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:opacity-50",
                                   selected
                                     ? "ring-2 ring-(--event-accent)"
                                     : "ring-1 ring-(--event-accent)/15 hover:ring-(--event-accent)/40"
@@ -605,10 +608,10 @@ export function CalendarEventDialog({
                                       : "scale-75 opacity-0"
                                   )}
                                 />
-                              </button>
+                              </RadioPrimitive.Root>
                             )
                           })}
-                        </div>
+                        </RadioGroupPrimitive>
                       </FieldContent>
                       {fieldState.error ? (
                         <FieldError>{fieldState.error.message}</FieldError>
