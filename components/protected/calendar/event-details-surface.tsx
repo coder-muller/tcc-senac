@@ -41,7 +41,7 @@ export function EventDetailsSurface({
             "max-h-[88dvh] gap-0 rounded-t-3xl border-t-0 pb-[env(safe-area-inset-bottom)]",
             // The drawer curve, travelling its own height, so it reads as
             // rising from the edge rather than fading in place.
-            "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+            "duration-300 ease-drawer",
             "data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full",
             "motion-reduce:data-[side=bottom]:data-ending-style:translate-y-0 motion-reduce:data-[side=bottom]:data-starting-style:translate-y-0"
           )}
