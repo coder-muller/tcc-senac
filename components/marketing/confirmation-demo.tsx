@@ -162,7 +162,7 @@ function Beam({ firing, lit }: { firing: boolean; lit: boolean }) {
               opacity: { duration: 0.7, times: [0, 0.15, 0.8, 1] },
             }}
           >
-            <span className="absolute top-1/2 left-0 h-[3px] w-12 -translate-y-1/2 rounded-full bg-foreground" />
+            <span className="absolute top-1/2 left-0 h-[3px] w-12 -translate-y-1/2 rounded-full bg-black" />
           </motion.span>
         ) : null}
       </div>
@@ -181,7 +181,7 @@ function Beam({ firing, lit }: { firing: boolean; lit: boolean }) {
             animate={{ transform: "translateY(100%)" }}
             transition={{ duration: 0.6, ease: easeInOutStrong }}
           >
-            <span className="absolute inset-x-0 top-0 h-6 rounded-full bg-foreground" />
+            <span className="absolute inset-x-0 top-0 h-6 rounded-full bg-black" />
           </motion.span>
         ) : null}
       </div>
@@ -223,12 +223,12 @@ function Phone({ phase }: { phase: number }) {
   return (
     <div
       aria-hidden
-      className="relative mx-auto w-[16.5rem] rounded-[2.6rem] border bg-card p-2 shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_32px_64px_-32px_oklch(0_0_0/0.35)]"
+      className="relative mx-auto w-[16.5rem] rounded-[2.6rem] border bg-card p-2 shadow-[0_1px_2px_-1px_oklch(0_0_0/0.1),0_32px_64px_-32px_oklch(0_0_0/0.35)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.12),0_0_0_1px_oklch(1_0_0/0.04),0_48px_96px_-36px_color-mix(in_oklch,var(--brand)_55%,transparent)]"
     >
       <div className="relative h-[31rem] overflow-hidden rounded-[2.1rem] bg-muted">
         <div className="relative z-30 flex h-9 items-center justify-between px-6 text-[11px] font-semibold tabular-nums">
           <span>09:12</span>
-          <span className="absolute top-2 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-foreground" />
+          <span className="absolute top-2 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
           <span className="h-2.5 w-5 rounded-[3px] border border-foreground/60 p-px">
             <span className="block h-full w-3/4 rounded-[1px] bg-foreground/70" />
           </span>
