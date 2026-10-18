@@ -133,8 +133,8 @@ function ResponsiveDialogFooter({
       className={cn(
         isMobile &&
           // Pinned to the bottom of the scrolling body, over the body's own
-          // bottom padding, with a fade so the fields slip under it.
-          "sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex-col-reverse bg-popover px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:from-popover before:to-transparent in-data-[keyboard=open]:-mb-5 in-data-[keyboard=open]:pb-5 *:data-[slot=button]:h-11 sm:flex-col-reverse",
+          // bottom padding; the fields slide under its solid edge.
+          "sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex-col-reverse bg-popover px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:-mb-5 in-data-[keyboard=open]:pb-5 *:data-[slot=button]:h-11 sm:flex-col-reverse",
         className
       )}
       {...props}
