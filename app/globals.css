@@ -350,6 +350,56 @@
   }
 }
 
+/* The light of the landing's day, all in the brand's steel: a pale cool
+   morning falling from the top, and dusk rising from the bottom edge as a
+   deeper steel that leads into the footer's night. */
+:root {
+  --day-dawn: color-mix(in oklch, var(--brand) 16%, transparent);
+  --day-dusk: color-mix(in oklch, var(--brand) 16%, transparent);
+  --day-dusk-glow: color-mix(in oklch, oklch(0.4 0.06 250) 18%, transparent);
+}
+
+.dark {
+  --day-dawn: color-mix(in oklch, var(--brand) 12%, transparent);
+  --day-dusk: color-mix(in oklch, var(--brand) 10%, transparent);
+  --day-dusk-glow: color-mix(in oklch, oklch(0.3 0.05 250) 40%, transparent);
+}
+
+/* Hatching as a surface: busy time drawn the way an engraver shades. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    currentColor 0 1px,
+    transparent 1px 6px
+  );
+}
+
+@keyframes ray-sway {
+  0%,
+  100% {
+    transform: rotate(var(--ray-angle)) scaleY(1);
+    opacity: var(--ray-opacity);
+  }
+  50% {
+    transform: rotate(calc(var(--ray-angle) + 3deg)) scaleY(1.06);
+    opacity: calc(var(--ray-opacity) * 0.55);
+  }
+}
+
+/* One beam of the light falling on the dark band. Each ray sets its own angle
+   and strength; with reduced motion the light simply holds still. */
+@utility light-ray {
+  transform: rotate(var(--ray-angle));
+  opacity: var(--ray-opacity);
+  transform-origin: 50% 0;
+  animation: ray-sway var(--ray-duration, 9s) ease-in-out infinite;
+  animation-delay: var(--ray-delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

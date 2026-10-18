@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { ClosingSection } from "@/components/marketing/closing-section"
 import { ConfirmationSection } from "@/components/marketing/confirmation-section"
+import { DayRail } from "@/components/marketing/day-rail"
 import { FeaturesSection } from "@/components/marketing/features-section"
 import { FlowSection } from "@/components/marketing/flow-section"
 import { LandingFooter } from "@/components/marketing/landing-footer"
@@ -21,6 +22,7 @@ export default function Page() {
     <>
       <StructuredData />
       <LandingHeader />
+      <DayRail />
       <main className="flex min-h-svh flex-col overflow-x-clip">
         <LandingHero />
         <FlowSection />

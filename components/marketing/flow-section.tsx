@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { FlowStage } from "./flow-stage"
+import { HourLine } from "./hour-line"
 import { SectionHeading } from "./section-heading"
 
 const STEPS = [
@@ -71,11 +72,9 @@ export function FlowSection() {
   }
 
   return (
-    <section
-      id="como-funciona"
-      className="scroll-mt-24 border-t pt-24 sm:pt-32"
-    >
+    <section id="como-funciona" className="scroll-mt-24 pt-24 sm:pt-32">
       <div className="mx-auto max-w-6xl px-6">
+        <HourLine time="09:00" />
         <SectionHeading title="Um horário puxa o resto.">
           Cadastre a pessoa, marque o horário e anexe o pagamento a ele. É o
           mesmo registro do começo ao fim, e nada precisa ser digitado duas

@@ -30,7 +30,13 @@ export function LandingHero() {
   const reduce = useReducedMotion()
 
   return (
-    <section className="relative flex min-h-[100dvh] flex-col justify-center overflow-hidden pt-28 pb-24 sm:pt-32 sm:pb-28">
+    <section className="relative isolate flex min-h-[100dvh] flex-col justify-center overflow-hidden pt-28 pb-24 sm:pt-32 sm:pb-28">
+      {/* Steel light from above the fold, the same light that later falls on
+          the confirmation band: faint enough to read as air, not colour. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[70vh] bg-[radial-gradient(ellipse_60%_55%_at_50%_0%,color-mix(in_oklch,var(--brand)_14%,transparent),transparent)]"
+      />
       <motion.div
         className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center"
         initial={reduce ? false : "hidden"}
@@ -45,7 +51,7 @@ export function LandingHero() {
           transition={revealTransition}
           className="text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl"
         >
-          Seu negócio cabe em um calendário.
+          Seu negócio cabe em um <NowWord>calendário.</NowWord>
         </motion.h1>
 
         <motion.p
@@ -145,5 +151,57 @@ function ScrollCue() {
         </motion.button>
       </motion.div>
     </motion.div>
+  )
+}
+
+/**
+ * The headline's last word marked the way the agenda marks the present: the
+ * now line's dot lands at the start of the word and its line runs under it,
+ * the same red the day below uses. The dot keeps a slow pulse, so the word
+ * reads as live rather than decorated.
+ */
+function NowWord({ children }: { children: string }) {
+  const reduce = useReducedMotion()
+
+  return (
+    <span className="relative inline-block whitespace-nowrap">
+      {children}
+      <span
+        aria-hidden
+        className="absolute right-[0.32em] -bottom-[0.06em] left-0 h-[max(2px,0.045em)]"
+      >
+        <motion.span
+          className="absolute inset-0 origin-left rounded-full bg-calendar-now"
+          initial={reduce ? false : { transform: "scaleX(0)" }}
+          animate={{ transform: "scaleX(1)" }}
+          transition={{ duration: 0.9, ease: easeInOutStrong, delay: 0.95 }}
+        />
+        <motion.span
+          className="absolute top-1/2 left-0 size-[0.15em] -translate-x-1/2 -translate-y-1/2 rounded-full bg-calendar-now"
+          initial={reduce ? false : { opacity: 0, scale: 0.4 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{
+            type: "spring",
+            duration: 0.45,
+            bounce: 0.35,
+            delay: 0.75,
+          }}
+        >
+          <motion.span
+            className="absolute inset-0 rounded-full bg-calendar-now"
+            animate={
+              reduce ? undefined : { opacity: [0.5, 0], scale: [1, 2.6] }
+            }
+            transition={{
+              duration: 2.2,
+              ease: easeOutStrong,
+              repeat: Infinity,
+              repeatDelay: 0.6,
+              delay: 2,
+            }}
+          />
+        </motion.span>
+      </span>
+    </span>
   )
 }
