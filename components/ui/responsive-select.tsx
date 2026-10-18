@@ -111,19 +111,14 @@ function ResponsiveSelect<Value extends string>({
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
         </DrawerHeader>
-        <div
-          role="radiogroup"
-          aria-label={title}
-          className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-        >
+        <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {items.map((item) => {
             const isSelected = item.value === value
 
             return (
               <DrawerClose
                 key={item.value}
-                role="radio"
-                aria-checked={isSelected}
+                aria-pressed={isSelected}
                 onClick={() => onValueChange(item.value)}
                 className={cn(
                   "flex h-12 w-full shrink-0 items-center justify-between gap-3 rounded-xl px-3 text-left text-base outline-none",
