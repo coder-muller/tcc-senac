@@ -164,6 +164,9 @@ export function HeroDayTimeline({ className }: { className?: string }) {
   const [ghost, setGhost] = useState<Slot | null>(null)
   const [bookings, setBookings] = useState<Booking[]>([])
   const nextId = useRef(0)
+  // Where a primary press began, so only a click on a lane books: a right
+  // click, or a drag that ends over a free hour, does not.
+  const press = useRef<{ lane: number; x: number } | null>(null)
   // Reduced motion skips straight to the finished day.
   const show = inView || Boolean(reduce)
   const confirmed = settled || Boolean(reduce)
@@ -295,7 +298,22 @@ export function HeroDayTimeline({ className }: { className?: string }) {
                 )}
                 onPointerMove={(event) => track(lane, event)}
                 onPointerLeave={() => setGhost(null)}
-                onPointerUp={(event) => book(lane, event)}
+                onPointerDown={(event) => {
+                  press.current =
+                    event.button === 0 ? { lane, x: event.clientX } : null
+                }}
+                onPointerUp={(event) => {
+                  const start = press.current
+                  press.current = null
+
+                  if (
+                    event.button === 0 &&
+                    start?.lane === lane &&
+                    Math.abs(event.clientX - start.x) < 8
+                  ) {
+                    book(lane, event)
+                  }
+                }}
               >
                 {EVENTS.filter((event) => event.lane === lane).map((event) => (
                   <TimelineBlock
