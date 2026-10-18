@@ -42,17 +42,19 @@ function measureAnchors(): Anchor[] {
     y: element.getBoundingClientRect().top + window.scrollY,
     hour: parseHour(element.dataset.hour ?? ""),
   }))
+  // The reading line can only get this far down, so the end of the day sits
+  // no lower: a footer line too close to the bottom still reaches 18:00.
+  const reach = document.documentElement.scrollHeight - window.innerHeight * 0.6
   const anchors = [{ y: 0, hour: FIRST_HOUR }, ...lines]
-  const last = anchors[anchors.length - 1]!
 
-  // The reading line can only get this far down: the bottom of the page is
-  // the end of the day, unless a line already closes it.
-  if (last.hour < LAST_HOUR) {
-    const end = document.documentElement.scrollHeight - window.innerHeight * 0.6
-    anchors.push({ y: Math.max(end, last.y + 1), hour: LAST_HOUR })
+  if (anchors[anchors.length - 1]!.hour < LAST_HOUR) {
+    anchors.push({ y: reach, hour: LAST_HOUR })
   }
 
-  return anchors
+  const end = anchors[anchors.length - 1]!
+  end.y = Math.min(end.y, reach)
+
+  return anchors.filter((anchor) => anchor === end || anchor.y < end.y)
 }
 
 function hourAt(y: number, anchors: Anchor[]) {
