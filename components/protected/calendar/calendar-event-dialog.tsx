@@ -11,7 +11,6 @@ import { useHotkey } from "@/hooks/use-hotkey"
 import {
   createEventFormSchema,
   createEventFromForm,
-  durationFromTimes,
   eventDurations,
   eventTones,
   formatEndTime,
@@ -33,6 +32,7 @@ import {
 } from "@/lib/calendar"
 import { parseDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+import { DurationStepper } from "@/components/protected/calendar/duration-stepper"
 import { CustomerCombobox } from "@/components/protected/customers/customer-combobox"
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
@@ -530,27 +530,13 @@ export function CalendarEventDialog({
                                 </p>
                               ) : null
                             ) : (
-                              <div className="grid gap-1.5">
-                                <p className="text-xs text-muted-foreground">
-                                  Término
-                                </p>
-                                <TimePickerInput
-                                  id="endTime"
-                                  name="endTime"
-                                  value={endTime ?? ""}
-                                  disabled={isSubmitting}
-                                  aria-invalid={fieldState.invalid}
-                                  onChange={(next) => {
-                                    const minutes = durationFromTimes(
-                                      String(startTime),
-                                      next
-                                    )
-                                    if (minutes != null) {
-                                      field.onChange(minutes)
-                                    }
-                                  }}
-                                />
-                              </div>
+                              <DurationStepper
+                                value={field.value}
+                                startTime={String(startTime)}
+                                onChange={field.onChange}
+                                disabled={isSubmitting}
+                                aria-invalid={fieldState.invalid}
+                              />
                             )}
                           </FieldContent>
                           {fieldState.error ? (
