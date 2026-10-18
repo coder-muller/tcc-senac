@@ -15,7 +15,7 @@ import {
 } from "@/lib/storage/upload-policy"
 import { exceedsStorageLimit } from "@/lib/storage/storage-limit"
 
-import { getStorageQuota } from "./get-storage-quota"
+import { getStorageQuota, lockStorageQuota } from "./get-storage-quota"
 
 export const STORAGE_LIMIT_ERROR =
   "Limite de armazenamento atingido. Fale com o suporte."
@@ -136,8 +136,8 @@ export async function finalizeTmpUpload(
     return { error: "Não foi possível salvar o arquivo. Tente novamente." }
   }
 
+  // The tmp object stays so a save can be retried once there is room again.
   if (exceedsStorageLimit({ ...quota, incomingBytes: object.contentLength })) {
-    await deleteTmpObject(input.key)
     return { error: STORAGE_LIMIT_ERROR }
   }
 
@@ -148,23 +148,60 @@ export async function finalizeTmpUpload(
   }
 
   try {
-    const [document] = await db
-      .insert(customerDocuments)
-      .values({
-        id: crypto.randomUUID(),
-        organizationId: input.organizationId,
-        customerId: input.customerId,
-        historyId,
-        label,
-        originalName,
-        contentType,
-        sizeBytes: object.contentLength,
-        storageKey: finalKey,
-        createdByUserId: input.userId,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning()
+    const document = await db.transaction(async (tx) => {
+      await lockStorageQuota(input.organizationId, tx)
+
+      // A concurrent finalize of the same file may have saved it already.
+      const [saved] = await tx
+        .select()
+        .from(customerDocuments)
+        .where(eq(customerDocuments.storageKey, finalKey))
+        .limit(1)
+
+      if (saved) {
+        return saved
+      }
+
+      const lockedQuota = await getStorageQuota(input.organizationId, tx)
+
+      if (
+        exceedsStorageLimit({
+          ...lockedQuota,
+          incomingBytes: object.contentLength,
+        })
+      ) {
+        return STORAGE_LIMIT_ERROR
+      }
+
+      const [inserted] = await tx
+        .insert(customerDocuments)
+        .values({
+          id: crypto.randomUUID(),
+          organizationId: input.organizationId,
+          customerId: input.customerId,
+          historyId,
+          label,
+          originalName,
+          contentType,
+          sizeBytes: object.contentLength,
+          storageKey: finalKey,
+          createdByUserId: input.userId,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning()
+
+      return inserted
+    })
+
+    if (document === STORAGE_LIMIT_ERROR) {
+      try {
+        await deleteObject(finalKey)
+      } catch {
+        // nothing references the copy; tmp stays for a retry
+      }
+      return { error: STORAGE_LIMIT_ERROR }
+    }
 
     if (!document) {
       try {

@@ -1,4 +1,4 @@
-import { eq, sum } from "drizzle-orm"
+import { eq, sql, sum } from "drizzle-orm"
 
 import { db } from "@/lib/db"
 import { customerDocuments, organizationSettings } from "@/lib/db/schema"
@@ -9,15 +9,18 @@ export type StorageQuota = {
   limitBytes: number
 }
 
+type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
 export async function getStorageQuota(
-  organizationId: string
+  organizationId: string,
+  executor: Executor = db
 ): Promise<StorageQuota> {
   const [[usage], [settings]] = await Promise.all([
-    db
+    executor
       .select({ usedBytes: sum(customerDocuments.sizeBytes) })
       .from(customerDocuments)
       .where(eq(customerDocuments.organizationId, organizationId)),
-    db
+    executor
       .select({ limitBytes: organizationSettings.storageLimitBytes })
       .from(organizationSettings)
       .where(eq(organizationSettings.organizationId, organizationId))
@@ -31,4 +34,14 @@ export async function getStorageQuota(
     // Organizations created before the settings row existed fall back to the default.
     limitBytes: settings?.limitBytes ?? DEFAULT_STORAGE_LIMIT_BYTES,
   }
+}
+
+/** Serializes uploads of one organization so parallel files can't share the same free space. */
+export async function lockStorageQuota(
+  organizationId: string,
+  executor: Executor
+) {
+  await executor.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`storage:${organizationId}`}))`
+  )
 }
