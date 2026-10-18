@@ -5,6 +5,11 @@ import { toast } from "sonner"
 
 import { useUpdateAdminStorageLimit } from "@/hooks/use-admin-organizations"
 import { formatFileSize } from "@/lib/formatters"
+import {
+  BYTES_PER_GB,
+  MAX_STORAGE_LIMIT_BYTES,
+  MIN_STORAGE_LIMIT_BYTES,
+} from "@/lib/storage/storage-limit"
 import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
 import { Button } from "@/components/ui/button"
 import {
@@ -32,14 +37,15 @@ import { Spinner } from "@/components/ui/spinner"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Tick02Icon } from "@hugeicons/core-free-icons"
 
-const BYTES_PER_GB = 1024 * 1024 * 1024
-
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
 function toGigabytes(bytes: number) {
-  return String(Math.round((bytes / BYTES_PER_GB) * 100) / 100)
+  return String(Math.round((bytes / BYTES_PER_GB) * 100) / 100).replace(
+    ".",
+    ","
+  )
 }
 
 type OrganizationStorageLimitDialogProps = {
@@ -79,18 +85,21 @@ export function OrganizationStorageLimitDialog({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const gigabytes = Number(value.replace(",", "."))
+    const limitBytes = Math.round(
+      Number(value.replace(",", ".")) * BYTES_PER_GB
+    )
 
-    if (!Number.isFinite(gigabytes) || gigabytes <= 0) {
-      setError("Informe um limite válido")
+    if (
+      !Number.isFinite(limitBytes) ||
+      limitBytes < MIN_STORAGE_LIMIT_BYTES ||
+      limitBytes > MAX_STORAGE_LIMIT_BYTES
+    ) {
+      setError("Informe um limite entre 0,1 e 1024 GB")
       return
     }
 
     mutation.mutate(
-      {
-        organizationId: organization.id,
-        limitBytes: Math.round(gigabytes * BYTES_PER_GB),
-      },
+      { organizationId: organization.id, limitBytes },
       {
         onSuccess: () => {
           toast.success(`Limite de ${organization.name} atualizado`)
