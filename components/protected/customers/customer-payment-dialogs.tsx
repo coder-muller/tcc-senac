@@ -6,6 +6,7 @@ import {
   type UseFormReturn,
 } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { formatBRL } from "@/lib/formatters"
 import type {
   InstallmentEditFormValues,
@@ -133,6 +134,7 @@ export function CustomerPaymentPayDialog({
   isSubmitting: boolean
   form: UseFormReturn<InstallmentPayFormValues>
 }) {
+  const isMobile = useIsMobile()
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -186,7 +188,7 @@ export function CustomerPaymentPayDialog({
                 form={form}
                 label="Valor"
                 disabled={isSubmitting}
-                autoFocus
+                autoFocus={!isMobile}
               />
             </div>
 
@@ -359,6 +361,7 @@ export function CustomerPaymentEditDialog({
   isSubmitting: boolean
   form: UseFormReturn<InstallmentEditFormValues>
 }) {
+  const isMobile = useIsMobile()
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -412,7 +415,7 @@ export function CustomerPaymentEditDialog({
                 form={form}
                 label="Valor"
                 disabled={isSubmitting}
-                autoFocus
+                autoFocus={!isMobile}
               />
             </div>
 

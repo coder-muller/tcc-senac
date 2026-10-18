@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { AnamnesisSectionFormInput } from "@/server/anamnesis/anamnesis-schema"
 import { Button } from "@/components/ui/button"
@@ -44,6 +45,7 @@ export function AnamnesisSectionDialog({
   onClose,
   onSubmit,
 }: AnamnesisSectionDialogProps) {
+  const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
     if (isSubmitting) return
 
@@ -95,7 +97,7 @@ export function AnamnesisSectionDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Histórico médico"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                       maxLength={80}
                     />
                   </FieldContent>

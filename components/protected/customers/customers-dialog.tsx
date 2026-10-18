@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { Customer } from "@/lib/db/schema"
 import { applyMask } from "@/lib/masks"
@@ -47,6 +48,7 @@ export function CustomersDialog({
   selectedCustomer,
   form,
 }: CustomersDialogProps) {
+  const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -102,7 +104,7 @@ export function CustomersDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Maria Silva"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                     />
                   </FieldContent>
                   {fieldState.error ? (

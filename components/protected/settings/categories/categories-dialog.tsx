@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import type { Category } from "@/lib/db/schema"
 import type { CategoryFormInput } from "@/server/categories/category-schema"
@@ -45,6 +46,7 @@ export function CategoriesDialog({
   selectedCategory,
   form,
 }: CategoriesDialogProps) {
+  const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -100,7 +102,7 @@ export function CategoriesDialog({
                       aria-invalid={fieldState.invalid}
                       placeholder="Aluguel"
                       disabled={isSubmitting}
-                      autoFocus
+                      autoFocus={!isMobile}
                       maxLength={128}
                     />
                   </FieldContent>

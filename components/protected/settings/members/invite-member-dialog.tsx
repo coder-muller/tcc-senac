@@ -7,6 +7,7 @@ import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useHotkey } from "@/hooks/use-hotkey"
 import {
   inviteMemberSchema,
@@ -52,6 +53,7 @@ export function InviteMemberDialog({
   isPending,
   hotkeysEnabled = true,
 }: InviteMemberDialogProps) {
+  const isMobile = useIsMobile()
   const [isOpen, setIsOpen] = useState(false)
   const form = useForm<InviteMemberInput>({
     resolver: zodResolver(inviteMemberSchema),
@@ -154,7 +156,7 @@ export function InviteMemberDialog({
                         aria-invalid={fieldState.invalid}
                         placeholder="nome@estudio.com"
                         disabled={isSubmitting}
-                        autoFocus
+                        autoFocus={!isMobile}
                       />
                     </FieldContent>
                     {fieldState.error ? (
