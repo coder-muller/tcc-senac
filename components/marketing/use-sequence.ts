@@ -6,6 +6,8 @@ import { useReducedMotion } from "motion/react"
 type SequenceOptions = {
   /** Milliseconds after the last mark before the sequence starts over. */
   loopAfter?: number
+  /** The phase reduced motion holds, when the finished one hides the point. */
+  rest?: number
 }
 
 /**
@@ -19,7 +21,7 @@ type SequenceOptions = {
 export function useSequence(
   marks: readonly number[],
   enabled: boolean,
-  { loopAfter }: SequenceOptions = {}
+  { loopAfter, rest }: SequenceOptions = {}
 ) {
   const reduce = useReducedMotion()
   const [phase, setPhase] = useState(0)
@@ -52,5 +54,5 @@ export function useSequence(
     }
   }, [enabled, loopAfter, marks, reduce])
 
-  return reduce ? marks.length : phase
+  return reduce ? (rest ?? marks.length) : phase
 }

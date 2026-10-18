@@ -958,7 +958,8 @@ const SHEET_MARKS = [500, 700, 2100, 3100] as const
 
 export function SheetsScene() {
   const reduce = useReducedMotion()
-  const phase = useScene(SHEET_MARKS, 1300)
+  // Reduced motion rests with the sheet up: the finished frame has none.
+  const phase = useScene(SHEET_MARKS, 1300, 2)
   const visible = phase >= 2 && phase < 4
   const dragging = phase === 3
 

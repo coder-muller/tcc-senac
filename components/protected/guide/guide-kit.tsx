@@ -39,8 +39,12 @@ export const ORGANIZATION = "Studio Aurora"
  * again: the guide is read at the reader's pace, and a loop means nobody has
  * to catch the first take.
  */
-export function useScene(marks: readonly number[], loopAfter = 2600) {
-  return useSequence(marks, true, { loopAfter })
+export function useScene(
+  marks: readonly number[],
+  loopAfter = 2600,
+  rest?: number
+) {
+  return useSequence(marks, true, { loopAfter, rest })
 }
 
 const StageContext = createContext<RefObject<HTMLDivElement | null> | null>(
