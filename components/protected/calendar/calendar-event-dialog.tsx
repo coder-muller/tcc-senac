@@ -37,13 +37,13 @@ import { CustomerCombobox } from "@/components/protected/customers/customer-comb
 import { Button } from "@/components/ui/button"
 import { DatePickerInput } from "@/components/ui/date-picker-input"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Field,
   FieldContent,
@@ -193,7 +193,7 @@ export function CalendarEventDialog({
   })
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={isOpen}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
@@ -211,7 +211,7 @@ export function CalendarEventDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
+      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
         {step === "scope" && pending && session ? (
           <ScopeStep
             key="scope"
@@ -236,22 +236,22 @@ export function CalendarEventDialog({
                 : "animate-step-back"
             )}
           >
-            <DialogHeader>
-              <DialogTitle>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>
                 {session
                   ? "Editar sessão"
                   : selectedEvent
                     ? "Editar evento"
                     : "Novo evento"}
-              </DialogTitle>
-              <DialogDescription>
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 {session
                   ? "Atualize as informações da sessão. Ao salvar, você escolhe se a mudança vale para as outras sessões do pacote."
                   : selectedEvent
                     ? "Atualize as informações do evento."
                     : "Preencha os dados para adicionar um evento ao calendário."}
-              </DialogDescription>
-            </DialogHeader>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
             <form onSubmit={form.handleSubmit(submitForm)}>
               <FieldGroup>
                 <Controller
@@ -603,7 +603,7 @@ export function CalendarEventDialog({
                   )}
                 />
 
-                <DialogFooter>
+                <ResponsiveDialogFooter>
                   <Button
                     type="submit"
                     disabled={isSubmitting}
@@ -626,13 +626,13 @@ export function CalendarEventDialog({
                       />
                     )}
                   </Button>
-                </DialogFooter>
+                </ResponsiveDialogFooter>
               </FieldGroup>
             </form>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -763,13 +763,13 @@ function ScopeStep({
         direction === "forward" ? "animate-step-forward" : "animate-step-back"
       )}
     >
-      <DialogHeader>
-        <DialogTitle>Aplicar a quais sessões?</DialogTitle>
-        <DialogDescription className="text-pretty">
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>Aplicar a quais sessões?</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription className="text-pretty">
           Você mudou {describeChanges(pending, session)}. A data, o cliente e o
           título ficam com cada sessão.
-        </DialogDescription>
-      </DialogHeader>
+        </ResponsiveDialogDescription>
+      </ResponsiveDialogHeader>
 
       <RadioGroup
         aria-label="Alcance da edição"
@@ -833,7 +833,7 @@ function ScopeStep({
         })}
       </RadioGroup>
 
-      <DialogFooter>
+      <ResponsiveDialogFooter>
         <Button
           type="button"
           variant="ghost"
@@ -867,7 +867,7 @@ function ScopeStep({
             <ShortcutKbd keys={["mod", "enter"]} data-icon="inline-end" />
           )}
         </Button>
-      </DialogFooter>
+      </ResponsiveDialogFooter>
     </div>
   )
 }
