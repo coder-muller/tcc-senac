@@ -19,6 +19,7 @@ import {
   TeamMock,
   WaitingMock,
 } from "./feature-mocks"
+import { HourLine } from "./hour-line"
 import { easeOutStrong } from "./motion"
 import { Reveal } from "./reveal"
 import { SectionHeading } from "./section-heading"
@@ -112,8 +113,9 @@ export function FeaturesSection() {
   const feature = FEATURES[current]!
 
   return (
-    <section id="recursos" className="scroll-mt-24 border-t py-24 sm:py-32">
+    <section id="recursos" className="scroll-mt-24 py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-6">
+        <HourLine time="14:00" />
         <SectionHeading title="O que já vem pronto.">
           Ligue em Configurações o que o seu negócio pede. Cada recurso mora
           dentro do mesmo calendário, não em um app à parte.
