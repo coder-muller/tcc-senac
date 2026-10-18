@@ -71,7 +71,7 @@ export function GuideDesktop({
           </div>
 
           <LayoutGroup id="guide-index">
-            <ol className="flex flex-col gap-0.5">
+            <ol className="-m-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
               {chapters.map((item, itemIndex) => {
                 const active = itemIndex === index
                 const done = itemIndex < index

@@ -78,7 +78,9 @@ export function GuideStories({
             else goTo(index - 1)
           }}
           className={cn(
-            "fixed inset-0 z-50 flex touch-pan-y flex-col bg-background text-foreground outline-none",
+            // Large text can outgrow a short screen; then the whole story scrolls
+            // and the stage holds a usable height instead of collapsing.
+            "fixed inset-0 z-50 flex touch-pan-y flex-col overflow-y-auto overscroll-contain bg-background text-foreground outline-none",
             "transition-[opacity,translate] duration-300 ease-out-strong data-starting-style:translate-y-6 data-starting-style:opacity-0",
             "data-ending-style:translate-y-3 data-ending-style:opacity-0 data-ending-style:duration-150",
             "motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-starting-style:translate-y-0"
@@ -123,7 +125,7 @@ export function GuideStories({
           {/* The stage doubles as the page edge: its outer thirds turn the
               page, and the middle is left to look at. */}
           <div
-            className="relative min-h-0 flex-1 px-4 pt-2 pb-5"
+            className="relative min-h-72 flex-1 px-4 pt-2 pb-5"
             onClick={(event) => {
               if (swiped.current) return
 
