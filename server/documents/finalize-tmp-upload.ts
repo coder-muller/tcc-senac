@@ -13,6 +13,12 @@ import {
   parseTmpKey,
   sanitizeOriginalName,
 } from "@/lib/storage/upload-policy"
+import { exceedsStorageLimit } from "@/lib/storage/storage-limit"
+
+import { getStorageQuota } from "./get-storage-quota"
+
+export const STORAGE_LIMIT_ERROR =
+  "Limite de armazenamento atingido. Exclua arquivos para liberar espaço."
 
 async function findDocumentByStorageKey(input: {
   storageKey: string
@@ -120,6 +126,19 @@ export async function finalizeTmpUpload(
     }
 
     return { data: existing }
+  }
+
+  let quota: Awaited<ReturnType<typeof getStorageQuota>>
+
+  try {
+    quota = await getStorageQuota(input.organizationId)
+  } catch {
+    return { error: "Não foi possível salvar o arquivo. Tente novamente." }
+  }
+
+  if (exceedsStorageLimit({ ...quota, incomingBytes: object.contentLength })) {
+    await deleteTmpObject(input.key)
+    return { error: STORAGE_LIMIT_ERROR }
   }
 
   try {

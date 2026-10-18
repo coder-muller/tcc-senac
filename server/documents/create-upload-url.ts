@@ -3,12 +3,15 @@
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
 import { createPresignedPutUrl } from "@/lib/storage/objects"
+import { exceedsStorageLimit } from "@/lib/storage/storage-limit"
 import { buildTmpKey, validateUpload } from "@/lib/storage/upload-policy"
 
 import {
   createUploadUrlSchema,
   type CreateUploadUrlInput,
 } from "./document-schema"
+import { getStorageQuota } from "./get-storage-quota"
+import { STORAGE_LIMIT_ERROR } from "./finalize-tmp-upload"
 
 export async function createUploadUrl(
   input: CreateUploadUrlInput
@@ -41,6 +44,18 @@ export async function createUploadUrl(
 
   if ("error" in upload) {
     return { error: upload.error }
+  }
+
+  let quota: Awaited<ReturnType<typeof getStorageQuota>>
+
+  try {
+    quota = await getStorageQuota(context.data.organizationId)
+  } catch {
+    return { error: "Não foi possível preparar o envio. Tente novamente." }
+  }
+
+  if (exceedsStorageLimit({ ...quota, incomingBytes: upload.size })) {
+    return { error: STORAGE_LIMIT_ERROR }
   }
 
   const key = buildTmpKey(context.data.organizationId, upload.contentType)
