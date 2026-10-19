@@ -11,11 +11,12 @@ services:
       - .env
     mem_limit: 512m
     mem_reservation: 256m
+    # Deploys touch /tmp/drain to fail this check, so Traefik stops routing here before the container goes away.
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "node -e \"fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+          "test ! -e /tmp/drain && node -e \"fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
         ]
       interval: 10s
       timeout: 5s
