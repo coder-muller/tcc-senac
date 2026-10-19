@@ -2,9 +2,10 @@
 # Next 16 breaks under the Bun runtime ("Expected CommonJS module to have a
 # function wrapper") both at build and when serving standalone SSR chunks.
 #
-# deps + builder run on the host architecture (Apple Silicon is native arm64).
-# Only the runner is linux/amd64 for the VPS. Building the whole image under
-# QEMU is what forced a single webpack worker and made `next build` crawl.
+# Every stage targets the host architecture: the image is built on the Mac
+# (Apple Silicon is native arm64) for the arm64 VPS, so nothing runs
+# under QEMU. Emulating the build is what forced a single webpack worker and
+# made `next build` crawl.
 
 FROM --platform=$BUILDPLATFORM oven/bun:1.3.5-slim AS bun-bin
 
