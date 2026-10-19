@@ -1,4 +1,4 @@
-# Image is built by GitHub Actions and loaded on the VPS over SSH.
+# Image is built on the Mac by scripts/deploy.sh and loaded on the VPS over SSH.
 # The VPS never runs `docker compose build` or `docker compose pull`.
 #
 services:
@@ -11,13 +11,11 @@ services:
       - .env
     mem_limit: 512m
     mem_reservation: 256m
-    # `/tmp/drain` is how the deploy asks Traefik to stop routing here
-    # before the container is recreated: the check fails while the file exists.
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "test ! -e /tmp/drain && node -e \"fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
+          "node -e \"fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"",
         ]
       interval: 10s
       timeout: 5s
@@ -26,7 +24,8 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.moment.rule=Host(`moment.example.com`)
-      - traefik.http.routers.moment.entrypoints=https
+      - traefik.http.routers.moment.entrypoints=websecure
+      - traefik.http.routers.moment.tls.certresolver=le
       - traefik.http.services.moment.loadbalancer.server.port=3333
       - traefik.http.routers.moment.middlewares=moment-retry
       - traefik.http.middlewares.moment-retry.retry.attempts=3
@@ -35,8 +34,11 @@ services:
       - traefik.http.services.moment.loadbalancer.healthcheck.interval=5s
       - traefik.http.services.moment.loadbalancer.healthcheck.timeout=3s
     networks:
-      - traefik-public
+      - proxy
+      - db
 
 networks:
-  traefik-public:
+  proxy:
+    external: true
+  db:
     external: true
