@@ -8,6 +8,8 @@ import { ac, organizationRoles } from "@/lib/auth/permissions"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { env } from "@/lib/env"
+import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
+import { deleteObjectsWithPrefix } from "@/lib/storage/objects"
 import { deleteOwnedOrganizations } from "@/server/account/delete-owned-organizations"
 import {
   assertCanInvite,
@@ -58,6 +60,13 @@ export const auth = betterAuth({
       enabled: true,
       beforeDelete: async (user) => {
         await deleteOwnedOrganizations(user.id)
+      },
+      afterDelete: async (user) => {
+        try {
+          await deleteObjectsWithPrefix(avatarKeyPrefix("users", user.id))
+        } catch {
+          // the account is gone; leftover avatar objects are unreachable
+        }
       },
     },
   },
