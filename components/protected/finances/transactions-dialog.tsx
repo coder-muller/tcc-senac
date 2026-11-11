@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useId } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -68,6 +68,7 @@ export function TransactionsDialog({
   form,
 }: TransactionsDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -97,7 +98,19 @@ export function TransactionsDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent
+        className="sm:max-w-md"
+        bar={{
+          title: selectedTransaction ? "Editar transação" : "Nova transação",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {selectedTransaction ? "Editar transação" : "Nova transação"}
@@ -108,7 +121,7 @@ export function TransactionsDialog({
               : "Informe se é uma receita ou despesa e o valor."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
               control={form.control}

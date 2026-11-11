@@ -37,7 +37,7 @@ export default async function AccountPage() {
           id="account-profile"
           index={2}
           title="Perfil"
-          description="Seu nome no Moment. Email e foto vêm do seu método de login."
+          description="Seu nome e sua foto no Moment. O email vem do seu método de login."
         >
           <ProfileCard
             user={{

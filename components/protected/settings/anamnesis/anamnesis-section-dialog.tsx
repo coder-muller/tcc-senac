@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useId } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -46,6 +46,7 @@ export function AnamnesisSectionDialog({
   onSubmit,
 }: AnamnesisSectionDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const handleSave = useCallback(() => {
     if (isSubmitting) return
 
@@ -73,7 +74,19 @@ export function AnamnesisSectionDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent
+        className="sm:max-w-md"
+        bar={{
+          title: isEditing ? "Editar seção" : "Nova seção",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {isEditing ? "Editar seção" : "Nova seção"}
@@ -82,7 +95,7 @@ export function AnamnesisSectionDialog({
             Seções agrupam as perguntas na ficha e na impressão.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
               control={form.control}

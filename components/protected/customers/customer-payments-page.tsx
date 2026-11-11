@@ -797,6 +797,7 @@ export function CustomerPaymentsPage() {
         onSubmit={handleSubmitPay}
         isSubmitting={payMutation.isPending}
         form={payForm}
+        canEditAmount={permissions.canUpdateUnlinked}
       />
 
       <CustomerPaymentPayManyDialog
@@ -815,6 +816,7 @@ export function CustomerPaymentsPage() {
         onSubmit={handleSubmitEdit}
         isSubmitting={updateMutation.isPending}
         form={editForm}
+        canEditAmount={permissions.canUpdateUnlinked}
       />
 
       <DeleteItemsDialog

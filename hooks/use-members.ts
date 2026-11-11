@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { membersKeys } from "@/hooks/members-keys"
 import { resetActiveOrganizationQueries } from "@/hooks/use-organizations"
 import { cancelInvitation } from "@/server/organizations/cancel-invitation"
 import { getMembers } from "@/server/organizations/get-members"
@@ -35,17 +36,7 @@ const SEARCH_DEBOUNCE_MS = 300
 
 export const PAGE_SIZE = 20
 
-export const membersKeys = {
-  all: ["members"] as const,
-  lists: () => ["members", "list"] as const,
-  list: (params: {
-    search: string
-    roles: MemberRoleFilter[]
-    sort: MemberSort
-    page: number
-    limit: number
-  }) => ["members", "list", params] as const,
-}
+export { membersKeys }
 
 export const invitationsKeys = {
   all: ["invitations"] as const,

@@ -20,9 +20,19 @@ const emptyToNull = (value: unknown) => {
   return value
 }
 
-const dateSchema = z.coerce
+const MIN_EVENT_YEAR = 1900
+const MAX_EVENT_YEAR = 2200
+
+/** Bounded so a wild year is a form error, not a Postgres timestamp failure. */
+export const dateSchema = z.coerce
   .date("Data inválida")
   .refine((value) => !Number.isNaN(value.getTime()), "Data inválida")
+  .refine(
+    (value) =>
+      value.getUTCFullYear() >= MIN_EVENT_YEAR &&
+      value.getUTCFullYear() <= MAX_EVENT_YEAR,
+    `A data deve estar entre os anos ${MIN_EVENT_YEAR} e ${MAX_EVENT_YEAR}`
+  )
 
 const optionalDescriptionSchema = z.preprocess(
   emptyToNull,

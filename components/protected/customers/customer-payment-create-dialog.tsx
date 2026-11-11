@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useState } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -93,6 +93,7 @@ export function CustomerPaymentCreateDialog({
   form,
 }: CustomerPaymentCreateDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const [count, setCount] = useState(MIN_INSTALLMENT_COUNT)
   // Only the rows the user touched are stored; the plan itself is derived, so
   // changing the total or the count never needs an effect to resync.
@@ -167,7 +168,19 @@ export function CustomerPaymentCreateDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-lg md:max-w-xl">
+      <ResponsiveDialogContent
+        className="sm:max-w-lg md:max-w-xl"
+        bar={{
+          title: "Novo pagamento",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: !canSubmit,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Novo pagamento</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -175,6 +188,7 @@ export function CustomerPaymentCreateDialog({
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form
+          id={formId}
           onSubmit={form.handleSubmit((data) =>
             onSubmit({ ...data, installments: drafts })
           )}

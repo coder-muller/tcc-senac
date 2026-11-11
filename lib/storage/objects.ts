@@ -1,8 +1,10 @@
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3ServiceException,
 } from "@aws-sdk/client-s3"
@@ -88,14 +90,67 @@ export async function headObject(key: string) {
   }
 }
 
-export async function copyObject(sourceKey: string, destinationKey: string) {
+export async function copyObject(
+  sourceKey: string,
+  destinationKey: string,
+  options?: { contentType: string; cacheControl: string }
+) {
   await r2.send(
     new CopyObjectCommand({
       Bucket: r2Bucket(),
       CopySource: `${r2Bucket()}/${sourceKey}`,
       Key: destinationKey,
+      ...(options && {
+        MetadataDirective: "REPLACE",
+        ContentType: options.contentType,
+        CacheControl: options.cacheControl,
+      }),
     })
   )
+}
+
+/** Same signing date for a whole window gives the same URL, so it can be cached. */
+export async function createPresignedAvatarGetUrl(input: {
+  key: string
+  signingDate: Date
+  expiresIn: number
+}) {
+  return getSignedUrl(
+    r2,
+    new GetObjectCommand({ Bucket: r2Bucket(), Key: input.key }),
+    { expiresIn: input.expiresIn, signingDate: input.signingDate }
+  )
+}
+
+export async function deleteObjectsWithPrefix(prefix: string) {
+  let continuationToken: string | undefined
+
+  do {
+    const page = await r2.send(
+      new ListObjectsV2Command({
+        Bucket: r2Bucket(),
+        Prefix: prefix,
+        MaxKeys: 1000,
+        ContinuationToken: continuationToken,
+      })
+    )
+    const keys = (page.Contents ?? []).flatMap((object) =>
+      object.Key ? [{ Key: object.Key }] : []
+    )
+
+    if (keys.length > 0) {
+      await r2.send(
+        new DeleteObjectsCommand({
+          Bucket: r2Bucket(),
+          Delete: { Objects: keys, Quiet: true },
+        })
+      )
+    }
+
+    continuationToken = page.IsTruncated
+      ? page.NextContinuationToken
+      : undefined
+  } while (continuationToken)
 }
 
 export async function deleteObject(key: string) {

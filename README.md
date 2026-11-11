@@ -88,6 +88,10 @@ Object keys:
 | ---------------------------------------------------- | -------------------------------------------- |
 | `tmp/{organizationId}/{uuid}.{ext}`                  | In-flight uploads (presigned PUT)            |
 | `orgs/{organizationId}/customers/{customerId}/{uuid}.{ext}` | Final documents after `completeUpload` |
+| `tmp/avatars/{users\|orgs}/{ownerId}/{uuid}.{webp\|jpg}` | In-flight avatar uploads (presigned PUT) |
+| `avatars/{users\|orgs}/{ownerId}/{uuid}.{webp\|jpg}`  | User photo / organization logo (not counted in storage quota) |
+
+Avatars are stored as same-origin `/api/avatars/...` paths in `users.image` / `organizations.logo`; that route checks the session and redirects (302) to a presigned GET URL that is stable for a signing window, so browsers can cache it.
 
 ### CORS
 

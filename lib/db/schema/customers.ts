@@ -26,6 +26,10 @@ export const customers = pgTable(
       table.organizationId,
       table.name
     ),
+    index("customers_organizationId_createdAt_idx").on(
+      table.organizationId,
+      table.createdAt
+    ),
     // The finder matches anywhere inside the value, which btree cannot answer;
     // the expression mirrors what the query normalizes to, or the index is
     // never consulted.

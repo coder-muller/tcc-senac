@@ -52,6 +52,11 @@ export const events = pgTable(
       table.organizationId,
       table.start
     ),
+    // Lets `end_at > from` bound the agenda window; the agenda never lists
+    // canceled events, so they stay out of the index.
+    index("events_organizationId_end_active_idx")
+      .on(table.organizationId, table.end)
+      .where(sql`${table.canceledAt} is null`),
     index("events_customerId_idx").on(table.customerId),
     uniqueIndex("events_confirmationToken_idx").on(table.confirmationToken),
     index("events_organizationId_seriesId_idx").on(

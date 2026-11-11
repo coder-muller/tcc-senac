@@ -25,14 +25,6 @@ export const updateOrganizationSchema = z.object({
     .trim()
     .min(2, "O nome deve ter pelo menos 2 caracteres")
     .max(60, "O nome deve ter no máximo 60 caracteres"),
-  logo: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (value) => (value ? z.url().safeParse(value).success : true),
-      "URL inválida"
-    ),
 })
 
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>

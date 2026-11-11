@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useId, useMemo, useRef, useState } from "react"
 import { addDays } from "date-fns"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/split-button"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Tooltip,
   TooltipContent,
@@ -95,6 +96,7 @@ export function CalendarEventPaymentDialog({
   canUseInstallments,
 }: CalendarEventPaymentDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const [count, setCount] = useState(MIN_INSTALLMENT_COUNT)
   // Only the rows the user touched are stored; the plan itself is derived, so
   // changing the total or the count never needs an effect to resync.
@@ -150,13 +152,17 @@ export function CalendarEventPaymentDialog({
    * A promise is almost always for a later day, so entering the pending mode
    * nudges the untouched default forward instead of leaving it on today.
    */
-  function handleModeChange(next: EventPaymentMode) {
+  function changeMode(next: EventPaymentMode) {
     setMode(next)
-    focusDateOnMenuClose.current = true
 
     if (next === "pending" && occurredOn === toDateValue(new Date())) {
       form.setValue("occurredOn", toDateValue(addDays(new Date(), 1)))
     }
+  }
+
+  function handleModeChange(next: EventPaymentMode) {
+    focusDateOnMenuClose.current = true
+    changeMode(next)
   }
 
   function handleMenuClosed(open: boolean) {
@@ -259,6 +265,8 @@ export function CalendarEventPaymentDialog({
     </>
   )
 
+  const barLabel = isPending ? "Marcar como em aberto" : "Adicionar pagamento"
+
   const footer = showModeMenu ? (
     <DropdownMenu onOpenChangeComplete={handleMenuClosed}>
       <SplitButton>
@@ -353,6 +361,27 @@ export function CalendarEventPaymentDialog({
           "transition-[max-width] duration-200 ease-out-strong motion-reduce:transition-none",
           installmentsEnabled ? "sm:max-w-lg" : "sm:max-w-md"
         )}
+        bar={{
+          title: barLabel,
+          submit: {
+            label: isSubmitting
+              ? isPending
+                ? "Marcando..."
+                : "Adicionando..."
+              : barLabel,
+            shortLabel: isSubmitting
+              ? isPending
+                ? "Marcando..."
+                : "Adicionando..."
+              : isPending
+                ? "Marcar"
+                : "Adicionar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: !canSubmit,
+          },
+          pending: isSubmitting,
+        }}
       >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
@@ -367,11 +396,46 @@ export function CalendarEventPaymentDialog({
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form
+          id={formId}
           onSubmit={form.handleSubmit((data) =>
             onSubmit({ ...data, installments: drafts, mode })
           )}
         >
           <FieldGroup>
+            {/* The footer's split menu is the desktop way to switch mode and
+                the phone has no footer, so the same choice lives here. */}
+            {isMobile && showModeMenu ? (
+              <ToggleGroup
+                value={[mode]}
+                variant="outline"
+                size="sm"
+                spacing={0}
+                className="w-full"
+                aria-label="Como registrar"
+                onValueChange={(next) => {
+                  const selected = next[0]
+                  if (selected === "paid" || selected === "pending") {
+                    changeMode(selected)
+                  }
+                }}
+              >
+                <ToggleGroupItem
+                  value="paid"
+                  className="flex-1 px-2"
+                  disabled={isSubmitting}
+                >
+                  Já pago
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="pending"
+                  className="flex-1 px-2"
+                  disabled={isSubmitting || !canUseInstallments}
+                >
+                  Em aberto
+                </ToggleGroupItem>
+              </ToggleGroup>
+            ) : null}
+
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
                 control={form.control}
