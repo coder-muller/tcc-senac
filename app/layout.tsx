@@ -8,8 +8,6 @@ import { siteDescription, siteName, siteUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import type { Metadata, Viewport } from "next"
 
-import { KeyboardInset } from "@/components/keyboard-inset"
-
 // Cal Sans UI, Cal.com's open UI face (OFL, app/fonts/OFL.txt). Not on Google
 // Fonts, so it ships from here; one variable file covers weights 300-700.
 const fontSans = localFont({
@@ -38,8 +36,8 @@ export function generateMetadata(): Metadata {
   }
 }
 
-// Android shrinks the page under its keyboard with this; iOS ignores it and
-// is handled by KeyboardInset.
+// Android resizes the page under its keyboard with this. iOS overlays the
+// keyboard instead, and the drawer's keyboard provider scrolls to the field.
 export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 }
@@ -64,7 +62,6 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
           <Toaster />
-          <KeyboardInset />
         </ThemeProvider>
       </body>
     </html>
