@@ -11,8 +11,8 @@ import {
   type RealtimeTopic,
 } from "@/lib/realtime"
 import { scheduleInvalidation } from "@/hooks/realtime-invalidation"
-import { paymentsKeys } from "@/hooks/use-customer-payments"
-import { eventsKeys } from "@/hooks/use-events"
+import { eventsKeys } from "@/hooks/events-keys"
+import { paymentsKeys } from "@/hooks/payments-keys"
 import { transactionsKeys } from "@/hooks/use-transactions"
 
 const topicQueryKeys: Record<RealtimeTopic, readonly (readonly unknown[])[]> = {
