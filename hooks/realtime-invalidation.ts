@@ -29,9 +29,9 @@ function flush(queryClient: QueryClient) {
  * The one door every "this data moved" signal goes through — a local mutation
  * that just succeeded and a realtime message about the same write alike.
  * Signals arriving within the coalescing window share one refetch round, which
- * starts after the last of them, so a write that lands while the window is
- * open is still read by that round; only signals that arrive after it opens a
- * new one.
+ * starts `REALTIME_COALESCE_MS` after the first of them; every write behind
+ * those signals has already committed, so that round reads it. A signal that
+ * arrives after the round started opens a new one.
  */
 export function scheduleInvalidation(
   queryClient: QueryClient,

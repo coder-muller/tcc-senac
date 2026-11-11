@@ -47,6 +47,7 @@ function parseMessage(data: string): RealtimeTopic[] {
 
 /** Lead time for swapping to a fresh stream before the server closes this one. */
 const ROTATION_LEAD_MS = 30_000
+const ROTATION_JITTER_MS = 60_000
 
 export function RealtimeProvider({
   organizationId,
@@ -154,7 +155,14 @@ export function RealtimeProvider({
           next = new EventSource(url)
           bind(next)
         },
-        Math.max(REALTIME_STREAM_MAX_AGE_MS - ROTATION_LEAD_MS, 1_000)
+        // Jittered, so tabs that connected together (after a deploy) do not
+        // all hold two streams at the same moment near the subscriber cap.
+        Math.max(
+          REALTIME_STREAM_MAX_AGE_MS -
+            ROTATION_LEAD_MS -
+            Math.random() * ROTATION_JITTER_MS,
+          1_000
+        )
       )
     }
 
