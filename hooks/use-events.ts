@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import type { CalendarEvent, SeriesSessionSummary } from "@/lib/calendar"
+import { eventsKeys } from "@/hooks/events-keys"
 import { paymentsKeys } from "@/hooks/payments-keys"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { useRealtimeConnected } from "@/components/providers/realtime-provider"
@@ -46,17 +47,7 @@ import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
 import { updateEventSeries } from "@/server/events/update-event-series"
 
-export const eventsKeys = {
-  all: ["events"] as const,
-  list: (params: { from: string; to: string }) => ["events", params] as const,
-  permissions: ["events", "permissions"] as const,
-  seriesSessions: (eventId: string) =>
-    ["events", "series", eventId, "sessions"] as const,
-  customerAgenda: (
-    customerId: string,
-    params: { search: string; filter: string; sort: string; page: number }
-  ) => ["events", "customer", customerId, "agenda", params] as const,
-}
+export { eventsKeys }
 
 const EVENTS_REFETCH_INTERVAL_MS = 30_000
 
