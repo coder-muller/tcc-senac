@@ -268,6 +268,10 @@ export function CustomersPage() {
           )
         },
         onError: (error) => {
+          // Part of the batch may be gone already; a fresh selection beats a
+          // retry that a stale customer would block every time.
+          setIsDeleteOpen(false)
+          setRowSelection({})
           toast.error(
             getErrorMessage(error, "Não foi possível excluir os clientes")
           )

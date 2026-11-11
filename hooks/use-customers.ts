@@ -144,7 +144,11 @@ function useCustomerActions() {
 
       return response.data
     },
-    onSuccess: invalidateCustomers,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateCustomers()
+    },
   })
 
   const updateCustomerMutation = useMutation({
@@ -157,7 +161,11 @@ function useCustomerActions() {
 
       return response.data
     },
-    onSuccess: invalidateCustomers,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateCustomers()
+    },
   })
 
   const deleteCustomersMutation = useMutation({
@@ -172,6 +180,10 @@ function useCustomerActions() {
     },
     // Not awaited: the page starts the rows' exit before the refetch drops them.
     onSuccess: () => {
+      void invalidateAfterDelete()
+    },
+    // Part of the batch may have been removed, or the list was stale.
+    onError: () => {
       void invalidateAfterDelete()
     },
   })
@@ -334,6 +346,8 @@ export function useCustomersList() {
 
   // Sort is a preference, not a filter; clearing leaves it alone.
   function clearListFilters() {
+    // Resetting the input also drops a debounce that has not fired yet.
+    setSearchInput("")
     replaceListParams({ q: "", status: "all" })
   }
 
