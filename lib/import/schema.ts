@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { PAYMENT_METHOD_VALUES } from "@/lib/finances/payment-method"
 
-import { MAX_IMPORT_ROWS } from "./constants"
+import { MAX_IMPORT_ROWS, MAX_IMPORT_ROWS_MESSAGE } from "./constants"
 
 const durationPattern = /^\d{2}:\d{2}$/
 
@@ -31,7 +31,9 @@ export const importCustomerSchema = z.object({
   phone: z.string().nullable(),
   email: z.string().nullable(),
   notes: z.string().nullable(),
-  events: z.array(importCustomerEventSchema).max(MAX_IMPORT_ROWS),
+  events: z
+    .array(importCustomerEventSchema)
+    .max(MAX_IMPORT_ROWS, MAX_IMPORT_ROWS_MESSAGE),
 })
 
 export const importStandaloneTransactionSchema = z.object({
@@ -43,9 +45,15 @@ export const importStandaloneTransactionSchema = z.object({
 })
 
 export const importOrganizationFileSchema = z.object({
-  customers: z.array(importCustomerSchema).max(MAX_IMPORT_ROWS),
-  events: z.array(importStandaloneEventSchema).max(MAX_IMPORT_ROWS),
-  transactions: z.array(importStandaloneTransactionSchema).max(MAX_IMPORT_ROWS),
+  customers: z
+    .array(importCustomerSchema)
+    .max(MAX_IMPORT_ROWS, MAX_IMPORT_ROWS_MESSAGE),
+  events: z
+    .array(importStandaloneEventSchema)
+    .max(MAX_IMPORT_ROWS, MAX_IMPORT_ROWS_MESSAGE),
+  transactions: z
+    .array(importStandaloneTransactionSchema)
+    .max(MAX_IMPORT_ROWS, MAX_IMPORT_ROWS_MESSAGE),
 })
 
 export type ImportOrganizationFile = z.infer<
