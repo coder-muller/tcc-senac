@@ -11,6 +11,8 @@ import { toast } from "sonner"
 import { useDayConfirmations } from "@/hooks/use-confirmations"
 import { useEvents } from "@/hooks/use-events"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { useSeenMark } from "@/hooks/use-seen-mark"
+import { WELCOME_GUIDE_KEY } from "@/components/protected/guide/welcome-guide-key"
 import {
   createEventFormSchema,
   createEventFromForm,
@@ -136,6 +138,16 @@ export function DashboardPage({
     () => getCreateEventDefaults(today, now),
     [now, today]
   )
+  // The guide's chunk is only fetched for someone who has not seen it. Once
+  // armed it stays mounted, so marking it seen does not cut its closing
+  // animation short.
+  const { seen: guideSeen } = useSeenMark(WELCOME_GUIDE_KEY)
+  const [guideArmed, setGuideArmed] = useState(false)
+
+  if (!guideSeen && !guideArmed) {
+    setGuideArmed(true)
+  }
+
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
@@ -548,7 +560,7 @@ export function DashboardPage({
       {/* The dashboard is where a new account lands, so the guide lives here
           rather than in the shell: it should greet a first visit, not follow
           the user around the app. */}
-      <WelcomeGuide />
+      {guideArmed ? <WelcomeGuide /> : null}
       <div
         className={cn(
           gutter,
