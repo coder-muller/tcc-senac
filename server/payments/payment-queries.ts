@@ -12,7 +12,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm"
-import { unionAll, type PgColumn } from "drizzle-orm/pg-core"
+import { alias, unionAll, type PgColumn } from "drizzle-orm/pg-core"
 
 import { formatSeriesLabel } from "@/lib/calendar/series"
 import { APP_TIME_ZONE, toWallClock } from "@/lib/timezone"
@@ -32,12 +32,13 @@ import {
   type CustomerPaymentStatus,
   type CustomerPaymentTotals,
 } from "@/lib/payments"
+import { searchContains } from "@/server/search/search-term"
 
 /**
  * The label the tab shows for a package, built in SQL so it can be searched:
  * "Pacote set/2026" from the first session's day in São Paulo.
  */
-function seriesLabelSql(start: SQL.Aliased<Date>) {
+function seriesLabelSql(start: SQL<Date | null>) {
   const month = sql`extract(month from ${start} at time zone ${APP_TIME_ZONE})`
   const year = sql`to_char(${start} at time zone ${APP_TIME_ZONE}, 'YYYY')`
 
@@ -81,19 +82,18 @@ type CustomerPaymentRow = {
   seriesStart: Date | string | null
 }
 
-/** When each package of the organization starts, to name it after its month. */
-function seriesStartsSubquery(organizationId: string) {
-  return db
-    .select({
-      seriesId: events.seriesId,
-      seriesStart: sql<Date>`min(${events.start})`.as("series_start"),
-    })
-    .from(events)
-    .where(
-      and(eq(events.organizationId, organizationId), isNotNull(events.seriesId))
-    )
-    .groupBy(events.seriesId)
-    .as("series_starts")
+const seriesEvents = alias(events, "series_events")
+
+/** When the package of a session starts, to name it after its month. Resolved
+ *  per row (index `events_organizationId_seriesId_idx`) instead of aggregating
+ *  every package of the organization. */
+function seriesStartSql(organizationId: string) {
+  return sql<Date | null>`(
+    select min(${seriesEvents.start})
+    from ${seriesEvents}
+    where ${seriesEvents.organizationId} = ${organizationId}
+      and ${seriesEvents.seriesId} = ${events.seriesId}
+  )`
 }
 
 function toDate(value: Date | string): Date {
@@ -115,14 +115,14 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
     isNotNull(eventInstallments.eventId),
   ]
 
-  const seriesStarts = seriesStartsSubquery(params.organizationId)
+  const seriesStart = seriesStartSql(params.organizationId)
 
   // A session row reads as its package, so the search matches that too.
   if (params.search) {
     filters.push(
       or(
-        ilikeContains(events.title, params.search),
-        ilikeContains(seriesLabelSql(seriesStarts.seriesStart), params.search)
+        searchContains(events.title, params.search),
+        ilikeContains(seriesLabelSql(seriesStart), params.search)
       )!
     )
   }
@@ -167,9 +167,7 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
           "sortDate"
         ),
       seriesId: sql<string | null>`${events.seriesId}`.as("seriesId"),
-      seriesStart: sql<Date | null>`${seriesStarts.seriesStart}`.as(
-        "seriesStart"
-      ),
+      seriesStart: sql<Date | null>`${seriesStart}`.as("seriesStart"),
     })
     .from(eventInstallments)
     .innerJoin(
@@ -179,7 +177,6 @@ function eventInstallmentPaymentsSelect(params: PaymentQueryParams) {
         eq(events.organizationId, eventInstallments.organizationId)
       )
     )
-    .leftJoin(seriesStarts, eq(seriesStarts.seriesId, events.seriesId))
     .leftJoin(
       transactions,
       and(
@@ -269,7 +266,7 @@ function eventDirectPaymentsSelect(params: PaymentQueryParams) {
   ]
 
   if (params.search) {
-    filters.push(ilikeContains(events.title, params.search))
+    filters.push(searchContains(events.title, params.search))
   }
 
   return db
@@ -323,7 +320,7 @@ function customerDirectPaymentsSelect(params: PaymentQueryParams) {
   ]
 
   if (params.search) {
-    filters.push(ilikeContains(transactions.description, params.search))
+    filters.push(searchContains(transactions.description, params.search))
   }
 
   return db
@@ -436,21 +433,54 @@ export async function listCustomerPayments({
   const payments = customerPaymentsCte(params)
   const where = status === "all" ? undefined : eq(payments.status, status)
 
-  const [rows, totalRows] = await Promise.all([
-    db
+  // The total rides on the same scan as the page (window over the filtered
+  // set), so the union is read once instead of twice.
+  const rows = await db
+    .with(payments)
+    .select({
+      id: payments.id,
+      source: payments.source,
+      status: payments.status,
+      customerId: payments.customerId,
+      title: payments.title,
+      eventId: payments.eventId,
+      eventStart: payments.eventStart,
+      eventCanceledAt: payments.eventCanceledAt,
+      number: payments.number,
+      totalCount: payments.totalCount,
+      dueDate: payments.dueDate,
+      amount: payments.amount,
+      transactionId: payments.transactionId,
+      paidOn: payments.paidOn,
+      paidAmount: payments.paidAmount,
+      paymentMethod: payments.paymentMethod,
+      sortDate: payments.sortDate,
+      seriesId: payments.seriesId,
+      seriesStart: payments.seriesStart,
+      total: sql<number>`count(*) over ()`.mapWith(Number),
+    })
+    .from(payments)
+    .where(where)
+    .orderBy(...paymentOrder(sort, payments))
+    .limit(limit)
+    .offset((page - 1) * limit)
+
+  let total = rows[0]?.total ?? 0
+
+  // A page past the end carries no window row; only then pay for a count.
+  if (rows.length === 0 && page > 1) {
+    const [totalRow] = await db
       .with(payments)
-      .select()
+      .select({ total: count() })
       .from(payments)
       .where(where)
-      .orderBy(...paymentOrder(sort, payments))
-      .limit(limit)
-      .offset((page - 1) * limit),
-    db.with(payments).select({ total: count() }).from(payments).where(where),
-  ])
+
+    total = totalRow?.total ?? 0
+  }
 
   return {
     data: rows.map(mapCustomerPayment),
-    total: totalRows[0]?.total ?? 0,
+    total,
   }
 }
 
