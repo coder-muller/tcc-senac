@@ -37,6 +37,9 @@ export function applyReportCategoryKeyToSearchParams(
   params: URLSearchParams,
   key: string | null
 ) {
+  // Old links carried a page number; the list scrolls now.
+  params.delete("page")
+
   if (key) {
     params.set(REPORT_CATEGORY_PARAM, key)
   } else {

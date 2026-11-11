@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils"
 
 type CategoryPanelCollapseProps = {
   open: boolean
+  /** Changes with the category or period, so a switch animates the height again. */
+  contentKey?: string
   /** Fires once the panel has finished growing, when its size is final. */
   onOpened?: () => void
   children: ReactNode
@@ -20,6 +22,7 @@ type CategoryPanelCollapseProps = {
  */
 export function CategoryPanelCollapse({
   open,
+  contentKey,
   onOpened,
   children,
 }: CategoryPanelCollapseProps) {
@@ -28,6 +31,14 @@ export function CategoryPanelCollapse({
   const [isExpanded, setIsExpanded] = useState(false)
   const [isSettled, setIsSettled] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
+  const [renderedKey, setRenderedKey] = useState(contentKey)
+  // Set once the opening transition ends; switches after that settle on a timer.
+  const hasOpened = useRef(false)
+
+  if (contentKey !== renderedKey) {
+    setRenderedKey(contentKey)
+    setIsSettled(false)
+  }
 
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -37,6 +48,24 @@ export function CategoryPanelCollapse({
       setIsSettled(false)
     }
   }
+
+  // A switch that keeps the same height fires no transitionend; settle after
+  // the transition's duration anyway, so later growth isn't animated.
+  useEffect(() => {
+    if (!open || !hasOpened.current) {
+      return
+    }
+
+    const timer = window.setTimeout(() => setIsSettled(true), 300)
+
+    return () => window.clearTimeout(timer)
+  }, [open, contentKey])
+
+  useEffect(() => {
+    if (!open) {
+      hasOpened.current = false
+    }
+  }, [open])
 
   // Expanding on the next frame guarantees the browser paints the collapsed
   // height first; without it the transition has nothing to animate from.
@@ -73,8 +102,13 @@ export function CategoryPanelCollapse({
         isSettled && "transition-none"
       )}
       onTransitionEnd={(event) => {
-        if (event.propertyName === "height" && open) {
+        if (
+          event.target === event.currentTarget &&
+          event.propertyName === "height" &&
+          open
+        ) {
           setIsSettled(true)
+          hasOpened.current = true
           onOpened?.()
         }
       }}

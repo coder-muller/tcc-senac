@@ -443,6 +443,7 @@ export function CategoryBreakdownChart({
           <div ref={panelRef} className="scroll-mb-24">
             <CategoryPanelCollapse
               open={isPanelOpen}
+              contentKey={transactionsSelection}
               onOpened={handlePanelOpened}
             >
               {openedPanel ? (

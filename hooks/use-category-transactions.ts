@@ -144,7 +144,8 @@ export function useCategoryTransactions({
     isLoadingTransactions: query.isLoading,
     isFetchingTransactions: query.isFetching,
     isStaleSelection,
-    errorTransactions: query.error,
+    // A failed next page keeps the loaded rows; the footer offers the retry.
+    errorTransactions: query.isFetchNextPageError ? null : query.error,
     refetchTransactions: query.refetch,
   }
 }
