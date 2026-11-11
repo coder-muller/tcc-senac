@@ -11,6 +11,7 @@ import {
   organizationsColumnClassName,
 } from "./organizations-columns"
 import { ListTable } from "@/components/protected/list/list-table"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 export type AdminOrganizationsTableProps = {
   organizations: AdminOrganizationListItem[] | undefined
@@ -21,6 +22,8 @@ export type AdminOrganizationsTableProps = {
   rowSelection: RowSelectionState
   onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
+  rowMotion: { motionOf: (id: string) => RowMotion | undefined }
+  footer?: React.ReactNode
 }
 
 export function AdminOrganizationsTable({
@@ -32,6 +35,8 @@ export function AdminOrganizationsTable({
   rowSelection,
   onRowSelectionChange,
   emptyState,
+  rowMotion,
+  footer,
 }: AdminOrganizationsTableProps) {
   const columns = React.useMemo(
     () =>
@@ -55,6 +60,8 @@ export function AdminOrganizationsTable({
       columnClassName={organizationsColumnClassName}
       skeletonRows={<OrganizationsSkeletonRows />}
       emptyState={emptyState}
+      rowMotion={rowMotion}
+      footer={footer}
     />
   )
 }

@@ -8,7 +8,10 @@ import type {
   OrganizationMember,
   UpdateMemberRoleInput,
 } from "@/server/organizations/organization-schema"
-import { ListTable } from "@/components/protected/list/list-table"
+import {
+  ListTable,
+  type ListTableProps,
+} from "@/components/protected/list/list-table"
 
 import {
   buildMembersColumns,
@@ -36,6 +39,8 @@ export type MembersTableProps = {
   onRemove: (member: OrganizationMember) => void
   onLeave: () => void
   emptyState: React.ReactNode
+  rowMotion: ListTableProps<OrganizationMember>["rowMotion"]
+  footer: React.ReactNode
 }
 
 export function MembersTable({
@@ -54,6 +59,8 @@ export function MembersTable({
   onRemove,
   onLeave,
   emptyState,
+  rowMotion,
+  footer,
 }: MembersTableProps) {
   const columns = React.useMemo(
     () =>
@@ -98,6 +105,8 @@ export function MembersTable({
       hiddenColumnIds={showActions ? [] : ["actions"]}
       skeletonRows={<MembersSkeletonRows showActions={showActions} />}
       emptyState={emptyState}
+      rowMotion={rowMotion}
+      footer={footer}
     />
   )
 }

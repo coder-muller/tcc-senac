@@ -7,6 +7,7 @@ import { ptBR } from "date-fns/locale"
 import { OrgAvatar } from "@/components/layout/org-avatar"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatFileSize } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
@@ -20,7 +21,15 @@ const columnHelper = createColumnHelper<
   AdminOrganizationListItem
 >()
 
-const SKELETON_ROWS = 5
+// Bar widths of the skeleton rows, varied so they do not read as a grid.
+const skeletonRows = [
+  { name: "w-36", slug: "w-24", storage: "w-28" },
+  { name: "w-28", slug: "w-20", storage: "w-32" },
+  { name: "w-32", slug: "w-28", storage: "w-24" },
+  { name: "w-40", slug: "w-24", storage: "w-28" },
+  { name: "w-24", slug: "w-16", storage: "w-32" },
+  { name: "w-32", slug: "w-20", storage: "w-24" },
+]
 
 // Shared with the skeleton rows so they swap in place once data lands.
 export const organizationsColumnClassName: Record<string, string> = {
@@ -45,7 +54,7 @@ export function buildOrganizationsColumns({
     columnHelper.display(
       selectColumnDef<AdminOrganizationListItem>({
         canSelect: true,
-        allLabel: "Selecionar todas as empresas da página",
+        allLabel: "Selecionar todas as empresas carregadas",
         rowLabel: (organization) => `Selecionar ${organization.name}`,
       })
     ),
@@ -144,30 +153,35 @@ export function buildOrganizationsColumns({
 }
 
 export function OrganizationsSkeletonRows() {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  // Same padding as the real cells (`ListTable` adds `py-3`).
+  const cell = (id: string) => cn("py-3", organizationsColumnClassName[id])
+
+  return skeletonRows.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={organizationsColumnClassName.select}>
+      <TableCell className={cell("select")}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={organizationsColumnClassName.organization}>
+      <TableCell className={cell("organization")}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-8 rounded-full" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-36" />
-            <Skeleton className="h-3 w-24" />
+          <div className="flex h-9 flex-col justify-center gap-1.5">
+            <Skeleton className={cn("h-3.5", widths.name)} />
+            <Skeleton className={cn("h-3", widths.slug)} />
           </div>
         </div>
       </TableCell>
-      <TableCell className={organizationsColumnClassName.members}>
+      <TableCell className={cell("members")}>
         <Skeleton className="ml-auto h-3.5 w-8" />
       </TableCell>
-      <TableCell className={organizationsColumnClassName.storage}>
-        <Skeleton className="h-3.5 w-28" />
+      <TableCell className={cell("storage")}>
+        <Skeleton className={cn("h-3.5", widths.storage)} />
       </TableCell>
-      <TableCell className={organizationsColumnClassName.created}>
+      <TableCell className={cell("created")}>
         <Skeleton className="h-3.5 w-20" />
       </TableCell>
-      <TableCell className={organizationsColumnClassName.actions} />
+      <TableCell className={cell("actions")}>
+        <SkeletonRowMenu />
+      </TableCell>
     </TableRow>
   ))
 }

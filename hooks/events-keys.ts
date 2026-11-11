@@ -10,6 +10,6 @@ export const eventsKeys = {
     ["events", "series", eventId, "sessions"] as const,
   customerAgenda: (
     customerId: string,
-    params: { search: string; filter: string; sort: string; page: number }
+    params: { search: string; filter: string; sort: string }
   ) => ["events", "customer", customerId, "agenda", params] as const,
 }

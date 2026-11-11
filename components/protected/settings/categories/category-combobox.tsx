@@ -130,19 +130,24 @@ export function CategoryCombobox({
   const {
     categories,
     isLoadingCategories,
+    isPlaceholderCategories,
     isFetchingCategories,
     errorCategories,
     permissions,
     createCategoryMutation,
   } = useCategories({
     search,
-    page: 1,
     limit: COMBOBOX_LIMIT,
   })
 
-  const items = categories?.data ?? []
+  const items = categories ?? []
+  // Held rows from the previous search, or a search still being debounced,
+  // say nothing about whether this name exists.
   const isPending =
-    isLoadingCategories || (isFetchingCategories && items.length === 0)
+    isLoadingCategories ||
+    isPlaceholderCategories ||
+    query.trim() !== search ||
+    (isFetchingCategories && items.length === 0)
   const isCreating = createCategoryMutation.isPending
   const trimmedQuery = query.trim()
   const canCreate = permissions?.canCreate ?? false

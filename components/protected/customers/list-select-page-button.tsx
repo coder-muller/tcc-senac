@@ -2,27 +2,29 @@
 
 import { Button } from "@/components/ui/button"
 
-type SelectPageButtonProps = {
+type SelectLoadedButtonProps = {
   selectedCount: number
-  /** How many rows on this page the viewer may select. */
+  /** How many loaded rows the viewer may select. */
   eligibleCount: number
-  onSelectPage: () => void
+  onSelectLoaded: () => void
 }
 
 /**
- * The lists have no header checkbox, so once a row is picked the selection
- * bar offers the rest of the page; it leaves when nothing is left to add.
+ * For the lists without a header checkbox (the ledger and the timeline): once
+ * a row is picked, the selection bar offers the rest of the rows loaded so
+ * far (the list scrolls infinitely, so those are the only ones it can name);
+ * it leaves when nothing is left to add.
  */
-export function SelectPageButton({
+export function SelectLoadedButton({
   selectedCount,
   eligibleCount,
-  onSelectPage,
-}: SelectPageButtonProps) {
+  onSelectLoaded,
+}: SelectLoadedButtonProps) {
   if (selectedCount >= eligibleCount) return null
 
   return (
-    <Button variant="ghost" size="sm" onClick={onSelectPage}>
-      Selecionar todos
+    <Button variant="ghost" size="sm" onClick={onSelectLoaded}>
+      Selecionar carregados
       <span className="text-muted-foreground tabular-nums">
         ({eligibleCount})
       </span>

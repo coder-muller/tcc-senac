@@ -9,8 +9,9 @@ import { useAdminOrganizations } from "@/hooks/use-admin-organizations"
 import type { AdminOrganizationListItem } from "@/server/admin/admin-schema"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
@@ -31,6 +32,9 @@ import { BankIcon, SearchIcon } from "@hugeicons/core-free-icons"
 // stays small.
 const DELETE_ORGANIZATIONS_MAX = 20
 
+const getOrganizationId = (organization: AdminOrganizationListItem) =>
+  organization.id
+
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
@@ -42,20 +46,16 @@ function getErrorMessage(error: unknown, fallback: string) {
 export function AdminOrganizations() {
   const {
     organizations,
+    query,
     isLoadingOrganizations,
     isFetchingOrganizations,
     errorOrganizations,
     refetchOrganizations,
     deleteOrganizationMutation,
     deleteOrganizationsMutation,
-    handlePageChange,
     handleSearchChange,
-    page,
-    limit,
     search,
     searchInput,
-    hasNextPage,
-    hasPreviousPage,
   } = useAdminOrganizations()
 
   // Targets outlive their dialog so the content holds while it fades out.
@@ -65,7 +65,7 @@ export function AdminOrganizations() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // Selection survives paging but not a new search: it changes which rows
+  // Selection survives scrolling but not a new search: it changes which rows
   // the selection was about.
   const [previousSearch, setPreviousSearch] = useState(search)
 
@@ -74,6 +74,8 @@ export function AdminOrganizations() {
     setRowSelection({})
   }
 
+  const rowMotion = useRowMotion(organizations, getOrganizationId, search)
+
   // Selected rows may live on pages no longer on screen; remember every
   // organization seen so the dialog can still name them.
   const [organizationsById, setOrganizationsById] = useState<
@@ -81,7 +83,7 @@ export function AdminOrganizations() {
   >(() => new Map())
 
   const unseenOrganizations =
-    organizations?.data.filter(
+    organizations?.filter(
       (organization) => organizationsById.get(organization.id) !== organization
     ) ?? []
 
@@ -144,29 +146,29 @@ export function AdminOrganizations() {
       return
     }
 
-    deleteOrganizationsMutation.mutate(
-      deleteTarget.map((organization) => organization.id),
-      {
-        onSuccess: () => {
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.success(
-            count === 1
-              ? `${deleteTarget[0].name} foi excluída`
-              : `${count} empresas foram excluídas`
-          )
-        },
-        onError: (error) => {
-          // Part of the batch may already be gone; the list refetches, so a
-          // fresh selection beats retrying ids that no longer exist.
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.error(
-            getErrorMessage(error, "Não foi possível excluir as empresas")
-          )
-        },
-      }
-    )
+    const ids = deleteTarget.map((organization) => organization.id)
+
+    deleteOrganizationsMutation.mutate(ids, {
+      onSuccess: () => {
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        rowMotion.exit(ids)
+        toast.success(
+          count === 1
+            ? `${deleteTarget[0].name} foi excluída`
+            : `${count} empresas foram excluídas`
+        )
+      },
+      onError: (error) => {
+        // Part of the batch may already be gone; the list refetches, so a
+        // fresh selection beats retrying ids that no longer exist.
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        toast.error(
+          getErrorMessage(error, "Não foi possível excluir as empresas")
+        )
+      },
+    })
   }
 
   function handleMutationError(error: Error) {
@@ -261,7 +263,9 @@ export function AdminOrganizations() {
             ) : (
               <ListCard>
                 <AdminOrganizationsTable
-                  organizations={organizations?.data}
+                  organizations={rowMotion.rows}
+                  rowMotion={rowMotion}
+                  footer={<ListLoadMore query={query} />}
                   isLoading={isLoadingOrganizations}
                   isFetching={isFetchingOrganizations}
                   deletingOrganizationId={
@@ -277,6 +281,7 @@ export function AdminOrganizations() {
                         onSuccess: () => {
                           onSuccess()
                           dropFromSelection(organizationId)
+                          rowMotion.exit([organizationId])
                         },
                         onError: handleMutationError,
                       }
@@ -286,18 +291,6 @@ export function AdminOrganizations() {
                   onRowSelectionChange={setRowSelection}
                   emptyState={emptyState}
                 />
-
-                {organizations ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={organizations.total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    itemLabel="empresas"
-                  />
-                ) : null}
               </ListCard>
             )}
           </div>

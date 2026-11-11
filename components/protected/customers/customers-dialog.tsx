@@ -38,6 +38,7 @@ type CustomersDialogProps = {
   isSubmitting: boolean
   selectedCustomer: Customer | null
   form: UseFormReturn<CustomerFormInput>
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function CustomersDialog({
@@ -47,6 +48,7 @@ export function CustomersDialog({
   isSubmitting,
   selectedCustomer,
   form,
+  onOpenChangeComplete,
 }: CustomersDialogProps) {
   const isMobile = useIsMobile()
   const formId = useId()
@@ -70,6 +72,7 @@ export function CustomersDialog({
   return (
     <ResponsiveDialog
       open={isOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
           eventDetails.cancel()

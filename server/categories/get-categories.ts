@@ -17,15 +17,14 @@ import { searchContains } from "@/server/search/search-term"
 
 import { requireCategoryAccess } from "./category-access"
 import {
-  type CategoryListItem,
+  type CategoriesPage,
   getCategoriesSchema,
   type GetCategoriesInput,
-  type PaginatedResult,
 } from "./category-schema"
 
 export async function getCategories(
   input: GetCategoriesInput
-): Promise<PaginatedResult<CategoryListItem> | { error: string }> {
+): Promise<CategoriesPage | { error: string }> {
   const result = getCategoriesSchema.safeParse(input)
 
   if (!result.success) {
@@ -94,5 +93,7 @@ export async function getCategories(
       transactionCount: Number(row.transactionCount),
     })),
     total: totalRows[0]?.total ?? 0,
+    page,
+    limit,
   }
 }

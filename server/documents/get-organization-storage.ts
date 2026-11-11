@@ -17,6 +17,12 @@ import {
 import { getStorageQuota } from "./get-storage-quota"
 import { toDocumentListItem } from "./map-document-list-item"
 
+/** A page of the infinite list: `nextPageFromTotal` reads `page`/`limit`. */
+export type OrganizationStoragePage = OrganizationStorage & {
+  page: number
+  limit: number
+}
+
 function orderClause(sort: OrganizationStorageSort) {
   switch (sort) {
     case "size":
@@ -30,7 +36,7 @@ function orderClause(sort: OrganizationStorageSort) {
 
 export async function getOrganizationStorage(
   input: GetOrganizationStorageInput
-): Promise<OrganizationStorage | { error: string }> {
+): Promise<OrganizationStoragePage | { error: string }> {
   const result = getOrganizationStorageSchema.safeParse(input)
 
   if (!result.success) {
@@ -119,6 +125,8 @@ export async function getOrganizationStorage(
       fileCount: fileCountRows[0]?.fileCount ?? 0,
       data,
       total: totalRows[0]?.total ?? 0,
+      page,
+      limit,
     }
   } catch {
     return { error: "Não foi possível carregar o armazenamento" }

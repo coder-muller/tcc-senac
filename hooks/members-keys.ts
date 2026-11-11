@@ -11,7 +11,5 @@ export const membersKeys = {
     search: string
     roles: MemberRoleFilter[]
     sort: MemberSort
-    page: number
-    limit: number
   }) => ["members", "list", params] as const,
 }

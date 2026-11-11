@@ -7,7 +7,7 @@ import type { RowSelectionState } from "@tanstack/react-table"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { useCustomers } from "@/hooks/use-customers"
+import { useCustomersList } from "@/hooks/use-customers"
 import { useHotkey } from "@/hooks/use-hotkey"
 import {
   customerFormSchema,
@@ -27,7 +27,9 @@ import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 
 import { CustomersDialog } from "./customers-dialog"
 import { CustomersErrorState } from "./error-state"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
+import { useRowHighlight } from "@/components/protected/list/use-row-highlight"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { CustomersTable } from "./customers-table"
 import { CustomersToolbar } from "./customers-toolbar"
 import { DeleteCustomersDialog } from "./delete-customers-dialog"
@@ -37,6 +39,10 @@ import {
   UserGroupIcon,
   FilterRemoveIcon,
 } from "@hugeicons/core-free-icons"
+
+function getCustomerId(customer: CustomerListItem) {
+  return customer.id
+}
 
 const NO_BUSY_CUSTOMERS: ReadonlySet<string> = new Set()
 
@@ -61,27 +67,22 @@ export function CustomersPage() {
     customers,
     isLoadingCustomers,
     isFetchingCustomers,
-    isPlaceholderCustomers,
     errorCustomers,
     refetchCustomers,
     permissions,
     createCustomerMutation,
     updateCustomerMutation,
     deleteCustomersMutation,
-    handlePageChange,
     handleSearchChange,
     handleStatusChange,
     handleSortChange,
     clearListFilters,
-    hasNextPage,
-    hasPreviousPage,
-    page,
-    limit,
+    query,
     search,
     searchInput,
     status,
     sort,
-  } = useCustomers()
+  } = useCustomersList()
 
   const form = useForm<CustomerFormInput>({
     resolver: zodResolver(customerFormSchema),
@@ -102,9 +103,18 @@ export function CustomersPage() {
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // Selection survives paging but not a new search, filter or sort: those
-  // change which rows the selection was about.
   const filtersKey = JSON.stringify([search, status, sort])
+  const motion = useRowMotion(customers, getCustomerId, filtersKey)
+  const { highlight, onOpenChangeComplete, rowClassName } = useRowHighlight(
+    customers,
+    getCustomerId,
+    filtersKey,
+    isDialogOpen,
+    motion.enter
+  )
+
+  // Selection survives scrolling but not a new search, filter or sort: those
+  // change which rows the selection was about.
   const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
 
   if (filtersKey !== previousFiltersKey) {
@@ -112,14 +122,14 @@ export function CustomersPage() {
     setRowSelection({})
   }
 
-  // Selected rows may live on pages no longer on screen; remember every
-  // customer seen so the dialog can still name them.
+  // Selected rows may leave the loaded list (a refetch, a new page order);
+  // remember every customer seen so the dialog can still name them.
   const [customersById, setCustomersById] = useState<
     ReadonlyMap<string, CustomerListItem>
   >(() => new Map())
 
   const unseenCustomers =
-    customers?.data.filter(
+    customers?.filter(
       (customer) => customersById.get(customer.id) !== customer
     ) ?? []
 
@@ -220,7 +230,8 @@ export function CustomersPage() {
         })
         toast.success("Cliente atualizado")
       } else {
-        await createCustomerMutation.mutateAsync(data)
+        const created = await createCustomerMutation.mutateAsync(data)
+        highlight(created.id)
         toast.success("Cliente criado")
       }
       resetDialog()
@@ -247,6 +258,7 @@ export function CustomersPage() {
       deleteTarget.map((customer) => customer.id),
       {
         onSuccess: () => {
+          motion.exit(deleteTarget.map((customer) => customer.id))
           setIsDeleteOpen(false)
           setRowSelection({})
           toast.success(
@@ -256,6 +268,10 @@ export function CustomersPage() {
           )
         },
         onError: (error) => {
+          // Part of the batch may be gone already; a fresh selection beats a
+          // retry that a stale customer would block every time.
+          setIsDeleteOpen(false)
+          setRowSelection({})
           toast.error(
             getErrorMessage(error, "Não foi possível excluir os clientes")
           )
@@ -344,7 +360,9 @@ export function CustomersPage() {
         </div>
 
         <p role="status" className="sr-only">
-          {isFetchingCustomers && customers ? "Atualizando clientes…" : ""}
+          {isFetchingCustomers && customers && !query.isFetchingNextPage
+            ? "Atualizando clientes…"
+            : ""}
         </p>
 
         <div className="flex flex-col gap-4">
@@ -369,7 +387,7 @@ export function CustomersPage() {
             ) : (
               <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 dark:ring-input">
                 <CustomersTable
-                  customers={customers?.data}
+                  customers={motion.rows}
                   isLoading={isLoadingCustomers}
                   isFetching={isFetchingCustomers}
                   canUpdate={canUpdate}
@@ -380,20 +398,10 @@ export function CustomersPage() {
                   onEdit={handleOpenEditDialog}
                   onDelete={handleRequestDelete}
                   emptyState={emptyState}
+                  rowMotion={motion}
+                  rowClassName={rowClassName}
+                  footer={<ListLoadMore query={query} />}
                 />
-
-                {customers ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={customers.total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    isPlaceholder={isPlaceholderCustomers}
-                    itemLabel="clientes"
-                  />
-                ) : null}
               </div>
             )}
           </div>
@@ -407,6 +415,7 @@ export function CustomersPage() {
         isSubmitting={isSubmitting}
         selectedCustomer={selectedCustomer}
         form={form}
+        onOpenChangeComplete={onOpenChangeComplete}
       />
 
       <DeleteCustomersDialog

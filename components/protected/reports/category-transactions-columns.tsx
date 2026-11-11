@@ -16,8 +16,6 @@ const columnHelper = createColumnHelper<
   TransactionListItem
 >()
 
-const SKELETON_ROWS = 5
-
 export const categoryTransactionsColumnClassName: Record<string, string> = {
   description: "min-w-48 pl-4 md:w-[56%]",
   date: "hidden w-[22%] md:table-cell whitespace-nowrap",
@@ -83,20 +81,35 @@ export function buildCategoryTransactionsColumns({
   ])
 }
 
+const SKELETON_WIDTHS = [
+  { title: "w-40", detail: "w-24", date: "w-16", amount: "w-20" },
+  { title: "w-32", detail: "w-28", date: "w-14", amount: "w-16" },
+  { title: "w-48", detail: "w-20", date: "w-16", amount: "w-24" },
+  { title: "w-36", detail: "w-24", date: "w-12", amount: "w-20" },
+  { title: "w-44", detail: "w-16", date: "w-16", amount: "w-16" },
+  { title: "w-28", detail: "w-24", date: "w-14", amount: "w-20" },
+]
+
 export function CategoryTransactionsSkeletonRows() {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  return SKELETON_WIDTHS.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={categoryTransactionsColumnClassName.description}>
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-3.5 w-36" />
-          <Skeleton className="h-3 w-24" />
+      <TableCell
+        className={cn("py-3", categoryTransactionsColumnClassName.description)}
+      >
+        <div className="flex h-9 flex-col justify-center gap-1.5">
+          <Skeleton className={cn("h-3.5", widths.title)} />
+          <Skeleton className={cn("h-3", widths.detail)} />
         </div>
       </TableCell>
-      <TableCell className={categoryTransactionsColumnClassName.date}>
-        <Skeleton className="h-3.5 w-16" />
+      <TableCell
+        className={cn("py-3", categoryTransactionsColumnClassName.date)}
+      >
+        <Skeleton className={cn("h-3.5", widths.date)} />
       </TableCell>
-      <TableCell className={categoryTransactionsColumnClassName.amount}>
-        <Skeleton className="ml-auto h-3.5 w-20" />
+      <TableCell
+        className={cn("py-3", categoryTransactionsColumnClassName.amount)}
+      >
+        <Skeleton className={cn("ml-auto h-3.5", widths.amount)} />
       </TableCell>
     </TableRow>
   ))

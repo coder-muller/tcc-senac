@@ -24,8 +24,6 @@ const columnHelper = createColumnHelper<
   AuditLogListItem
 >()
 
-const SKELETON_ROWS = 5
-
 export const auditColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
   when: "w-[22%] whitespace-nowrap",
@@ -61,7 +59,7 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
     columnHelper.display(
       selectColumnDef<AuditLogListItem>({
         canSelect: false,
-        allLabel: "Selecionar todos os registros da página",
+        allLabel: "Selecionar todos os registros carregados",
         rowLabel: (log) => `Selecionar ${getAuditActionLabel(log.action)}`,
       })
     ),
@@ -155,32 +153,42 @@ export function buildAuditColumns({ onOpen }: AuditColumnsProps) {
   ])
 }
 
+// Varied bar widths so the placeholder reads as rows of different content.
+const SKELETON_WIDTHS = [
+  { when: "w-20", date: "w-28", actor: "w-28", action: "w-36", target: "w-28" },
+  { when: "w-16", date: "w-24", actor: "w-20", action: "w-28", target: "w-36" },
+  { when: "w-24", date: "w-28", actor: "w-32", action: "w-40", target: "w-24" },
+  { when: "w-20", date: "w-24", actor: "w-24", action: "w-32", target: "w-32" },
+  { when: "w-16", date: "w-28", actor: "w-28", action: "w-36", target: "w-20" },
+  { when: "w-24", date: "w-24", actor: "w-20", action: "w-28", target: "w-28" },
+] as const
+
 export function AuditSkeletonRows() {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  return SKELETON_WIDTHS.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={auditColumnClassName.select}>
+      <TableCell className={cn("py-3", auditColumnClassName.select)}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={auditColumnClassName.when}>
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-3 w-28" />
+      <TableCell className={cn("py-3", auditColumnClassName.when)}>
+        <div className="flex h-9 flex-col justify-center gap-1.5">
+          <Skeleton className={cn("h-3.5", widths.when)} />
+          <Skeleton className={cn("h-3", widths.date)} />
         </div>
       </TableCell>
-      <TableCell className={auditColumnClassName.actor}>
+      <TableCell className={cn("py-3", auditColumnClassName.actor)}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-6 rounded-full" />
-          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className={cn("h-3.5", widths.actor)} />
         </div>
       </TableCell>
-      <TableCell className={auditColumnClassName.action}>
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-3.5 w-36" />
+      <TableCell className={cn("py-3", auditColumnClassName.action)}>
+        <div className="flex h-9 flex-col justify-center gap-1.5">
+          <Skeleton className={cn("h-3.5", widths.action)} />
           <Skeleton className="h-3 w-24 md:hidden" />
         </div>
       </TableCell>
-      <TableCell className={auditColumnClassName.target}>
-        <Skeleton className="h-3.5 w-28" />
+      <TableCell className={cn("py-3", auditColumnClassName.target)}>
+        <Skeleton className={cn("h-3.5", widths.target)} />
       </TableCell>
     </TableRow>
   ))

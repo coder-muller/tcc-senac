@@ -39,7 +39,8 @@ import {
   type PendingDocumentUpload,
 } from "./customer-documents-uploads"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
 import {
@@ -63,6 +64,10 @@ const sortOptions: FilterOption<CustomerDocumentSort>[] = [
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
+}
+
+function getDocumentRowId(document: CustomerDocumentListItem) {
+  return document.id
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -102,13 +107,9 @@ export function CustomerDocumentsPage() {
   const {
     documents,
     total,
-    limit,
-    page,
-    hasNextPage,
-    hasPreviousPage,
+    query,
     isLoading,
     isFetching,
-    isPlaceholder,
     error,
     refetch,
     search,
@@ -119,12 +120,12 @@ export function CustomerDocumentsPage() {
     isFiltering,
     setFilter,
     setSort,
-    setPage,
     clearFilters,
     createUploadUrl,
     completeUpload,
     getDocumentUrl,
     updateLabel,
+    refreshDocuments,
     deleteDocument,
     deleteMutation,
     deleteManyMutation,
@@ -137,9 +138,8 @@ export function CustomerDocumentsPage() {
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // The rows on screen are the only ones the toolbar can count and the
-  // dialog can name, so the selection lives on one page under one filter.
-  const listKey = JSON.stringify([search, filter, sort, page])
+  // The selection survives scrolling but not a new search, filter or sort.
+  const listKey = JSON.stringify([search, filter, sort])
   const [previousListKey, setPreviousListKey] = useState(listKey)
 
   if (listKey !== previousListKey) {
@@ -155,6 +155,8 @@ export function CustomerDocumentsPage() {
   // With nothing stored and nothing narrowing the list, the dropzone is the
   // whole section; the table only appears once there is something to list.
   const isEmpty = !isLoading && !error && total === 0 && !isFiltering
+
+  const motion = useRowMotion(documents, getDocumentRowId, listKey)
 
   function replaceUploads(
     updater: (current: PendingDocumentUpload[]) => PendingDocumentUpload[]
@@ -209,10 +211,20 @@ export function CustomerDocumentsPage() {
 
       if (controller.signal.aborted) return
 
-      await completeUpload({
-        key,
-        originalName: upload.file.name,
-      })
+      try {
+        const created = await completeUpload({
+          key,
+          originalName: upload.file.name,
+        })
+
+        // The row expands as the refresh brings it in; the pending upload
+        // stays until then, so the handoff has no gap.
+        motion.enter([created.id])
+      } finally {
+        // Also on failure: the server may have committed the document before
+        // the response got lost, and the list should show it.
+        await refreshDocuments()
+      }
 
       if (controller.signal.aborted) return
 
@@ -327,28 +339,27 @@ export function CustomerDocumentsPage() {
     [getDocumentUrl]
   )
 
-  const handleDelete = useCallback(
-    async (documentId: string) => {
-      try {
-        await deleteDocument(documentId)
-        // The row menu skips the batch dialog, so drop the id here or a
-        // stale selection would send it to the server again.
-        setRowSelection((current) => {
-          if (!current[documentId]) return current
-          const next = { ...current }
-          delete next[documentId]
-          return next
-        })
-        toast.success("Documento excluído")
-      } catch (deleteError) {
-        toast.error(
-          getErrorMessage(deleteError, "Não foi possível excluir o documento")
-        )
-        throw deleteError
-      }
-    },
-    [deleteDocument]
-  )
+  async function handleDelete(documentId: string) {
+    try {
+      await deleteDocument(documentId)
+      motion.exit([documentId])
+      void refreshDocuments()
+      // The row menu skips the batch dialog, so drop the id here or a
+      // stale selection would send it to the server again.
+      setRowSelection((current) => {
+        if (!current[documentId]) return current
+        const next = { ...current }
+        delete next[documentId]
+        return next
+      })
+      toast.success("Documento excluído")
+    } catch (deleteError) {
+      toast.error(
+        getErrorMessage(deleteError, "Não foi possível excluir o documento")
+      )
+      throw deleteError
+    }
+  }
 
   const handleRename = useCallback(
     async (document: CustomerDocumentListItem, label: string) => {
@@ -390,9 +401,10 @@ export function CustomerDocumentsPage() {
 
   async function handleConfirmDelete() {
     try {
-      await deleteManyMutation.mutateAsync(
-        deleteTarget.map((document) => document.id)
-      )
+      const ids = deleteTarget.map((document) => document.id)
+      await deleteManyMutation.mutateAsync(ids)
+      motion.exit(ids)
+      void refreshDocuments()
       toast.success(
         deleteTarget.length === 1
           ? "Documento excluído"
@@ -404,6 +416,7 @@ export function CustomerDocumentsPage() {
       toast.error(
         getErrorMessage(mutationError, "Não foi possível excluir os documentos")
       )
+      void refreshDocuments()
     }
   }
 
@@ -411,33 +424,18 @@ export function CustomerDocumentsPage() {
     ? (deleteMutation.variables ?? null)
     : null
 
-  const columns = useMemo(
-    () =>
-      buildCustomerDocumentColumns({
-        canUpdate,
-        canDelete,
-        editingId,
-        deletingDocumentId,
-        onOpen: handleOpen,
-        onDownload: handleDownload,
-        onStartEdit: handleStartEdit,
-        onCancelEdit: handleCancelEdit,
-        onRename: handleRename,
-        onDelete: handleDelete,
-      }),
-    [
-      canDelete,
-      canUpdate,
-      deletingDocumentId,
-      editingId,
-      handleCancelEdit,
-      handleDelete,
-      handleDownload,
-      handleOpen,
-      handleRename,
-      handleStartEdit,
-    ]
-  )
+  const columns = buildCustomerDocumentColumns({
+    canUpdate,
+    canDelete,
+    editingId,
+    deletingDocumentId,
+    onOpen: handleOpen,
+    onDownload: handleDownload,
+    onStartEdit: handleStartEdit,
+    onCancelEdit: handleCancelEdit,
+    onRename: handleRename,
+    onDelete: handleDelete,
+  })
 
   const isDeleting = deleteManyMutation.isPending
 
@@ -448,7 +446,7 @@ export function CustomerDocumentsPage() {
           <CustomerSectionHeader
             title="Documentos"
             summary={
-              !isLoading && !error && total > 0
+              !isLoading && !error && total !== null && total > 0
                 ? formatDocumentCount(total)
                 : undefined
             }
@@ -557,13 +555,14 @@ export function CustomerDocumentsPage() {
                   <>
                     <ListTable
                       columns={columns}
-                      data={documents}
+                      data={motion.rows}
                       getRowId={(document) => document.id}
                       isLoading={isLoading}
                       isFetching={isFetching}
                       rowSelection={rowSelection}
                       onRowSelectionChange={setRowSelection}
                       enableRowSelection={canDelete}
+                      rowMotion={motion}
                       columnClassName={documentColumnClassName}
                       skeletonRows={<CustomerDocumentSkeletonRows />}
                       emptyState={
@@ -577,20 +576,8 @@ export function CustomerDocumentsPage() {
                         if (editingId === document.id) return
                         void handleOpen(document)
                       }}
+                      footer={<ListLoadMore query={query} />}
                     />
-
-                    {documents ? (
-                      <ListPagination
-                        page={page}
-                        limit={limit}
-                        total={total}
-                        onPageChange={setPage}
-                        hasPreviousPage={hasPreviousPage}
-                        hasNextPage={hasNextPage}
-                        isPlaceholder={isPlaceholder}
-                        itemLabel="documentos"
-                      />
-                    ) : null}
                   </>
                 )}
               </ListCard>

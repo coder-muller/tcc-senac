@@ -1,6 +1,6 @@
 "use client"
 
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   differenceInCalendarDays,
@@ -28,6 +28,8 @@ import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
+import { RowCollapse } from "@/components/protected/list/row-collapse"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 import { CustomerAgendaRowActions } from "./customer-agenda-row-actions"
 
@@ -259,6 +261,7 @@ export function groupAgendaByMonth(
   splitAtNow: boolean
 ): AgendaGroup[] {
   const groups: AgendaGroup[] = []
+  const seenKeys = new Map<string, number>()
 
   for (const event of events) {
     const past = splitAtNow && event.end <= now
@@ -275,8 +278,17 @@ export function groupAgendaByMonth(
       continue
     }
 
+    // The section comes from the event itself, so a month that holds both
+    // past and future events keeps two keys even when the list is not split
+    // at "now"; a month that comes back later in the order gets a counter.
+    const baseKey = `${format(event.start, "yyyy-MM")}-${event.end <= now ? "past" : "next"}`
+    const repeats = (seenKeys.get(baseKey) ?? 0) + 1
+    seenKeys.set(baseKey, repeats)
+
     groups.push({
-      key: `${toISODate(event.start)}-${past ? "past" : "next"}-${event.id}`,
+      // Stable while rows come and go, so a group does not remount when its
+      // first event is removed.
+      key: repeats === 1 ? baseKey : `${baseKey}-${repeats}`,
       label: formatMonth(event.start, now),
       isPast: past,
       events: [event],
@@ -316,7 +328,7 @@ type TimelineRowProps = {
   canUpdate: boolean
   canDelete: boolean
   isBusy: boolean
-  index: number
+  motion: RowMotion | undefined
   onSelectedChange: (selected: boolean) => void
   onRestore: () => void
   onDelete: () => void
@@ -333,7 +345,7 @@ function TimelineRow({
   canUpdate,
   canDelete,
   isBusy,
-  index,
+  motion,
   onSelectedChange,
   onRestore,
   onDelete,
@@ -343,130 +355,133 @@ function TimelineRow({
   const past = isPast(event, now)
 
   return (
-    <li
-      data-selected={selected || undefined}
-      className="group/row relative flex list-enter items-stretch gap-0 pr-2 sm:pr-3"
-      style={{ "--enter-index": Math.min(index, 8) } as CSSProperties}
+    <RowCollapse
+      as="li"
+      rowId={event.id}
+      motion={motion}
+      className="group/row relative"
     >
-      {/* Selecting hides behind the day until a row is touched; touch screens
+      <div className="flex items-stretch gap-0 pr-2 sm:pr-3">
+        {/* Selecting hides behind the day until a row is touched; touch screens
           have no hover, so the box stays out there. */}
-      <div className="flex w-10 shrink-0 items-center justify-center">
-        {canSelect ? (
-          <Checkbox
-            aria-label={`Selecionar ${label}`}
-            checked={selected}
-            onCheckedChange={(checked) => onSelectedChange(checked === true)}
-            className={cn(
-              "relative z-10 transition-opacity duration-150 ease-out",
-              !isSelecting &&
-                !selected &&
-                "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
-            )}
-          />
-        ) : null}
-      </div>
+        <div className="flex w-10 shrink-0 items-center justify-center">
+          {canSelect ? (
+            <Checkbox
+              aria-label={`Selecionar ${label}`}
+              checked={selected}
+              onCheckedChange={(checked) => onSelectedChange(checked === true)}
+              className={cn(
+                "relative z-10 transition-opacity duration-150 ease-out",
+                !isSelecting &&
+                  !selected &&
+                  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
+              )}
+            />
+          ) : null}
+        </div>
 
-      <div
-        className={cn(
-          "flex w-8 shrink-0 flex-col items-center justify-center text-center tabular-nums",
-          past && "opacity-60"
-        )}
-      >
-        {showDay ? (
-          <>
-            <span className="font-heading text-lg/none font-semibold tracking-tight">
-              {format(event.start, "d")}
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              {format(event.start, "EEE", { locale: ptBR }).replace(".", "")}
-            </span>
-          </>
-        ) : null}
-      </div>
-
-      {/* The rail: one line down the list, a dot in the event's colour. */}
-      <div aria-hidden className="relative w-6 shrink-0">
-        <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
-        <span
-          data-event-tone={event.tone}
+        <div
           className={cn(
-            "absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-card",
-            canceled
-              ? "border border-(--event-accent) bg-card"
-              : "bg-(--event-accent)",
+            "flex w-8 shrink-0 flex-col items-center justify-center text-center tabular-nums",
             past && "opacity-60"
           )}
-        />
-      </div>
+        >
+          {showDay ? (
+            <>
+              <span className="font-heading text-lg/none font-semibold tracking-tight">
+                {format(event.start, "d")}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {format(event.start, "EEE", { locale: ptBR }).replace(".", "")}
+              </span>
+            </>
+          ) : null}
+        </div>
 
-      <div
-        data-event-tone={event.tone}
-        className={cn(
-          "relative my-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 transition-[background-color,opacity] duration-150 ease-out",
-          canceled
-            ? "bg-muted/60"
-            : "bg-(--event-bg) [@media(hover:hover)]:group-hover/row:bg-[color-mix(in_oklch,var(--event-bg),var(--foreground)_4%)]",
-          past && !selected && "opacity-60",
-          selected && "ring-2 ring-brand/40"
-        )}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            "absolute inset-y-2 left-0 w-[3px] rounded-full",
-            canceled ? "bg-muted-foreground/30" : "bg-(--event-accent)"
-          )}
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Link
-            href={calendarHref(event)}
-            title={label}
+        {/* The rail: one line down the list, a dot in the event's colour. */}
+        <div aria-hidden className="relative w-6 shrink-0">
+          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
+          <span
+            data-event-tone={event.tone}
             className={cn(
-              "truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring/60",
-              canceled &&
-                "text-muted-foreground line-through decoration-muted-foreground/50"
+              "absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-card",
+              canceled
+                ? "border border-(--event-accent) bg-card"
+                : "bg-(--event-accent)",
+              past && "opacity-60"
             )}
-          >
-            {label}
-          </Link>
-          <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
-            <time dateTime={event.start.toISOString()} className="shrink-0">
-              {formatTimeRange(event.start, event.end, event.allDay)}
-            </time>
-            <EventMeta event={event} />
-          </span>
+          />
         </div>
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-          <EventPills event={event} />
-        </div>
-      </div>
 
-      {showActions ? (
-        <div className="flex w-10 shrink-0 items-center justify-end">
-          <span className="relative z-10 inline-flex transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
-            <CustomerAgendaRowActions
-              event={event}
-              canUpdate={canUpdate}
-              canDelete={canDelete}
-              isBusy={isBusy}
-              onRestore={onRestore}
-              onDelete={onDelete}
-            />
-          </span>
+        <div
+          data-event-tone={event.tone}
+          className={cn(
+            "relative my-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 transition-[background-color,opacity] duration-150 ease-out",
+            canceled
+              ? "bg-muted/60"
+              : "bg-(--event-bg) [@media(hover:hover)]:group-hover/row:bg-[color-mix(in_oklch,var(--event-bg),var(--foreground)_4%)]",
+            past && !selected && "opacity-60",
+            selected && "ring-2 ring-brand/40"
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-y-2 left-0 w-[3px] rounded-full",
+              canceled ? "bg-muted-foreground/30" : "bg-(--event-accent)"
+            )}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <Link
+              href={calendarHref(event)}
+              title={label}
+              className={cn(
+                "truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring/60",
+                canceled &&
+                  "text-muted-foreground line-through decoration-muted-foreground/50"
+              )}
+            >
+              {label}
+            </Link>
+            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
+              <time dateTime={event.start.toISOString()} className="shrink-0">
+                {formatTimeRange(event.start, event.end, event.allDay)}
+              </time>
+              <EventMeta event={event} />
+            </span>
+          </div>
+          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <EventPills event={event} />
+          </div>
         </div>
-      ) : null}
-    </li>
+
+        {showActions ? (
+          <div className="flex w-10 shrink-0 items-center justify-end">
+            <span className="relative z-10 inline-flex transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
+              <CustomerAgendaRowActions
+                event={event}
+                canUpdate={canUpdate}
+                canDelete={canDelete}
+                isBusy={isBusy}
+                onRestore={onRestore}
+                onDelete={onDelete}
+              />
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </RowCollapse>
   )
 }
 
 type CustomerAgendaTimelineProps = {
   events: CalendarEvent[]
   now: Date | null
+  /** Which rows are collapsing or expanding, from `useRowMotion`. */
+  motionOf: (event: CalendarEvent) => RowMotion | undefined
   /** Whether the list runs future → past, so a "now" line belongs in it. */
   showNowLine: boolean
-  /** A page that opens on the past had "now" on the page before it. */
-  isFirstPage: boolean
-  /** A page that ends in the future has its past on the next one. */
+  /** Loaded rows that end in the future have their past still to load. */
   isLastPage: boolean
   selection: Record<string, boolean>
   onSelectionChange: (id: string, selected: boolean) => void
@@ -480,8 +495,8 @@ type CustomerAgendaTimelineProps = {
 export function CustomerAgendaTimeline({
   events,
   now,
+  motionOf,
   showNowLine,
-  isFirstPage,
   isLastPage,
   selection,
   onSelectionChange,
@@ -493,58 +508,65 @@ export function CustomerAgendaTimeline({
 }: CustomerAgendaTimelineProps) {
   // Before the clock is known (server render), everything groups as future.
   const groups = groupAgendaByMonth(events, now ?? new Date(0), showNowLine)
-  const isSelecting = Object.values(selection).some(Boolean)
+  const isSelecting = events.some((event) => selection[event.id] === true)
   const showActions = canUpdate || canDelete
   const firstPastIndex = groups.findIndex((group) => group.isPast)
-  let rowIndex = 0
 
   return (
     <div className="flex flex-col">
       {groups.map((group, groupIndex) => (
-        <section key={group.key} aria-label={group.label}>
-          {showNowLine &&
-          now &&
-          groupIndex === firstPastIndex &&
-          (groupIndex > 0 || isFirstPage) ? (
-            <ol>
-              <NowLine now={now} />
-            </ol>
-          ) : null}
-          <h3 className="sticky top-14 z-20 flex h-9 items-center bg-card/90 pl-[4.75rem] text-xs font-medium text-muted-foreground backdrop-blur-sm">
-            {group.label}
-          </h3>
-          <ol className="flex flex-col pb-2">
-            {group.events.map((event, index) => {
-              const previous = group.events[index - 1]
-              const showDay =
-                !previous ||
-                toISODate(previous.start) !== toISODate(event.start)
-              const current = rowIndex++
+        // A group whose events all leave collapses with its header, so nothing
+        // jumps when the refetch drops it.
+        <RowCollapse
+          key={group.key}
+          rowId={`group:${group.key}`}
+          motion={
+            group.events.every((event) => motionOf(event) === "exit")
+              ? "exit"
+              : undefined
+          }
+        >
+          <section aria-label={group.label}>
+            {showNowLine && now && groupIndex === firstPastIndex ? (
+              <ol>
+                <NowLine now={now} />
+              </ol>
+            ) : null}
+            <h3 className="sticky top-14 z-20 flex h-9 items-center bg-card/90 pl-[4.75rem] text-xs font-medium text-muted-foreground backdrop-blur-sm">
+              {group.label}
+            </h3>
+            <ol className="flex flex-col pb-2">
+              {group.events.map((event, index) => {
+                const previous = group.events[index - 1]
+                const showDay =
+                  !previous ||
+                  toISODate(previous.start) !== toISODate(event.start)
 
-              return (
-                <TimelineRow
-                  key={event.id}
-                  event={event}
-                  now={now}
-                  showDay={showDay}
-                  index={current}
-                  selected={selection[event.id] === true}
-                  canSelect={canDelete}
-                  isSelecting={isSelecting}
-                  showActions={showActions}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
-                  isBusy={busyEventIds.has(event.id)}
-                  onSelectedChange={(selected) =>
-                    onSelectionChange(event.id, selected)
-                  }
-                  onRestore={() => onRestore(event)}
-                  onDelete={() => onDelete([event])}
-                />
-              )
-            })}
-          </ol>
-        </section>
+                return (
+                  <TimelineRow
+                    key={event.id}
+                    event={event}
+                    now={now}
+                    showDay={showDay}
+                    motion={motionOf(event)}
+                    selected={selection[event.id] === true}
+                    canSelect={canDelete}
+                    isSelecting={isSelecting}
+                    showActions={showActions}
+                    canUpdate={canUpdate}
+                    canDelete={canDelete}
+                    isBusy={busyEventIds.has(event.id)}
+                    onSelectedChange={(selected) =>
+                      onSelectionChange(event.id, selected)
+                    }
+                    onRestore={() => onRestore(event)}
+                    onDelete={() => onDelete([event])}
+                  />
+                )
+              })}
+            </ol>
+          </section>
+        </RowCollapse>
       ))}
 
       {showNowLine &&
@@ -560,14 +582,18 @@ export function CustomerAgendaTimeline({
   )
 }
 
+const SKELETON_TITLE_WIDTHS = ["w-48", "w-36", "w-56", "w-40", "w-44", "w-32"]
+const SKELETON_META_WIDTHS = ["w-24", "w-32", "w-20", "w-28", "w-24", "w-36"]
+
+/** Mirrors the timeline: a month header, then rows on the same rail. */
 export function CustomerAgendaTimelineSkeleton() {
   return (
     <div className="flex flex-col pb-2" aria-hidden>
       <div className="flex h-9 items-center pl-[4.75rem]">
         <Skeleton className="h-3 w-16" />
       </div>
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="flex items-stretch pr-3">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="flex items-stretch pr-2 sm:pr-3">
           <div className="w-10 shrink-0" />
           <div className="flex w-8 shrink-0 flex-col items-center justify-center gap-1">
             <Skeleton className="h-4 w-5" />
@@ -576,9 +602,13 @@ export function CustomerAgendaTimelineSkeleton() {
           <div className="relative w-6 shrink-0">
             <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
           </div>
-          <div className="my-1 flex h-[3.25rem] flex-1 flex-col justify-center gap-1.5 rounded-lg bg-muted/50 px-3">
-            <Skeleton className={index % 2 ? "h-3.5 w-36" : "h-3.5 w-48"} />
-            <Skeleton className="h-3 w-24" />
+          <div className="my-1 flex h-[3.25rem] min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-lg bg-muted/50 px-3">
+            <Skeleton
+              className={cn("h-3.5 max-w-full", SKELETON_TITLE_WIDTHS[index])}
+            />
+            <Skeleton
+              className={cn("h-3 max-w-full", SKELETON_META_WIDTHS[index])}
+            />
           </div>
           <div className="w-10 shrink-0" />
         </div>

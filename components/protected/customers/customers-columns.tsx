@@ -39,7 +39,7 @@ export function buildCustomersColumns({
     columnHelper.display(
       selectColumnDef<CustomerListItem>({
         canSelect: canDelete,
-        allLabel: "Selecionar todos os clientes da página",
+        allLabel: "Selecionar todos os clientes carregados",
         rowLabel: (customer) => `Selecionar ${customer.name}`,
       })
     ),

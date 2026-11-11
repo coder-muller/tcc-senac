@@ -1,17 +1,10 @@
 "use client"
 
-import { useEffect } from "react"
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { deleteEvent } from "@/server/events/delete-event"
 import {
-  CUSTOMER_AGENDA_PAGE_SIZE,
   customerAgendaFilters,
   customerAgendaSorts,
 } from "@/server/events/event-schema"
@@ -21,12 +14,25 @@ import type { CreateEventSeriesInput } from "@/server/events/series-schema"
 import { getEventPermissions } from "@/server/events/get-event-permissions"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
+
+import { useInfiniteList } from "./use-infinite-list"
 import { paymentsKeys } from "./use-customer-payments"
 import { eventsKeys } from "./use-events"
 import { transactionsKeys } from "./use-transactions"
 import { useListSearchParams } from "./use-list-search-params"
 
-const AGENDA_STALE_TIME_MS = 30_000
+type AgendaPage = {
+  data: CalendarEvent[]
+  total: number
+  page: number
+  limit: number
+}
+
+// Module-level, so the flattened rows stay memoized across renders.
+const selectEvents = (page: AgendaPage) => page.data
+const getEventId = (event: CalendarEvent) => event.id
 
 function reviveCalendarEvent(event: CalendarEvent): CalendarEvent {
   return {
@@ -46,50 +52,38 @@ export function useCustomerAgenda(customerId: string) {
     sorts: customerAgendaSorts,
     defaultSort: "date",
   })
-  const { search, filter, sort, page } = list
-  const limit = CUSTOMER_AGENDA_PAGE_SIZE
+  const { search, filter, sort } = list
+  // The filters of the list: motion and the page's selection start over when
+  // it changes.
+  const listKey = JSON.stringify([search, filter, sort])
 
-  const query = useQuery({
-    queryKey: eventsKeys.customerAgenda(customerId, {
-      search,
-      filter,
-      sort,
-      page,
-    }),
-    queryFn: async () => {
+  const { query, rows, total } = useInfiniteList({
+    queryKey: eventsKeys.customerAgenda(customerId, { search, filter, sort }),
+    fetchPage: async (page): Promise<AgendaPage | { error: string }> => {
       const response = await getCustomerEvents({
         customerId,
         filter,
         sort,
         search: search || undefined,
         page,
-        limit,
+        limit: LIST_PAGE_SIZE,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
+      if ("error" in response) return response
 
       return {
         data: response.data.map(reviveCalendarEvent),
         total: response.total,
+        page,
+        limit: LIST_PAGE_SIZE,
       }
     },
-    placeholderData: keepPreviousData,
-    staleTime: AGENDA_STALE_TIME_MS,
+    getNextPageParam: nextPageFromTotal,
+    select: selectEvents,
+    getId: getEventId,
   })
 
-  const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const isPageOutOfRange =
-    query.data != null && !query.isPlaceholderData && page > totalPages
-
-  useEffect(() => {
-    if (!isPageOutOfRange) return
-    list.clampPage(totalPages)
-    // clampPage is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
-  }, [isPageOutOfRange, totalPages])
+  const motion = useRowMotion(rows, getEventId, listKey)
 
   const { data: permissions, error: errorPermissions } = useQuery({
     queryKey: eventsKeys.permissions,
@@ -148,7 +142,11 @@ export function useCustomerAgenda(customerId: string) {
 
       return response.data
     },
-    onSuccess: invalidateEvents,
+    onSuccess: (_data, eventId) => {
+      // Collapse the row, then refresh so the data drops it.
+      motion.exit([eventId])
+      invalidateEvents()
+    },
   })
 
   /** Each event goes through the same action, one after the other, so a
@@ -161,6 +159,9 @@ export function useCustomerAgenda(customerId: string) {
         if ("error" in response) {
           throw new Error(response.error)
         }
+
+        // Row by row, so a failure halfway collapses only what is gone.
+        motion.exit([eventId])
       }
     },
     onSettled: invalidateEvents,
@@ -168,14 +169,13 @@ export function useCustomerAgenda(customerId: string) {
 
   return {
     ...list,
-    events: query.data?.data,
-    total,
-    limit,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    events: motion.rows,
+    motion,
+    query,
+    listKey,
+    total: total ?? 0,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
-    isPlaceholder: query.isPlaceholderData,
     error: query.error,
     refetch: () => void query.refetch(),
     permissions: {

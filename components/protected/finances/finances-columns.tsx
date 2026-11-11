@@ -5,6 +5,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { PAYMENT_METHOD_LABEL } from "@/lib/finances/payment-method"
 import { formatBRL } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,9 +24,8 @@ const columnHelper = createColumnHelper<
   TransactionListItem
 >()
 
-const SKELETON_ROWS = 5
-
-// Shared with the skeleton rows so they swap in place once data lands.
+// Shared by the header, the rows and the skeleton rows, so they swap in place
+// once data lands.
 export const financesColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
   transaction: "min-w-56 md:w-[44%]",
@@ -58,7 +58,7 @@ export function buildFinancesColumns({
     columnHelper.display(
       selectColumnDef<TransactionListItem>({
         canSelect: canDelete,
-        allLabel: "Selecionar todas as transações da página",
+        allLabel: "Selecionar todas as transações carregadas",
         rowLabel: (transaction) => `Selecionar ${transaction.description}`,
       })
     ),
@@ -159,36 +159,83 @@ export function buildFinancesColumns({
   ])
 }
 
+const SKELETON_WIDTHS = [
+  {
+    title: "w-44",
+    detail: "w-20",
+    method: "w-24",
+    date: "w-16",
+    amount: "w-24",
+  },
+  {
+    title: "w-32",
+    detail: "w-16",
+    method: "w-16",
+    date: "w-16",
+    amount: "w-20",
+  },
+  {
+    title: "w-52",
+    detail: "w-24",
+    method: "w-20",
+    date: "w-14",
+    amount: "w-24",
+  },
+  {
+    title: "w-36",
+    detail: "w-20",
+    method: "w-24",
+    date: "w-16",
+    amount: "w-16",
+  },
+  {
+    title: "w-40",
+    detail: "w-16",
+    method: "w-16",
+    date: "w-14",
+    amount: "w-20",
+  },
+  {
+    title: "w-28",
+    detail: "w-24",
+    method: "w-20",
+    date: "w-16",
+    amount: "w-24",
+  },
+]
+
 export function FinancesSkeletonRows({
   showActions = true,
 }: {
   showActions?: boolean
 }) {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  return SKELETON_WIDTHS.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={financesColumnClassName.select}>
+      <TableCell className={cn("py-3", financesColumnClassName.select)}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={financesColumnClassName.transaction}>
+      <TableCell className={cn("py-3", financesColumnClassName.transaction)}>
         <div className="flex items-center gap-3">
-          <Skeleton className="size-8 rounded-md" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-44" />
-            <Skeleton className="h-3 w-20" />
+          <Skeleton className="size-8 shrink-0 rounded-md" />
+          <div className="flex h-9 flex-col justify-center gap-1.5">
+            <Skeleton className={cn("h-3.5", widths.title)} />
+            <Skeleton className={cn("h-3", widths.detail)} />
           </div>
         </div>
       </TableCell>
-      <TableCell className={financesColumnClassName.method}>
-        <Skeleton className="h-3.5 w-24" />
+      <TableCell className={cn("py-3", financesColumnClassName.method)}>
+        <Skeleton className={cn("h-3.5", widths.method)} />
       </TableCell>
-      <TableCell className={financesColumnClassName.date}>
-        <Skeleton className="h-3.5 w-16" />
+      <TableCell className={cn("py-3", financesColumnClassName.date)}>
+        <Skeleton className={cn("h-3.5", widths.date)} />
       </TableCell>
-      <TableCell className={financesColumnClassName.amount}>
-        <Skeleton className="ml-auto h-3.5 w-24" />
+      <TableCell className={cn("py-3", financesColumnClassName.amount)}>
+        <Skeleton className={cn("ml-auto h-3.5", widths.amount)} />
       </TableCell>
       {showActions ? (
-        <TableCell className={financesColumnClassName.actions} />
+        <TableCell className={cn("py-3", financesColumnClassName.actions)}>
+          <SkeletonRowMenu />
+        </TableCell>
       ) : null}
     </TableRow>
   ))

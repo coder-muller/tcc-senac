@@ -36,6 +36,7 @@ type CategoriesDialogProps = {
   isSubmitting: boolean
   selectedCategory: Category | null
   form: UseFormReturn<CategoryFormInput>
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function CategoriesDialog({
@@ -45,6 +46,7 @@ export function CategoriesDialog({
   isSubmitting,
   selectedCategory,
   form,
+  onOpenChangeComplete,
 }: CategoriesDialogProps) {
   const isMobile = useIsMobile()
   const formId = useId()
@@ -68,6 +70,7 @@ export function CategoriesDialog({
   return (
     <ResponsiveDialog
       open={isOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
           eventDetails.cancel()

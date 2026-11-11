@@ -1,11 +1,10 @@
 "use client"
 
-import { useEffect } from "react"
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
 } from "@tanstack/react-query"
 
 import { completeUpload } from "@/server/documents/complete-upload"
@@ -18,7 +17,6 @@ import { updateDocumentLabel } from "@/server/documents/update-document-label"
 import {
   customerDocumentFilters,
   customerDocumentSorts,
-  DOCUMENTS_PAGE_SIZE,
   type CompleteUploadInput,
   type CreateUploadUrlInput,
   type CustomerDocumentListItem,
@@ -27,6 +25,8 @@ import {
   type UpdateDocumentLabelInput,
 } from "@/server/documents/document-schema"
 
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { searchKeys } from "@/hooks/use-global-search"
 import { customersKeys } from "./use-customers"
@@ -42,6 +42,16 @@ function reviveDocument(
   }
 }
 
+type DocumentsPage = PaginatedDocuments & { page: number; limit: number }
+
+function selectDocuments(page: DocumentsPage) {
+  return page.data
+}
+
+function getDocumentId(document: CustomerDocumentListItem) {
+  return document.id
+}
+
 export function useCustomerDocuments(customerId: string) {
   const queryClient = useQueryClient()
   const list = useListSearchParams({
@@ -50,16 +60,16 @@ export function useCustomerDocuments(customerId: string) {
     sorts: customerDocumentSorts,
     defaultSort: "recent",
   })
-  const { search, filter: type, sort, page } = list
-  const limit = DOCUMENTS_PAGE_SIZE
+  const { search, filter: type, sort } = list
+  const limit = LIST_PAGE_SIZE
   const documentsKey = [
     ...customersKeys.documents(customerId),
-    { search, type, sort, page },
+    { search, type, sort },
   ] as const
 
-  const query = useQuery({
+  const { query, rows, total } = useInfiniteList({
     queryKey: documentsKey,
-    queryFn: async () => {
+    fetchPage: async (page): Promise<DocumentsPage | { error: string }> => {
       const response = await getCustomerDocuments({
         customerId,
         type,
@@ -69,29 +79,19 @@ export function useCustomerDocuments(customerId: string) {
         limit,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
+      if ("error" in response) return response
 
       return {
         data: response.data.map(reviveDocument),
         total: response.total,
+        page,
+        limit,
       }
     },
-    placeholderData: keepPreviousData,
+    getNextPageParam: nextPageFromTotal,
+    select: selectDocuments,
+    getId: getDocumentId,
   })
-
-  const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const isPageOutOfRange =
-    query.data != null && !query.isPlaceholderData && page > totalPages
-
-  useEffect(() => {
-    if (!isPageOutOfRange) return
-    list.clampPage(totalPages)
-    // clampPage is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
-  }, [isPageOutOfRange, totalPages])
 
   function invalidateDocuments() {
     return Promise.all([
@@ -133,10 +133,8 @@ export function useCustomerDocuments(customerId: string) {
 
       return reviveDocument(response.data)
     },
-    onSuccess: async () => {
-      await invalidateDocuments()
-      if (page !== 1) list.setPage(1)
-    },
+    // No refresh here: the page marks the new row as entering first, then
+    // calls `refreshDocuments`, so the row expands as it arrives.
   })
 
   const getUrlMutation = useMutation({
@@ -162,16 +160,22 @@ export function useCustomerDocuments(customerId: string) {
       return reviveDocument(response.data)
     },
     onSuccess: (document) => {
-      queryClient.setQueryData<PaginatedDocuments>(documentsKey, (current) => {
-        if (!current) return current
+      queryClient.setQueryData<InfiniteData<DocumentsPage, number>>(
+        documentsKey,
+        (current) => {
+          if (!current) return current
 
-        return {
-          ...current,
-          data: current.data.map((item) =>
-            item.id === document.id ? { ...item, ...document } : item
-          ),
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              data: page.data.map((item) =>
+                item.id === document.id ? { ...item, ...document } : item
+              ),
+            })),
+          }
         }
-      })
+      )
       void queryClient.invalidateQueries({
         queryKey: organizationStorageKeys.all,
       })
@@ -188,7 +192,8 @@ export function useCustomerDocuments(customerId: string) {
 
       return id
     },
-    onSuccess: () => invalidateDocuments(),
+    // No refresh here: the page starts the row's exit first, then calls
+    // `refreshDocuments`, so the row collapses instead of vanishing.
   })
 
   /** One transaction for the whole batch: all the documents go, or none. */
@@ -202,21 +207,18 @@ export function useCustomerDocuments(customerId: string) {
 
       return response.data
     },
-    onSettled: () => invalidateDocuments(),
   })
 
   return {
     ...list,
-    documents: query.data?.data,
+    query,
+    documents: rows,
     total,
-    limit,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
-    isPlaceholder: query.isPlaceholderData,
     error: query.error,
     refetch: () => void query.refetch(),
+    refreshDocuments: invalidateDocuments,
     createUploadUrl: createUploadUrlMutation.mutateAsync,
     completeUpload: completeUploadMutation.mutateAsync,
     getDocumentUrl: getUrlMutation.mutateAsync,

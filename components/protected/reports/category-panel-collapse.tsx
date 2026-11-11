@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils"
 
 type CategoryPanelCollapseProps = {
   open: boolean
+  /** Changes with the category or period, so a switch animates the height again. */
+  contentKey?: string
   /** Fires once the panel has finished growing, when its size is final. */
   onOpened?: () => void
   children: ReactNode
@@ -14,26 +16,56 @@ type CategoryPanelCollapseProps = {
 
 /**
  * Grows and shrinks the card around the drill-down panel instead of letting it
- * snap between sizes. The height tracks the content, so switching categories or
- * turning a page resizes the card smoothly too.
+ * snap between sizes. The height tracks the content; once the panel has
+ * opened it follows the content without a transition, so rows loading as the
+ * page scrolls are never clipped while the height catches up.
  */
 export function CategoryPanelCollapse({
   open,
+  contentKey,
   onOpened,
   children,
 }: CategoryPanelCollapseProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
   const [isExpanded, setIsExpanded] = useState(false)
+  const [isSettled, setIsSettled] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
+  const [renderedKey, setRenderedKey] = useState(contentKey)
+  // Set once the opening transition ends; switches after that settle on a timer.
+  const hasOpened = useRef(false)
+
+  if (contentKey !== renderedKey) {
+    setRenderedKey(contentKey)
+    setIsSettled(false)
+  }
 
   if (open !== wasOpen) {
     setWasOpen(open)
 
     if (!open) {
       setIsExpanded(false)
+      setIsSettled(false)
     }
   }
+
+  // A switch that keeps the same height fires no transitionend; settle after
+  // the transition's duration anyway, so later growth isn't animated.
+  useEffect(() => {
+    if (!open || !hasOpened.current) {
+      return
+    }
+
+    const timer = window.setTimeout(() => setIsSettled(true), 300)
+
+    return () => window.clearTimeout(timer)
+  }, [open, contentKey])
+
+  useEffect(() => {
+    if (!open) {
+      hasOpened.current = false
+    }
+  }, [open])
 
   // Expanding on the next frame guarantees the browser paints the collapsed
   // height first; without it the transition has nothing to animate from.
@@ -65,9 +97,18 @@ export function CategoryPanelCollapse({
       aria-hidden={!open}
       inert={!open}
       style={{ height: isExpanded ? height : 0 }}
-      className="overflow-hidden transition-[height] duration-[260ms] ease-out-strong motion-reduce:transition-none"
+      className={cn(
+        "overflow-hidden transition-[height] duration-[260ms] ease-out-strong motion-reduce:transition-none",
+        isSettled && "transition-none"
+      )}
       onTransitionEnd={(event) => {
-        if (event.propertyName === "height" && open) {
+        if (
+          event.target === event.currentTarget &&
+          event.propertyName === "height" &&
+          open
+        ) {
+          setIsSettled(true)
+          hasOpened.current = true
           onOpened?.()
         }
       }}

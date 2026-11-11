@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, differenceInMinutes } from "date-fns"
 import { z } from "zod"
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import {
   eventTones,
   MAX_EVENT_DURATION_MINUTES,
@@ -141,8 +142,6 @@ export const getEventsSchema = z
     }
   })
 
-export const CUSTOMER_AGENDA_PAGE_SIZE = 20
-
 export const customerAgendaFilters = [
   "all",
   "upcoming",
@@ -174,7 +173,7 @@ export const getCustomerAgendaSchema = z.object({
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
     .max(100, "O limite deve ser no máximo 100")
-    .default(CUSTOMER_AGENDA_PAGE_SIZE),
+    .default(LIST_PAGE_SIZE),
 })
 
 export type EventWriteInput = z.input<typeof eventWriteSchema>

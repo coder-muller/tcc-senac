@@ -9,7 +9,7 @@ import type { listTableFeatures } from "./list-table-features"
 type SelectColumnOptions<TData extends RowData> = {
   /** Whether anyone may select at all; rows still decide for themselves. */
   canSelect: boolean
-  /** "Selecionar todos os pagamentos da página" */
+  /** "Selecionar todos os clientes carregados": the header selects loaded rows */
   allLabel: string
   rowLabel: (row: TData) => string
 }

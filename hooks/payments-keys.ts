@@ -4,7 +4,7 @@ export const paymentsKeys = {
     ["payments", "customer", customerId] as const,
   list: (
     customerId: string,
-    params: { search: string; status: string; sort: string; page: number }
+    params: { search: string; status: string; sort: string }
   ) => ["payments", "customer", customerId, "list", params] as const,
   totals: (customerId: string, search: string) =>
     ["payments", "customer", customerId, "totals", search] as const,
