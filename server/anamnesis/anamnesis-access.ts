@@ -1,6 +1,4 @@
-import { headers } from "next/headers"
-
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
 import { isAnamnesisEnabled } from "@/server/organizations/is-anamnesis-enabled"
 
@@ -23,15 +21,7 @@ export async function requireAnamnesisAccess(
     return { error: "A anamnese não está ativada nesta empresa" }
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: await headers(),
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { [resource]: [permission] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { [resource]: [permission] })) {
     return { error: deniedMessage }
   }
 

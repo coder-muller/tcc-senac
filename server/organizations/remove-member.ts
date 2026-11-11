@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
-import { hasOwnerRole } from "@/lib/auth/role-can"
+import { hasOwnerRole, roleCan } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { members, users } from "@/lib/db/schema"
@@ -31,15 +31,7 @@ export async function removeMember(input: {
 
   const requestHeaders = await headers()
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { member: ["delete"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { member: ["delete"] })) {
     return { error: "Você não tem permissão para remover membros" }
   }
 
