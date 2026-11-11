@@ -1,6 +1,7 @@
 "use client"
 
 import type { CSSProperties } from "react"
+import dynamic from "next/dynamic"
 
 import { useReportSummary } from "@/hooks/use-report-summary"
 import { PeriodControl } from "@/components/protected/period-control"
@@ -12,7 +13,25 @@ import {
 } from "./balance-summary"
 import { ReportsErrorState } from "./error-state"
 import { ReportsLockedState } from "./locked-state"
-import { RevenueExpensesChart } from "./revenue-expenses-chart"
+import { RevenueExpensesPlotSkeleton } from "./revenue-expenses-chart-skeleton"
+
+// recharts only loads with this chart; the fallback wears the chart's own
+// section and loading skeleton, so nothing shifts when the real one lands.
+const RevenueExpensesChart = dynamic(
+  () =>
+    import("./revenue-expenses-chart").then((mod) => mod.RevenueExpensesChart),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        aria-label="Receitas x despesas"
+        className="flex flex-col gap-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7"
+      >
+        <RevenueExpensesPlotSkeleton />
+      </section>
+    ),
+  }
+)
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties

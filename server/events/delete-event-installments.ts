@@ -56,6 +56,13 @@ export async function deleteEventInstallments(
         return { ok: false as const, error: "Evento não encontrado" }
       }
 
+      if (event.canceledAt && !event.seriesId) {
+        return {
+          ok: false as const,
+          error: "Não é possível editar parcelas de um evento cancelado",
+        }
+      }
+
       // A session's charge is the package's; it leaves with the session.
       if (event.seriesId) {
         return {

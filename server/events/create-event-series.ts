@@ -18,7 +18,7 @@ import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { isSessionsEnabled } from "@/server/organizations/is-sessions-enabled"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
-import { assertEventDoesNotOverlap } from "./assert-event-overlap"
+import { assertSlotsDoNotOverlap } from "./assert-event-overlap"
 import { requireEventAccess } from "./event-access"
 import { resolveEventCustomer } from "./resolve-event-customer"
 import {
@@ -115,30 +115,30 @@ export async function createEventSeries(
         throw new SeriesCreationError("Não há uma categoria padrão")
       }
 
-      const ids: string[] = []
+      // One settings read and one query for every slot, instead of two per
+      // session; the first conflicting session (in order) names the error.
+      const overlap = await assertSlotsDoNotOverlap(tx, {
+        organizationId: context.data.organizationId,
+        slots: sessions,
+      })
 
-      for (const [index, session] of sessions.entries()) {
-        const overlap = await assertEventDoesNotOverlap(tx, {
-          organizationId: context.data.organizationId,
-          start: session.start,
-          end: session.end,
-          allDay: false,
-        })
+      if (overlap) {
+        throw new SeriesCreationError(
+          `${overlap.error.replace(/\.$/, "")}: ${format(
+            toWallClock(sessions[overlap.index]!.start),
+            "d 'de' MMM 'às' HH:mm",
+            { locale: ptBR }
+          )}.`
+        )
+      }
 
-        if (overlap) {
-          throw new SeriesCreationError(
-            `${overlap.error.replace(/\.$/, "")}: ${format(
-              toWallClock(session.start),
-              "d 'de' MMM 'às' HH:mm",
-              { locale: ptBR }
-            )}.`
-          )
-        }
+      const ids = sessions.map(() => crypto.randomUUID())
 
-        const [event] = await tx
-          .insert(events)
-          .values({
-            id: crypto.randomUUID(),
+      const insertedEvents = await tx
+        .insert(events)
+        .values(
+          sessions.map((session, index) => ({
+            id: ids[index]!,
             organizationId: context.data.organizationId,
             customerId: customer.data!.id,
             seriesId,
@@ -147,22 +147,26 @@ export async function createEventSeries(
             start: session.start,
             end: session.end,
             allDay: false,
-            tone: "session",
+            tone: "session" as const,
             createdAt: now,
             updatedAt: now,
-          })
-          .returning({ id: events.id })
+          }))
+        )
+        .returning({ id: events.id })
 
-        if (!event) {
-          throw new SeriesCreationError("Não foi possível criar o pacote")
-        }
+      if (insertedEvents.length !== total) {
+        throw new SeriesCreationError("Não foi possível criar o pacote")
+      }
 
-        const [installment] = await tx
-          .insert(eventInstallments)
-          .values({
-            id: crypto.randomUUID(),
+      const installmentIds = sessions.map(() => crypto.randomUUID())
+
+      const insertedInstallments = await tx
+        .insert(eventInstallments)
+        .values(
+          sessions.map((session, index) => ({
+            id: installmentIds[index]!,
             organizationId: context.data.organizationId,
-            eventId: event.id,
+            eventId: ids[index]!,
             customerId: customer.data!.id,
             number: index + 1,
             totalCount: total,
@@ -170,39 +174,41 @@ export async function createEventSeries(
             amount: result.data.amount,
             createdAt: now,
             updatedAt: now,
-          })
-          .returning({ id: eventInstallments.id })
+          }))
+        )
+        .returning({ id: eventInstallments.id })
 
-        if (!installment) {
-          throw new SeriesCreationError("Não foi possível criar o pacote")
-        }
+      if (insertedInstallments.length !== total) {
+        throw new SeriesCreationError("Não foi possível criar o pacote")
+      }
 
-        if (result.data.payment && defaultCategory) {
-          const [transaction] = await tx
-            .insert(transactions)
-            .values({
+      if (result.data.payment && defaultCategory) {
+        const payment = result.data.payment
+
+        const insertedTransactions = await tx
+          .insert(transactions)
+          .values(
+            sessions.map((_, index) => ({
               id: crypto.randomUUID(),
               organizationId: context.data.organizationId,
-              type: "INCOME",
-              paymentMethod: result.data.payment.paymentMethod,
+              type: "INCOME" as const,
+              paymentMethod: payment.paymentMethod,
               description: `Sessão ${index + 1}/${total} - ${title}`,
-              occurredOn: result.data.payment.occurredOn,
+              occurredOn: payment.occurredOn,
               amount: result.data.amount,
               categoryId: defaultCategory.id,
-              eventId: event.id,
-              installmentId: installment.id,
+              eventId: ids[index]!,
+              installmentId: installmentIds[index]!,
               createdByUserId: context.data.userId,
               createdAt: now,
               updatedAt: now,
-            })
-            .returning({ id: transactions.id })
+            }))
+          )
+          .returning({ id: transactions.id })
 
-          if (!transaction) {
-            throw new SeriesCreationError("Não foi possível criar o pacote")
-          }
+        if (insertedTransactions.length !== total) {
+          throw new SeriesCreationError("Não foi possível criar o pacote")
         }
-
-        ids.push(event.id)
       }
 
       return ids

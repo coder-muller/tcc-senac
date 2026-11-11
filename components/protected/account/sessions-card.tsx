@@ -73,11 +73,11 @@ export function SessionsCard() {
     )
   }
 
-  const otherCount = sessions.filter((session) => !session.isCurrent).length
+  const otherCount = sessions.filter((session) => !session.current).length
 
   function handleRevoke(session: AccountSession, label: string) {
     revokeSessionMutation.mutate(
-      { token: session.token },
+      { id: session.id },
       {
         onSuccess: () => {
           toast.success("Sessão encerrada", { description: label })
@@ -145,11 +145,11 @@ export function SessionsCard() {
       <ul className="divide-y">
         {sessions.map((session) => (
           <SessionRow
-            key={session.token}
+            key={session.id}
             session={session}
             isRevoking={
               revokeSessionMutation.isPending &&
-              revokeSessionMutation.variables?.token === session.token
+              revokeSessionMutation.variables?.id === session.id
             }
             onRevoke={handleRevoke}
           />
@@ -179,7 +179,7 @@ function SessionRow({
   const label = os ? `${browser} no ${os}` : browser
   const meta = [
     formatIpAddress(session.ipAddress),
-    session.isCurrent
+    session.current
       ? "Ativa agora"
       : `Ativa ${formatDistanceToNow(session.updatedAt, {
           addSuffix: true,
@@ -200,7 +200,7 @@ function SessionRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">{label}</span>
-          {session.isCurrent ? (
+          {session.current ? (
             <Badge variant="secondary" className="shrink-0">
               Este dispositivo
             </Badge>
@@ -210,7 +210,7 @@ function SessionRow({
           {meta.join(" · ")}
         </p>
       </div>
-      {session.isCurrent ? null : (
+      {session.current ? null : (
         <Button
           type="button"
           variant="ghost"

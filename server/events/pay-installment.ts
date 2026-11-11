@@ -2,6 +2,7 @@
  * a transaction handle directly and must never be reachable from the client. */
 import { and, eq } from "drizzle-orm"
 
+import { roleCan } from "@/lib/auth/role-can"
 import type { db } from "@/lib/db"
 import type { PaymentMethod } from "@/lib/db/schema"
 import {
@@ -134,6 +135,18 @@ export async function payInstallmentInTransaction(
   const amount = input.amount ?? installment.amount
 
   if (amount !== installment.amount) {
+    // Paying another value rewrites what is owed, the same money edit that
+    // updateEventInstallment guards: settling stays open to a member, this does not.
+    if (
+      Number(amount) !== Number(installment.amount) &&
+      !roleCan(input.role, { transaction: ["update"] })
+    ) {
+      return {
+        ok: false,
+        error: "Você não tem permissão para alterar o valor da parcela",
+      }
+    }
+
     const [updatedInstallment] = await tx
       .update(eventInstallments)
       .set({
@@ -156,7 +169,8 @@ export async function payInstallmentInTransaction(
   let customerName: string | null = null
   const customer = await resolveEventCustomer(
     input.organizationId,
-    event?.customerId ?? installment.customerId
+    event?.customerId ?? installment.customerId,
+    tx
   )
 
   if (!("error" in customer)) {

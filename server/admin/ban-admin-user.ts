@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { requireFreshPlatformAdmin } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { users } from "@/lib/db/schema"
@@ -32,13 +33,18 @@ export async function banAdminUser(
   }
 
   const [user] = await db
-    .select({ id: users.id, banned: users.banned })
+    .select({ id: users.id, role: users.role, banned: users.banned })
     .from(users)
     .where(eq(users.id, parsed.data.userId))
     .limit(1)
 
   if (!user) {
     return { error: "Usuário não encontrado" }
+  }
+
+  // Platform admins cannot act on each other.
+  if (isPlatformAdmin(user)) {
+    return { error: "Não é possível banir outro administrador" }
   }
 
   if (user.banned) {

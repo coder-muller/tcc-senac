@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { db } from "@/lib/db"
 import { invitations } from "@/lib/db/schema"
@@ -26,15 +27,7 @@ export async function cancelInvitation(input: {
 
   const requestHeaders = await headers()
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { invitation: ["cancel"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { invitation: ["cancel"] })) {
     return { error: "Você não tem permissão para cancelar convites" }
   }
 

@@ -14,6 +14,7 @@ import {
   type CustomerPayment,
   type CustomerPaymentTotals,
 } from "@/lib/payments"
+import { scheduleInvalidation } from "@/hooks/realtime-invalidation"
 import { eventsKeys } from "@/hooks/use-events"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { deleteEventInstallment } from "@/server/events/delete-event-installment"
@@ -186,9 +187,12 @@ export function useCustomerPayments(
 
   /** Payments move money, so events, finances and reports all go stale. */
   function invalidateAll() {
-    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
-    void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
-    void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
+    // Shared scheduler: the realtime echo of this write joins the same round.
+    scheduleInvalidation(queryClient, [
+      paymentsKeys.all,
+      eventsKeys.all,
+      transactionsKeys.all,
+    ])
   }
 
   const createMutation = useMutation({

@@ -1,9 +1,8 @@
 "use server"
 
 import { and, asc, count, desc, eq, like, or, type SQL } from "drizzle-orm"
-import { headers } from "next/headers"
 
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { db } from "@/lib/db"
 import { customerDocuments, customers } from "@/lib/db/schema"
 import { ilikeContains } from "@/server/admin/ilike"
@@ -44,15 +43,7 @@ export async function getOrganizationStorage(
     return { error: context.error }
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: await headers(),
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { organization: ["update"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { organization: ["update"] })) {
     return { error: "Você não tem permissão para ver o armazenamento" }
   }
 
