@@ -1,32 +1,39 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { deleteAdminOrganization } from "@/server/admin/delete-admin-organization"
 import { getAdminOrganizations } from "@/server/admin/get-admin-organizations"
 import { updateAdminOrganizationStorageLimit } from "@/server/admin/update-admin-organization-storage-limit"
 import type {
   AdminOrganizationIdInput,
+  AdminOrganizationListItem,
+  PaginatedAdminResult,
   UpdateAdminStorageLimitInput,
 } from "@/server/admin/admin-schema"
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 
-const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
 export const adminOrganizationsKeys = {
   all: ["admin-organizations"] as const,
   lists: () => ["admin-organizations", "list"] as const,
-  list: (params: { search: string; page: number; limit: number }) =>
+  list: (params: { search: string }) =>
     ["admin-organizations", "list", params] as const,
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
-}
+type AdminOrganizationsPage =
+  PaginatedAdminResult<AdminOrganizationListItem> & {
+    page: number
+    limit: number
+  }
+
+const selectOrganizations = (page: AdminOrganizationsPage) => page.data
+const getOrganizationId = (organization: AdminOrganizationListItem) =>
+  organization.id
 
 function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
@@ -34,13 +41,10 @@ function parseSearch(value: string | null): string {
 
 export function useAdminOrganizations() {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
 
-  const limit = DEFAULT_LIMIT
   const search = parseSearch(searchParams.get("q"))
-  const page = parsePage(searchParams.get("page"))
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -50,32 +54,38 @@ export function useAdminOrganizations() {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: { q?: string; page?: number }) {
+  function replaceListParams(next: { q?: string }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
-    const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    const url = new URL(window.location.href)
+    url.search = params.toString()
+    window.history.replaceState(null, "", url)
   }
+
+  const replaceListParamsRef = useRef(replaceListParams)
+
+  useEffect(() => {
+    replaceListParamsRef.current = replaceListParams
+  })
 
   useEffect(() => {
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -83,22 +93,25 @@ export function useAdminOrganizations() {
   }, [searchInput])
 
   const {
-    data: organizations,
-    isLoading: isLoadingOrganizations,
-    isFetching: isFetchingOrganizations,
-    error: errorOrganizations,
-    refetch: refetchOrganizations,
-  } = useQuery({
-    queryKey: adminOrganizationsKeys.list({ search, page, limit }),
-    queryFn: async () => {
-      const response = await getAdminOrganizations({ search, page, limit })
+    query,
+    rows: organizations,
+    total,
+  } = useInfiniteList<AdminOrganizationsPage, AdminOrganizationListItem>({
+    queryKey: adminOrganizationsKeys.list({ search }),
+    fetchPage: async (page) => {
+      const response = await getAdminOrganizations({
+        search,
+        page,
+        limit: LIST_PAGE_SIZE,
+      })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
+      return "error" in response
+        ? response
+        : { ...response, page, limit: LIST_PAGE_SIZE }
     },
+    getNextPageParam: nextPageFromTotal,
+    select: selectOrganizations,
+    getId: getOrganizationId,
   })
 
   const deleteOrganizationMutation = useMutation({
@@ -139,39 +152,23 @@ export function useAdminOrganizations() {
     },
   })
 
-  const total = organizations?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const hasOrganizations = total > 0
-  const isPageOutOfRange = organizations != null && page > totalPages
-
-  useEffect(() => {
-    if (isLoadingOrganizations || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingOrganizations, isPageOutOfRange, totalPages])
-
   return {
     organizations,
-    isLoadingOrganizations: isLoadingOrganizations || isPageOutOfRange,
-    isFetchingOrganizations: isFetchingOrganizations || isPageOutOfRange,
-    errorOrganizations,
-    refetchOrganizations,
+    total,
+    query,
+    isLoadingOrganizations: query.isLoading,
+    isFetchingOrganizations: query.isFetching,
+    errorOrganizations: query.error,
+    refetchOrganizations: query.refetch,
 
     deleteOrganizationMutation,
     deleteOrganizationsMutation,
 
-    handlePageChange: (nextPage: number) =>
-      replaceListParams({ page: nextPage }),
     handleSearchChange: (value: string) => setSearchInput(value),
 
-    page,
-    limit,
     search,
     searchInput,
-    hasOrganizations,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    hasOrganizations: total != null && total > 0,
   }
 }
 

@@ -12,8 +12,9 @@ import {
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
@@ -110,6 +111,8 @@ const bulkCopy: Record<
   },
 }
 
+const getUserId = (user: AdminUserListItem) => user.id
+
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
 }
@@ -121,6 +124,8 @@ function getErrorMessage(error: unknown, fallback: string) {
 export function AdminUsers() {
   const {
     users,
+    viewerId,
+    query,
     isLoadingUsers,
     isFetchingUsers,
     errorUsers,
@@ -133,16 +138,11 @@ export function AdminUsers() {
     revokeSessionsMutation,
     deleteUserMutation,
     bulkUsersMutation,
-    handlePageChange,
     handleSearchChange,
     handleUnverifiedOnlyChange,
-    page,
-    limit,
     search,
     searchInput,
     unverifiedOnly,
-    hasNextPage,
-    hasPreviousPage,
   } = useAdminUsers()
 
   // The target outlives its dialog so the content holds while it fades out.
@@ -153,7 +153,7 @@ export function AdminUsers() {
   const [isBulkOpen, setIsBulkOpen] = useState(false)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // Selection survives paging but not a new search: it changes which rows
+  // Selection survives scrolling but not a new search: it changes which rows
   // the selection was about.
   const [previousSearch, setPreviousSearch] = useState(search)
 
@@ -166,6 +166,12 @@ export function AdminUsers() {
     setRowSelection({})
   }
 
+  const rowMotion = useRowMotion(
+    users,
+    getUserId,
+    `${search}|${unverifiedOnly}`
+  )
+
   // Selected rows may live on pages no longer on screen; remember every
   // user seen so the dialog can still name them.
   const [usersById, setUsersById] = useState<
@@ -173,7 +179,7 @@ export function AdminUsers() {
   >(() => new Map())
 
   const unseenUsers =
-    users?.data.filter((user) => usersById.get(user.id) !== user) ?? []
+    users?.filter((user) => usersById.get(user.id) !== user) ?? []
 
   if (unseenUsers.length > 0) {
     const next = new Map(usersById)
@@ -240,13 +246,15 @@ export function AdminUsers() {
 
     const { action, users: targets } = bulkTarget
     const copy = bulkCopy[action]
+    const ids = targets.map((user) => user.id)
 
     bulkUsersMutation.mutate(
-      { action, userIds: targets.map((user) => user.id) },
+      { action, userIds: ids },
       {
         onSuccess: () => {
           setIsBulkOpen(false)
           setRowSelection({})
+          if (action === "delete") rowMotion.exit(ids)
           toast.success(copy.success(targets))
         },
         onError: (error) => {
@@ -457,10 +465,12 @@ export function AdminUsers() {
           ) : (
             <ListCard>
               <AdminUsersTable
-                users={users?.data}
+                users={rowMotion.rows}
+                rowMotion={rowMotion}
+                footer={<ListLoadMore query={query} />}
                 isLoading={isLoadingUsers}
                 isFetching={isFetchingUsers}
-                viewerId={users?.viewerId ?? ""}
+                viewerId={viewerId}
                 pendingAction={pending.action}
                 pendingUserId={pending.userId}
                 onBan={(userId, onSuccess) =>
@@ -490,7 +500,17 @@ export function AdminUsers() {
                 onVerify={(userId, onSuccess) =>
                   verifyUserMutation.mutate(
                     { userId },
-                    { onSuccess, onError: handleMutationError }
+                    {
+                      onSuccess: () => {
+                        onSuccess()
+                        // It no longer matches "Não verificados".
+                        if (unverifiedOnly) {
+                          dropFromSelection(userId)
+                          rowMotion.exit([userId])
+                        }
+                      },
+                      onError: handleMutationError,
+                    }
                   )
                 }
                 onUnverify={(userId, onSuccess) =>
@@ -524,6 +544,7 @@ export function AdminUsers() {
                       onSuccess: () => {
                         onSuccess()
                         dropFromSelection(userId)
+                        rowMotion.exit([userId])
                       },
                       onError: handleMutationError,
                     }
@@ -533,18 +554,6 @@ export function AdminUsers() {
                 onRowSelectionChange={setRowSelection}
                 emptyState={emptyState}
               />
-
-              {users ? (
-                <ListPagination
-                  page={page}
-                  limit={limit}
-                  total={users.total}
-                  onPageChange={handlePageChange}
-                  hasPreviousPage={hasPreviousPage}
-                  hasNextPage={hasNextPage}
-                  itemLabel="usuários"
-                />
-              ) : null}
             </ListCard>
           )}
         </div>

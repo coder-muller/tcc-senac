@@ -5,6 +5,7 @@ import type { RowSelectionState } from "@tanstack/react-table"
 
 import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { ListTable } from "@/components/protected/list/list-table"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 import {
   UsersSkeletonRows,
@@ -30,6 +31,8 @@ export type AdminUsersTableProps = {
   rowSelection: RowSelectionState
   onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
+  rowMotion: { motionOf: (id: string) => RowMotion | undefined }
+  footer?: React.ReactNode
 }
 
 export function AdminUsersTable({
@@ -49,6 +52,8 @@ export function AdminUsersTable({
   rowSelection,
   onRowSelectionChange,
   emptyState,
+  rowMotion,
+  footer,
 }: AdminUsersTableProps) {
   const columns = React.useMemo(
     () =>
@@ -93,6 +98,8 @@ export function AdminUsersTable({
       columnClassName={usersColumnClassName}
       skeletonRows={<UsersSkeletonRows />}
       emptyState={emptyState}
+      rowMotion={rowMotion}
+      footer={footer}
     />
   )
 }

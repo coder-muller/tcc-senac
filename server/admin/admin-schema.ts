@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import {
   MAX_STORAGE_LIMIT_BYTES,
   MIN_STORAGE_LIMIT_BYTES,
@@ -21,8 +22,8 @@ export const getAdminListSchema = z.object({
     .number()
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
-    .max(10, "O limite deve ser no máximo 10")
-    .default(10),
+    .max(LIST_PAGE_SIZE, `O limite deve ser no máximo ${LIST_PAGE_SIZE}`)
+    .default(LIST_PAGE_SIZE),
 })
 
 export const getAdminUsersSchema = getAdminListSchema.extend({

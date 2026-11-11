@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { banAdminUser } from "@/server/admin/ban-admin-user"
 import { deleteAdminUser } from "@/server/admin/delete-admin-user"
@@ -12,7 +12,13 @@ import { revokeAdminUserSessions } from "@/server/admin/revoke-admin-user-sessio
 import { unbanAdminUser } from "@/server/admin/unban-admin-user"
 import { unverifyAdminUser } from "@/server/admin/unverify-admin-user"
 import { verifyAdminUser } from "@/server/admin/verify-admin-user"
-import type { AdminUserIdInput } from "@/server/admin/admin-schema"
+import type {
+  AdminUserIdInput,
+  AdminUserListItem,
+  PaginatedAdminResult,
+} from "@/server/admin/admin-schema"
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 
 /** What the selection toolbar can do to many users at once. */
 export type AdminUsersBulkAction = "ban" | "unban" | "revoke" | "delete"
@@ -24,39 +30,32 @@ const bulkActions = {
   delete: deleteAdminUser,
 } as const
 
-const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
 export const adminUsersKeys = {
   all: ["admin-users"] as const,
   lists: () => ["admin-users", "list"] as const,
-  list: (params: {
-    search: string
-    page: number
-    limit: number
-    unverifiedOnly: boolean
-  }) => ["admin-users", "list", params] as const,
+  list: (params: { search: string; unverifiedOnly: boolean }) =>
+    ["admin-users", "list", params] as const,
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
+type AdminUsersPage = PaginatedAdminResult<AdminUserListItem> & {
+  page: number
+  limit: number
 }
+
+const selectUsers = (page: AdminUsersPage) => page.data
+const getUserId = (user: AdminUserListItem) => user.id
 
 function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
 }
 
 export function useAdminUsers() {
-  const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
 
-  const limit = DEFAULT_LIMIT
   const search = parseSearch(searchParams.get("q"))
-  const page = parsePage(searchParams.get("page"))
   const unverifiedOnly = searchParams.get("status") === "unverified"
 
   const [searchInput, setSearchInput] = useState(search)
@@ -67,15 +66,10 @@ export function useAdminUsers() {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: {
-    q?: string
-    page?: number
-    unverifiedOnly?: boolean
-  }) {
+  function replaceListParams(next: { q?: string; unverifiedOnly?: boolean }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
-    const nextPage = next.page !== undefined ? next.page : page
     const nextUnverifiedOnly = next.unverifiedOnly ?? unverifiedOnly
 
     if (nextSearch) params.set("q", nextSearch)
@@ -84,23 +78,32 @@ export function useAdminUsers() {
     if (nextUnverifiedOnly) params.set("status", "unverified")
     else params.delete("status")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    const url = new URL(window.location.href)
+    url.search = params.toString()
+    window.history.replaceState(null, "", url)
   }
+
+  const replaceListParamsRef = useRef(replaceListParams)
+
+  useEffect(() => {
+    replaceListParamsRef.current = replaceListParams
+  })
 
   useEffect(() => {
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      // Through the ref: a filter picked while the timer ran must not be
+      // undone by the snapshot this effect closed over.
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -108,27 +111,27 @@ export function useAdminUsers() {
   }, [searchInput])
 
   const {
-    data: users,
-    isLoading: isLoadingUsers,
-    isFetching: isFetchingUsers,
-    error: errorUsers,
-    refetch: refetchUsers,
-  } = useQuery({
-    queryKey: adminUsersKeys.list({ search, page, limit, unverifiedOnly }),
-    queryFn: async () => {
+    query,
+    rows: users,
+    first,
+    total,
+  } = useInfiniteList<AdminUsersPage, AdminUserListItem>({
+    queryKey: adminUsersKeys.list({ search, unverifiedOnly }),
+    fetchPage: async (page) => {
       const response = await getAdminUsers({
         search,
         page,
-        limit,
+        limit: LIST_PAGE_SIZE,
         verification: unverifiedOnly ? "unverified" : "all",
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
+      return "error" in response
+        ? response
+        : { ...response, page, limit: LIST_PAGE_SIZE }
     },
+    getNextPageParam: nextPageFromTotal,
+    select: selectUsers,
+    getId: getUserId,
   })
 
   function invalidate() {
@@ -247,23 +250,15 @@ export function useAdminUsers() {
     onSettled: invalidate,
   })
 
-  const total = users?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const hasUsers = total > 0
-  const isPageOutOfRange = users != null && page > totalPages
-
-  useEffect(() => {
-    if (isLoadingUsers || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingUsers, isPageOutOfRange, totalPages])
-
   return {
     users,
-    isLoadingUsers: isLoadingUsers || isPageOutOfRange,
-    isFetchingUsers: isFetchingUsers || isPageOutOfRange,
-    errorUsers,
-    refetchUsers,
+    viewerId: first?.viewerId ?? "",
+    total,
+    query,
+    isLoadingUsers: query.isLoading,
+    isFetchingUsers: query.isFetching,
+    errorUsers: query.error,
+    refetchUsers: query.refetch,
 
     banUserMutation,
     unbanUserMutation,
@@ -274,20 +269,13 @@ export function useAdminUsers() {
     deleteUserMutation,
     bulkUsersMutation,
 
-    handlePageChange: (nextPage: number) =>
-      replaceListParams({ page: nextPage }),
     handleSearchChange: (value: string) => setSearchInput(value),
     handleUnverifiedOnlyChange: (value: boolean) =>
-      replaceListParams({ unverifiedOnly: value, page: 1 }),
+      replaceListParams({ unverifiedOnly: value }),
 
-    page,
-    limit,
     search,
     searchInput,
     unverifiedOnly,
-    hasUsers,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    hasUsers: total != null && total > 0,
   }
 }
