@@ -82,6 +82,8 @@ type CustomerPaymentRow = {
   seriesStart: Date | string | null
 }
 
+// An alias interpolated into raw SQL renders only its name, so the subquery
+// below names the table itself in `from`.
 const seriesEvents = alias(events, "series_events")
 
 /** When the package of a session starts, to name it after its month. Resolved
@@ -90,7 +92,7 @@ const seriesEvents = alias(events, "series_events")
 function seriesStartSql(organizationId: string) {
   return sql<Date | null>`(
     select min(${seriesEvents.start})
-    from ${seriesEvents}
+    from ${events} as ${sql.identifier("series_events")}
     where ${seriesEvents.organizationId} = ${organizationId}
       and ${seriesEvents.seriesId} = ${events.seriesId}
   )`
