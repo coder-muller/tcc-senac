@@ -70,8 +70,8 @@ import {
   type PaymentPermissions,
 } from "./customer-payment-row-actions"
 import { CustomerSectionHeader } from "./customer-section-header"
-import { SelectPageButton } from "./list-select-page-button"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { SelectLoadedButton } from "./list-select-page-button"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard, ListNoResults } from "@/components/protected/list/list-card"
 import { ListFilterMenu } from "@/components/protected/list/list-filter-menu"
@@ -115,14 +115,12 @@ export function CustomerPaymentsPage() {
 
   const {
     payments,
+    motion,
+    query,
+    listKey,
     total,
-    limit,
-    page,
-    hasNextPage,
-    hasPreviousPage,
     isLoading,
     isFetching,
-    isPlaceholder,
     error,
     refetch,
     search,
@@ -133,7 +131,6 @@ export function CustomerPaymentsPage() {
     isFiltering,
     setFilter,
     setSort,
-    setPage,
     clearFilters,
     totals,
     isLoadingTotals,
@@ -153,9 +150,8 @@ export function CustomerPaymentsPage() {
 
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
 
-  // The rows on screen are the only ones the toolbar can count and the
-  // dialog can name, so the selection lives on one page under one filter.
-  const listKey = JSON.stringify([search, filter, sort, page])
+  // The loaded rows are the only ones the toolbar can count and the dialog
+  // can name, so the selection survives scrolling but not a new filter.
   const [previousListKey, setPreviousListKey] = useState(listKey)
 
   if (listKey !== previousListKey) {
@@ -670,10 +666,10 @@ export function CustomerPaymentsPage() {
             hotkeysEnabled={!isOverlayOpen}
             selectionActions={
               <>
-                <SelectPageButton
+                <SelectLoadedButton
                   selectedCount={selectedPayments.length}
                   eligibleCount={selectablePayments.length}
-                  onSelectPage={() =>
+                  onSelectLoaded={() =>
                     setRowSelection(
                       Object.fromEntries(
                         selectablePayments.map((payment) => [payment.id, true])
@@ -743,6 +739,7 @@ export function CustomerPaymentsPage() {
                   <CustomerPaymentLedger
                     payments={payments}
                     sort={sort}
+                    motionOf={motion.motionOf}
                     permissions={rowPermissions}
                     isSelectable={isSelectable}
                     selection={rowSelection}
@@ -764,18 +761,7 @@ export function CustomerPaymentsPage() {
                   emptyState
                 )}
 
-                {payments ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={total}
-                    onPageChange={setPage}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    isPlaceholder={isPlaceholder}
-                    itemLabel="pagamentos"
-                  />
-                ) : null}
+                {payments ? <ListLoadMore query={query} /> : null}
               </>
             )}
           </ListCard>
