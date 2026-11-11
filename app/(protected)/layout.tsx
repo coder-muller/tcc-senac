@@ -24,24 +24,28 @@ export default async function ProtectedLayout({
 }) {
   const { user, session } = await requireSession()
 
-  const membershipRows = await db
-    .select({
-      id: organizations.id,
-      name: organizations.name,
-      slug: organizations.slug,
-      logo: organizations.logo,
-    })
-    .from(members)
-    .innerJoin(organizations, eq(members.organizationId, organizations.id))
-    .where(eq(members.userId, user.id))
-    .orderBy(asc(members.createdAt))
+  // The membership list and the user's verification both hang off the user id
+  // alone, so they go out together; only the access check needs the list.
+  const [membershipRows, verification] = await Promise.all([
+    db
+      .select({
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        logo: organizations.logo,
+      })
+      .from(members)
+      .innerJoin(organizations, eq(members.organizationId, organizations.id))
+      .where(eq(members.userId, user.id))
+      .orderBy(asc(members.createdAt)),
+    getUserVerification(user.id),
+  ])
 
   // An organization whose owner is unverified past the trial drops out of the
   // shell; with none left, the user lands on the verification screen.
-  const [access, verification] = await Promise.all([
-    getOrganizationsAccess(membershipRows.map((org) => org.id)),
-    getUserVerification(user.id),
-  ])
+  const access = await getOrganizationsAccess(
+    membershipRows.map((org) => org.id)
+  )
   const openRows = membershipRows.filter(
     (org) => access.get(org.id)?.status !== "blocked"
   )
