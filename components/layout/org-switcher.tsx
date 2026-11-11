@@ -94,7 +94,13 @@ export function OrgSwitcher({
   React.useEffect(() => {
     if (!folded) return
 
-    const timer = window.setTimeout(() => setOnRail(true), SIDEBAR_FOLD_MS)
+    // Reduced motion snaps the width, so the avatar takes over at once rather
+    // than leaving the full row squeezed into the rail for the fold's length.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => setOnRail(true),
+      reduce ? 0 : SIDEBAR_FOLD_MS
+    )
     return () => window.clearTimeout(timer)
   }, [folded])
 
