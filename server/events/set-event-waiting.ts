@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
+import { getAuditActor } from "@/server/audit/get-audit-actor"
+import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { isWaitingEnabled } from "@/server/organizations/is-waiting-enabled"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
 
@@ -34,6 +36,12 @@ export async function setEventWaiting(
     return { error: context.error }
   }
 
+  const actor = await getAuditActor(context.data.member.role)
+
+  if ("error" in actor) {
+    return actor
+  }
+
   const waitingEnabled = await isWaitingEnabled(context.data.organizationId)
 
   if (!waitingEnabled) {
@@ -41,6 +49,21 @@ export async function setEventWaiting(
   }
 
   const waitingAt = result.data.waiting ? new Date() : null
+
+  const [existing] = await db
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.id, result.data.id),
+        eq(events.organizationId, context.data.organizationId)
+      )
+    )
+    .limit(1)
+
+  if (!existing) {
+    return { error: "Evento não encontrado" }
+  }
 
   const [row] = await db
     .update(events)
@@ -59,6 +82,19 @@ export async function setEventWaiting(
   if (!row) {
     return { error: "Evento não encontrado" }
   }
+
+  // No dedicated audit action exists for the waiting list, so it is recorded
+  // as an event update; previous/next show `waitingAt` flipping.
+  await tryRecordAuditLog({
+    organizationId: context.data.organizationId,
+    actor,
+    action: "event.update",
+    entityType: "event",
+    entityId: row.id,
+    entityLabel: row.title,
+    previous: existing,
+    next: row,
+  })
 
   let customerName: string | null = null
 

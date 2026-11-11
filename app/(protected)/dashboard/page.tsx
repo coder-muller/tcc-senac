@@ -3,9 +3,12 @@ import { getReportPermissions } from "@/server/reports/get-report-permissions"
 import { DashboardPage } from "@/components/protected/dashboard/dashboard-page"
 
 export default async function DashboardRoutePage() {
-  const { user } = await requireSession()
+  // Independent reads: the permissions lookup resolves its own session.
+  const [{ user }, reports] = await Promise.all([
+    requireSession(),
+    getReportPermissions(),
+  ])
   const firstName = user.name.split(" ")[0] || user.name
-  const reports = await getReportPermissions()
 
   return (
     <DashboardPage

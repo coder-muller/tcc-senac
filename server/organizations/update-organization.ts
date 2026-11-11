@@ -1,9 +1,8 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { headers } from "next/headers"
 
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { requireApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { organizations } from "@/lib/db/schema"
@@ -38,15 +37,7 @@ export async function updateOrganization(
     return { error: context.error }
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: await headers(),
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { organization: ["update"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { organization: ["update"] })) {
     return { error: "Você não tem permissão para atualizar a empresa" }
   }
 

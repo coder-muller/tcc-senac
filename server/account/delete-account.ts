@@ -3,12 +3,12 @@
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
-import { requireFreshApiSession } from "@/lib/auth/session"
+import { requireOwnFreshApiSession } from "@/lib/auth/session"
 
 export async function deleteAccount(): Promise<
   { data: { success: boolean } } | { error: string }
 > {
-  const session = await requireFreshApiSession()
+  const session = await requireOwnFreshApiSession()
 
   if ("error" in session) {
     return { error: session.error }

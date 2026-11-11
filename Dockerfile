@@ -37,8 +37,7 @@ COPY . .
 RUN mkdir -p public
 
 # Placeholders for `lib/env.ts` during `next build`. Written as a file so they
-# never persist as image ENV and never reach the runner. Production secrets
-# come from `env_file` at runtime.
+# never persist as image ENV. Production secrets come from `env_file` at runtime.
 RUN printf '%s\n' \
   'DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build' \
   'BETTER_AUTH_SECRET=build-time-placeholder-secret-min-32-chars' \
@@ -53,7 +52,11 @@ RUN printf '%s\n' \
   'R2_BUCKET=build-placeholder' \
   > .env.production
 
-RUN node node_modules/next/dist/bin/next build
+# The standalone output copies every loaded `.env*` file, and `@next/env`
+# fills any variable missing at runtime from it. Removing it keeps a key
+# dropped from the VPS `.env` from booting on the public placeholder secret.
+RUN node node_modules/next/dist/bin/next build \
+  && rm -f .env.production .next/standalone/.env.production
 
 FROM node:22-bookworm-slim AS runner
 

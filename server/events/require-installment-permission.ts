@@ -10,6 +10,11 @@ import { roleCan, type PermissionRequest } from "@/lib/auth/role-can"
  * `transactions`, so it follows the transaction permission the same way the
  * action that created it does. Without this, a member could settle money they
  * are not allowed to record.
+ *
+ * This guard covers settling, undoing and deleting. Changing the amount of an
+ * installment is stricter and is checked on its own in
+ * `updateEventInstallment`: it takes the transaction permission for any
+ * installment, event-backed or not.
  */
 export function requireInstallmentPermission(
   installment: { eventId: string | null },

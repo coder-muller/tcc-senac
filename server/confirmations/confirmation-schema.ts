@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from "date-fns"
 import { z } from "zod"
 
 import type { EventConfirmationSource } from "@/lib/calendar"
@@ -36,10 +37,34 @@ const dateSchema = z.coerce
   .date("Data inválida")
   .refine((value) => !Number.isNaN(value.getTime()), "Data inválida")
 
-export const getDayConfirmationsSchema = z.object({
-  from: dateSchema,
-  to: dateSchema,
-})
+/** The list is for one day; a month is already generous. */
+export const MAX_CONFIRMATION_RANGE_DAYS = 31
+
+export const getDayConfirmationsSchema = z
+  .object({
+    from: dateSchema,
+    to: dateSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (data.from >= data.to) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "O intervalo é inválido",
+      })
+      return
+    }
+
+    if (
+      differenceInCalendarDays(data.to, data.from) > MAX_CONFIRMATION_RANGE_DAYS
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "O intervalo é grande demais",
+      })
+    }
+  })
 
 export type GetDayConfirmationsInput = z.input<typeof getDayConfirmationsSchema>
 

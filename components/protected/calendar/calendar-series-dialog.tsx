@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useId, useState, type ReactNode } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Controller, type UseFormReturn } from "react-hook-form"
@@ -236,6 +236,7 @@ export function CalendarSeriesDialog({
   lockedCustomer = false,
   canPay,
 }: CalendarSeriesDialogProps) {
+  const formId = useId()
   const [step, setStep] = useState<Step>("schedule")
   // Forward slides the new step in from the right, back from the left, so
   // the motion says which way the form moved.
@@ -435,7 +436,27 @@ export function CalendarSeriesDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg">
+      {/* The height cap is desktop only: on the phone the sheet is full height
+          and the body scrolls on its own. */}
+      <ResponsiveDialogContent
+        className="sm:max-w-md md:max-h-[90dvh] md:max-w-lg md:overflow-y-auto"
+        bar={{
+          title: "Novo pacote",
+          submit: {
+            label: isSubmitting ? "Criando..." : primaryLabel,
+            shortLabel: isSubmitting
+              ? "Criando..."
+              : isLast
+                ? "Criar"
+                : undefined,
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting || (isLast && (count === 0 || tooMany)),
+          },
+          onBack: stepIndex > 0 ? goBack : undefined,
+          pending: isSubmitting,
+        }}
+      >
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-4">
             <StepIndicator current={stepIndex} />
@@ -452,6 +473,7 @@ export function CalendarSeriesDialog({
           </div>
 
           <form
+            id={formId}
             onSubmit={(event) => {
               event.preventDefault()
               handlePrimary()

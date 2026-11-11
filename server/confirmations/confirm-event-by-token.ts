@@ -8,6 +8,7 @@ import type { AuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { isConfirmationsEnabled } from "@/server/organizations/is-confirmations-enabled"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
+import { getOrganizationAccess } from "@/server/verification/get-organization-access"
 
 import {
   confirmEventByTokenSchema,
@@ -66,6 +67,14 @@ export async function confirmEventByToken(
   // A company that turned the feature off is not waiting for an answer, so
   // its links stop working rather than writing a confirmation nobody reads.
   if (!(await isConfirmationsEnabled(event.organizationId))) {
+    return { error: "Link inválido ou expirado" }
+  }
+
+  // A blocked organization (unverified owner after the trial) cannot act, so
+  // its public links stop working too, same as the feature being off.
+  const access = await getOrganizationAccess(event.organizationId)
+
+  if (access.status === "blocked") {
     return { error: "Link inválido ou expirado" }
   }
 

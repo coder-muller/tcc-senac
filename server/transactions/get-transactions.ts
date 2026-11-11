@@ -13,10 +13,10 @@ import {
   sql,
 } from "drizzle-orm"
 import type { SQL } from "drizzle-orm"
-import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
+import { searchContains } from "@/server/search/search-term"
 
 import { requireTransactionAccess } from "./transaction-access"
 import {
@@ -25,11 +25,6 @@ import {
   type PaginatedResult,
   type TransactionListItem,
 } from "./transaction-schema"
-
-function ilikeContains(column: PgColumn, value: string) {
-  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
-}
 
 // A category filter may mix real ids with `null`, which stands for the
 // transactions left uncategorized.
@@ -75,7 +70,7 @@ export async function getTransactions(
   ]
 
   if (search) {
-    filters.push(ilikeContains(transactions.description, search))
+    filters.push(searchContains(transactions.description, search))
   }
 
   if (type) {

@@ -49,44 +49,52 @@ export async function createEvent(
   const now = new Date()
   const title = customer.data?.name ?? result.data.title
 
-  const outcome = await db.transaction(async (tx) => {
-    const overlap = await assertEventDoesNotOverlap(tx, {
-      organizationId: context.data.organizationId,
-      start: result.data.start,
-      end: result.data.end,
-      allDay: result.data.allDay,
-    })
+  let outcome:
+    | { ok: false; error: string }
+    | { ok: true; data: typeof events.$inferSelect }
 
-    if (overlap) {
-      return { ok: false as const, error: overlap.error }
-    }
-
-    const [created] = await tx
-      .insert(events)
-      .values({
-        id: crypto.randomUUID(),
+  try {
+    outcome = await db.transaction(async (tx) => {
+      const overlap = await assertEventDoesNotOverlap(tx, {
         organizationId: context.data.organizationId,
-        customerId: customer.data?.id ?? null,
-        title,
-        description: result.data.description,
         start: result.data.start,
         end: result.data.end,
         allDay: result.data.allDay,
-        tone: result.data.tone,
-        createdAt: now,
-        updatedAt: now,
       })
-      .returning()
 
-    if (!created) {
-      return {
-        ok: false as const,
-        error: "Não foi possível criar o evento",
+      if (overlap) {
+        return { ok: false as const, error: overlap.error }
       }
-    }
 
-    return { ok: true as const, data: created }
-  })
+      const [created] = await tx
+        .insert(events)
+        .values({
+          id: crypto.randomUUID(),
+          organizationId: context.data.organizationId,
+          customerId: customer.data?.id ?? null,
+          title,
+          description: result.data.description,
+          start: result.data.start,
+          end: result.data.end,
+          allDay: result.data.allDay,
+          tone: result.data.tone,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning()
+
+      if (!created) {
+        return {
+          ok: false as const,
+          error: "Não foi possível criar o evento",
+        }
+      }
+
+      return { ok: true as const, data: created }
+    })
+  } catch {
+    return { error: "Não foi possível criar o evento" }
+  }
 
   if (!outcome.ok) {
     return { error: outcome.error }

@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { requireFreshApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
@@ -69,7 +70,7 @@ export async function deleteOrganization(
   }
 
   const [membership] = await db
-    .select({ id: members.id })
+    .select({ id: members.id, role: members.role })
     .from(members)
     .where(
       and(
@@ -83,15 +84,7 @@ export async function deleteOrganization(
     return { error: "Você não é membro desta empresa" }
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId,
-      permissions: { organization: ["delete"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(membership.role, { organization: ["delete"] })) {
     return { error: "Você não tem permissão para excluir a empresa" }
   }
 

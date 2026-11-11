@@ -8,8 +8,7 @@ import { useSeenMark } from "@/hooks/use-seen-mark"
 import { guideChapters, type GuideChapter } from "./guide-chapters"
 import { GuideDesktop } from "./guide-desktop"
 import { GuideStories } from "./guide-stories"
-
-export const WELCOME_GUIDE_KEY = "moment:welcome-guide"
+import { WELCOME_GUIDE_KEY } from "./welcome-guide-key"
 
 type Direction = "forward" | "back"
 

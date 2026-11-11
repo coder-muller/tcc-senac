@@ -10,10 +10,10 @@ import {
   getTableColumns,
   sql,
 } from "drizzle-orm"
-import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
+import { searchContains } from "@/server/search/search-term"
 
 import { requireCategoryAccess } from "./category-access"
 import {
@@ -22,11 +22,6 @@ import {
   type GetCategoriesInput,
   type PaginatedResult,
 } from "./category-schema"
-
-function ilikeContains(column: PgColumn, value: string) {
-  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
-}
 
 export async function getCategories(
   input: GetCategoriesInput
@@ -51,7 +46,7 @@ export async function getCategories(
   const filters = [eq(categories.organizationId, context.data.organizationId)]
 
   if (search) {
-    filters.push(ilikeContains(categories.name, search))
+    filters.push(searchContains(categories.name, search))
   }
 
   const where = and(...filters)

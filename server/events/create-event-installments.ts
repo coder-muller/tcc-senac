@@ -183,7 +183,8 @@ export async function createEventInstallments(
         let customerName: string | null = null
         const customer = await resolveEventCustomer(
           context.data.organizationId,
-          customerId
+          customerId,
+          tx
         )
 
         if (!("error" in customer)) {

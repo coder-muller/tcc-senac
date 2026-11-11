@@ -45,7 +45,9 @@ export async function payEventInstallments(
     return actor
   }
 
-  const ids = Array.from(new Set(result.data.ids))
+  // Locks are taken in id order, so two overlapping batches cannot wait on
+  // each other's rows in opposite order and deadlock.
+  const ids = Array.from(new Set(result.data.ids)).sort()
 
   try {
     const paid = await db.transaction(async (tx) => {

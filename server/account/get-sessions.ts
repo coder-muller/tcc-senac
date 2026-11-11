@@ -20,6 +20,7 @@ export async function getSessions(): Promise<
   try {
     const rows = await db
       .select({
+        id: sessions.id,
         token: sessions.token,
         createdAt: sessions.createdAt,
         updatedAt: sessions.updatedAt,
@@ -38,17 +39,17 @@ export async function getSessions(): Promise<
 
     const data: AccountSession[] = rows
       .map((item) => ({
-        token: item.token,
+        id: item.id,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
         expiresAt: item.expiresAt,
         ipAddress: item.ipAddress ?? null,
         userAgent: item.userAgent ?? null,
-        isCurrent: item.token === session.session.token,
+        current: item.token === session.session.token,
       }))
       .sort((a, b) => {
-        if (a.isCurrent !== b.isCurrent) {
-          return a.isCurrent ? -1 : 1
+        if (a.current !== b.current) {
+          return a.current ? -1 : 1
         }
 
         return b.updatedAt.getTime() - a.updatedAt.getTime()

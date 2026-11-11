@@ -41,6 +41,7 @@ import { getEventSeriesSessions } from "@/server/events/get-event-series-session
 import { getEvents } from "@/server/events/get-events"
 import { setEventCanceled } from "@/server/events/set-event-canceled"
 import { setEventConfirmed } from "@/server/events/set-event-confirmed"
+import { scheduleInvalidation } from "@/hooks/realtime-invalidation"
 import { setEventWaiting } from "@/server/events/set-event-waiting"
 import { updateEvent } from "@/server/events/update-event"
 import { updateEventSeries } from "@/server/events/update-event-series"
@@ -90,14 +91,18 @@ export function useEvents(range: { from: Date; to: Date }) {
   const from = range.from.toISOString()
   const to = range.to.toISOString()
 
+  // Goes through the shared scheduler so the realtime echo of this very write
+  // lands in the same refetch round instead of starting a second one.
   function invalidateEvents() {
-    queryClient.invalidateQueries({ queryKey: eventsKeys.all })
+    scheduleInvalidation(queryClient, [eventsKeys.all])
   }
 
   function invalidateEventsAndTransactions() {
-    invalidateEvents()
-    queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
-    queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
+    scheduleInvalidation(queryClient, [
+      eventsKeys.all,
+      transactionsKeys.all,
+      paymentsKeys.all,
+    ])
   }
 
   const {

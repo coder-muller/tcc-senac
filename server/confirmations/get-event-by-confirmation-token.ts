@@ -9,6 +9,7 @@ import {
 import { db } from "@/lib/db"
 import { customers, events } from "@/lib/db/schema"
 import { isConfirmationsEnabled } from "@/server/organizations/is-confirmations-enabled"
+import { getOrganizationAccess } from "@/server/verification/get-organization-access"
 
 import {
   confirmationTokenSchema,
@@ -70,6 +71,14 @@ export async function getEventByConfirmationToken(
   // A company that turned the feature off is not waiting for an answer, so
   // its links stop working rather than showing a time nobody asked about.
   if (!(await isConfirmationsEnabled(row.organizationId))) {
+    return { error: "Link inválido ou expirado" }
+  }
+
+  // A blocked organization (unverified owner after the trial) cannot act, so
+  // its public links stop working too, same as the feature being off.
+  const access = await getOrganizationAccess(row.organizationId)
+
+  if (access.status === "blocked") {
     return { error: "Link inválido ou expirado" }
   }
 
