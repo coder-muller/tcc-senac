@@ -37,22 +37,25 @@ function DrawerOverlay({
 }
 
 /**
- * A sheet that rises from the bottom and leaves with a swipe down. It sits on
- * top of the keyboard (`--keyboard-inset`, from KeyboardInset) and shrinks to
- * the screen the keyboard leaves, so the field being typed in stays in sight.
- * A drawer opened from inside another stacks on it: the one behind lifts and
- * shrinks a little, and its content dims away.
+ * A sheet that rises from the bottom and leaves with a swipe down. A drawer
+ * opened from inside another stacks on it: the one behind lifts and shrinks a
+ * little, and its content dims away.
  *
- * Tapping a field makes iOS pan the whole page to it, on top of the sheet
- * rising over the keyboard, so the sheet overshoots and leaves a gap above the
- * keyboard. The keyboard provider focuses the field without the pan, pins the
- * page where it was, and scrolls the sheet's own body to the field instead.
+ * The sheet never moves for the keyboard. Safari reports the keyboard only
+ * after it finished rising, so a sheet that follows it lags, overshoots and
+ * cuts its title. A form takes `size="full"` instead, the keyboard covers the
+ * bottom, and the keyboard provider focuses the field without the page pan,
+ * pins the page where it was, and scrolls the sheet's own body to the field.
  */
 function DrawerContent({
   className,
   children,
+  size = "auto",
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props & {
+  /** `full` fills the screen but a strip on top, for sheets with a text field. */
+  size?: "auto" | "full"
+}) {
   return (
     <DrawerPrimitive.VirtualKeyboardProvider>
       <DrawerPrimitive.Portal>
@@ -63,17 +66,19 @@ function DrawerContent({
         >
           <DrawerPrimitive.Popup
             data-slot="drawer-popup"
+            data-size={size}
             className={cn(
               // Base.
-              "group/drawer-popup fixed inset-x-0 bottom-(--keyboard-inset,0px) z-50 flex max-h-[min(calc(100dvh-4rem),calc(var(--visual-viewport-height,100dvh)-1rem))] min-h-0 flex-col rounded-t-3xl bg-popover text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none",
+              "group/drawer-popup fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-4rem)] min-h-0 flex-col rounded-t-3xl bg-popover text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none",
               "origin-bottom transform-[translate3d(0,var(--translate-y),0)_scale(var(--stack-scale))] will-change-transform",
-              "transition-[transform,max-height,bottom] duration-300 ease-drawer",
+              "transition-transform duration-300 ease-drawer",
+              "data-[size=full]:h-[calc(100dvh-1rem-env(safe-area-inset-top))] data-[size=full]:max-h-none",
               // Bleed: swiping up past the top shows more sheet, not the page.
               "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-(--bleed) after:bg-popover",
               // Stack.
               "[--bleed:3rem] [--peek:0.75rem] [--stack-height:var(--drawer-frontmost-height,var(--drawer-height,0px))] [--stack-peek-offset:max(0px,calc((var(--nested-drawers)-var(--stack-progress))*var(--peek)))] [--stack-progress:clamp(0,var(--drawer-swipe-progress),1)] [--stack-scale-base:max(0,calc(1-(var(--nested-drawers)*var(--stack-step))))] [--stack-scale:clamp(0,calc(var(--stack-scale-base)+(var(--stack-step)*var(--stack-progress))),1)] [--stack-shrink:calc(1-var(--stack-scale))] [--stack-step:0.05]",
               "[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y)-var(--stack-peek-offset)-(var(--stack-shrink)*var(--stack-height)))]",
-              "data-nested-drawer-open:h-(--stack-height) data-nested-drawer-open:overflow-hidden",
+              "data-nested-drawer-open:h-(--stack-height)! data-nested-drawer-open:overflow-hidden",
               // Enter and exit travel the sheet's own height; a flick leaves as
               // fast as it was thrown.
               "[--closed-transform:translate3d(0,calc(100%+2px),0)] data-ending-style:transform-(--closed-transform) data-starting-style:transform-(--closed-transform)",

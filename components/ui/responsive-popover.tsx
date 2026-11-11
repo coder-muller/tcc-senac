@@ -62,12 +62,15 @@ type ResponsivePopoverContentProps = React.ComponentProps<
   description?: string
   /** For the sheet only, as `className` styles the popover. */
   sheetClassName?: string
+  /** `full` for a list with a search field, so the keyboard leaves room. */
+  sheetSize?: "auto" | "full"
 }
 
 function ResponsivePopoverContent({
   title,
   description,
   sheetClassName,
+  sheetSize,
   className,
   children,
   ...props
@@ -85,7 +88,11 @@ function ResponsivePopoverContent({
   // Focus stays where it was as the sheet opens, so the keyboard waits for a
   // field to be tapped instead of racing the sheet up.
   return (
-    <DrawerContent initialFocus={false} className={sheetClassName}>
+    <DrawerContent
+      initialFocus={false}
+      size={sheetSize}
+      className={sheetClassName}
+    >
       <DrawerHeader>
         <DrawerTitle>{title}</DrawerTitle>
         {description ? (
@@ -94,7 +101,7 @@ function ResponsivePopoverContent({
       </DrawerHeader>
       <div
         data-slot="responsive-popover-body"
-        className="flex min-h-0 flex-1 flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] in-data-[keyboard=open]:pb-3"
+        className="flex min-h-0 flex-1 flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         {children}
       </div>

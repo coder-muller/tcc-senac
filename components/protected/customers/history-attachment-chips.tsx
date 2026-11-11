@@ -311,7 +311,19 @@ export function HistoryAttachmentChips({
           if (!open && !isRenaming) setRenaming(null)
         }}
       >
-        <ResponsiveDialogContent className="sm:max-w-sm">
+        <ResponsiveDialogContent
+          className="sm:max-w-sm"
+          bar={{
+            title: "Renomear documento",
+            submit: {
+              label: "Salvar",
+              onClick: () => void handleRename(),
+              pending: isRenaming,
+              disabled: isRenaming || renameValue.trim().length === 0,
+            },
+            pending: isRenaming,
+          }}
+        >
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Renomear documento</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { UserAdd01Icon } from "@hugeicons/core-free-icons"
@@ -54,6 +54,7 @@ export function InviteMemberDialog({
   hotkeysEnabled = true,
 }: InviteMemberDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const [isOpen, setIsOpen] = useState(false)
   const form = useForm<InviteMemberInput>({
     resolver: zodResolver(inviteMemberSchema),
@@ -133,14 +134,25 @@ export function InviteMemberDialog({
           if (!open) handleClose()
         }}
       >
-        <ResponsiveDialogContent>
+        <ResponsiveDialogContent
+          bar={{
+            title: "Convidar membro",
+            submit: {
+              label: "Convidar",
+              form: formId,
+              pending: isSubmitting,
+              disabled: isSubmitting,
+            },
+            pending: isSubmitting,
+          }}
+        >
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Convidar membro</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               A pessoa vê o convite ao entrar com este e-mail.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
             <FieldGroup>
               <Controller
                 control={form.control}
