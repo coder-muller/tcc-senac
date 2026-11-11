@@ -9,9 +9,13 @@ const SAFE_BOTTOM_MOBILE = 96
  * `RowCollapse` items alike.
  */
 export function revealRow(rowId: string) {
-  const row = document.querySelector<HTMLElement>(
-    `[data-row-id="${CSS.escape(rowId)}"]`
-  )
+  // A list may render a desktop table and a phone list side by side, one of
+  // them `display: none`; reveal the one that is laid out.
+  const row = [
+    ...document.querySelectorAll<HTMLElement>(
+      `[data-row-id="${CSS.escape(rowId)}"]`
+    ),
+  ].find((element) => element.getClientRects().length > 0)
   if (!row) return
 
   const rect = row.getBoundingClientRect()
