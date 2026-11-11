@@ -3,11 +3,7 @@
 import * as React from "react"
 import dynamic from "next/dynamic"
 
-import { Kbd } from "@/components/ui/kbd"
 import { useHotkey } from "@/hooks/use-hotkey"
-import { cn } from "@/lib/utils"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { SearchIcon } from "@hugeicons/core-free-icons"
 
 // cmdk and the whole result tree only matter once the palette is opened, so
 // they stay out of the shell's first load.
@@ -89,29 +85,5 @@ export function CommandPaletteProvider({
         />
       ) : null}
     </CommandPaletteContext.Provider>
-  )
-}
-
-export function CommandPaletteTrigger({ className }: { className?: string }) {
-  const { open } = useCommandPalette()
-
-  return (
-    <button
-      type="button"
-      onClick={open}
-      className={cn(
-        "flex h-9 w-full items-center gap-2 rounded-md border bg-input/20 px-2.5 text-left text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-input/40 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        className
-      )}
-    >
-      <HugeiconsIcon
-        icon={SearchIcon}
-        strokeWidth={2}
-        className="size-4 shrink-0"
-      />
-      <span className="flex-1">Buscar</span>
-      {/* A phone has no F to press. */}
-      <Kbd className="max-md:hidden">F</Kbd>
-    </button>
   )
 }
