@@ -15,7 +15,6 @@ import {
   or,
   sql,
 } from "drizzle-orm"
-import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import {
@@ -26,6 +25,7 @@ import {
   transactions,
 } from "@/lib/db/schema"
 import { normalizeDocument } from "@/lib/validators/user-data"
+import { searchContains } from "@/server/search/search-term"
 
 import { requireCustomerAccess } from "./customer-access"
 import {
@@ -34,11 +34,6 @@ import {
   type GetCustomersInput,
   type PaginatedResult,
 } from "./customer-schema"
-
-function ilikeContains(column: PgColumn, value: string) {
-  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
-}
 
 // Session timezone is UTC; due dates are calendar dates in America/Sao_Paulo.
 const saoPauloToday = sql`(now() at time zone 'America/Sao_Paulo')::date`
@@ -112,16 +107,16 @@ export async function getCustomers(
     const phoneSearch = search.replace(/\D/g, "")
     const documentSearch = normalizeDocument(search)
     const searchFilters = [
-      ilikeContains(customers.name, search),
-      ilikeContains(customers.email, search),
+      searchContains(customers.name, search),
+      searchContains(customers.email, search),
     ]
 
     if (phoneSearch) {
-      searchFilters.push(ilikeContains(customers.phone, phoneSearch))
+      searchFilters.push(searchContains(customers.phone, phoneSearch))
     }
 
     if (documentSearch) {
-      searchFilters.push(ilikeContains(customers.document, documentSearch))
+      searchFilters.push(searchContains(customers.document, documentSearch))
     }
 
     const searchFilter = or(...searchFilters)
