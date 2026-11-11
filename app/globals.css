@@ -532,6 +532,26 @@
   animation: row-fade-in 150ms var(--ease-out-strong) backwards;
 }
 
+/* A created row that arrives late both enters and flashes; the enter
+   animation would otherwise replace the highlight on the same element. */
+[data-motion="enter"].animate-row-highlight {
+  animation:
+    row-fade-in 150ms var(--ease-out-strong) backwards,
+    var(--animate-row-highlight);
+}
+
+/* The collapsed geometry applies with reduced motion too, so the row's space
+   closes at once instead of leaving a blank gap until the refetch; only the
+   transitions below are gated. */
+tr[data-motion="exit"] > td,
+[data-collapse-item][data-motion="exit"] {
+  padding-block: 0;
+}
+
+[data-motion="exit"] .row-collapse {
+  grid-template-rows: 0fr;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   tr[data-motion] > td,
   [data-collapse-item][data-motion],
@@ -549,15 +569,6 @@
       padding-block 200ms var(--ease-out-strong);
   }
 
-  tr[data-motion="exit"] > td,
-  [data-collapse-item][data-motion="exit"] {
-    padding-block: 0;
-  }
-
-  [data-motion="exit"] .row-collapse {
-    grid-template-rows: 0fr;
-  }
-
   tr[data-motion="enter"] > td {
     animation: row-expand-cell 200ms var(--ease-out-strong) backwards;
   }
@@ -566,6 +577,13 @@
     animation:
       row-fade-in 150ms var(--ease-out-strong) backwards,
       row-expand-cell 200ms var(--ease-out-strong) backwards;
+  }
+
+  [data-collapse-item][data-motion="enter"].animate-row-highlight {
+    animation:
+      row-fade-in 150ms var(--ease-out-strong) backwards,
+      row-expand-cell 200ms var(--ease-out-strong) backwards,
+      var(--animate-row-highlight);
   }
 
   [data-motion="enter"] .row-collapse {

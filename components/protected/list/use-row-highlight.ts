@@ -46,7 +46,7 @@ export function useRowHighlight<TData>(
   // A row that was already on screen when the dialog settled only flashes;
   // re-expanding it would collapse a visible row first. Only a row that
   // arrives afterwards (a slow refetch) expands into place.
-  const arrivesLate = useRef(false)
+  const arrivesLateFor = useRef<string | null>(null)
 
   const isPresent =
     highlightId !== null &&
@@ -56,7 +56,7 @@ export function useRowHighlight<TData>(
     if (!highlightId || !isSettled) return
 
     if (!isPresent) {
-      arrivesLate.current = true
+      arrivesLateFor.current = highlightId
       const timer = window.setTimeout(
         () => setHighlightId(null),
         ROW_ARRIVAL_MS
@@ -64,8 +64,8 @@ export function useRowHighlight<TData>(
       return () => window.clearTimeout(timer)
     }
 
-    if (arrivesLate.current) enter?.([highlightId])
-    arrivesLate.current = false
+    if (arrivesLateFor.current === highlightId) enter?.([highlightId])
+    arrivesLateFor.current = null
     revealRow(highlightId)
     const timer = window.setTimeout(
       () => setHighlightId(null),
