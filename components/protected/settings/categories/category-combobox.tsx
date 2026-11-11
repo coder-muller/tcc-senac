@@ -136,11 +136,10 @@ export function CategoryCombobox({
     createCategoryMutation,
   } = useCategories({
     search,
-    page: 1,
     limit: COMBOBOX_LIMIT,
   })
 
-  const items = categories?.data ?? []
+  const items = categories ?? []
   const isPending =
     isLoadingCategories || (isFetchingCategories && items.length === 0)
   const isCreating = createCategoryMutation.isPending

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 import { createCategory } from "@/server/categories/create-category"
 import { deleteCategory } from "@/server/categories/delete-category"
 import { getCategoryPermissions } from "@/server/categories/get-category-permissions"
@@ -11,31 +13,34 @@ import { getCategories } from "@/server/categories/get-categories"
 import { setDefaultCategory } from "@/server/categories/set-default-category"
 import { updateCategory } from "@/server/categories/update-category"
 import type {
+  CategoriesPage,
+  CategoryListItem,
   CreateCategoryInput,
   UpdateCategoryInput,
 } from "@/server/categories/category-schema"
 
-const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
 export const categoriesKeys = {
   all: ["categories"] as const,
   lists: () => ["categories", "list"] as const,
-  list: (params: { search: string; page: number; limit: number }) =>
+  list: (params: { search: string; limit: number }) =>
     ["categories", "list", params] as const,
   permissions: ["categories", "permissions"] as const,
 }
 
 export type UseCategoriesOptions = {
   search?: string
-  page?: number
+  /** Rows per page; the settings list keeps the default. */
   limit?: number
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
+function selectCategories(page: CategoriesPage) {
+  return page.data
+}
+
+function getCategoryId(category: CategoryListItem) {
+  return category.id
 }
 
 function parseSearch(value: string | null): string {
@@ -49,17 +54,12 @@ export function useCategories(options: UseCategoriesOptions = {}) {
   const searchParams = useSearchParams()
 
   const isSearchControlled = options.search !== undefined
-  const isPageControlled = options.page !== undefined
 
-  const limit = options.limit ?? DEFAULT_LIMIT
+  const limit = options.limit ?? LIST_PAGE_SIZE
   const search =
     options.search !== undefined
       ? options.search
       : parseSearch(searchParams.get("q"))
-  const page =
-    options.page !== undefined
-      ? options.page
-      : parsePage(searchParams.get("page"))
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -69,17 +69,15 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: { q?: string; page?: number }) {
+  function replaceListParams(next: { q?: string }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
-    const nextPage = next.page !== undefined ? next.page : page
-
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
@@ -89,12 +87,12 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     if (isSearchControlled || searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
-      replaceListParams({ q: searchInput.trim(), page: 1 })
+      replaceListParams({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -105,22 +103,15 @@ export function useCategories(options: UseCategoriesOptions = {}) {
   }, [searchInput, isSearchControlled])
 
   const {
-    data: categories,
-    isLoading: isLoadingCategories,
-    isFetching: isFetchingCategories,
-    error: errorCategories,
-    refetch: refetchCategories,
-  } = useQuery({
-    queryKey: categoriesKeys.list({ search, page, limit }),
-    queryFn: async () => {
-      const response = await getCategories({ search, page, limit })
-
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
-    },
+    query: categoriesQuery,
+    rows: categories,
+    total,
+  } = useInfiniteList({
+    queryKey: categoriesKeys.list({ search, limit }),
+    fetchPage: (page) => getCategories({ search, page, limit }),
+    getNextPageParam: nextPageFromTotal,
+    select: selectCategories,
+    getId: getCategoryId,
   })
 
   const { data: permissions, isLoading: isLoadingPermissions } = useQuery({
@@ -146,11 +137,6 @@ export function useCategories(options: UseCategoriesOptions = {}) {
   function handleSearchChange(value: string) {
     if (isSearchControlled) return
     setSearchInput(value)
-  }
-
-  function handlePageChange(nextPage: number) {
-    if (isPageControlled) return
-    replaceListParams({ page: nextPage })
   }
 
   const createCategoryMutation = useMutation({
@@ -189,7 +175,11 @@ export function useCategories(options: UseCategoriesOptions = {}) {
 
       return response.data
     },
-    onSuccess: invalidateCategories,
+    // Not awaited: the caller starts the row's collapse once the mutation
+    // resolves, before the refetch drops the row.
+    onSuccess: () => {
+      void invalidateCategories()
+    },
   })
 
   // One call per category, like the other lists: the batch stays small and
@@ -204,7 +194,9 @@ export function useCategories(options: UseCategoriesOptions = {}) {
         }
       }
     },
-    onSettled: invalidateCategories,
+    onSettled: () => {
+      void invalidateCategories()
+    },
   })
 
   const setDefaultCategoryMutation = useMutation({
@@ -220,25 +212,17 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     onSuccess: invalidateCategories,
   })
 
-  const total = categories?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const hasCategories = total > 0
-  const isPageOutOfRange =
-    !isPageControlled && categories != null && page > totalPages
-
-  useEffect(() => {
-    if (isPageControlled || isLoadingCategories || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
-    // replaceListParams is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingCategories, isPageControlled, isPageOutOfRange, totalPages])
-
   return {
     categories,
-    isLoadingCategories: isLoadingCategories || isPageOutOfRange,
-    isFetchingCategories: isFetchingCategories || isPageOutOfRange,
-    errorCategories,
-    refetchCategories,
+    total: total ?? 0,
+    categoriesQuery,
+    isLoadingCategories: categoriesQuery.isLoading,
+    isFetchingCategories: categoriesQuery.isFetching,
+    // A failed next page has its own retry in the list footer.
+    errorCategories: categoriesQuery.isFetchNextPageError
+      ? null
+      : categoriesQuery.error,
+    refetchCategories: categoriesQuery.refetch,
 
     permissions,
     isLoadingPermissions,
@@ -249,16 +233,11 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     deleteCategoriesMutation,
     setDefaultCategoryMutation,
 
-    handlePageChange,
     handleSearchChange,
 
-    page,
     limit,
     search,
     searchInput,
-    hasCategories,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    hasCategories: (total ?? 0) > 0,
   }
 }
