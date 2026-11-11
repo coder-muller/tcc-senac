@@ -149,7 +149,11 @@ export function useCategories(options: UseCategoriesOptions = {}) {
 
       return response.data
     },
-    onSuccess: invalidateCategories,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateCategories()
+    },
   })
 
   const updateCategoryMutation = useMutation({
@@ -162,7 +166,11 @@ export function useCategories(options: UseCategoriesOptions = {}) {
 
       return response.data
     },
-    onSuccess: invalidateCategories,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateCategories()
+    },
   })
 
   const deleteCategoryMutation = useMutation({
@@ -217,7 +225,10 @@ export function useCategories(options: UseCategoriesOptions = {}) {
     total: total ?? 0,
     categoriesQuery,
     isLoadingCategories: categoriesQuery.isLoading,
-    isFetchingCategories: categoriesQuery.isFetching,
+    /** The rows belong to the previous search while the new one loads. */
+    isPlaceholderCategories: categoriesQuery.isPlaceholderData,
+    isFetchingCategories:
+      categoriesQuery.isFetching && !categoriesQuery.isFetchingNextPage,
     // A failed next page has its own retry in the list footer.
     errorCategories: categoriesQuery.isFetchNextPageError
       ? null
