@@ -204,6 +204,13 @@
       "when": 1794400689685,
       "tag": "0028_auth_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794401149257,
+      "tag": "0029_audit_search_trgm",
+      "breakpoints": true
     }
   ]
 }

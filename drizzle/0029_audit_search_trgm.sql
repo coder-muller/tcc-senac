@@ -1,0 +1,3 @@
+CREATE INDEX "audit_logs_search_actorName_idx" ON "audit_logs" USING gin (lower(public.immutable_unaccent("actor_name")) gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "audit_logs_search_actorEmail_idx" ON "audit_logs" USING gin (lower(public.immutable_unaccent("actor_email")) gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "audit_logs_search_entityLabel_idx" ON "audit_logs" USING gin (lower(public.immutable_unaccent("entity_label")) gin_trgm_ops);
