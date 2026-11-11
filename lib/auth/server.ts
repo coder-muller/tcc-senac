@@ -9,6 +9,7 @@ import { ac, organizationRoles } from "@/lib/auth/permissions"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { env } from "@/lib/env"
+import { DICEBEAR_LOGO_PREFIX } from "@/lib/organizations/default-organization-logo"
 import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
 import { deleteObjectsWithPrefix } from "@/lib/storage/objects"
 import { deleteOwnedOrganizations } from "@/server/account/delete-owned-organizations"
@@ -82,14 +83,23 @@ export const auth = betterAuth({
       }
 
       const data = "data" in body ? body.data : undefined
+      const createLogo = "logo" in body ? body.logo : undefined
       const setsImage = ctx.path === "/update-user" && "image" in body
       const setsLogo =
         ctx.path === "/organization/update" &&
         typeof data === "object" &&
         data !== null &&
         "logo" in data
+      // createOrganization starts every company with a random DiceBear logo.
+      const createsWithLogo =
+        ctx.path === "/organization/create" &&
+        createLogo != null &&
+        !(
+          typeof createLogo === "string" &&
+          createLogo.startsWith(DICEBEAR_LOGO_PREFIX)
+        )
 
-      if (setsImage || setsLogo) {
+      if (setsImage || setsLogo || createsWithLogo) {
         throw new APIError("BAD_REQUEST", {
           message: "A imagem só pode ser alterada pelo envio de arquivo",
         })

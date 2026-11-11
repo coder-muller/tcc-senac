@@ -1,3 +1,5 @@
+export const DICEBEAR_LOGO_PREFIX = "https://api.dicebear.com/10.x/"
+
 const DICEBEAR_STYLES = ["squircles", "glass", "waves", "blobs"] as const
 
 export function createDefaultOrganizationLogo() {
@@ -5,5 +7,5 @@ export function createDefaultOrganizationLogo() {
     DICEBEAR_STYLES[Math.floor(Math.random() * DICEBEAR_STYLES.length)] ??
     "squircles"
 
-  return `https://api.dicebear.com/10.x/${style}/svg?seed=${crypto.randomUUID()}`
+  return `${DICEBEAR_LOGO_PREFIX}${style}/svg?seed=${crypto.randomUUID()}`
 }
