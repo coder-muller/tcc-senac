@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm"
 
+import { isPlatformAdmin } from "@/lib/auth/role-can"
 import { requireFreshPlatformAdmin } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { users } from "@/lib/db/schema"
@@ -31,13 +32,18 @@ export async function deleteAdminUser(
   }
 
   const [user] = await db
-    .select({ id: users.id })
+    .select({ id: users.id, role: users.role })
     .from(users)
     .where(eq(users.id, parsed.data.userId))
     .limit(1)
 
   if (!user) {
     return { error: "Usuário não encontrado" }
+  }
+
+  // Platform admins cannot act on each other.
+  if (isPlatformAdmin(user)) {
+    return { error: "Não é possível excluir outro administrador" }
   }
 
   try {

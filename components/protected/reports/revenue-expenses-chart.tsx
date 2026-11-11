@@ -27,11 +27,11 @@ import {
 } from "@/lib/reports/series"
 import { cn } from "@/lib/utils"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
-import { Skeleton } from "@/components/ui/skeleton"
 
 import { ReportsSeriesEmptyState } from "./empty-state"
 import { ReportsErrorState } from "./error-state"
 import { ReportGroupToggle } from "./report-group-toggle"
+import { RevenueExpensesPlotSkeleton } from "./revenue-expenses-chart-skeleton"
 
 function SeriesLegend() {
   return (
@@ -88,23 +88,6 @@ function monthAxisTicks(dates: string[]) {
       day === 25
     )
   })
-}
-
-function ChartPlotSkeleton() {
-  return (
-    <div className="flex flex-col gap-8">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-9 w-48" />
-          <Skeleton className="h-4 w-40" />
-        </div>
-        <Skeleton className="h-5 w-48" />
-      </div>
-      <Skeleton className="h-[260px] w-full" />
-      <Skeleton className="h-4 w-44" />
-    </div>
-  )
 }
 
 function SeriesHeader({
@@ -198,7 +181,7 @@ export function RevenueExpensesChart({ enabled }: RevenueExpensesChartProps) {
       aria-label="Receitas x despesas"
       className="flex flex-col gap-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7"
     >
-      {!series && !errorSeries ? <ChartPlotSkeleton /> : null}
+      {!series && !errorSeries ? <RevenueExpensesPlotSkeleton /> : null}
 
       {errorSeries ? (
         <ReportsErrorState

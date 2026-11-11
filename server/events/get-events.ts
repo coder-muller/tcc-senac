@@ -4,15 +4,11 @@ import { and, asc, eq, gt, isNull, lt, sql } from "drizzle-orm"
 
 import type { CalendarEvent } from "@/lib/calendar"
 import { db } from "@/lib/db"
-import {
-  customers,
-  eventInstallments,
-  events,
-  transactions,
-} from "@/lib/db/schema"
+import { customers, events, transactions } from "@/lib/db/schema"
 
 import { requireEventAccess } from "./event-access"
 import { getEventsSchema, type GetEventsInput } from "./event-schema"
+import { eventInstallmentStats } from "./installment-stats"
 import { mapCalendarEvent } from "./map-event"
 
 export async function getEvents(
@@ -36,40 +32,7 @@ export async function getEvents(
   const { from, to } = result.data
   const { organizationId } = context.data
 
-  const installmentStats = db
-    .select({
-      eventId: eventInstallments.eventId,
-      installmentTotal: sql<number>`count(*)`
-        .mapWith(Number)
-        .as("installment_total"),
-      installmentPaid: sql<number>`count(${transactions.id})`
-        .mapWith(Number)
-        .as("installment_paid"),
-      installmentTotalAmount:
-        sql<string>`coalesce(sum(${eventInstallments.amount}), 0)`.as(
-          "installment_total_amount"
-        ),
-      installmentPaidAmount:
-        sql<string>`coalesce(sum(${transactions.amount}), 0)`.as(
-          "installment_paid_amount"
-        ),
-      // A session carries exactly one installment, whose number is its
-      // position inside the package; read only when the event has a series.
-      sessionNumber: sql<number>`min(${eventInstallments.number})`
-        .mapWith(Number)
-        .as("session_number"),
-      sessionCount: sql<number>`min(${eventInstallments.totalCount})`
-        .mapWith(Number)
-        .as("session_count"),
-    })
-    .from(eventInstallments)
-    .leftJoin(
-      transactions,
-      eq(transactions.installmentId, eventInstallments.id)
-    )
-    .where(eq(eventInstallments.organizationId, organizationId))
-    .groupBy(eventInstallments.eventId)
-    .as("installment_stats")
+  const installmentStats = eventInstallmentStats()
 
   const rows = await db
     .select({
@@ -112,7 +75,7 @@ export async function getEvents(
         isNull(transactions.installmentId)
       )
     )
-    .leftJoin(installmentStats, eq(installmentStats.eventId, events.id))
+    .leftJoinLateral(installmentStats, sql`true`)
     .where(
       and(
         eq(events.organizationId, organizationId),

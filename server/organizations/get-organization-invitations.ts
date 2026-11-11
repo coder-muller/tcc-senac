@@ -1,9 +1,8 @@
 "use server"
 
 import { and, count, desc, eq, gt, ilike } from "drizzle-orm"
-import { headers } from "next/headers"
 
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { db } from "@/lib/db"
 import { invitations, users } from "@/lib/db/schema"
 
@@ -30,17 +29,7 @@ export async function getOrganizationInvitations(
     return { error: context.error }
   }
 
-  const requestHeaders = await headers()
-
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { invitation: ["create"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { invitation: ["create"] })) {
     return { error: "Você não tem permissão para ver convites" }
   }
 

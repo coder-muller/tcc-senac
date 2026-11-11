@@ -127,6 +127,7 @@ export function CustomerPaymentPayDialog({
   onSubmit,
   isSubmitting,
   form,
+  canEditAmount,
 }: {
   payment: CustomerPayment | null
   isOpen: boolean
@@ -134,6 +135,8 @@ export function CustomerPaymentPayDialog({
   onSubmit: (data: InstallmentPayFormValues) => void | Promise<void>
   isSubmitting: boolean
   form: UseFormReturn<InstallmentPayFormValues>
+  /** Paying another value rewrites the installment, which needs the transaction permission. */
+  canEditAmount: boolean
 }) {
   const isMobile = useIsMobile()
   const formId = useId()
@@ -166,7 +169,9 @@ export function CustomerPaymentPayDialog({
           <ResponsiveDialogTitle>Registrar pagamento</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {payment
-              ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
+              ? canEditAmount
+                ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
+                : `${describePayment(payment)}.`
               : "Informe a data, o valor e o método de pagamento."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
@@ -201,8 +206,8 @@ export function CustomerPaymentPayDialog({
               <AmountField
                 form={form}
                 label="Valor"
-                disabled={isSubmitting}
-                autoFocus={!isMobile}
+                disabled={isSubmitting || !canEditAmount}
+                autoFocus={!isMobile && canEditAmount}
               />
             </div>
 
@@ -383,10 +388,13 @@ export function CustomerPaymentEditDialog({
   onSubmit,
   isSubmitting,
   form,
+  canEditAmount,
 }: {
   payment: CustomerPayment | null
   isOpen: boolean
   onClose: () => void
+  /** Changing the amount needs the transaction permission; the server enforces it. */
+  canEditAmount: boolean
   onSubmit: (data: InstallmentEditFormValues) => void | Promise<void>
   isSubmitting: boolean
   form: UseFormReturn<InstallmentEditFormValues>
@@ -457,8 +465,8 @@ export function CustomerPaymentEditDialog({
               <AmountField
                 form={form}
                 label="Valor"
-                disabled={isSubmitting}
-                autoFocus={!isMobile}
+                disabled={isSubmitting || !canEditAmount}
+                autoFocus={!isMobile && canEditAmount}
               />
             </div>
 
