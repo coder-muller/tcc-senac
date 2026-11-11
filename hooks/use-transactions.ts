@@ -299,7 +299,10 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the page starts the rows' exit before the refetch drops them.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
   const hasTransactions = (total ?? 0) > 0

@@ -170,7 +170,10 @@ function useCustomerActions() {
 
       return response.data
     },
-    onSuccess: invalidateAfterDelete,
+    // Not awaited: the page starts the rows' exit before the refetch drops them.
+    onSuccess: () => {
+      void invalidateAfterDelete()
+    },
   })
 
   return {
