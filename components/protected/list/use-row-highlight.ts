@@ -85,6 +85,9 @@ export function useRowHighlight<TData>(
     },
     /** For `ListTable`'s `rowClassName` (combine with `cn` if it has one). */
     rowClassName: (row: TData) =>
-      getRowId(row) === highlightId ? "animate-row-highlight" : undefined,
+      // Only once the dialog has closed, so the flash isn't spent behind it.
+      isSettled && getRowId(row) === highlightId
+        ? "animate-row-highlight"
+        : undefined,
   }
 }
