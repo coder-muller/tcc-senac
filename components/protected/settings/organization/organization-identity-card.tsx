@@ -5,19 +5,17 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { DiceIcon } from "@hugeicons/core-free-icons"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { useUpdateOrganization } from "@/hooks/use-organization-settings"
-import { createDefaultOrganizationLogo } from "@/lib/organizations/default-organization-logo"
 import {
   updateOrganizationSchema,
   type OrganizationDetails,
   type UpdateOrganizationInput,
 } from "@/server/organizations/organization-schema"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { AvatarEditor } from "@/components/protected/avatars/avatar-editor"
+import { AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import {
@@ -28,12 +26,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 
 function getInitials(name: string) {
@@ -46,9 +38,10 @@ function getInitials(name: string) {
 }
 
 /**
- * Name and logo in one card, laid out like the account's profile: the avatar
- * on top previews what the fields will save, so a pasted URL or a rolled logo
- * shows up before anyone commits to it.
+ * Name and logo in one card, laid out like the account's profile. The name
+ * goes through Salvar; the logo does not: the avatar (or "Enviar logo", the
+ * dice, "Remover") changes it at once, since a photo is uploaded and stored
+ * the moment it is cropped.
  */
 export function OrganizationIdentityCard({
   organization,
@@ -62,22 +55,15 @@ export function OrganizationIdentityCard({
 
   const form = useForm<UpdateOrganizationInput>({
     resolver: zodResolver(updateOrganizationSchema),
-    defaultValues: {
-      name: organization.name,
-      logo: organization.logo ?? "",
-    },
+    defaultValues: { name: organization.name },
   })
 
   useEffect(() => {
-    form.reset({ name: organization.name, logo: organization.logo ?? "" })
+    form.reset({ name: organization.name })
   }, [organization, form])
 
-  const [watchedName, watchedLogo] = useWatch({
-    control: form.control,
-    name: ["name", "logo"],
-  })
+  const watchedName = useWatch({ control: form.control, name: "name" })
   const previewName = watchedName?.trim() || organization.name
-  const previewLogo = watchedLogo?.trim() ?? ""
 
   const isSaving = updateOrganization.isPending
   const isDirty = form.formState.isDirty
@@ -87,7 +73,7 @@ export function OrganizationIdentityCard({
     updateOrganization.mutate(data, {
       onSuccess: (result) => {
         toast.success("Empresa atualizada")
-        form.reset({ name: result.name, logo: result.logo ?? "" })
+        form.reset({ name: result.name })
         router.refresh()
       },
       onError: (error) => {
@@ -102,26 +88,30 @@ export function OrganizationIdentityCard({
     <Card className="gap-0 py-0">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <CardContent className="gap-6 py-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="size-14 after:rounded-full">
-              {previewLogo ? <AvatarImage src={previewLogo} alt="" /> : null}
+          <AvatarEditor
+            target="organization"
+            src={organization.logo}
+            canEdit={canUpdate}
+            allowRandomize
+            avatarClassName="size-14 after:rounded-full"
+            uploadLabel="Enviar logo"
+            fallback={
               <AvatarFallback className="bg-foreground text-base font-semibold text-background">
                 {getInitials(previewName)}
               </AvatarFallback>
-            </Avatar>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="truncate font-medium">{previewName}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {organization.slug}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                No Moment desde{" "}
-                {format(organization.createdAt, "MMMM 'de' yyyy", {
-                  locale: ptBR,
-                })}
-              </p>
-            </div>
-          </div>
+            }
+          >
+            <p className="truncate font-medium">{previewName}</p>
+            <p className="truncate text-sm text-muted-foreground">
+              {organization.slug}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              No Moment desde{" "}
+              {format(organization.createdAt, "MMMM 'de' yyyy", {
+                locale: ptBR,
+              })}
+            </p>
+          </AvatarEditor>
 
           <FieldGroup className="gap-5">
             <Controller
@@ -142,47 +132,6 @@ export function OrganizationIdentityCard({
                   ) : (
                     <FieldDescription>
                       Aparece para todos os membros, no seletor de empresas.
-                    </FieldDescription>
-                  )}
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="logo"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="organization-logo">Logo</FieldLabel>
-                  <InputGroup>
-                    <InputGroupInput
-                      {...field}
-                      value={field.value ?? ""}
-                      id="organization-logo"
-                      type="url"
-                      placeholder="https://exemplo.com/logo.png"
-                      disabled={isDisabled}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupButton
-                        type="button"
-                        size="icon-xs"
-                        disabled={isDisabled}
-                        aria-label="Gerar logo aleatório"
-                        onClick={() => {
-                          field.onChange(createDefaultOrganizationLogo())
-                        }}
-                      >
-                        <HugeiconsIcon icon={DiceIcon} strokeWidth={2} />
-                      </InputGroupButton>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  {fieldState.invalid ? (
-                    <FieldError errors={[fieldState.error]} />
-                  ) : (
-                    <FieldDescription>
-                      Cole o endereço de uma imagem ou gere um logo aleatório.
                     </FieldDescription>
                   )}
                 </Field>

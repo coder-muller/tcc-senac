@@ -8,7 +8,8 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { socialProviders } from "@/components/auth/social-providers"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { AvatarEditor } from "@/components/protected/avatars/avatar-editor"
+import { AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import {
@@ -80,22 +81,24 @@ export function ProfileCard({
     <Card className="gap-0 py-0">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <CardContent className="gap-6 py-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="size-12">
-              {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+          <AvatarEditor
+            target="user"
+            src={user.image}
+            avatarClassName="size-12"
+            uploadLabel="Alterar foto"
+            fallback={
               <AvatarFallback className="text-sm font-medium">
                 {getInitials(user.name)}
               </AvatarFallback>
-            </Avatar>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="truncate font-medium">{user.name}</p>
-              <ConnectedVia />
-              <p className="text-xs text-muted-foreground">
-                No Moment desde{" "}
-                {format(user.createdAt, "MMMM 'de' yyyy", { locale: ptBR })}
-              </p>
-            </div>
-          </div>
+            }
+          >
+            <p className="truncate font-medium">{user.name}</p>
+            <ConnectedVia />
+            <p className="text-xs text-muted-foreground">
+              No Moment desde{" "}
+              {format(user.createdAt, "MMMM 'de' yyyy", { locale: ptBR })}
+            </p>
+          </AvatarEditor>
 
           <FieldGroup className="gap-5">
             <Controller
