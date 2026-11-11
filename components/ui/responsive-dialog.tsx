@@ -142,13 +142,22 @@ function sameBar(
   )
 }
 
-function ResponsiveDialogTopBar({ bar }: { bar: ResponsiveDialogBar }) {
+function ResponsiveDialogTopBar({
+  bar,
+  closing,
+}: {
+  bar: ResponsiveDialogBar
+  closing: boolean
+}) {
   const { title, submit, onBack, pending } = bar
   const submitPending = submit.pending ?? false
 
   return (
     <div
       data-slot="responsive-dialog-bar"
+      // The held bar carries the handlers of its last open render, so it
+      // takes no taps while the sheet slides away.
+      inert={closing}
       className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 pb-2"
     >
       {onBack ? (
@@ -176,7 +185,7 @@ function ResponsiveDialogTopBar({ bar }: { bar: ResponsiveDialogBar }) {
           Cancelar
         </DrawerClose>
       )}
-      <DrawerTitle className="max-w-[45vw] truncate text-center">
+      <DrawerTitle className="line-clamp-2 max-w-[45vw] text-center leading-tight text-balance">
         {title}
       </DrawerTitle>
       <Button
@@ -226,7 +235,9 @@ function ResponsiveDialogContent({
       {...(props as DrawerPrimitive.Popup.Props)}
     >
       <ResponsiveDialogBarContext.Provider value={Boolean(bar)}>
-        {bar ? <ResponsiveDialogTopBar bar={bar} /> : null}
+        {bar ? (
+          <ResponsiveDialogTopBar bar={bar} closing={open === false} />
+        ) : null}
         <div
           data-slot="responsive-dialog-body"
           className={cn(
