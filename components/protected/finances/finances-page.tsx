@@ -19,7 +19,9 @@ import {
 import { maskBRL } from "@/lib/masks"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
+import { useRowHighlight } from "@/components/protected/list/use-row-highlight"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,6 +58,8 @@ import {
   Wallet01Icon,
   FilterRemoveIcon,
 } from "@hugeicons/core-free-icons"
+
+const getTransactionId = (transaction: TransactionListItem) => transaction.id
 
 const NO_BUSY_TRANSACTIONS: ReadonlySet<string> = new Set()
 
@@ -107,6 +111,7 @@ function emptyFormValues(from?: string, to?: string): TransactionFormValues {
 export function FinancesPage() {
   const {
     transactions,
+    transactionsQuery,
     isLoadingTransactions,
     isFetchingTransactions,
     errorTransactions,
@@ -122,15 +127,10 @@ export function FinancesPage() {
     createTransactionMutation,
     updateTransactionMutation,
     deleteTransactionsMutation,
-    handlePageChange,
     handleSearchChange,
     handleTypeChange,
     handleSortChange,
     handlePeriodChange,
-    hasNextPage,
-    hasPreviousPage,
-    page,
-    limit,
     search,
     searchInput,
     type,
@@ -159,8 +159,8 @@ export function FinancesPage() {
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // Selection survives paging but not a new search, filter, sort or period:
-  // those change which rows the selection was about.
+  // Selection survives scrolling but not a new search, filter, sort or
+  // period: those change which rows the selection was about.
   const filtersKey = JSON.stringify([search, type, sort, from, to])
   const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
 
@@ -176,7 +176,7 @@ export function FinancesPage() {
   >(() => new Map())
 
   const unseenTransactions =
-    transactions?.data.filter(
+    transactions?.filter(
       (transaction) => transactionsById.get(transaction.id) !== transaction
     ) ?? []
 
@@ -212,6 +212,16 @@ export function FinancesPage() {
     deleteTransactionsMutation.isPending,
     deleteTransactionsMutation.variables,
   ])
+
+  // One motion for both trees (table and phone list) so they collapse together.
+  const motion = useRowMotion(transactions, getTransactionId, filtersKey)
+  const { highlight, onOpenChangeComplete, rowClassName } = useRowHighlight(
+    transactions,
+    getTransactionId,
+    filtersKey,
+    isDialogOpen,
+    motion.enter
+  )
 
   const handleOpenCreateDialog = useCallback(() => {
     setSelectedTransaction(null)
@@ -280,7 +290,7 @@ export function FinancesPage() {
         })
         toast.success("Transação atualizada")
       } else {
-        await createTransactionMutation.mutateAsync({
+        const created = await createTransactionMutation.mutateAsync({
           type: data.type,
           description: data.description,
           occurredOn: data.occurredOn,
@@ -289,6 +299,7 @@ export function FinancesPage() {
           paymentMethod: data.paymentMethod,
         })
         toast.success("Transação criada")
+        highlight(created.id)
       }
       resetDialog()
     } catch (error) {
@@ -310,25 +321,25 @@ export function FinancesPage() {
       return
     }
 
-    deleteTransactionsMutation.mutate(
-      deleteTarget.map((transaction) => transaction.id),
-      {
-        onSuccess: () => {
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.success(
-            count === 1
-              ? "Transação excluída"
-              : `${count} transações foram excluídas`
-          )
-        },
-        onError: (error) => {
-          toast.error(
-            getErrorMessage(error, "Não foi possível excluir as transações")
-          )
-        },
-      }
-    )
+    const ids = deleteTarget.map((transaction) => transaction.id)
+
+    deleteTransactionsMutation.mutate(ids, {
+      onSuccess: () => {
+        motion.exit(ids)
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        toast.success(
+          count === 1
+            ? "Transação excluída"
+            : `${count} transações foram excluídas`
+        )
+      },
+      onError: (error) => {
+        toast.error(
+          getErrorMessage(error, "Não foi possível excluir as transações")
+        )
+      },
+    })
   }
 
   function handleClearFilters() {
@@ -504,9 +515,13 @@ export function FinancesPage() {
             ) : (
               <ListCard>
                 <FinancesTable
-                  transactions={transactions?.data}
+                  transactions={motion.rows}
                   isLoading={isLoadingPermissions || isLoadingTransactions}
-                  isFetching={isFetchingTransactions}
+                  // Loading the next page must not dim the rows on screen.
+                  isFetching={
+                    isFetchingTransactions &&
+                    !transactionsQuery.isFetchingNextPage
+                  }
                   sort={sort}
                   canUpdate={canUpdate}
                   canDelete={canDelete}
@@ -516,19 +531,10 @@ export function FinancesPage() {
                   onEdit={handleOpenEditDialog}
                   onDelete={handleRequestDelete}
                   emptyState={emptyState}
+                  motion={motion}
+                  rowClassName={rowClassName}
+                  footer={<ListLoadMore query={transactionsQuery} />}
                 />
-
-                {transactions ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={transactions.total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    itemLabel="transações"
-                  />
-                ) : null}
               </ListCard>
             )}
           </div>
@@ -542,6 +548,7 @@ export function FinancesPage() {
         isSubmitting={isSubmitting}
         selectedTransaction={selectedTransaction}
         form={form}
+        onOpenChangeComplete={onOpenChangeComplete}
       />
 
       <DeleteItemsDialog

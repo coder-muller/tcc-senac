@@ -57,6 +57,8 @@ type TransactionsDialogProps = {
   isSubmitting: boolean
   selectedTransaction: TransactionListItem | null
   form: UseFormReturn<TransactionFormValues>
+  /** Fires once the close animation has finished. */
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function TransactionsDialog({
@@ -66,6 +68,7 @@ export function TransactionsDialog({
   isSubmitting,
   selectedTransaction,
   form,
+  onOpenChangeComplete,
 }: TransactionsDialogProps) {
   const isMobile = useIsMobile()
   const handleSave = useCallback(() => {
@@ -88,6 +91,7 @@ export function TransactionsDialog({
   return (
     <ResponsiveDialog
       open={isOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
           eventDetails.cancel()
