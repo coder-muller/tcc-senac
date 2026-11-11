@@ -10,13 +10,9 @@ import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 import { toWallClock } from "@/lib/timezone"
 import { optionalPaymentMethodSchema } from "@/server/transactions/transaction-schema"
 
-import { updateEventSchema } from "./event-schema"
+import { dateSchema, updateEventSchema } from "./event-schema"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
-
-const dateSchema = z.coerce
-  .date("Data inválida")
-  .refine((value) => !Number.isNaN(value.getTime()), "Data inválida")
 
 const dateOnlySchema = z
   .string()
