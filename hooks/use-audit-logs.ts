@@ -190,7 +190,7 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     logsQuery,
     total: total ?? 0,
     isLoadingLogs: logsQuery.isLoading,
-    isFetchingLogs: logsQuery.isFetching,
+    isFetchingLogs: logsQuery.isFetching && !logsQuery.isFetchingNextPage,
     // A failed next page has its own retry in the list footer.
     errorLogs: logsQuery.isFetchNextPageError ? null : logsQuery.error,
     refetchLogs: logsQuery.refetch,

@@ -157,7 +157,7 @@ export function useAdminOrganizations() {
     total,
     query,
     isLoadingOrganizations: query.isLoading,
-    isFetchingOrganizations: query.isFetching,
+    isFetchingOrganizations: query.isFetching && !query.isFetchingNextPage,
     errorOrganizations: query.error,
     refetchOrganizations: query.refetch,
 

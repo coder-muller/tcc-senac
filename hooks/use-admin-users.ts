@@ -256,7 +256,7 @@ export function useAdminUsers() {
     total,
     query,
     isLoadingUsers: query.isLoading,
-    isFetchingUsers: query.isFetching,
+    isFetchingUsers: query.isFetching && !query.isFetchingNextPage,
     errorUsers: query.error,
     refetchUsers: query.refetch,
 

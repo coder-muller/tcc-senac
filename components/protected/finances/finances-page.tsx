@@ -486,7 +486,9 @@ export function FinancesPage() {
         </div>
 
         <p role="status" className="sr-only">
-          {isFetchingTransactions && transactions
+          {isFetchingTransactions &&
+          transactions &&
+          !transactionsQuery.isFetchingNextPage
             ? "Atualizando transações…"
             : ""}
         </p>

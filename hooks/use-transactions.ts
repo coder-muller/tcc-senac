@@ -273,7 +273,11 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
   const updateTransactionMutation = useMutation({
@@ -286,7 +290,11 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
   const deleteTransactionsMutation = useMutation({
