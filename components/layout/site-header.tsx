@@ -118,7 +118,7 @@ export function SiteHeader({
 
         {/* A quiet signature on the far edge: muted and at the trail's size,
             so it never competes with the page name. */}
-        <div className="ml-auto flex shrink-0 items-center gap-2 pl-3 text-sm font-medium text-muted-foreground">
+        <div className="ml-auto hidden shrink-0 items-center gap-2 pl-3 text-sm font-medium text-muted-foreground lg:flex">
           <span>{siteName}</span>
           <LogoIcon className="size-4" />
         </div>
