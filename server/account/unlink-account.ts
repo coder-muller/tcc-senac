@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth/server"
-import { requireFreshApiSession } from "@/lib/auth/session"
+import { requireOwnFreshApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { accounts } from "@/lib/db/schema"
 
@@ -19,7 +19,7 @@ export async function unlinkAccount(
     return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" }
   }
 
-  const session = await requireFreshApiSession(
+  const session = await requireOwnFreshApiSession(
     "Por segurança, entre novamente antes de desconectar um método"
   )
 
@@ -29,7 +29,7 @@ export async function unlinkAccount(
 
   try {
     const linked = await db
-      .select({ id: accounts.id })
+      .select({ id: accounts.id, providerId: accounts.providerId })
       .from(accounts)
       .where(eq(accounts.userId, session.user.id))
 
@@ -37,9 +37,17 @@ export async function unlinkAccount(
       return { error: "Conecte outro método antes de desconectar este" }
     }
 
+    const target = linked.find(
+      (account) => account.providerId === parsed.data.providerId
+    )
+
+    if (!target) {
+      return { error: "Método de login não encontrado" }
+    }
+
     await auth.api.unlinkAccount({
       headers: await headers(),
-      body: { providerId: parsed.data.providerId },
+      body: { accountId: target.id },
     })
 
     return { data: { success: true } }
