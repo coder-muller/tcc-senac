@@ -104,6 +104,7 @@ function CropBody({
   const controllerRef = useRef<AbortController | null>(null)
   const pointersRef = useRef(new Map<number, { x: number; y: number }>())
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null)
+  const savingRef = useRef(false)
 
   const update = useCallback(
     (change: (current: AvatarCrop) => AvatarCrop) => {
@@ -113,6 +114,7 @@ function CropBody({
   )
 
   useEffect(() => {
+    savingRef.current = isSaving
     onLockedChange(isSaving)
   }, [isSaving, onLockedChange])
 
@@ -144,6 +146,7 @@ function CropBody({
 
     function onWheel(event: WheelEvent) {
       event.preventDefault()
+      if (savingRef.current) return
       update((current) => ({
         ...current,
         zoom: current.zoom * Math.exp(-event.deltaY * 0.0015),
@@ -156,6 +159,8 @@ function CropBody({
   }, [update])
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (isSaving) return
+
     event.currentTarget.setPointerCapture(event.pointerId)
     pointersRef.current.set(event.pointerId, {
       x: event.clientX,
@@ -176,7 +181,7 @@ function CropBody({
     const pointers = pointersRef.current
     const previous = pointers.get(event.pointerId)
 
-    if (!previous || stageSize === 0) return
+    if (isSaving || !previous || stageSize === 0) return
 
     const next = { x: event.clientX, y: event.clientY }
     pointers.set(event.pointerId, next)
@@ -210,6 +215,8 @@ function CropBody({
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (isSaving) return
+
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-KEY_STEP, 0],
       ArrowRight: [KEY_STEP, 0],
@@ -274,11 +281,13 @@ function CropBody({
   }
 
   const imageSize = getImageStageSize(source, crop.zoom)
+  // Once the PUT is done only finalizing is left, and that cannot be aborted.
+  const finalizing = isSaving && progress >= 100
   const saveLabel =
     isSaving && progress > 0 && progress < 100
       ? `Enviando ${progress}%`
       : isSaving
-        ? "Salvando"
+        ? "Salvando…"
         : text.save
 
   return (
@@ -295,11 +304,14 @@ function CropBody({
           ref={stageRef}
           role="group"
           aria-label={text.stage}
+          aria-describedby="avatar-stage-hint"
+          data-base-ui-swipe-ignore=""
           tabIndex={isSaving ? -1 : 0}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
           onPointerCancel={onPointerEnd}
+          onLostPointerCapture={onPointerEnd}
           onKeyDown={onKeyDown}
           className="relative mx-auto aspect-square w-full max-w-72 cursor-grab touch-none overflow-hidden rounded-xl bg-muted outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing data-[saving=true]:pointer-events-none"
           data-saving={isSaving}
@@ -321,6 +333,9 @@ function CropBody({
             className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)] ring-1 ring-white/70 ring-inset"
           />
         </div>
+        <p id="avatar-stage-hint" className="sr-only">
+          Use as setas para mover e + ou − para ampliar.
+        </p>
 
         <div className="flex items-center gap-3 text-muted-foreground">
           <HugeiconsIcon
@@ -353,6 +368,7 @@ function CropBody({
         <Button
           type="button"
           variant="outline"
+          disabled={finalizing}
           onClick={() => {
             if (isSaving) controllerRef.current?.abort()
             else onClose()

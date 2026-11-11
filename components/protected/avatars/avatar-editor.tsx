@@ -60,18 +60,25 @@ export function AvatarEditor({
   const { remove, randomize } = useAvatarUpload(target)
   const inputRef = useRef<HTMLInputElement>(null)
   const sourceRef = useRef<AvatarSource | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const mountedRef = useRef(true)
+  const readingRef = useRef(false)
   const [source, setSource] = useState<AvatarSource | null>(null)
   const [isReading, setIsReading] = useState(false)
 
   const busy = isReading || remove.isPending || randomize.isPending
 
   useEffect(() => {
+    mountedRef.current = true
+
     return () => {
+      mountedRef.current = false
       if (sourceRef.current) disposeAvatarSource(sourceRef.current)
     }
   }, [])
 
   function openPicker() {
+    if (readingRef.current) return
     inputRef.current?.click()
   }
 
@@ -81,10 +88,16 @@ export function AvatarEditor({
 
     if (!file) return
 
+    readingRef.current = true
     setIsReading(true)
 
     try {
       const next = await loadAvatarSource(file)
+
+      if (!mountedRef.current) {
+        disposeAvatarSource(next)
+        return
+      }
 
       sourceRef.current = next
       setSource(next)
@@ -95,7 +108,8 @@ export function AvatarEditor({
           : "Não foi possível abrir esta imagem. Envie JPEG, PNG ou WebP."
       )
     } finally {
-      setIsReading(false)
+      readingRef.current = false
+      if (mountedRef.current) setIsReading(false)
     }
   }
 
@@ -104,11 +118,19 @@ export function AvatarEditor({
 
     sourceRef.current = null
     setSource(null)
+    window.requestAnimationFrame(() => {
+      // The outline button is the keyboard route; the avatar is tabIndex -1.
+      const button = uploadButtonRef.current ?? triggerRef.current
+
+      button?.focus()
+    })
 
     if (closing) {
       window.setTimeout(() => disposeAvatarSource(closing), DISPOSE_DELAY_MS)
     }
   }
+
+  const uploadButtonRef = useRef<HTMLButtonElement>(null)
 
   const avatar = (
     <Avatar className={avatarClassName}>
@@ -128,9 +150,11 @@ export function AvatarEditor({
     <div className="flex items-center gap-4">
       {canEdit ? (
         <button
+          ref={triggerRef}
           type="button"
           onClick={openPicker}
-          disabled={busy}
+          tabIndex={-1}
+          disabled={remove.isPending || randomize.isPending}
           aria-label={uploadLabel}
           className="group/trigger relative shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-wait"
         >
@@ -163,10 +187,11 @@ export function AvatarEditor({
         {canEdit ? (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Button
+              ref={uploadButtonRef}
               type="button"
               variant="outline"
               size="xs"
-              disabled={busy}
+              disabled={remove.isPending || randomize.isPending}
               onClick={openPicker}
             >
               <HugeiconsIcon

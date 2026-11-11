@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { accountKeys } from "@/hooks/use-account"
+import { membersKeys } from "@/hooks/members-keys"
 import { organizationSettingsKeys } from "@/hooks/organization-settings-keys"
 import { isAbortError, putFile } from "@/lib/storage/put-file"
 import type {
@@ -37,6 +38,10 @@ const copy = {
   },
 } as const
 
+function throwIfAborted(signal: AbortSignal) {
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError")
+}
+
 function unwrap<T>(response: { data: T } | { error: string }) {
   if ("error" in response) {
     throw new Error(response.error)
@@ -56,6 +61,9 @@ export function useAvatarUpload(target: AvatarTarget) {
   const text = copy[target]
 
   function onChanged() {
+    if (target === "user") {
+      void queryClient.invalidateQueries({ queryKey: membersKeys.all })
+    }
     void queryClient.invalidateQueries({
       queryKey:
         target === "user"
@@ -68,6 +76,8 @@ export function useAvatarUpload(target: AvatarTarget) {
   const upload = useMutation({
     mutationFn: async ({ blob, onProgress, signal }: AvatarUploadInput) => {
       const contentType = blob.type as AvatarContentType
+
+      throwIfAborted(signal)
       const { url, key } = unwrap(
         await createAvatarUploadUrl({ target, contentType, size: blob.size })
       )
@@ -77,6 +87,8 @@ export function useAvatarUpload(target: AvatarTarget) {
       })
 
       await putFile(url, file, contentType, onProgress, signal)
+
+      throwIfAborted(signal)
 
       return unwrap(await finalizeAvatar({ target, key })).image
     },
