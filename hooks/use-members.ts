@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { useInfiniteList } from "@/hooks/use-infinite-list"
 import { resetActiveOrganizationQueries } from "@/hooks/use-organizations"
+import { useRowHighlight } from "@/components/protected/list/use-row-highlight"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 import { cancelInvitation } from "@/server/organizations/cancel-invitation"
 import { getMembers } from "@/server/organizations/get-members"
 import { getOrganizationInvitations } from "@/server/organizations/get-organization-invitations"
@@ -23,6 +21,7 @@ import type {
   MemberRoleFilter,
   MemberSort,
   OrganizationInvitation,
+  OrganizationMember,
   PaginatedResult,
   UpdateMemberRoleInput,
 } from "@/server/organizations/organization-schema"
@@ -33,8 +32,6 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300
 
-export const PAGE_SIZE = 20
-
 export const membersKeys = {
   all: ["members"] as const,
   lists: () => ["members", "list"] as const,
@@ -42,8 +39,6 @@ export const membersKeys = {
     search: string
     roles: MemberRoleFilter[]
     sort: MemberSort
-    page: number
-    limit: number
   }) => ["members", "list", params] as const,
 }
 
@@ -56,34 +51,14 @@ type MembersListParams = {
   q?: string
   roles?: MemberRoleFilter[]
   sort?: MemberSort
-  page?: number
 }
 
-function flattenPages<T>(
-  pages: PaginatedResult<T>[] | undefined
-): PaginatedResult<T> | undefined {
-  if (!pages || pages.length === 0) return undefined
+type ListPage<T> = PaginatedResult<T> & { page: number; limit: number }
 
-  return {
-    data: pages.flatMap((page) => page.data),
-    total: pages[0]?.total ?? 0,
-  }
-}
-
-function getNextPageParam<T>(
-  lastPage: PaginatedResult<T>,
-  allPages: PaginatedResult<T>[]
-) {
-  const loaded = allPages.reduce((sum, page) => sum + page.data.length, 0)
-  if (loaded >= lastPage.total) return undefined
-  return allPages.length + 1
-}
-
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
-}
+const selectMembers = (page: ListPage<OrganizationMember>) => page.data
+const getMemberId = (member: OrganizationMember) => member.id
+const selectInvitations = (page: ListPage<OrganizationInvitation>) => page.data
+const getInvitationId = (invitation: OrganizationInvitation) => invitation.id
 
 function parseSearch(value: string | null): string {
   return value?.trim() ?? ""
@@ -124,11 +99,10 @@ export function useMembers() {
   const queryClient = useQueryClient()
   const searchParams = useSearchParams()
 
-  const limit = PAGE_SIZE
   const search = parseSearch(searchParams.get("q"))
   const roles = parseRoles(searchParams.get("roles"))
   const sort = parseSort(searchParams.get("sort"))
-  const page = parsePage(searchParams.get("page"))
+  const filtersKey = JSON.stringify([search, roles, sort])
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -140,18 +114,13 @@ export function useMembers() {
 
   // The History API skips the RSC round trip: `useSearchParams` picks the
   // change up at once and the query refetches while the previous rows stay
-  // on screen. Paging earns a history entry; search, filter and sort only
-  // rewrite the current one.
-  function replaceListParams(
-    next: MembersListParams,
-    { push = Object.keys(next).every((key) => key === "page") } = {}
-  ) {
+  // on screen. Search, filter and sort only rewrite the current entry.
+  function replaceListParams(next: MembersListParams) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextRoles = next.roles !== undefined ? next.roles : roles
     const nextSort = next.sort !== undefined ? next.sort : sort
-    const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
@@ -163,17 +132,13 @@ export function useMembers() {
     if (nextSort !== "name") params.set("sort", nextSort)
     else params.delete("sort")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old links may still carry a page number.
+    params.delete("page")
 
     const url = new URL(window.location.href)
     url.search = params.toString()
 
-    if (push) {
-      window.history.pushState(null, "", url)
-    } else {
-      window.history.replaceState(null, "", url)
-    }
+    window.history.replaceState(null, "", url)
   }
 
   const replaceListParamsRef = useRef(replaceListParams)
@@ -186,14 +151,14 @@ export function useMembers() {
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
       // Through the ref: a filter or sort picked while the timer ran must
       // not be undone by the snapshot this effect closed over.
-      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -204,31 +169,30 @@ export function useMembers() {
   }, [searchInput])
 
   const {
-    data: members,
-    isLoading: isLoadingMembers,
-    isFetching: isFetchingMembers,
-    isPlaceholderData: isPlaceholderMembers,
-    error: errorMembers,
-    refetch: refetchMembers,
-  } = useQuery({
-    queryKey: membersKeys.list({ search, roles, sort, page, limit }),
-    queryFn: async () => {
+    query,
+    rows: loadedMembers,
+    total,
+  } = useInfiniteList({
+    queryKey: membersKeys.list({ search, roles, sort }),
+    fetchPage: async (page) => {
       const response = await getMembers({
         search,
         roles,
         sort,
         page,
-        limit,
+        limit: LIST_PAGE_SIZE,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
+      return "error" in response
+        ? response
+        : { ...response, page, limit: LIST_PAGE_SIZE }
     },
-    placeholderData: keepPreviousData,
+    getNextPageParam: nextPageFromTotal,
+    select: selectMembers,
+    getId: getMemberId,
   })
+
+  const motion = useRowMotion(loadedMembers, getMemberId, filtersKey)
 
   function invalidateMembers() {
     queryClient.invalidateQueries({ queryKey: membersKeys.all })
@@ -239,20 +203,16 @@ export function useMembers() {
   }
 
   function handleRolesChange(value: MemberRoleFilter[]) {
-    replaceListParams({ roles: value, page: 1 })
+    replaceListParams({ roles: value })
   }
 
   function handleSortChange(value: MemberSort) {
-    replaceListParams({ sort: value, page: 1 })
+    replaceListParams({ sort: value })
   }
 
   // Sort is a preference, not a filter; clearing leaves it alone.
   function clearListFilters() {
-    replaceListParams({ q: "", roles: [...memberRoleFilters], page: 1 })
-  }
-
-  function handlePageChange(nextPage: number) {
-    replaceListParams({ page: nextPage })
+    replaceListParams({ q: "", roles: [...memberRoleFilters] })
   }
 
   const updateMemberRoleMutation = useMutation({
@@ -278,6 +238,8 @@ export function useMembers() {
         }
       }
     },
+    // The rows collapse while the refetch below drops them.
+    onSuccess: (_data, ids) => motion.exit(ids),
     onSettled: invalidateMembers,
   })
 
@@ -299,85 +261,75 @@ export function useMembers() {
     },
   })
 
-  const total = members?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  // Placeholder rows carry the previous query's total; clamping on it
-  // would rewrite a URL the user just restored with Back.
-  const isPageOutOfRange =
-    members != null && !isPlaceholderMembers && page > totalPages
-
-  useEffect(() => {
-    if (isLoadingMembers || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages }, { push: false })
-    // replaceListParams is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingMembers, isPageOutOfRange, totalPages])
-
   return {
-    members,
-    isLoadingMembers: isLoadingMembers || isPageOutOfRange,
-    isFetchingMembers: isFetchingMembers || isPageOutOfRange,
-    isPlaceholderMembers,
-    errorMembers,
-    refetchMembers,
+    membersQuery: query,
+    // Loaded members, including the ones still collapsing.
+    members: motion.rows,
+    loadedMembers,
+    total,
+    motion,
+    isLoadingMembers: query.isLoading,
+    // A next-page fetch has its own footer; only refetches dim the rows.
+    isFetchingMembers: query.isFetching && !query.isFetchingNextPage,
+    errorMembers: query.isFetchNextPageError ? null : query.error,
+    refetchMembers: query.refetch,
 
     updateMemberRoleMutation,
     removeMembersMutation,
     leaveOrganizationMutation,
 
-    handlePageChange,
     handleSearchChange,
     handleRolesChange,
     handleSortChange,
     clearListFilters,
 
-    page,
-    limit,
+    filtersKey,
     search,
     searchInput,
     roles,
     sort,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
   }
 }
 
-export function useInvitations(options?: { enabled?: boolean }) {
+export function useInvitations(options?: {
+  enabled?: boolean
+  /** Whether the invite dialog is open, so a created row waits for it. */
+  isDialogOpen?: boolean
+}) {
   const queryClient = useQueryClient()
   const enabled = options?.enabled ?? true
+  const isDialogOpen = options?.isDialogOpen ?? false
 
   const {
-    data,
-    isLoading: isLoadingInvitations,
-    isFetching: isFetchingInvitations,
-    isFetchingNextPage: isFetchingNextInvitationsPage,
-    isFetchNextPageError: isFetchNextInvitationsPageError,
-    error: errorInvitations,
-    refetch: refetchInvitations,
-    fetchNextPage: fetchNextInvitationsPage,
-    hasNextPage: hasNextInvitationsPage,
-  } = useInfiniteQuery({
+    query,
+    rows: loadedInvitations,
+    total,
+  } = useInfiniteList({
     queryKey: invitationsKeys.list(),
-    queryFn: async ({ pageParam }) => {
+    fetchPage: async (page) => {
       const response = await getOrganizationInvitations({
-        page: pageParam,
-        limit: PAGE_SIZE,
+        page,
+        limit: LIST_PAGE_SIZE,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
+      return "error" in response
+        ? response
+        : { ...response, page, limit: LIST_PAGE_SIZE }
     },
-    initialPageParam: 1,
-    getNextPageParam,
+    getNextPageParam: nextPageFromTotal,
+    select: selectInvitations,
+    getId: getInvitationId,
     enabled,
   })
 
-  const invitations: PaginatedResult<OrganizationInvitation> | undefined =
-    flattenPages(data?.pages)
+  const motion = useRowMotion(loadedInvitations, getInvitationId, "invitations")
+  const { highlight, onOpenChangeComplete, rowClassName } = useRowHighlight(
+    loadedInvitations,
+    getInvitationId,
+    "invitations",
+    isDialogOpen,
+    motion.enter
+  )
 
   function invalidateInvitations() {
     queryClient.invalidateQueries({ queryKey: invitationsKeys.all })
@@ -393,7 +345,10 @@ export function useInvitations(options?: { enabled?: boolean }) {
 
       return response.data
     },
-    onSuccess: invalidateInvitations,
+    onSuccess: (data) => {
+      highlight(data.invitationId)
+      invalidateInvitations()
+    },
   })
 
   const cancelInvitationMutation = useMutation({
@@ -406,18 +361,23 @@ export function useInvitations(options?: { enabled?: boolean }) {
 
       return response.data
     },
-    onSuccess: invalidateInvitations,
+    onSuccess: (_data, { invitationId }) => {
+      motion.exit([invitationId])
+      invalidateInvitations()
+    },
   })
 
   return {
-    invitations,
-    isLoadingInvitations,
-    isFetchingInvitations,
-    isFetchingNextInvitationsPage,
-    errorInvitations: isFetchNextInvitationsPageError ? null : errorInvitations,
-    refetchInvitations,
-    fetchNextInvitationsPage,
-    hasNextInvitationsPage: hasNextInvitationsPage ?? false,
+    invitationsQuery: query,
+    invitations: motion.rows,
+    total,
+    motion,
+    onOpenChangeComplete,
+    rowClassName,
+    isLoadingInvitations: query.isLoading,
+    isFetchingInvitations: query.isFetching && !query.isFetchingNextPage,
+    errorInvitations: query.isFetchNextPageError ? null : query.error,
+    refetchInvitations: query.refetch,
 
     inviteMemberMutation,
     cancelInvitationMutation,

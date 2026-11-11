@@ -46,15 +46,27 @@ type InviteMemberDialogProps = {
   onInvite: (input: InviteMemberInput) => Promise<void>
   isPending: boolean
   hotkeysEnabled?: boolean
+  onOpenChange?: (open: boolean) => void
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function InviteMemberDialog({
   onInvite,
   isPending,
   hotkeysEnabled = true,
+  onOpenChange,
+  onOpenChangeComplete,
 }: InviteMemberDialogProps) {
   const isMobile = useIsMobile()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpenState] = useState(false)
+
+  const setIsOpen = useCallback(
+    (open: boolean) => {
+      setIsOpenState(open)
+      onOpenChange?.(open)
+    },
+    [onOpenChange]
+  )
   const form = useForm<InviteMemberInput>({
     resolver: zodResolver(inviteMemberSchema),
     defaultValues: emptyInviteValues,
@@ -64,13 +76,13 @@ export function InviteMemberDialog({
 
   const handleOpen = useCallback(() => {
     setIsOpen(true)
-  }, [])
+  }, [setIsOpen])
 
   const handleClose = useCallback(() => {
     if (isSubmitting) return
     setIsOpen(false)
     form.reset(emptyInviteValues)
-  }, [form, isSubmitting])
+  }, [form, isSubmitting, setIsOpen])
 
   const onSubmit = useCallback(
     async (data: InviteMemberInput) => {
@@ -83,7 +95,7 @@ export function InviteMemberDialog({
         toast.error(getErrorMessage(error, "Não foi possível criar o convite"))
       }
     },
-    [form, onInvite]
+    [form, onInvite, setIsOpen]
   )
 
   const handleSave = useCallback(() => {
@@ -124,6 +136,7 @@ export function InviteMemberDialog({
 
       <ResponsiveDialog
         open={isOpen}
+        onOpenChangeComplete={onOpenChangeComplete}
         onOpenChange={(open, eventDetails) => {
           if (!open && isSubmitting) {
             eventDetails.cancel()
