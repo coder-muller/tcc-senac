@@ -107,6 +107,7 @@ export const customerAnamnesis = pgTable(
   },
   (table) => [
     index("customer_anamnesis_organizationId_idx").on(table.organizationId),
+    index("customer_anamnesis_updatedByUserId_idx").on(table.updatedByUserId),
   ]
 )
 

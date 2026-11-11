@@ -54,6 +54,9 @@ export const customerDocuments = pgTable(
       table.organizationId,
       table.historyId
     ),
+    index("customer_documents_customerId_idx").on(table.customerId),
+    index("customer_documents_historyId_idx").on(table.historyId),
+    index("customer_documents_createdByUserId_idx").on(table.createdByUserId),
     index("customer_documents_search_label_idx").using(
       "gin",
       sql`lower(public.immutable_unaccent(${table.label})) gin_trgm_ops`

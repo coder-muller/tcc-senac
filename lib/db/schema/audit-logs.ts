@@ -29,10 +29,19 @@ export const auditLogs = pgTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [
-    index("audit_logs_organizationId_createdAt_idx").on(
+    // Matches the paginated list's ORDER BY.
+    index("audit_logs_organizationId_createdAt_id_idx").on(
       table.organizationId,
-      table.createdAt
+      table.createdAt.desc(),
+      table.id.desc()
     ),
+    // The level filter is a closed list of actions.
+    index("audit_logs_organizationId_action_createdAt_idx").on(
+      table.organizationId,
+      table.action,
+      table.createdAt.desc()
+    ),
+    index("audit_logs_actorUserId_idx").on(table.actorUserId),
   ]
 )
 

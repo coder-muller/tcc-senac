@@ -71,9 +71,12 @@ export const transactions = pgTable(
       .notNull(),
   },
   (table) => [
-    index("transactions_organizationId_occurredOn_idx").on(
+    // Matches the list's ORDER BY, so a page reads the index in order.
+    index("transactions_organizationId_occurredOn_createdAt_id_idx").on(
       table.organizationId,
-      table.occurredOn
+      table.occurredOn.desc(),
+      table.createdAt.desc(),
+      table.id.desc()
     ),
     index("transactions_organizationId_type_idx").on(
       table.organizationId,
@@ -91,6 +94,12 @@ export const transactions = pgTable(
       table.organizationId,
       table.customerId
     ),
+    // FK-led indexes: the org-led ones above cannot serve the referential
+    // actions (SET NULL / CASCADE / RESTRICT) that filter by these columns alone.
+    index("transactions_customerId_idx").on(table.customerId),
+    index("transactions_categoryId_idx").on(table.categoryId),
+    index("transactions_eventId_idx").on(table.eventId),
+    index("transactions_createdByUserId_idx").on(table.createdByUserId),
     uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
     index("transactions_search_description_idx").using(
       "gin",
