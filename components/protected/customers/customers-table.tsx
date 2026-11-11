@@ -12,6 +12,7 @@ import {
   customersColumnClassName,
 } from "./customers-skeleton"
 import { ListTable } from "@/components/protected/list/list-table"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 export type CustomersTableProps = {
   customers: CustomerListItem[] | undefined
@@ -25,6 +26,9 @@ export type CustomersTableProps = {
   onEdit: (customer: CustomerListItem) => void
   onDelete: (customers: CustomerListItem[]) => void
   emptyState: React.ReactNode
+  rowMotion: { motionOf: (id: string) => RowMotion | undefined }
+  rowClassName?: (customer: CustomerListItem) => string | undefined
+  footer?: React.ReactNode
 }
 
 export function CustomersTable({
@@ -39,6 +43,9 @@ export function CustomersTable({
   onEdit,
   onDelete,
   emptyState,
+  rowMotion,
+  rowClassName,
+  footer,
 }: CustomersTableProps) {
   const router = useRouter()
 
@@ -72,6 +79,9 @@ export function CustomersTable({
       hiddenColumnIds={showActions ? [] : ["actions"]}
       skeletonRows={<CustomersSkeletonRows showActions={showActions} />}
       emptyState={emptyState}
+      rowMotion={rowMotion}
+      rowClassName={rowClassName}
+      footer={footer}
       onRowClick={(customer) => router.push(`/customers/${customer.id}/agenda`)}
     />
   )
