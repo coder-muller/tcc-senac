@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
+import dynamic from "next/dynamic"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { addDays, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -26,13 +27,11 @@ import {
 import { eventsOverlappingDay, groupDayAgenda } from "@/lib/dashboard/agenda"
 import { parseBRLAmount, toDateValue } from "@/lib/formatters"
 import { cn } from "@/lib/utils"
-import { CalendarEventDialog } from "@/components/protected/calendar/calendar-event-dialog"
 import {
   CalendarEventPaymentDialog,
   type EventPaymentSubmit,
 } from "@/components/protected/calendar/calendar-event-payment-dialog"
 import { useCalendarNow } from "@/components/protected/calendar/use-calendar-now"
-import { WelcomeGuide } from "@/components/protected/guide/welcome-guide"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -49,6 +48,24 @@ import {
 import { DashboardTomorrowPeek } from "./dashboard-tomorrow-peek"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Add01Icon } from "@hugeicons/core-free-icons"
+
+// Neither shows on first paint: the guide only for a first visit, the event
+// dialog only once someone opens it. `motion` and the date picker stay out of
+// the dashboard's first load.
+const WelcomeGuide = dynamic(
+  () =>
+    import("@/components/protected/guide/welcome-guide").then(
+      (mod) => mod.WelcomeGuide
+    ),
+  { ssr: false }
+)
+const CalendarEventDialog = dynamic(
+  () =>
+    import("@/components/protected/calendar/calendar-event-dialog").then(
+      (mod) => mod.CalendarEventDialog
+    ),
+  { ssr: false }
+)
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -512,6 +529,14 @@ export function DashboardPage({
     onRemoveInstallments: handleRemoveInstallments,
     onDeleteSeries: handleDeleteSeries,
   }
+  // Fetch the dialog's chunk on its first open and keep it mounted afterwards,
+  // so closing still plays the exit animation.
+  const [eventDialogMounted, setEventDialogMounted] = useState(false)
+
+  if (isDialogOpen && !eventDialogMounted) {
+    setEventDialogMounted(true)
+  }
+
   const isSubmitting =
     form.formState.isSubmitting ||
     createEventMutation.isPending ||
@@ -628,14 +653,16 @@ export function DashboardPage({
         </div>
       )}
 
-      <CalendarEventDialog
-        isOpen={isDialogOpen}
-        onClose={resetDialog}
-        onSubmit={handleSubmit}
-        isSubmitting={isSubmitting}
-        selectedEvent={selectedEvent}
-        form={form}
-      />
+      {eventDialogMounted ? (
+        <CalendarEventDialog
+          isOpen={isDialogOpen}
+          onClose={resetDialog}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+          selectedEvent={selectedEvent}
+          form={form}
+        />
+      ) : null}
       <CalendarEventPaymentDialog
         isOpen={isPaymentDialogOpen}
         onClose={resetPaymentDialog}
