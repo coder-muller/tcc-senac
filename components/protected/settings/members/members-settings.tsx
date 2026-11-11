@@ -14,7 +14,7 @@ import {
   type UpdateMemberRoleInput,
 } from "@/server/organizations/organization-schema"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -74,17 +74,15 @@ export function MembersSettings() {
   const currentRole = permissions?.currentRole ?? ""
 
   const {
+    membersQuery,
     members,
+    loadedMembers,
+    motion: membersMotion,
     isLoadingMembers,
     isFetchingMembers,
-    isPlaceholderMembers,
     errorMembers,
     refetchMembers,
-    page,
-    limit,
-    hasNextPage,
-    hasPreviousPage,
-    handlePageChange,
+    filtersKey,
     search,
     searchInput,
     roles,
@@ -98,13 +96,16 @@ export function MembersSettings() {
     leaveOrganizationMutation,
   } = useMembers()
 
-  const invitationsState = useInvitations({ enabled: canInvite })
+  const [isInviteOpen, setIsInviteOpen] = useState(false)
+  const invitationsState = useInvitations({
+    enabled: canInvite,
+    isDialogOpen: isInviteOpen,
+  })
 
   const [deleteTarget, setDeleteTarget] = useState<OrganizationMember[]>([])
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  const filtersKey = JSON.stringify([search, roles, sort])
   const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
 
   if (filtersKey !== previousFiltersKey) {
@@ -117,7 +118,7 @@ export function MembersSettings() {
   >(() => new Map())
 
   const unseenMembers =
-    members?.data.filter((member) => membersById.get(member.id) !== member) ??
+    loadedMembers?.filter((member) => membersById.get(member.id) !== member) ??
     []
 
   if (unseenMembers.length > 0) {
@@ -304,7 +305,7 @@ export function MembersSettings() {
       ) : (
         <ListCard>
           <MembersTable
-            members={members?.data}
+            members={members}
             isLoading={isLoadingPermissions || isLoadingMembers}
             isFetching={isFetchingMembers}
             currentMemberId={currentMemberId}
@@ -319,20 +320,9 @@ export function MembersSettings() {
             onRemove={(member) => handleRequestDelete([member])}
             onLeave={handleLeave}
             emptyState={emptyState}
+            rowMotion={membersMotion}
+            footer={<ListLoadMore query={membersQuery} />}
           />
-
-          {members && members.total > 0 ? (
-            <ListPagination
-              page={page}
-              limit={limit}
-              total={members.total}
-              onPageChange={handlePageChange}
-              hasPreviousPage={hasPreviousPage}
-              hasNextPage={hasNextPage}
-              isPlaceholder={isPlaceholderMembers}
-              itemLabel="membros"
-            />
-          ) : null}
         </ListCard>
       )}
     </>
@@ -353,6 +343,8 @@ export function MembersSettings() {
                 onInvite={async (input) => {
                   await invitationsState.inviteMemberMutation.mutateAsync(input)
                 }}
+                onOpenChange={setIsInviteOpen}
+                onOpenChangeComplete={invitationsState.onOpenChangeComplete}
                 isPending={invitationsState.inviteMemberMutation.isPending}
                 hotkeysEnabled={!isOverlayOpen}
               />
@@ -401,8 +393,8 @@ export function MembersSettings() {
                         data-icon="inline-start"
                       />
                       Convites
-                      {invitationsState.invitations != null
-                        ? ` (${invitationsState.invitations.total})`
+                      {invitationsState.total != null
+                        ? ` (${invitationsState.total})`
                         : null}
                     </TabsTrigger>
                   </TabsList>
@@ -417,29 +409,19 @@ export function MembersSettings() {
                   <TabsContent value="invitations" className="outline-none">
                     <InvitationsList
                       invitations={invitationsState.invitations}
+                      total={invitationsState.total}
+                      query={invitationsState.invitationsQuery}
+                      motion={invitationsState.motion}
+                      rowClassName={invitationsState.rowClassName}
                       isLoading={invitationsState.isLoadingInvitations}
                       isFetching={invitationsState.isFetchingInvitations}
-                      isFetchingNextPage={
-                        invitationsState.isFetchingNextInvitationsPage
-                      }
                       error={invitationsState.errorInvitations}
-                      hasNextPage={invitationsState.hasNextInvitationsPage}
-                      onLoadMore={() => {
-                        void invitationsState
-                          .fetchNextInvitationsPage()
-                          .then((result) => {
-                            if (result.error) {
-                              toast.error(result.error.message)
-                            }
-                          })
-                      }}
                       onRetry={() => void invitationsState.refetchInvitations()}
                       canCancel={canInvite}
                       onCancel={(invitationId) => {
-                        const invitation =
-                          invitationsState.invitations?.data.find(
-                            (item) => item.id === invitationId
-                          )
+                        const invitation = invitationsState.invitations?.find(
+                          (item) => item.id === invitationId
+                        )
 
                         invitationsState.cancelInvitationMutation.mutate(
                           { invitationId },

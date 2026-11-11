@@ -5,6 +5,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
+import { cn } from "@/lib/utils"
 import { documentTypeLabel } from "@/lib/customers/documents"
 import { formatFileSize } from "@/lib/formatters"
 import { DocumentLabel } from "@/components/protected/customers/customer-document-label"
@@ -12,6 +13,7 @@ import { CustomerDocumentThumb } from "@/components/protected/customers/customer
 import { CustomerDocumentsRowActions } from "@/components/protected/customers/customer-documents-row-actions"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
@@ -20,8 +22,6 @@ const columnHelper = createColumnHelper<
   typeof listTableFeatures,
   OrganizationStorageDocument
 >()
-
-const SKELETON_ROWS = 5
 
 // Shared with the skeleton rows so they swap in place once data lands.
 // Size stays on every width: this screen exists to compare file sizes.
@@ -67,7 +67,7 @@ export function buildStorageColumns({
     columnHelper.display(
       selectColumnDef<OrganizationStorageDocument>({
         canSelect: canDelete,
-        allLabel: "Selecionar todos os arquivos da página",
+        allLabel: "Selecionar todos os arquivos carregados",
         rowLabel: (document) => `Selecionar ${document.label}`,
       })
     ),
@@ -173,39 +173,93 @@ export function buildStorageColumns({
   ])
 }
 
+// Varied bar widths so the placeholder reads as rows of different content.
+const SKELETON_WIDTHS = [
+  {
+    file: "w-40",
+    sub: "w-24",
+    customer: "w-28",
+    type: "w-12",
+    size: "w-16",
+    date: "w-20",
+  },
+  {
+    file: "w-32",
+    sub: "w-20",
+    customer: "w-24",
+    type: "w-10",
+    size: "w-14",
+    date: "w-24",
+  },
+  {
+    file: "w-48",
+    sub: "w-28",
+    customer: "w-32",
+    type: "w-12",
+    size: "w-12",
+    date: "w-20",
+  },
+  {
+    file: "w-36",
+    sub: "w-24",
+    customer: "w-20",
+    type: "w-10",
+    size: "w-16",
+    date: "w-24",
+  },
+  {
+    file: "w-44",
+    sub: "w-20",
+    customer: "w-28",
+    type: "w-12",
+    size: "w-14",
+    date: "w-20",
+  },
+  {
+    file: "w-28",
+    sub: "w-28",
+    customer: "w-24",
+    type: "w-10",
+    size: "w-12",
+    date: "w-24",
+  },
+] as const
+
 export function StorageSkeletonRows({
   showActions = true,
 }: {
   showActions?: boolean
 }) {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  return SKELETON_WIDTHS.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={storageColumnClassName.select}>
+      <TableCell className={cn("py-3", storageColumnClassName.select)}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={storageColumnClassName.file}>
+      <TableCell className={cn("py-3", storageColumnClassName.file)}>
         <div className="flex items-center gap-3">
           <Skeleton className="size-9 rounded-lg" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-40" />
-            <Skeleton className="h-3 w-24" />
+          <div className="flex h-9 flex-col justify-center gap-1.5">
+            <Skeleton className={cn("h-3.5", widths.file)} />
+            <Skeleton className={cn("h-3 md:hidden", widths.sub)} />
           </div>
         </div>
       </TableCell>
-      <TableCell className={storageColumnClassName.customer}>
-        <Skeleton className="h-3.5 w-28" />
+      <TableCell className={cn("py-3", storageColumnClassName.customer)}>
+        <Skeleton className={cn("h-3.5", widths.customer)} />
       </TableCell>
-      <TableCell className={storageColumnClassName.type}>
-        <Skeleton className="h-3.5 w-12" />
+      <TableCell className={cn("py-3", storageColumnClassName.type)}>
+        <Skeleton className={cn("h-3.5", widths.type)} />
       </TableCell>
-      <TableCell className={storageColumnClassName.size}>
-        <Skeleton className="h-3.5 w-16" />
+      <TableCell className={cn("py-3", storageColumnClassName.size)}>
+        <Skeleton className={cn("h-3.5", widths.size)} />
       </TableCell>
-      <TableCell className={storageColumnClassName.date}>
-        <Skeleton className="h-3.5 w-20" />
+      <TableCell className={cn("py-3", storageColumnClassName.date)}>
+        <Skeleton className={cn("h-3.5", widths.date)} />
       </TableCell>
       {showActions ? (
-        <TableCell className={storageColumnClassName.actions} />
+        <TableCell className={cn("py-3", storageColumnClassName.actions)}>
+          <SkeletonRowMenu />
+        </TableCell>
       ) : null}
     </TableRow>
   ))

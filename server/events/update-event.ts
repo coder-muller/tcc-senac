@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm"
 import type { CalendarEvent } from "@/lib/calendar"
 import { createConfirmationToken } from "@/lib/confirmations/token"
 import { db } from "@/lib/db"
-import { events, transactions } from "@/lib/db/schema"
+import { eventInstallments, events, transactions } from "@/lib/db/schema"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
 import { publishRealtime } from "@/server/realtime/publish-realtime"
@@ -115,6 +115,33 @@ export async function updateEvent(
       }
     }
 
+    // Customer tabs read the customer copied onto each installment, so the
+    // installments have to follow the event; one cannot be left without a
+    // customer, so removing it first needs the plan gone.
+    let installmentsMoved = false
+
+    if (changedCustomer) {
+      const [installment] = await tx
+        .select({ id: eventInstallments.id })
+        .from(eventInstallments)
+        .where(
+          and(
+            eq(eventInstallments.eventId, existing.id),
+            eq(eventInstallments.organizationId, context.data.organizationId)
+          )
+        )
+        .limit(1)
+
+      if (installment && !nextCustomerId) {
+        return {
+          ok: false as const,
+          error: "Remova o parcelamento antes de tirar o cliente do evento",
+        }
+      }
+
+      installmentsMoved = Boolean(installment)
+    }
+
     const overlap = await assertEventDoesNotOverlap(tx, {
       organizationId: context.data.organizationId,
       start: result.data.start,
@@ -159,6 +186,18 @@ export async function updateEvent(
       }
     }
 
+    if (installmentsMoved && nextCustomerId) {
+      await tx
+        .update(eventInstallments)
+        .set({ customerId: nextCustomerId, updatedAt: new Date() })
+        .where(
+          and(
+            eq(eventInstallments.eventId, existing.id),
+            eq(eventInstallments.organizationId, context.data.organizationId)
+          )
+        )
+    }
+
     if (existing.seriesId) {
       await followSessionDueDate(tx, {
         organizationId: context.data.organizationId,
@@ -175,7 +214,7 @@ export async function updateEvent(
       })
     }
 
-    return { ok: true as const, data: row, existing }
+    return { ok: true as const, data: row, existing, installmentsMoved }
   })
 
   if (!outcome.ok) {
@@ -196,7 +235,10 @@ export async function updateEvent(
   // A session stays owed after it changes, so the payment views follow.
   publishRealtime({
     organizationId: context.data.organizationId,
-    topics: outcome.data.seriesId ? ["events", "transactions"] : ["events"],
+    topics:
+      outcome.data.seriesId || outcome.installmentsMoved
+        ? ["events", "transactions"]
+        : ["events"],
   })
 
   return {

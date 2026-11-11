@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useId, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -61,6 +61,7 @@ export function OrganizationStorageLimitDialog({
   onOpenChange,
 }: OrganizationStorageLimitDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const mutation = useUpdateAdminStorageLimit()
   const [value, setValue] = useState(() =>
     toGigabytes(organization.storageLimitBytes)
@@ -121,7 +122,19 @@ export function OrganizationStorageLimitDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent
+        className="sm:max-w-md"
+        bar={{
+          title: "Limite de armazenamento",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: mutation.isPending,
+            disabled: mutation.isPending,
+          },
+          pending: mutation.isPending,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Limite de armazenamento</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -129,7 +142,11 @@ export function OrganizationStorageLimitDialog({
             Acima do limite, novos envios são recusados.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form
+          id={formId}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-6"
+        >
           <Field data-invalid={error ? true : undefined}>
             <FieldLabel htmlFor="storage-limit">Limite</FieldLabel>
             <FieldContent>

@@ -10,27 +10,21 @@ import {
   getTableColumns,
   sql,
 } from "drizzle-orm"
-import type { PgColumn } from "drizzle-orm/pg-core"
 
 import { db } from "@/lib/db"
 import { categories, transactions } from "@/lib/db/schema"
+import { searchContains } from "@/server/search/search-term"
 
 import { requireCategoryAccess } from "./category-access"
 import {
-  type CategoryListItem,
+  type CategoriesPage,
   getCategoriesSchema,
   type GetCategoriesInput,
-  type PaginatedResult,
 } from "./category-schema"
-
-function ilikeContains(column: PgColumn, value: string) {
-  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
-}
 
 export async function getCategories(
   input: GetCategoriesInput
-): Promise<PaginatedResult<CategoryListItem> | { error: string }> {
+): Promise<CategoriesPage | { error: string }> {
   const result = getCategoriesSchema.safeParse(input)
 
   if (!result.success) {
@@ -51,7 +45,7 @@ export async function getCategories(
   const filters = [eq(categories.organizationId, context.data.organizationId)]
 
   if (search) {
-    filters.push(ilikeContains(categories.name, search))
+    filters.push(searchContains(categories.name, search))
   }
 
   const where = and(...filters)
@@ -99,5 +93,7 @@ export async function getCategories(
       transactionCount: Number(row.transactionCount),
     })),
     total: totalRows[0]?.total ?? 0,
+    page,
+    limit,
   }
 }

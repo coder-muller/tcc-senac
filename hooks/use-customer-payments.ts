@@ -1,12 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
   customerPaymentFilters,
@@ -14,6 +8,8 @@ import {
   type CustomerPayment,
   type CustomerPaymentTotals,
 } from "@/lib/payments"
+import { scheduleInvalidation } from "@/hooks/realtime-invalidation"
+import { useInfiniteList } from "@/hooks/use-infinite-list"
 import { eventsKeys } from "@/hooks/use-events"
 import { transactionsKeys } from "@/hooks/use-transactions"
 import { deleteEventInstallment } from "@/server/events/delete-event-installment"
@@ -27,9 +23,11 @@ import { createCustomerPayment } from "@/server/payments/create-customer-payment
 import { deleteCustomerPayment } from "@/server/payments/delete-customer-payment"
 import { getCustomerPayments } from "@/server/payments/get-customer-payments"
 import { getCustomerPaymentTotals } from "@/server/payments/get-customer-payment-totals"
-import { CUSTOMER_PAYMENTS_PAGE_SIZE } from "@/server/payments/payment-schema"
 import { getTransactionPermissions } from "@/server/transactions/get-transaction-permissions"
 import type { CreateCustomerPaymentInput } from "@/server/payments/customer-payment-schema"
+
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 
 import { paymentsKeys } from "./payments-keys"
 import { useListSearchParams } from "./use-list-search-params"
@@ -54,6 +52,17 @@ function revivePayment(payment: CustomerPayment): CustomerPayment {
     seriesStart: payment.seriesStart ? new Date(payment.seriesStart) : null,
   }
 }
+
+type PaymentsPage = {
+  data: CustomerPayment[]
+  total: number
+  page: number
+  limit: number
+}
+
+// Module-level, so the flattened rows stay memoized across renders.
+const selectPayments = (page: PaymentsPage) => page.data
+const getPaymentId = (payment: CustomerPayment) => payment.id
 
 export type PayPaymentVariables = {
   id: string
@@ -90,12 +99,18 @@ export function useCustomerPayments(
     sorts: customerPaymentSorts,
     defaultSort: "status",
   })
-  const { search, filter: status, sort, page } = list
-  const limit = CUSTOMER_PAYMENTS_PAGE_SIZE
+  const { search, filter: status, sort } = list
+  // The filters of the list: motion and the page's selection start over when
+  // it changes.
+  const listKey = JSON.stringify([search, status, sort])
 
-  const listQuery = useQuery({
-    queryKey: paymentsKeys.list(customerId, { search, status, sort, page }),
-    queryFn: async () => {
+  const {
+    query: listQuery,
+    rows,
+    total,
+  } = useInfiniteList({
+    queryKey: paymentsKeys.list(customerId, { search, status, sort }),
+    fetchPage: async (page): Promise<PaymentsPage | { error: string }> => {
       const response = await getCustomerPayments({
         customerId,
         today,
@@ -103,33 +118,24 @@ export function useCustomerPayments(
         sort,
         search: search || undefined,
         page,
-        limit,
+        limit: LIST_PAGE_SIZE,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
+      if ("error" in response) return response
 
       return {
         data: response.data.map(revivePayment),
         total: response.total,
+        page,
+        limit: LIST_PAGE_SIZE,
       }
     },
-    placeholderData: keepPreviousData,
-    staleTime: PAYMENTS_STALE_TIME_MS,
+    getNextPageParam: nextPageFromTotal,
+    select: selectPayments,
+    getId: getPaymentId,
   })
 
-  const total = listQuery.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const isPageOutOfRange =
-    listQuery.data != null && !listQuery.isPlaceholderData && page > totalPages
-
-  useEffect(() => {
-    if (!isPageOutOfRange) return
-    list.clampPage(totalPages)
-    // clampPage is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when the range changes
-  }, [isPageOutOfRange, totalPages])
+  const motion = useRowMotion(rows, getPaymentId, listKey)
 
   const totalsQuery = useQuery({
     queryKey: paymentsKeys.totals(customerId, search),
@@ -186,9 +192,12 @@ export function useCustomerPayments(
 
   /** Payments move money, so events, finances and reports all go stale. */
   function invalidateAll() {
-    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all })
-    void queryClient.invalidateQueries({ queryKey: eventsKeys.all })
-    void queryClient.invalidateQueries({ queryKey: transactionsKeys.all })
+    // Shared scheduler: the realtime echo of this write joins the same round.
+    scheduleInvalidation(queryClient, [
+      paymentsKeys.all,
+      eventsKeys.all,
+      transactionsKeys.all,
+    ])
   }
 
   const createMutation = useMutation({
@@ -259,6 +268,12 @@ export function useCustomerPayments(
     onSuccess: invalidateAll,
   })
 
+  /** Collapses the removed rows, then refreshes so the data drops them. */
+  function settleDelete(ids: string[]) {
+    motion.exit(ids)
+    invalidateAll()
+  }
+
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await deleteEventInstallment({ id })
@@ -269,7 +284,7 @@ export function useCustomerPayments(
 
       return response.data
     },
-    onSuccess: invalidateAll,
+    onSuccess: (_data, id) => settleDelete([id]),
   })
 
   /**
@@ -289,7 +304,7 @@ export function useCustomerPayments(
 
       return response.data
     },
-    onSuccess: invalidateAll,
+    onSuccess: (_data, id) => settleDelete([id]),
   })
 
   const deleteDirectMutation = useMutation({
@@ -305,7 +320,7 @@ export function useCustomerPayments(
 
       return response.data
     },
-    onSuccess: invalidateAll,
+    onSuccess: (_data, variables) => settleDelete([variables.id]),
   })
 
   /**
@@ -328,6 +343,9 @@ export function useCustomerPayments(
         if ("error" in response) {
           throw new Error(response.error)
         }
+
+        // Row by row, so a failure halfway collapses only what is gone.
+        motion.exit([payment.id])
       }
     },
     onSettled: invalidateAll,
@@ -337,14 +355,13 @@ export function useCustomerPayments(
 
   return {
     ...list,
-    payments: listQuery.data?.data,
-    total,
-    limit,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    payments: motion.rows,
+    motion,
+    query: listQuery,
+    listKey,
+    total: total ?? 0,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
-    isPlaceholder: listQuery.isPlaceholderData,
     error: listQuery.error,
     refetch: () => void listQuery.refetch(),
     totals,

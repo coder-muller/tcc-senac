@@ -9,6 +9,8 @@ import { toast } from "sonner"
 
 import { useCategories } from "@/hooks/use-categories"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { useRowHighlight } from "@/components/protected/list/use-row-highlight"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import {
   categoryFormSchema,
   type CategoryFormInput,
@@ -16,7 +18,7 @@ import {
 } from "@/server/categories/category-schema"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
 import { OrganizationPill } from "@/components/protected/settings/shared/organization-pill"
@@ -40,6 +42,10 @@ import { Add01Icon, SearchIcon, Tag01Icon } from "@hugeicons/core-free-icons"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
+}
+
+function getCategoryId(category: CategoryListItem) {
+  return category.id
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -66,6 +72,7 @@ export function CategoriesSettings() {
 
   const {
     categories,
+    categoriesQuery,
     isLoadingCategories,
     isFetchingCategories,
     errorCategories,
@@ -77,12 +84,7 @@ export function CategoriesSettings() {
     deleteCategoryMutation,
     deleteCategoriesMutation,
     setDefaultCategoryMutation,
-    handlePageChange,
     handleSearchChange,
-    hasNextPage,
-    hasPreviousPage,
-    page,
-    limit,
     search,
     searchInput,
   } = useCategories()
@@ -92,9 +94,9 @@ export function CategoriesSettings() {
     defaultValues: emptyFormValues,
   })
 
-  // The selection only ever names rows on the page in view, so it resets
-  // whenever the page or the search moves.
-  const listKey = JSON.stringify([search, page])
+  // The selection survives scrolling, so it only resets when the search
+  // moves.
+  const listKey = JSON.stringify([search])
   const [previousListKey, setPreviousListKey] = useState(listKey)
 
   if (listKey !== previousListKey) {
@@ -102,9 +104,17 @@ export function CategoriesSettings() {
     setRowSelection({})
   }
 
+  const motion = useRowMotion(categories, getCategoryId, listKey)
+  const { highlight, onOpenChangeComplete, rowClassName } = useRowHighlight(
+    categories,
+    getCategoryId,
+    listKey,
+    isDialogOpen,
+    motion.enter
+  )
+
   const selectedCategories = useMemo(
-    () =>
-      categories?.data.filter((category) => rowSelection[category.id]) ?? [],
+    () => categories?.filter((category) => rowSelection[category.id]) ?? [],
     [categories, rowSelection]
   )
 
@@ -160,7 +170,8 @@ export function CategoriesSettings() {
         })
         toast.success("Categoria atualizada")
       } else {
-        await createCategoryMutation.mutateAsync(data)
+        const created = await createCategoryMutation.mutateAsync(data)
+        highlight(created.id)
         toast.success("Categoria criada")
       }
       resetDialog()
@@ -181,6 +192,7 @@ export function CategoriesSettings() {
 
     try {
       await deleteCategoryMutation.mutateAsync(categoryId)
+      motion.exit([categoryId])
       toast.success("Categoria excluída")
     } catch (error) {
       toast.error(
@@ -204,29 +216,29 @@ export function CategoriesSettings() {
 
     if (count === 0) return
 
-    deleteCategoriesMutation.mutate(
-      deleteTarget.map((category) => category.id),
-      {
-        onSuccess: () => {
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.success(
-            count === 1
-              ? "Categoria excluída"
-              : `${count} categorias foram excluídas`
-          )
-        },
-        onError: (error) => {
-          // Part of the batch may be gone already; the list refetches, so a
-          // fresh selection beats retrying ids that no longer exist.
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.error(
-            getErrorMessage(error, "Não foi possível excluir as categorias")
-          )
-        },
-      }
-    )
+    const ids = deleteTarget.map((category) => category.id)
+
+    deleteCategoriesMutation.mutate(ids, {
+      onSuccess: () => {
+        motion.exit(ids)
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        toast.success(
+          count === 1
+            ? "Categoria excluída"
+            : `${count} categorias foram excluídas`
+        )
+      },
+      onError: (error) => {
+        // Part of the batch may be gone already; the list refetches, so a
+        // fresh selection beats retrying ids that no longer exist.
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        toast.error(
+          getErrorMessage(error, "Não foi possível excluir as categorias")
+        )
+      },
+    })
   }
 
   async function handleSetDefaultCategory(categoryId: string) {
@@ -347,7 +359,10 @@ export function CategoriesSettings() {
             ) : (
               <ListCard>
                 <CategoriesTable
-                  categories={categories?.data}
+                  categories={motion.rows}
+                  motion={motion}
+                  rowClassName={rowClassName}
+                  footer={<ListLoadMore query={categoriesQuery} />}
                   isLoading={isLoadingPermissions || isLoadingCategories}
                   isFetching={isFetchingCategories}
                   canUpdate={canUpdate}
@@ -361,18 +376,6 @@ export function CategoriesSettings() {
                   onRowSelectionChange={setRowSelection}
                   emptyState={emptyState}
                 />
-
-                {categories ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={categories.total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    itemLabel="categorias"
-                  />
-                ) : null}
               </ListCard>
             )}
           </div>
@@ -400,6 +403,7 @@ export function CategoriesSettings() {
         isSubmitting={isSubmitting}
         selectedCategory={selectedCategory}
         form={form}
+        onOpenChangeComplete={onOpenChangeComplete}
       />
     </>
   )

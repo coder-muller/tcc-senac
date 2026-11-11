@@ -60,20 +60,40 @@
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   /* iOS-like sheet curve (Ionic): rises fast, settles long. */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Tailwind has no duration namespace, so `duration-sidebar` would emit
+     nothing: read it as `duration-(--duration-sidebar)`. Keep in step with
+     SIDEBAR_FOLD_MS in components/ui/sidebar.tsx. */
   --duration-sidebar: 220ms;
   --animate-list-enter: list-enter 0.4s var(--ease-out-strong) both;
   --animate-step-forward: step-forward 180ms var(--ease-out-strong) both;
   --animate-step-back: step-back 180ms var(--ease-out-strong) both;
   --animate-step-fade: step-fade 150ms var(--ease-out-strong) both;
+  /* `rail-fade`'s way in, for what mounts as the sidebar unfolds. */
+  --animate-rail-in: rail-in var(--duration-sidebar) var(--ease-in-out-strong)
+    backwards;
   /* The day bar inks itself in once, left to right, then holds still.
      `backwards` drops the clip when done, so focus rings are never cut. */
   --animate-bar-draw: bar-draw 700ms var(--ease-out-strong) backwards;
   --animate-bar-marker: bar-marker 320ms var(--ease-out-strong) 520ms backwards;
   --animate-rise: rise 300ms var(--ease-out-strong) backwards;
   --animate-quiet-fade: step-fade 300ms var(--ease-out-strong) backwards;
+  /* A status that just changed settles in; rare enough to be noticed. */
+  --animate-badge-in: badge-in 300ms var(--ease-out-strong) backwards;
   /* Onboarding only: each bar of the mark lands like an event dropped on the
      grid. Seen once per account, so it can take its time. */
   --animate-mark-place: mark-place 420ms var(--ease-out-strong) backwards;
+  /* A created row flashes the brand tint, holds, then fades. */
+  --animate-row-highlight: row-highlight 1400ms ease;
+
+  @keyframes row-highlight {
+    0%,
+    45% {
+      background-color: var(--brand-muted);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
 
   @keyframes step-forward {
     from {
@@ -94,6 +114,21 @@
     to {
       opacity: 1;
       translate: 0 0;
+    }
+  }
+
+  @keyframes rail-in {
+    from {
+      opacity: 0;
+      translate: -6px 0;
+      filter: blur(2px);
+    }
+  }
+
+  @keyframes badge-in {
+    from {
+      opacity: 0;
+      scale: 0.9;
     }
   }
 
@@ -324,29 +359,43 @@
 
 @keyframes shimmer {
   from {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 
-/* A band of slightly lighter muted travels across the placeholder. The mix is
-   read off --muted rather than hardcoded, so the sweep survives both themes;
-   with reduced motion it falls back to the pulse it replaces. */
+/* A band of slightly lighter muted travels across the placeholder. The sweep
+   is a pseudo-element moved with a transform, so it stays on the compositor;
+   the mix is read off --muted rather than hardcoded, so it survives both
+   themes. With reduced motion it falls back to the pulse it replaces. */
 @utility skeleton-shimmer {
-  background-image: linear-gradient(
-    100deg,
-    var(--muted) 40%,
-    color-mix(in oklch, var(--muted), var(--foreground) 6%) 50%,
-    var(--muted) 60%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s linear infinite;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in oklch, var(--muted), var(--foreground) 6%) 50%,
+      transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: shimmer 1.8s linear infinite;
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    background-image: none;
     animation: var(--animate-pulse);
+
+    &::after {
+      content: none;
+    }
   }
 }
 
@@ -400,6 +449,31 @@
   }
 }
 
+/* What follows an icon in the sidebar. Folding, it slips back and blurs out
+   before the edge reaches it. Unfolding, it rides the width's own curve and
+   duration, so text gains presence as the room opens and the two read as one
+   gesture. Only the width moves the icons, never this. */
+@utility rail-fade {
+  transition-property: opacity, translate, filter;
+  transition-duration: var(--duration-sidebar);
+  transition-timing-function: var(--ease-in-out-strong);
+
+  [data-collapsible="icon"] & {
+    opacity: 0;
+    translate: -6px 0;
+    filter: blur(2px);
+    transition-duration: 120ms;
+    transition-timing-function: var(--ease-out-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-collapsible="icon"] & {
+      translate: none;
+      filter: none;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -423,6 +497,197 @@
   h3,
   h4 {
     @apply font-heading tracking-tight text-balance;
+  }
+}
+
+/* Row motion. A list row (a table row, or a RowCollapse item) collapses when
+   it leaves and expands when it is created. The .row-collapse grid animates
+   its row track 1fr <-> 0fr and the cell/item animates its padding, so the
+   height follows the content without measuring it. The 200ms here must stay
+   in sync with ROW_MOTION_MS in components/protected/list/use-row-motion.ts. */
+@keyframes row-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes row-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes row-expand {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes row-collapse-out {
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes row-expand-cell {
+  from {
+    padding-block: 0;
+  }
+}
+
+@keyframes empty-pop {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes empty-lift {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+.row-collapse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+
+  & > * {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/* In a table cell the wrapper keeps its content's minimum width. A zero
+   minimum lets the auto table layout squeeze the fixed columns (actions,
+   amounts) below their content, which then spills out past the table edge. */
+td > .row-collapse {
+  grid-template-columns: auto;
+
+  & > * {
+    min-width: auto;
+  }
+}
+
+[data-motion] {
+  transition:
+    opacity 150ms var(--ease-out-strong),
+    border-color 200ms var(--ease-out-strong);
+
+  & .row-collapse > * {
+    overflow: hidden;
+  }
+}
+
+[data-motion="exit"] {
+  pointer-events: none;
+  opacity: 0;
+  border-color: transparent;
+}
+
+[data-motion="enter"] {
+  animation: row-fade-in 150ms var(--ease-out-strong) backwards;
+}
+
+/* A created row that arrives late both enters and flashes; the enter
+   animation would otherwise replace the highlight on the same element. */
+[data-motion="enter"].animate-row-highlight {
+  animation:
+    row-fade-in 150ms var(--ease-out-strong) backwards,
+    var(--animate-row-highlight);
+}
+
+/* The collapsed geometry applies with reduced motion too, so the row's space
+   closes at once instead of leaving a blank gap until the refetch; only the
+   transitions below are gated. */
+tr[data-motion="exit"] > td,
+[data-collapse-item][data-motion="exit"] {
+  padding-block: 0;
+}
+
+[data-motion="exit"] .row-collapse {
+  grid-template-rows: 0fr;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  tr[data-motion] > td,
+  [data-collapse-item][data-motion],
+  [data-motion] .row-collapse {
+    transition:
+      padding-block 200ms var(--ease-out-strong),
+      grid-template-rows 200ms var(--ease-out-strong);
+  }
+
+  /* The item itself also fades, so its transition keeps the opacity. */
+  [data-collapse-item][data-motion] {
+    transition:
+      opacity 150ms var(--ease-out-strong),
+      border-color 200ms var(--ease-out-strong),
+      padding-block 200ms var(--ease-out-strong);
+  }
+
+  tr[data-motion="enter"] > td {
+    animation: row-expand-cell 200ms var(--ease-out-strong) backwards;
+  }
+
+  [data-collapse-item][data-motion="enter"] {
+    animation:
+      row-fade-in 150ms var(--ease-out-strong) backwards,
+      row-expand-cell 200ms var(--ease-out-strong) backwards;
+  }
+
+  [data-collapse-item][data-motion="enter"].animate-row-highlight {
+    animation:
+      row-fade-in 150ms var(--ease-out-strong) backwards,
+      row-expand-cell 200ms var(--ease-out-strong) backwards,
+      var(--animate-row-highlight);
+  }
+
+  [data-motion="enter"] .row-collapse {
+    animation: row-expand 200ms var(--ease-out-strong) backwards;
+  }
+}
+
+tr[data-empty-motion] .row-collapse > * {
+  overflow: hidden;
+}
+
+tr[data-empty-motion="enter"] .row-collapse {
+  animation: row-fade-in 150ms var(--ease-out-strong) backwards;
+}
+
+tr[data-empty-motion="exit"] {
+  pointer-events: none;
+}
+
+tr[data-empty-motion="exit"] .row-collapse {
+  animation: row-fade-out 150ms var(--ease-out-strong) forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  tr[data-empty-motion="enter"] .row-collapse {
+    animation: row-expand 200ms var(--ease-out-strong) backwards;
+  }
+
+  tr[data-empty-motion="enter"] [data-slot="empty-icon"] {
+    animation: empty-pop 260ms var(--ease-out-strong) 60ms backwards;
+  }
+
+  tr[data-empty-motion="enter"] [data-slot="empty-title"] {
+    animation: empty-lift 240ms var(--ease-out-strong) 110ms backwards;
+  }
+
+  tr[data-empty-motion="enter"] [data-slot="empty-description"],
+  tr[data-empty-motion="enter"] [data-slot="empty-content"] {
+    animation: row-fade-in 240ms var(--ease-out-strong) 150ms backwards;
+  }
+
+  tr[data-empty-motion="exit"] .row-collapse {
+    animation:
+      row-fade-out 200ms var(--ease-out-strong) forwards,
+      row-collapse-out 200ms var(--ease-out-strong) forwards;
   }
 }
 

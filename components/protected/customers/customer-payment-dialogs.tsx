@@ -1,4 +1,5 @@
 "use client"
+import { useId } from "react"
 import {
   Controller,
   type FieldValues,
@@ -126,6 +127,7 @@ export function CustomerPaymentPayDialog({
   onSubmit,
   isSubmitting,
   form,
+  canEditAmount,
 }: {
   payment: CustomerPayment | null
   isOpen: boolean
@@ -133,8 +135,11 @@ export function CustomerPaymentPayDialog({
   onSubmit: (data: InstallmentPayFormValues) => void | Promise<void>
   isSubmitting: boolean
   form: UseFormReturn<InstallmentPayFormValues>
+  /** Paying another value rewrites the installment, which needs the transaction permission. */
+  canEditAmount: boolean
 }) {
   const isMobile = useIsMobile()
+  const formId = useId()
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -147,16 +152,30 @@ export function CustomerPaymentPayDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-lg">
+      <ResponsiveDialogContent
+        className="sm:max-w-lg"
+        bar={{
+          title: "Registrar pagamento",
+          submit: {
+            label: "Registrar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Registrar pagamento</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {payment
-              ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
+              ? canEditAmount
+                ? `${describePayment(payment)}. Se o valor recebido for outro, ela é atualizada.`
+                : `${describePayment(payment)}.`
               : "Informe a data, o valor e o método de pagamento."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
@@ -187,8 +206,8 @@ export function CustomerPaymentPayDialog({
               <AmountField
                 form={form}
                 label="Valor"
-                disabled={isSubmitting}
-                autoFocus={!isMobile}
+                disabled={isSubmitting || !canEditAmount}
+                autoFocus={!isMobile && canEditAmount}
               />
             </div>
 
@@ -253,6 +272,7 @@ export function CustomerPaymentPayManyDialog({
   form: UseFormReturn<InstallmentPayManyFormValues>
 }) {
   const count = payments.length
+  const formId = useId()
 
   return (
     <ResponsiveDialog
@@ -266,7 +286,22 @@ export function CustomerPaymentPayManyDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-lg">
+      <ResponsiveDialogContent
+        className="sm:max-w-lg"
+        bar={{
+          title:
+            count === 1
+              ? "Registrar pagamento"
+              : `Registrar ${count} pagamentos`,
+          submit: {
+            label: "Registrar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {count === 1
@@ -279,7 +314,7 @@ export function CustomerPaymentPayManyDialog({
               : `${formatBRL(sumAmounts(payments))} no total, cada parcela pelo seu valor. Ou tudo entra, ou nada.`}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
@@ -353,15 +388,19 @@ export function CustomerPaymentEditDialog({
   onSubmit,
   isSubmitting,
   form,
+  canEditAmount,
 }: {
   payment: CustomerPayment | null
   isOpen: boolean
   onClose: () => void
+  /** Changing the amount needs the transaction permission; the server enforces it. */
+  canEditAmount: boolean
   onSubmit: (data: InstallmentEditFormValues) => void | Promise<void>
   isSubmitting: boolean
   form: UseFormReturn<InstallmentEditFormValues>
 }) {
   const isMobile = useIsMobile()
+  const formId = useId()
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -374,7 +413,19 @@ export function CustomerPaymentEditDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-lg">
+      <ResponsiveDialogContent
+        className="sm:max-w-lg"
+        bar={{
+          title: "Editar parcela",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Editar parcela</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -383,7 +434,7 @@ export function CustomerPaymentEditDialog({
               : "Ajuste o vencimento e o valor da parcela."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Controller
@@ -414,8 +465,8 @@ export function CustomerPaymentEditDialog({
               <AmountField
                 form={form}
                 label="Valor"
-                disabled={isSubmitting}
-                autoFocus={!isMobile}
+                disabled={isSubmitting || !canEditAmount}
+                autoFocus={!isMobile && canEditAmount}
               />
             </div>
 

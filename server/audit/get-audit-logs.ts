@@ -1,28 +1,22 @@
 "use server"
 
-import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm"
-import type { PgColumn } from "drizzle-orm/pg-core"
+import { and, count, desc, eq, inArray, or } from "drizzle-orm"
 
 import { getAuditActionsAtLevel } from "@/lib/audit/actions"
 import { db } from "@/lib/db"
 import { auditLogs } from "@/lib/db/schema"
+import { searchContains } from "@/server/search/search-term"
 
 import {
   getAuditLogsSchema,
-  type AuditLogListItem,
+  type AuditLogsPage,
   type GetAuditLogsInput,
-  type PaginatedResult,
 } from "./audit-schema"
 import { requireAuditAccess } from "./require-audit-access"
 
-function ilikeContains(column: PgColumn, value: string) {
-  const pattern = `%${value.replace(/[!%_]/g, "!$&")}%`
-  return sql`unaccent(${column}) ilike unaccent(${pattern}) escape '!'`
-}
-
 export async function getAuditLogs(
   input: GetAuditLogsInput
-): Promise<PaginatedResult<AuditLogListItem> | { error: string }> {
+): Promise<AuditLogsPage | { error: string }> {
   const result = getAuditLogsSchema.safeParse(input)
 
   if (!result.success) {
@@ -47,12 +41,13 @@ export async function getAuditLogs(
     filters.push(inArray(auditLogs.action, getAuditActionsAtLevel(level)))
   }
 
+  // `action` is an internal code the screen shows as a label, so it is not
+  // searched: an untrigrammed column in the OR would force a sequential scan.
   if (search) {
     const match = or(
-      ilikeContains(auditLogs.actorName, search),
-      ilikeContains(auditLogs.actorEmail, search),
-      ilikeContains(auditLogs.entityLabel, search),
-      ilikeContains(auditLogs.action, search)
+      searchContains(auditLogs.actorName, search),
+      searchContains(auditLogs.actorEmail, search),
+      searchContains(auditLogs.entityLabel, search)
     )
 
     if (match) {
@@ -87,5 +82,7 @@ export async function getAuditLogs(
   return {
     data: rows,
     total: totalRows[0]?.total ?? 0,
+    page,
+    limit,
   }
 }

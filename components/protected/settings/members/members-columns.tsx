@@ -3,10 +3,12 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { format } from "date-fns"
 
+import { cn } from "@/lib/utils"
 import type {
   OrganizationMember,
   UpdateMemberRoleInput,
 } from "@/server/organizations/organization-schema"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -22,7 +24,11 @@ const columnHelper = createColumnHelper<
   OrganizationMember
 >()
 
-const SKELETON_ROWS = 5
+const SKELETON_ROWS = 6
+
+// Varied bar widths, so the skeleton doesn't read as a grid of clones.
+const SKELETON_NAME_WIDTHS = ["w-36", "w-28", "w-40", "w-32", "w-24", "w-36"]
+const SKELETON_EMAIL_WIDTHS = ["w-44", "w-36", "w-48", "w-40", "w-32", "w-44"]
 
 export const membersColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
@@ -73,7 +79,7 @@ export function buildMembersColumns({
     columnHelper.display(
       selectColumnDef<OrganizationMember>({
         canSelect: canRemove,
-        allLabel: "Selecionar todos os membros da página",
+        allLabel: "Selecionar todos os membros carregados",
         rowLabel: (member) => `Selecionar ${member.user.name}`,
       })
     ),
@@ -179,27 +185,35 @@ export function MembersSkeletonRows({
 }) {
   return Array.from({ length: SKELETON_ROWS }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={membersColumnClassName.select}>
+      <TableCell className={cn("py-3", membersColumnClassName.select)}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={membersColumnClassName.member}>
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-8 rounded-full" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-36" />
-            <Skeleton className="h-3 w-44" />
+      <TableCell className={cn("py-3", membersColumnClassName.member)}>
+        <div className="flex min-w-0 items-center gap-3">
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <div className="flex h-9 flex-col justify-center gap-1.5">
+            <Skeleton
+              className={cn("h-3.5", SKELETON_NAME_WIDTHS[index % 6])}
+            />
+            <Skeleton className={cn("h-3", SKELETON_EMAIL_WIDTHS[index % 6])} />
           </div>
         </div>
       </TableCell>
-      <TableCell className={membersColumnClassName.role}>
-        <Skeleton className="h-5 w-24 rounded-full" />
+      <TableCell className={cn("py-3", membersColumnClassName.role)}>
+        <Skeleton className="h-5 w-20 rounded-full" />
       </TableCell>
-      <TableCell className={membersColumnClassName.joined}>
+      <TableCell className={cn("py-3", membersColumnClassName.joined)}>
         <Skeleton className="h-3.5 w-20" />
       </TableCell>
-      {showActions ? (
-        <TableCell className={membersColumnClassName.actions} />
-      ) : null}
+      <TableCell
+        className={cn(
+          "py-3",
+          membersColumnClassName.actions,
+          !showActions && "hidden"
+        )}
+      >
+        <SkeletonRowMenu />
+      </TableCell>
     </TableRow>
   ))
 }

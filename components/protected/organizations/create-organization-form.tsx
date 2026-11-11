@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -25,11 +26,18 @@ import { Spinner } from "@/components/ui/spinner"
 type CreateOrganizationFormProps = {
   onSuccess?: () => void
   autoFocus?: boolean
+  // Lets a host render the submit action elsewhere (the phone sheet bar).
+  formId?: string
+  hideSubmit?: boolean
+  onPendingChange?: (pending: boolean) => void
 }
 
 export function CreateOrganizationForm({
   onSuccess,
   autoFocus,
+  formId,
+  hideSubmit = false,
+  onPendingChange,
 }: CreateOrganizationFormProps) {
   const router = useRouter()
   const createOrganization = useCreateOrganization()
@@ -41,6 +49,10 @@ export function CreateOrganizationForm({
 
   const isSubmitting =
     form.formState.isSubmitting || createOrganization.isPending
+
+  useEffect(() => {
+    onPendingChange?.(isSubmitting)
+  }, [isSubmitting, onPendingChange])
 
   function onSubmit(data: CreateOrganizationInput) {
     createOrganization.mutate(data, {
@@ -54,7 +66,7 @@ export function CreateOrganizationForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
         <Controller
           control={form.control}
@@ -84,7 +96,11 @@ export function CreateOrganizationForm({
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className={hideSubmit ? "hidden" : "w-full"}
+          disabled={isSubmitting}
+        >
           {isSubmitting ? (
             <>
               <Spinner className="size-4" aria-hidden />

@@ -1,10 +1,10 @@
 import { z } from "zod"
 
 import { parseDateValue, toDateValue } from "@/lib/formatters"
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import { MAX_FILES_PER_DROP } from "@/lib/storage/upload-policy"
 import { originalNameSchema } from "@/server/documents/document-schema"
 
-export const CUSTOMER_HISTORY_PAGE_SIZE = 20
 export const REMOVED_HISTORY_AUTHOR_NAME = "Membro removido"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -91,8 +91,8 @@ export const getCustomerHistorySchema = z.object({
     .number()
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
-    .max(CUSTOMER_HISTORY_PAGE_SIZE, "O limite deve ser no máximo 20")
-    .default(CUSTOMER_HISTORY_PAGE_SIZE),
+    .max(LIST_PAGE_SIZE, `O limite deve ser no máximo ${LIST_PAGE_SIZE}`)
+    .default(LIST_PAGE_SIZE),
 })
 
 export type CustomerHistoryAuthor = {

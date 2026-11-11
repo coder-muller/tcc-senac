@@ -106,6 +106,7 @@ export function PaymentMethodCombobox({
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
           title="Método de pagamento"
+          sheetSize="full"
           align="start"
           className="w-[var(--anchor-width)] gap-0 p-0"
         >

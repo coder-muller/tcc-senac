@@ -3,6 +3,7 @@
 import { headers } from "next/headers"
 import { isAPIError } from "better-auth/api"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { getAuditActor } from "@/server/audit/get-audit-actor"
 import { tryRecordAuditLog } from "@/server/audit/record-audit-log"
@@ -55,15 +56,7 @@ export async function inviteMember(
 
   const requestHeaders = await headers()
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { invitation: ["create"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { invitation: ["create"] })) {
     return { error: "Você não tem permissão para convidar membros" }
   }
 

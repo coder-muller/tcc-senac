@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm"
+import { relations, sql } from "drizzle-orm"
 import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import { organizations, users } from "./auth"
@@ -29,9 +29,33 @@ export const auditLogs = pgTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [
-    index("audit_logs_organizationId_createdAt_idx").on(
+    // Read backwards for the list's `created_at desc, id desc`. A `.desc()`
+    // column here would be DESC NULLS LAST, which that ORDER BY cannot use.
+    index("audit_logs_organizationId_createdAt_id_idx").on(
       table.organizationId,
-      table.createdAt
+      table.createdAt,
+      table.id
+    ),
+    // The level filter is a closed list of actions.
+    index("audit_logs_organizationId_action_createdAt_idx").on(
+      table.organizationId,
+      table.action,
+      table.createdAt.desc()
+    ),
+    index("audit_logs_actorUserId_idx").on(table.actorUserId),
+    // The search box matches who did it and what it touched; `action` is an
+    // internal code filtered by list, so it gets no trigram index.
+    index("audit_logs_search_actorName_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.actorName})) gin_trgm_ops`
+    ),
+    index("audit_logs_search_actorEmail_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.actorEmail})) gin_trgm_ops`
+    ),
+    index("audit_logs_search_entityLabel_idx").using(
+      "gin",
+      sql`lower(public.immutable_unaccent(${table.entityLabel})) gin_trgm_ops`
     ),
   ]
 )

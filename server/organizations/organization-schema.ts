@@ -1,3 +1,4 @@
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import { z } from "zod"
 
 export const organizationRoleValues = ["admin", "member"] as const
@@ -25,14 +26,6 @@ export const updateOrganizationSchema = z.object({
     .trim()
     .min(2, "O nome deve ter pelo menos 2 caracteres")
     .max(60, "O nome deve ter no máximo 60 caracteres"),
-  logo: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (value) => (value ? z.url().safeParse(value).success : true),
-      "URL inválida"
-    ),
 })
 
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>
@@ -115,7 +108,7 @@ export type PendingInvitationCursor = z.infer<
 
 export const getPendingInvitationsSchema = z.object({
   cursor: pendingInvitationCursorSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(LIST_PAGE_SIZE),
 })
 
 export type GetPendingInvitationsInput = z.input<
@@ -125,7 +118,7 @@ export type GetPendingInvitationsInput = z.input<
 const paginatedListSchema = z.object({
   search: z.string().trim().max(128).optional(),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(LIST_PAGE_SIZE),
 })
 
 export const memberRoleFilters = ["owner", "admin", "member"] as const
@@ -146,7 +139,7 @@ export const getMembersSchema = z.object({
     .default([...memberRoleFilters]),
   sort: z.enum(memberSorts).default("name"),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(LIST_PAGE_SIZE),
 })
 export type GetMembersInput = z.input<typeof getMembersSchema>
 

@@ -1,9 +1,10 @@
 "use client"
 
 import type { TransactionType } from "@/lib/db/schema"
+import type { InfiniteListQuery } from "@/components/protected/list/list-load-more"
 import type { TransactionListItem } from "@/server/transactions/transaction-schema"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -49,11 +50,9 @@ type CategoryTransactionsPanelProps = {
   isStale: boolean
   hasError: boolean
   onRetry: () => void
-  page: number
-  limit: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
-  onPageChange: (page: number) => void
+  /** Resets row motion when the category or period changes. */
+  selection: string
+  query: InfiniteListQuery
   onClose: () => void
 }
 
@@ -69,11 +68,8 @@ export function CategoryTransactionsPanel({
   isStale,
   hasError,
   onRetry,
-  page,
-  limit,
-  hasNextPage,
-  hasPreviousPage,
-  onPageChange,
+  selection,
+  query,
   onClose,
 }: CategoryTransactionsPanelProps) {
   return (
@@ -126,20 +122,10 @@ export function CategoryTransactionsPanel({
             showCategory={showCategory}
             type={type}
             emptyState={emptyState}
+            selection={selection}
+            // The panel grows with the page, so the viewport is what scrolls.
+            footer={isStale ? null : <ListLoadMore query={query} />}
           />
-
-          {transactions.length > 0 ? (
-            <ListPagination
-              page={page}
-              limit={limit}
-              total={total}
-              onPageChange={onPageChange}
-              hasPreviousPage={hasPreviousPage}
-              hasNextPage={hasNextPage}
-              isPlaceholder={isStale}
-              itemLabel="transações"
-            />
-          ) : null}
         </ListCard>
       )}
     </section>

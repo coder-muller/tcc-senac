@@ -18,6 +18,7 @@ export type AuditLogsTableProps = {
   selectedLogId: string | null
   onRowClick?: (log: AuditLogListItem) => void
   emptyState: React.ReactNode
+  footer?: React.ReactNode
 }
 
 export function AuditLogsTable({
@@ -27,6 +28,7 @@ export function AuditLogsTable({
   selectedLogId,
   onRowClick,
   emptyState,
+  footer,
 }: AuditLogsTableProps) {
   const columns = React.useMemo(
     () =>
@@ -49,6 +51,7 @@ export function AuditLogsTable({
       columnClassName={auditColumnClassName}
       skeletonRows={<AuditSkeletonRows />}
       emptyState={emptyState}
+      footer={footer}
       onRowClick={onRowClick}
       rowClassName={(log) =>
         log.id === selectedLogId ? "bg-muted/50" : undefined

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { format } from "date-fns"
 import { toast } from "sonner"
 
@@ -23,6 +23,9 @@ import {
 import { ShortcutKbd } from "@/components/ui/shortcut-kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+
+import { RowCollapse } from "@/components/protected/list/row-collapse"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 import { HistoryAttachmentChips } from "./history-attachment-chips"
 import { HistoryAttachmentMenu } from "./history-attachment-menu"
@@ -59,8 +62,8 @@ type CustomerHistoryEntryItemProps = {
   bounds: HistoryDateBounds
   onUpdate: (input: HistoryUpdateInput) => Promise<unknown>
   onDelete: (id: string) => Promise<unknown>
-  /** Position in the thread, for the entrance stagger. */
-  index?: number
+  /** Collapse or expand, from the thread's `useRowMotion`. */
+  motion?: RowMotion
 }
 
 function formatWrittenAt(value: Date) {
@@ -209,7 +212,7 @@ export function CustomerHistoryEntryItem({
   bounds,
   onUpdate,
   onDelete,
-  index = 0,
+  motion,
 }: CustomerHistoryEntryItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -263,96 +266,99 @@ export function CustomerHistoryEntryItem({
   }
 
   return (
-    // An entry added from the composer mounts on its own and eases in; a
-    // fresh load staggers in once, capped so long threads do not wait.
-    <li
-      className="group/history-entry relative flex list-enter gap-3 py-2.5 pr-3 pl-4"
-      style={{ "--enter-index": Math.min(index, 6) } as CSSProperties}
+    // The padding sits on the item so it collapses with the entry.
+    <RowCollapse
+      as="li"
+      rowId={entry.id}
+      motion={motion}
+      className="group/history-entry relative py-2.5 pr-3 pl-4"
     >
-      <Avatar size="sm" className="relative z-10 mt-0.5 ring-4 ring-card">
-        <AvatarImage
-          src={entry.author.image ?? undefined}
-          alt={entry.author.name}
-        />
-        <AvatarFallback>{getInitials(entry.author.name)}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <p className="flex min-w-0 items-baseline gap-2 text-sm">
-            <span className="truncate font-medium">{entry.author.name}</span>
-            {formatWrittenAt(entry.createdAt) ? (
-              <span
-                className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                title="Hora do registro"
-              >
-                {formatWrittenAt(entry.createdAt)}
-              </span>
-            ) : null}
-          </p>
-          {showActions && !isEditing ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="Ações do registro"
-                    className="text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:aria-expanded:opacity-100"
-                  >
-                    <HugeiconsIcon
-                      icon={MoreHorizontalCircle01Icon}
-                      strokeWidth={2}
-                    />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end">
-                <DropdownMenuGroup>
-                  {canUpdate ? (
-                    <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                      <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
-                      Editar
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuGroup>
-                {canDelete ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => setDeleteOpen(true)}
-                    >
-                      <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
-                      Excluir
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </div>
-        {isEditing ? (
-          <HistoryEntryEditor
-            customerId={customerId}
-            entry={entry}
-            bounds={bounds}
-            isSaving={isSaving}
-            onSave={handleSave}
-            onCancel={() => setIsEditing(false)}
+      <div className="flex gap-3">
+        <Avatar size="sm" className="relative z-10 mt-0.5 ring-4 ring-card">
+          <AvatarImage
+            src={entry.author.image ?? undefined}
+            alt={entry.author.name}
           />
-        ) : (
-          <>
-            <p className="mt-0.5 max-w-[65ch] rounded-lg rounded-tl-sm bg-muted/50 px-3 py-2 text-sm/relaxed text-pretty whitespace-pre-wrap text-foreground/90 transition-colors duration-150 ease-out [@media(hover:hover)]:group-hover/history-entry:bg-muted/80">
-              {entry.description}
+          <AvatarFallback>{getInitials(entry.author.name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="flex min-w-0 items-baseline gap-2 text-sm">
+              <span className="truncate font-medium">{entry.author.name}</span>
+              {formatWrittenAt(entry.createdAt) ? (
+                <span
+                  className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                  title="Hora do registro"
+                >
+                  {formatWrittenAt(entry.createdAt)}
+                </span>
+              ) : null}
             </p>
-            <HistoryAttachmentChips
+            {showActions && !isEditing ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Ações do registro"
+                      className="text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/history-entry:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:aria-expanded:opacity-100"
+                    >
+                      <HugeiconsIcon
+                        icon={MoreHorizontalCircle01Icon}
+                        strokeWidth={2}
+                      />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  <DropdownMenuGroup>
+                    {canUpdate ? (
+                      <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                        <HugeiconsIcon icon={EditIcon} strokeWidth={2} />
+                        Editar
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuGroup>
+                  {canDelete ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => setDeleteOpen(true)}
+                      >
+                        <HugeiconsIcon icon={DeleteIcon} strokeWidth={2} />
+                        Excluir
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
+          {isEditing ? (
+            <HistoryEntryEditor
               customerId={customerId}
-              attachments={entry.attachments}
-              canUpdate={canUpdate}
-              canDelete={canDelete}
+              entry={entry}
+              bounds={bounds}
+              isSaving={isSaving}
+              onSave={handleSave}
+              onCancel={() => setIsEditing(false)}
             />
-          </>
-        )}
+          ) : (
+            <>
+              <p className="mt-0.5 max-w-[65ch] rounded-lg rounded-tl-sm bg-muted/50 px-3 py-2 text-sm/relaxed text-pretty whitespace-pre-wrap text-foreground/90 transition-colors duration-150 ease-out [@media(hover:hover)]:group-hover/history-entry:bg-muted/80">
+                {entry.description}
+              </p>
+              <HistoryAttachmentChips
+                customerId={customerId}
+                attachments={entry.attachments}
+                canUpdate={canUpdate}
+                canDelete={canDelete}
+              />
+            </>
+          )}
+        </div>
       </div>
       <CustomAlertDialog
         open={deleteOpen}
@@ -366,6 +372,6 @@ export function CustomerHistoryEntryItem({
           void handleDelete()
         }}
       />
-    </li>
+    </RowCollapse>
   )
 }

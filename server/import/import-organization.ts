@@ -24,6 +24,20 @@ export type ImportOrganizationResult = {
   transactions: number
 }
 
+// Postgres caps one statement at 65,535 bind parameters; 1,000 rows keeps the
+// widest table (~13 columns) far below it.
+const INSERT_BATCH_SIZE = 1000
+
+function chunk<T>(rows: T[]): T[][] {
+  const batches: T[][] = []
+
+  for (let index = 0; index < rows.length; index += INSERT_BATCH_SIZE) {
+    batches.push(rows.slice(index, index + INSERT_BATCH_SIZE))
+  }
+
+  return batches
+}
+
 function emptyOrganizationMessage() {
   return "A empresa já possui clientes, eventos ou transações. A importação só é permitida em uma empresa vazia."
 }
@@ -35,18 +49,20 @@ function missingDefaultCategoryMessage() {
 export async function importOrganization(
   input: unknown
 ): Promise<{ data: ImportOrganizationResult } | { error: string }> {
+  // Access first: the payload is public until the caller is known to be the
+  // owner, and parsing it is the expensive part.
+  const context = await requireOrganizationImportAccess()
+
+  if ("error" in context) {
+    return { error: context.error }
+  }
+
   const parsed = parseOrganizationImport(input)
 
   if (!parsed.data) {
     return {
       error: parsed.errors.join("\n"),
     }
-  }
-
-  const context = await requireOrganizationImportAccess()
-
-  if ("error" in context) {
-    return { error: context.error }
   }
 
   const actor = await getAuditActor(context.data.member.role)
@@ -95,9 +111,9 @@ export async function importOrganization(
         throw new Error(emptyOrganizationMessage())
       }
 
-      if (parsed.data.customers.length > 0) {
+      for (const batch of chunk(parsed.data.customers)) {
         await tx.insert(customers).values(
-          parsed.data.customers.map((customer) => ({
+          batch.map((customer) => ({
             id: customer.id,
             organizationId,
             name: customer.name,
@@ -111,9 +127,9 @@ export async function importOrganization(
         )
       }
 
-      if (parsed.data.events.length > 0) {
+      for (const batch of chunk(parsed.data.events)) {
         await tx.insert(events).values(
-          parsed.data.events.map((event) => ({
+          batch.map((event) => ({
             id: event.id,
             organizationId,
             customerId: event.customerId,
@@ -156,22 +172,25 @@ export async function importOrganization(
           defaultCategoryId = defaultCategory.id
         }
 
-        await tx.insert(transactions).values(
-          parsed.data.transactions.map((transaction) => ({
-            id: transaction.id,
-            organizationId,
-            type: transaction.type,
-            paymentMethod: transaction.paymentMethod,
-            description: transaction.description,
-            occurredOn: transaction.occurredOn,
-            amount: transaction.amount,
-            categoryId: transaction.eventId !== null ? defaultCategoryId : null,
-            eventId: transaction.eventId,
-            createdByUserId: context.data.userId,
-            createdAt: now,
-            updatedAt: now,
-          }))
-        )
+        for (const batch of chunk(parsed.data.transactions)) {
+          await tx.insert(transactions).values(
+            batch.map((transaction) => ({
+              id: transaction.id,
+              organizationId,
+              type: transaction.type,
+              paymentMethod: transaction.paymentMethod,
+              description: transaction.description,
+              occurredOn: transaction.occurredOn,
+              amount: transaction.amount,
+              categoryId:
+                transaction.eventId !== null ? defaultCategoryId : null,
+              eventId: transaction.eventId,
+              createdByUserId: context.data.userId,
+              createdAt: now,
+              updatedAt: now,
+            }))
+          )
+        }
       }
     })
   } catch (error) {

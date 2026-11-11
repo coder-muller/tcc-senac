@@ -71,9 +71,13 @@ export const transactions = pgTable(
       .notNull(),
   },
   (table) => [
-    index("transactions_organizationId_occurredOn_idx").on(
+    // Read backwards for the list's ORDER BY, so a page reads the index in
+    // order. A `.desc()` column would be DESC NULLS LAST, which it cannot use.
+    index("transactions_organizationId_occurredOn_createdAt_id_idx").on(
       table.organizationId,
-      table.occurredOn
+      table.occurredOn,
+      table.createdAt,
+      table.id
     ),
     index("transactions_organizationId_type_idx").on(
       table.organizationId,
@@ -91,6 +95,12 @@ export const transactions = pgTable(
       table.organizationId,
       table.customerId
     ),
+    // FK-led indexes: the org-led ones above cannot serve the referential
+    // actions (SET NULL / CASCADE / RESTRICT) that filter by these columns alone.
+    index("transactions_customerId_idx").on(table.customerId),
+    index("transactions_categoryId_idx").on(table.categoryId),
+    index("transactions_eventId_idx").on(table.eventId),
+    index("transactions_createdByUserId_idx").on(table.createdByUserId),
     uniqueIndex("transactions_installment_id_uidx").on(table.installmentId),
     index("transactions_search_description_idx").using(
       "gin",

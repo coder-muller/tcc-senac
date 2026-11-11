@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import type { AuditAction, AuditEntityType } from "@/lib/audit/actions"
 import type { AuditSnapshot } from "@/lib/audit/snapshot"
 
@@ -26,7 +27,7 @@ export const getAuditLogsSchema = z.object({
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
     .max(100, "O limite deve ser no máximo 100")
-    .default(10),
+    .default(LIST_PAGE_SIZE),
 })
 
 export const auditLogIdSchema = z.object({
@@ -65,4 +66,10 @@ export type AuditPermissions = {
 export type PaginatedResult<T> = {
   data: T[]
   total: number
+}
+
+/** A page of the infinite list: `nextPageFromTotal` reads `page`/`limit`. */
+export type AuditLogsPage = PaginatedResult<AuditLogListItem> & {
+  page: number
+  limit: number
 }

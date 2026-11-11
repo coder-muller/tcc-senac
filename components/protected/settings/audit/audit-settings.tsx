@@ -12,7 +12,7 @@ import { toast } from "sonner"
 
 import { useAuditLogs } from "@/hooks/use-audit-logs"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
 import { ListToolbar } from "@/components/protected/list/list-toolbar"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
@@ -44,6 +44,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 export function AuditSettings() {
   const {
     logs,
+    logsQuery,
     isLoadingLogs,
     isFetchingLogs,
     errorLogs,
@@ -55,17 +56,12 @@ export function AuditSettings() {
     selectedLog,
     isLoadingSelectedLog,
     errorSelectedLog,
-    handlePageChange,
     handleSearchChange,
     handleLevelChange,
     clearListFilters,
-    page,
-    limit,
     search,
     searchInput,
     level,
-    hasNextPage,
-    hasPreviousPage,
   } = useAuditLogs()
 
   const header = (
@@ -193,25 +189,14 @@ export function AuditSettings() {
             ) : (
               <ListCard>
                 <AuditLogsTable
-                  logs={logs?.data}
+                  logs={logs}
                   isLoading={isLoadingLogs}
                   isFetching={isFetchingLogs}
                   selectedLogId={selectedLogId}
                   onRowClick={(log) => setSelectedLogId(log.id)}
                   emptyState={emptyState}
+                  footer={<ListLoadMore query={logsQuery} />}
                 />
-
-                {logs ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={logs.total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    itemLabel="registros"
-                  />
-                ) : null}
               </ListCard>
             )}
           </div>

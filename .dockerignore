@@ -9,8 +9,7 @@ build
 out
 *.log
 .DS_Store
-.env
-.env*.local
+.env*
 !.env.example
 docker-compose.yml
 *.md

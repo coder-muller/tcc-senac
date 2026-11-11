@@ -1,11 +1,23 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
+import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 
 import { useIsMobile } from "@/hooks/use-mobile"
-import { cn } from "@/lib/utils"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer"
 
 type EventDetailsSurfaceProps = {
   open: boolean
@@ -17,7 +29,7 @@ type EventDetailsSurfaceProps = {
 }
 
 /**
- * Where an event opens: a centred dialog with a pointer, a sheet rising from
+ * Where an event opens: a centred dialog with a pointer, a drawer rising from
  * the bottom edge on a phone, where the thumb already is. Same content in
  * both; only the frame changes.
  */
@@ -32,26 +44,24 @@ export function EventDetailsSurface({
 
   if (isMobile) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
+      // The drawer's change details are a superset of the dialog's.
+      <Drawer
+        open={open}
+        onOpenChange={
+          onOpenChange as DrawerPrimitive.Root.Props["onOpenChange"]
+        }
+      >
+        <DrawerContent
+          size="auto"
           data-event-tone={tone}
-          className={cn(
-            "max-h-[88dvh] gap-0 rounded-t-3xl border-t-0 pb-[env(safe-area-inset-bottom)]",
-            // The drawer curve, travelling its own height, so it reads as
-            // rising from the edge rather than fading in place.
-            "duration-300 ease-drawer",
-            "data-[side=bottom]:data-ending-style:translate-y-full data-[side=bottom]:data-starting-style:translate-y-full",
-            "motion-reduce:data-[side=bottom]:data-ending-style:translate-y-0 motion-reduce:data-[side=bottom]:data-starting-style:translate-y-0"
-          )}
+          className="pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {children}
           </div>
           {footer}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     )
   }
 
@@ -69,5 +79,39 @@ export function EventDetailsSurface({
         {footer}
       </DialogContent>
     </Dialog>
+  )
+}
+
+// The content sits in a Drawer on a phone and a Dialog elsewhere, and each
+// primitive's parts only work inside its own root.
+export function EventDetailsTitle(props: ComponentProps<typeof DialogTitle>) {
+  const isMobile = useIsMobile()
+
+  return isMobile ? (
+    <DrawerTitle {...(props as DrawerPrimitive.Title.Props)} />
+  ) : (
+    <DialogTitle {...props} />
+  )
+}
+
+export function EventDetailsDescription(
+  props: ComponentProps<typeof DialogDescription>
+) {
+  const isMobile = useIsMobile()
+
+  return isMobile ? (
+    <DrawerDescription {...(props as DrawerPrimitive.Description.Props)} />
+  ) : (
+    <DialogDescription {...props} />
+  )
+}
+
+export function EventDetailsClose(props: ComponentProps<typeof DialogClose>) {
+  const isMobile = useIsMobile()
+
+  return isMobile ? (
+    <DrawerClose {...(props as DrawerPrimitive.Close.Props)} />
+  ) : (
+    <DialogClose {...props} />
   )
 }

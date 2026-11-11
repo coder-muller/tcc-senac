@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   devIndicators: false,
   poweredByHeader: false,
+  experimental: {
+    // The import accepts a 2 MB file, above the 1 MB server action default.
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   typescript: {
     ignoreBuildErrors: true,
   },

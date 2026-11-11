@@ -110,7 +110,9 @@ export function PeriodControl({
             className="text-muted-foreground"
           />
         ) : null}
-        <span className="truncate tabular-nums">{label}</span>
+        {/* Grows only when the trigger is stretched, pushing the arrow to the
+            far edge like a select. */}
+        <span className="flex-1 truncate text-left tabular-nums">{label}</span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
           strokeWidth={2}

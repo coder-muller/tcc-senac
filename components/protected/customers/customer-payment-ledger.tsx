@@ -1,6 +1,5 @@
 "use client"
 
-import type { CSSProperties } from "react"
 import { format, isSameYear } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
@@ -26,6 +25,8 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
+import { RowCollapse } from "@/components/protected/list/row-collapse"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 import {
   canPayPayment,
@@ -341,7 +342,7 @@ function groupLedger(
 
 type LedgerRowProps = {
   payment: CustomerPayment
-  index: number
+  motion: RowMotion | undefined
   permissions: PaymentPermissions
   selectable: boolean
   selected: boolean
@@ -356,7 +357,7 @@ type LedgerRowProps = {
 
 function LedgerRow({
   payment,
-  index,
+  motion,
   permissions,
   selectable,
   selected,
@@ -378,124 +379,130 @@ function LedgerRow({
   const showBox = selectable && (isSelecting || selected)
 
   return (
-    <li
-      data-selected={selected || undefined}
+    // Padding lives on the item, so it collapses with the row.
+    <RowCollapse
+      as="li"
+      rowId={payment.id}
+      motion={motion}
       className={cn(
-        "group/row relative flex min-h-16 list-enter items-center gap-3 px-4 py-2.5",
+        "group/row relative py-2.5",
         "transition-colors duration-150 ease-out [@media(hover:hover)]:hover:bg-muted/40",
         selected &&
           "bg-brand-muted/40 [@media(hover:hover)]:hover:bg-brand-muted/50"
       )}
-      style={{ "--enter-index": Math.min(index, 8) } as CSSProperties}
     >
-      <div className="relative grid size-8 shrink-0 place-items-center">
-        <span
-          className={cn(
-            "col-start-1 row-start-1 grid size-8 place-items-center rounded-full transition-[opacity,scale] duration-150 ease-out",
-            glyph.className,
-            selectable &&
-              "[@media(hover:none)]:scale-75 [@media(hover:none)]:opacity-0",
-            selectable &&
-              "[@media(hover:hover)]:group-focus-within/row:scale-75 [@media(hover:hover)]:group-focus-within/row:opacity-0 [@media(hover:hover)]:group-hover/row:scale-75 [@media(hover:hover)]:group-hover/row:opacity-0",
-            showBox && "scale-75 opacity-0"
-          )}
-        >
-          <HugeiconsIcon
-            icon={glyph.icon}
-            strokeWidth={2}
-            aria-hidden
-            className="size-4"
-          />
-        </span>
-        <span className="sr-only">{glyph.label}</span>
-        {selectable ? (
-          <Checkbox
-            aria-label={`Selecionar ${paymentKindLabel(payment)} de ${payment.title}`}
-            checked={selected}
-            onCheckedChange={(checked) => onSelectedChange(checked === true)}
+      <div className="flex min-h-11 items-center gap-3 px-4">
+        <div className="relative grid size-8 shrink-0 place-items-center">
+          <span
             className={cn(
-              "col-start-1 row-start-1 transition-opacity duration-150 ease-out",
-              !showBox &&
-                "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
+              "col-start-1 row-start-1 grid size-8 place-items-center rounded-full transition-[opacity,scale] duration-150 ease-out",
+              glyph.className,
+              selectable &&
+                "[@media(hover:none)]:scale-75 [@media(hover:none)]:opacity-0",
+              selectable &&
+                "[@media(hover:hover)]:group-focus-within/row:scale-75 [@media(hover:hover)]:group-focus-within/row:opacity-0 [@media(hover:hover)]:group-hover/row:scale-75 [@media(hover:hover)]:group-hover/row:opacity-0",
+              showBox && "scale-75 opacity-0"
             )}
-          />
-        ) : null}
-      </div>
+          >
+            <HugeiconsIcon
+              icon={glyph.icon}
+              strokeWidth={2}
+              aria-hidden
+              className="size-4"
+            />
+          </span>
+          <span className="sr-only">{glyph.label}</span>
+          {selectable ? (
+            <Checkbox
+              aria-label={`Selecionar ${paymentKindLabel(payment)} de ${payment.title}`}
+              checked={selected}
+              onCheckedChange={(checked) => onSelectedChange(checked === true)}
+              className={cn(
+                "col-start-1 row-start-1 transition-opacity duration-150 ease-out",
+                !showBox &&
+                  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
+              )}
+            />
+          ) : null}
+        </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span
-          className={cn(
-            "truncate text-sm font-medium",
-            isPaid && "text-foreground/70"
-          )}
-          title={payment.title}
-        >
-          {payment.title}
-        </span>
-        {/* Wraps on phones, where the line is longest for its room; wider
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span
+            className={cn(
+              "truncate text-sm font-medium",
+              isPaid && "text-foreground/70"
+            )}
+            title={payment.title}
+          >
+            {payment.title}
+          </span>
+          {/* Wraps on phones, where the line is longest for its room; wider
             rows keep one line with the full text on hover. */}
+          <span
+            title={describeLine(payment)}
+            className={cn(
+              "text-xs text-pretty text-muted-foreground tabular-nums sm:truncate",
+              isOverdue && "text-destructive/80"
+            )}
+          >
+            {describeLine(payment)}
+          </span>
+        </div>
+
+        {canPay ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isBusy}
+            onClick={onPay}
+            aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
+            // Out of sight until the row is pointed at or focused. It sits
+            // before the amount, so the figures stay flush right whether or
+            // not a row can be paid. Touch screens have no hover, so there it
+            // simply stays.
+            className="transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
+          >
+            <HugeiconsIcon
+              icon={Cash01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+            />
+            Pagar
+          </Button>
+        ) : null}
         <span
-          title={describeLine(payment)}
           className={cn(
-            "text-xs text-pretty text-muted-foreground tabular-nums sm:truncate",
-            isOverdue && "text-destructive/80"
+            "shrink-0 text-right font-heading text-base font-semibold tracking-tight",
+            isPaid && "font-medium text-muted-foreground",
+            isOverdue && "text-destructive"
           )}
         >
-          {describeLine(payment)}
+          {amount}
         </span>
-      </div>
 
-      {canPay ? (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isBusy}
-          onClick={onPay}
-          aria-label={`Registrar pagamento de ${amount} em ${payment.title}`}
-          // Out of sight until the row is pointed at or focused. It sits
-          // before the amount, so the figures stay flush right whether or
-          // not a row can be paid. Touch screens have no hover, so there it
-          // simply stays.
-          className="transition-opacity duration-150 ease-out group-focus-within/row:opacity-100 max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
-        >
-          <HugeiconsIcon
-            icon={Cash01Icon}
-            strokeWidth={2}
-            data-icon="inline-start"
-          />
-          Pagar
-        </Button>
-      ) : null}
-      <span
-        className={cn(
-          "shrink-0 text-right font-heading text-base font-semibold tracking-tight",
-          isPaid && "font-medium text-muted-foreground",
-          isOverdue && "text-destructive"
-        )}
-      >
-        {amount}
-      </span>
-
-      <div className="flex shrink-0 items-center justify-end">
-        <span className="inline-flex transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
-          <CustomerPaymentRowActions
-            payment={payment}
-            permissions={permissions}
-            isBusy={isBusy}
-            onPay={onPay}
-            onEdit={onEdit}
-            onUnpay={onUnpay}
-            onDelete={onDelete}
-          />
-        </span>
+        <div className="flex shrink-0 items-center justify-end">
+          <span className="inline-flex transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
+            <CustomerPaymentRowActions
+              payment={payment}
+              permissions={permissions}
+              isBusy={isBusy}
+              onPay={onPay}
+              onEdit={onEdit}
+              onUnpay={onUnpay}
+              onDelete={onDelete}
+            />
+          </span>
+        </div>
       </div>
-    </li>
+    </RowCollapse>
   )
 }
 
 type CustomerPaymentLedgerProps = {
   payments: CustomerPayment[]
   sort: CustomerPaymentSort
+  /** Which rows are collapsing or expanding, from `useRowMotion`. */
+  motionOf: (payment: CustomerPayment) => RowMotion | undefined
   permissions: PaymentPermissions
   isSelectable: (payment: CustomerPayment) => boolean
   selection: Record<string, boolean>
@@ -510,6 +517,7 @@ type CustomerPaymentLedgerProps = {
 export function CustomerPaymentLedger({
   payments,
   sort,
+  motionOf,
   permissions,
   isSelectable,
   selection,
@@ -521,43 +529,59 @@ export function CustomerPaymentLedger({
   onDelete,
 }: CustomerPaymentLedgerProps) {
   const groups = groupLedger(payments, sort)
-  const isSelecting = Object.values(selection).some(Boolean)
-  let rowIndex = 0
+  const isSelecting = payments.some((payment) => selection[payment.id] === true)
 
   return (
     <div className="flex flex-col">
       {groups.map((group) => (
-        <section key={group.key} aria-label={group.label}>
-          <h3 className="sticky top-14 z-20 flex h-9 items-center border-b bg-card/90 px-4 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-            {group.label}
-          </h3>
-          <ol className="flex flex-col divide-y">
-            {group.payments.map((payment) => (
-              <LedgerRow
-                key={payment.id}
-                payment={payment}
-                index={rowIndex++}
-                permissions={permissions}
-                selectable={isSelectable(payment)}
-                selected={selection[payment.id] === true}
-                isSelecting={isSelecting}
-                isBusy={busyPaymentIds.has(payment.id)}
-                onSelectedChange={(selected) =>
-                  onSelectionChange(payment.id, selected)
-                }
-                onPay={() => onPay(payment)}
-                onEdit={() => onEdit(payment)}
-                onUnpay={() => onUnpay(payment)}
-                onDelete={() => onDelete([payment])}
-              />
-            ))}
-          </ol>
-        </section>
+        // A group whose rows all leave collapses with its header, so nothing
+        // jumps when the refetch drops it.
+        <RowCollapse
+          key={group.key}
+          rowId={`group:${group.key}`}
+          motion={
+            group.payments.every((payment) => motionOf(payment) === "exit")
+              ? "exit"
+              : undefined
+          }
+        >
+          <section aria-label={group.label}>
+            <h3 className="sticky top-14 z-20 flex h-9 items-center border-b bg-card/90 px-4 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+              {group.label}
+            </h3>
+            <ol className="flex flex-col divide-y">
+              {group.payments.map((payment) => (
+                <LedgerRow
+                  key={payment.id}
+                  payment={payment}
+                  motion={motionOf(payment)}
+                  permissions={permissions}
+                  selectable={isSelectable(payment)}
+                  selected={selection[payment.id] === true}
+                  isSelecting={isSelecting}
+                  isBusy={busyPaymentIds.has(payment.id)}
+                  onSelectedChange={(selected) =>
+                    onSelectionChange(payment.id, selected)
+                  }
+                  onPay={() => onPay(payment)}
+                  onEdit={() => onEdit(payment)}
+                  onUnpay={() => onUnpay(payment)}
+                  onDelete={() => onDelete([payment])}
+                />
+              ))}
+            </ol>
+          </section>
+        </RowCollapse>
       ))}
     </div>
   )
 }
 
+const SKELETON_TITLE_WIDTHS = ["w-44", "w-32", "w-52", "w-36", "w-40", "w-28"]
+const SKELETON_LINE_WIDTHS = ["w-48", "w-56", "w-40", "w-52", "w-44", "w-36"]
+const SKELETON_AMOUNT_WIDTHS = ["w-20", "w-16", "w-24", "w-20", "w-16", "w-24"]
+
+/** Mirrors the ledger: a group header, then rows with the same padding. */
 export function CustomerPaymentLedgerSkeleton() {
   return (
     <div className="flex flex-col" aria-hidden>
@@ -565,15 +589,23 @@ export function CustomerPaymentLedgerSkeleton() {
         <Skeleton className="h-3 w-16" />
       </div>
       <div className="flex flex-col divide-y">
-        {Array.from({ length: 5 }, (_, index) => (
-          <div key={index} className="flex min-h-16 items-center gap-3 px-4">
-            <Skeleton className="size-8 rounded-full" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className={index % 2 ? "h-3.5 w-32" : "h-3.5 w-44"} />
-              <Skeleton className="h-3 w-48" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className="py-2.5">
+            <div className="flex min-h-11 items-center gap-3 px-4">
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton
+                  className={cn("h-3.5", SKELETON_TITLE_WIDTHS[index])}
+                />
+                <Skeleton
+                  className={cn("h-3 max-w-full", SKELETON_LINE_WIDTHS[index])}
+                />
+              </div>
+              <Skeleton
+                className={cn("h-4 shrink-0", SKELETON_AMOUNT_WIDTHS[index])}
+              />
+              <div className="w-8 shrink-0" />
             </div>
-            <Skeleton className="h-4 w-20" />
-            <div className="w-8" />
           </div>
         ))}
       </div>

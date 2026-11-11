@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, differenceInMinutes } from "date-fns"
 import { z } from "zod"
 
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import {
   eventTones,
   MAX_EVENT_DURATION_MINUTES,
@@ -20,9 +21,19 @@ const emptyToNull = (value: unknown) => {
   return value
 }
 
-const dateSchema = z.coerce
+const MIN_EVENT_YEAR = 1900
+const MAX_EVENT_YEAR = 2200
+
+/** Bounded so a wild year is a form error, not a Postgres timestamp failure. */
+export const dateSchema = z.coerce
   .date("Data inválida")
   .refine((value) => !Number.isNaN(value.getTime()), "Data inválida")
+  .refine(
+    (value) =>
+      value.getUTCFullYear() >= MIN_EVENT_YEAR &&
+      value.getUTCFullYear() <= MAX_EVENT_YEAR,
+    `A data deve estar entre os anos ${MIN_EVENT_YEAR} e ${MAX_EVENT_YEAR}`
+  )
 
 const optionalDescriptionSchema = z.preprocess(
   emptyToNull,
@@ -131,8 +142,6 @@ export const getEventsSchema = z
     }
   })
 
-export const CUSTOMER_AGENDA_PAGE_SIZE = 20
-
 export const customerAgendaFilters = [
   "all",
   "upcoming",
@@ -164,7 +173,7 @@ export const getCustomerAgendaSchema = z.object({
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
     .max(100, "O limite deve ser no máximo 100")
-    .default(CUSTOMER_AGENDA_PAGE_SIZE),
+    .default(LIST_PAGE_SIZE),
 })
 
 export type EventWriteInput = z.input<typeof eventWriteSchema>

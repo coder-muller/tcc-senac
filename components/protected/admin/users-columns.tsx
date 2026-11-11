@@ -7,7 +7,9 @@ import type { AdminUserListItem } from "@/server/admin/admin-schema"
 import { getInitials } from "@/components/protected/settings/members/utils"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
@@ -20,7 +22,15 @@ const columnHelper = createColumnHelper<
   AdminUserListItem
 >()
 
-const SKELETON_ROWS = 5
+// Bar widths of the skeleton rows, varied so they do not read as a grid.
+const skeletonRows = [
+  { name: "w-36", email: "w-44", status: "w-16" },
+  { name: "w-28", email: "w-40", status: "w-20" },
+  { name: "w-32", email: "w-48", status: "w-14" },
+  { name: "w-40", email: "w-36", status: "w-20" },
+  { name: "w-24", email: "w-44", status: "w-16" },
+  { name: "w-32", email: "w-40", status: "w-14" },
+]
 
 export const usersColumnClassName: Record<string, string> = {
   select: "w-10 pr-0 pl-4",
@@ -89,7 +99,7 @@ export function buildUsersColumns({
     columnHelper.display(
       selectColumnDef<AdminUserListItem>({
         canSelect: true,
-        allLabel: "Selecionar todos os usuários da página",
+        allLabel: "Selecionar todos os usuários carregados",
         rowLabel: (user) => `Selecionar ${user.name}`,
       })
     ),
@@ -208,30 +218,35 @@ export function buildUsersColumns({
 }
 
 export function UsersSkeletonRows() {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  // Same padding as the real cells (`ListTable` adds `py-3`).
+  const cell = (id: string) => cn("py-3", usersColumnClassName[id])
+
+  return skeletonRows.map((widths, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={usersColumnClassName.select}>
+      <TableCell className={cell("select")}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={usersColumnClassName.user}>
+      <TableCell className={cell("user")}>
         <div className="flex items-center gap-2">
           <Skeleton className="size-8 rounded-full" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-36" />
-            <Skeleton className="h-3 w-44" />
+          <div className="flex h-9 flex-col justify-center gap-1.5">
+            <Skeleton className={cn("h-3.5", widths.name)} />
+            <Skeleton className={cn("h-3", widths.email)} />
           </div>
         </div>
       </TableCell>
-      <TableCell className={usersColumnClassName.role}>
+      <TableCell className={cell("role")}>
         <Skeleton className="h-3.5 w-16" />
       </TableCell>
-      <TableCell className={usersColumnClassName.status}>
-        <Skeleton className="h-3.5 w-14" />
+      <TableCell className={cell("status")}>
+        <Skeleton className={cn("h-5 rounded-full", widths.status)} />
       </TableCell>
-      <TableCell className={usersColumnClassName.created}>
+      <TableCell className={cell("created")}>
         <Skeleton className="h-3.5 w-20" />
       </TableCell>
-      <TableCell className={usersColumnClassName.actions} />
+      <TableCell className={cell("actions")}>
+        <SkeletonRowMenu />
+      </TableCell>
     </TableRow>
   ))
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useId } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -36,6 +36,7 @@ type CategoriesDialogProps = {
   isSubmitting: boolean
   selectedCategory: Category | null
   form: UseFormReturn<CategoryFormInput>
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function CategoriesDialog({
@@ -45,8 +46,10 @@ export function CategoriesDialog({
   isSubmitting,
   selectedCategory,
   form,
+  onOpenChangeComplete,
 }: CategoriesDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -67,6 +70,7 @@ export function CategoriesDialog({
   return (
     <ResponsiveDialog
       open={isOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
           eventDetails.cancel()
@@ -76,7 +80,19 @@ export function CategoriesDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent
+        className="sm:max-w-md"
+        bar={{
+          title: selectedCategory ? "Editar categoria" : "Nova categoria",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {selectedCategory ? "Editar categoria" : "Nova categoria"}
@@ -87,7 +103,7 @@ export function CategoriesDialog({
               : "Informe o nome para cadastrar uma categoria."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
               control={form.control}

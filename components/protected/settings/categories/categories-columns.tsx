@@ -7,6 +7,7 @@ import type { CategoryListItem } from "@/server/categories/category-schema"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 import { Badge } from "@/components/ui/badge"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableCell, TableRow } from "@/components/ui/table"
 import {
@@ -21,8 +22,6 @@ const columnHelper = createColumnHelper<
   typeof listTableFeatures,
   CategoryListItem
 >()
-
-const SKELETON_ROWS = 5
 
 // The badge says which category is the default without saying what that
 // decides; the hover does.
@@ -59,7 +58,7 @@ export function buildCategoriesColumns({
     columnHelper.display(
       selectColumnDef<CategoryListItem>({
         canSelect: canDelete,
-        allLabel: "Selecionar todas as categorias da página",
+        allLabel: "Selecionar todas as categorias carregadas",
         rowLabel: (category) => `Selecionar ${category.name}`,
       })
     ),
@@ -134,24 +133,33 @@ export function buildCategoriesColumns({
   ])
 }
 
+// Varied bar widths so the placeholder reads as rows of different content.
+const SKELETON_NAME_WIDTHS = ["w-36", "w-28", "w-44", "w-32", "w-24", "w-40"]
+
 export function CategoriesSkeletonRows({
   showActions = true,
 }: {
   showActions?: boolean
 }) {
-  return Array.from({ length: SKELETON_ROWS }, (_, index) => (
+  return SKELETON_NAME_WIDTHS.map((nameWidth, index) => (
     <TableRow key={index} className="hover:bg-transparent">
-      <TableCell className={categoriesColumnClassName.select}>
+      <TableCell className={cn("py-3", categoriesColumnClassName.select)}>
         <Skeleton className="size-4 rounded-[4px]" />
       </TableCell>
-      <TableCell className={categoriesColumnClassName.name}>
-        <Skeleton className="h-3.5 w-36" />
+      <TableCell className={cn("py-3", categoriesColumnClassName.name)}>
+        <div className="flex h-5 items-center">
+          <Skeleton className={cn("h-3.5", nameWidth)} />
+        </div>
       </TableCell>
-      <TableCell className={categoriesColumnClassName.transactions}>
-        <Skeleton className="ml-auto h-3.5 w-8" />
+      <TableCell className={cn("py-3", categoriesColumnClassName.transactions)}>
+        <div className="flex h-5 items-center justify-end">
+          <Skeleton className="h-3.5 w-8" />
+        </div>
       </TableCell>
       {showActions ? (
-        <TableCell className={categoriesColumnClassName.actions} />
+        <TableCell className={cn("py-3", categoriesColumnClassName.actions)}>
+          <SkeletonRowMenu />
+        </TableCell>
       ) : null}
     </TableRow>
   ))

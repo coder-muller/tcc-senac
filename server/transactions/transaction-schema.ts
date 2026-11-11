@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { Transaction } from "@/lib/db/schema"
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import { PAYMENT_METHOD_VALUES } from "@/lib/finances/payment-method"
 import { parseBRLAmount, parseDateValue } from "@/lib/formatters"
 
@@ -126,7 +127,7 @@ export const getTransactionsSchema = z
       .int("O limite deve ser um número inteiro")
       .min(1, "O limite deve ser maior que 0")
       .max(100, "O limite deve ser no máximo 100")
-      .default(10),
+      .default(LIST_PAGE_SIZE),
     from: dateOnlySchema,
     to: dateOnlySchema,
   })

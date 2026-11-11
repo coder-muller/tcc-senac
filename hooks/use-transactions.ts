@@ -9,6 +9,8 @@ import {
   resolvePeriodRange,
   type DateOnlyRange,
 } from "@/lib/finances/period"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
+import { useInfiniteList } from "@/hooks/use-infinite-list"
 import { createTransaction } from "@/server/transactions/create-transaction"
 import { searchKeys } from "@/hooks/use-global-search"
 import { deleteTransactions } from "@/server/transactions/delete-transactions"
@@ -18,11 +20,21 @@ import { getTransactions } from "@/server/transactions/get-transactions"
 import { updateTransaction } from "@/server/transactions/update-transaction"
 import type {
   CreateTransactionInput,
+  TransactionListItem,
   TransactionSort,
   UpdateTransactionInput,
 } from "@/server/transactions/transaction-schema"
 
-const DEFAULT_LIMIT = 10
+type TransactionsPage = {
+  data: TransactionListItem[]
+  total: number
+  page: number
+  limit: number
+}
+
+const selectTransactions = (page: TransactionsPage) => page.data
+const getTransactionId = (transaction: TransactionListItem) => transaction.id
+
 const SEARCH_DEBOUNCE_MS = 300
 
 /** Whether the viewer may book money, for screens outside finances. */
@@ -45,7 +57,6 @@ export const transactionsKeys = {
   all: ["transactions"] as const,
   list: (params: {
     search: string
-    page: number
     limit: number
     type?: "INCOME" | "EXPENSE"
     sort: TransactionSort
@@ -55,12 +66,6 @@ export const transactionsKeys = {
   summary: (params: { from: string; to: string }) =>
     ["transactions", "summary", params] as const,
   permissions: ["transactions", "permissions"] as const,
-}
-
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
 }
 
 function parseSearch(value: string | null): string {
@@ -82,9 +87,8 @@ export function useTransactions() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const limit = DEFAULT_LIMIT
+  const limit = LIST_PAGE_SIZE
   const search = parseSearch(searchParams.get("q"))
-  const page = parsePage(searchParams.get("page"))
   const type = parseType(searchParams.get("type"))
   const sort = parseSort(searchParams.get("sort"))
   const period = resolvePeriodRange(
@@ -102,7 +106,6 @@ export function useTransactions() {
 
   function replaceListParams(next: {
     q?: string
-    page?: number
     type?: "INCOME" | "EXPENSE" | null
     sort?: TransactionSort
     period?: DateOnlyRange
@@ -110,7 +113,6 @@ export function useTransactions() {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
-    const nextPage = next.page !== undefined ? next.page : page
     const nextType = next.type === undefined ? type : (next.type ?? undefined)
     const nextSort = next.sort ?? sort
     const nextPeriod = next.period ?? period
@@ -124,8 +126,8 @@ export function useTransactions() {
     if (nextSort !== "DATE") params.set("sort", nextSort)
     else params.delete("sort")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old links carried a page number; the list scrolls now.
+    params.delete("page")
 
     applyPeriodToSearchParams(params, nextPeriod)
 
@@ -143,14 +145,14 @@ export function useTransactions() {
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
       // Through the ref: a filter or sort picked while the timer ran must
       // not be undone by the snapshot this effect closed over.
-      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -181,15 +183,12 @@ export function useTransactions() {
   const canReadList = !isLoadingPermissions && permissions?.canRead === true
 
   const {
-    data: transactions,
-    isLoading: isLoadingTransactions,
-    isFetching: isFetchingTransactions,
-    error: errorTransactions,
-    refetch: refetchTransactions,
-  } = useQuery({
+    query: transactionsQuery,
+    rows: transactions,
+    total,
+  } = useInfiniteList<TransactionsPage, TransactionListItem>({
     queryKey: transactionsKeys.list({
       search,
-      page,
       limit,
       type,
       sort,
@@ -197,7 +196,7 @@ export function useTransactions() {
       to: period.to,
     }),
     enabled: canReadList,
-    queryFn: async () => {
+    fetchPage: async (page) => {
       const response = await getTransactions({
         search,
         page,
@@ -208,12 +207,11 @@ export function useTransactions() {
         to: period.to,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
+      return "error" in response ? response : { ...response, page, limit }
     },
+    getNextPageParam: nextPageFromTotal,
+    select: selectTransactions,
+    getId: getTransactionId,
   })
 
   const {
@@ -253,20 +251,16 @@ export function useTransactions() {
     setSearchInput(value)
   }
 
-  function handlePageChange(nextPage: number) {
-    replaceListParams({ page: nextPage })
-  }
-
   function handleTypeChange(nextType: "INCOME" | "EXPENSE" | undefined) {
-    replaceListParams({ type: nextType ?? null, page: 1 })
+    replaceListParams({ type: nextType ?? null })
   }
 
   function handleSortChange(nextSort: TransactionSort) {
-    replaceListParams({ sort: nextSort, page: 1 })
+    replaceListParams({ sort: nextSort })
   }
 
   function handlePeriodChange(nextPeriod: DateOnlyRange) {
-    replaceListParams({ period: nextPeriod, page: 1 })
+    replaceListParams({ period: nextPeriod })
   }
 
   const createTransactionMutation = useMutation({
@@ -279,7 +273,11 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
   const updateTransactionMutation = useMutation({
@@ -292,7 +290,11 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the dialog closes now and the loaded pages catch up, and
+    // the page highlights the row once it arrives.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
   const deleteTransactionsMutation = useMutation({
@@ -305,27 +307,22 @@ export function useTransactions() {
 
       return response.data
     },
-    onSuccess: invalidateTransactions,
+    // Not awaited: the page starts the rows' exit before the refetch drops them.
+    onSuccess: () => {
+      void invalidateTransactions()
+    },
   })
 
-  const total = transactions?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const hasTransactions = total > 0
-  const isPageOutOfRange = transactions != null && page > totalPages
-
-  useEffect(() => {
-    if (!canReadList || isLoadingTransactions || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
-    // replaceListParams is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [canReadList, isLoadingTransactions, isPageOutOfRange, totalPages])
+  const hasTransactions = (total ?? 0) > 0
 
   return {
     transactions,
-    isLoadingTransactions: isLoadingTransactions || isPageOutOfRange,
-    isFetchingTransactions: isFetchingTransactions || isPageOutOfRange,
-    errorTransactions,
-    refetchTransactions,
+    transactionsQuery,
+    total,
+    isLoadingTransactions: transactionsQuery.isLoading,
+    isFetchingTransactions: transactionsQuery.isFetching,
+    errorTransactions: transactionsQuery.error,
+    refetchTransactions: transactionsQuery.refetch,
 
     summary,
     isLoadingSummary,
@@ -343,21 +340,15 @@ export function useTransactions() {
     updateTransactionMutation,
     deleteTransactionsMutation,
 
-    handlePageChange,
     handleSearchChange,
     handleTypeChange,
     handleSortChange,
     handlePeriodChange,
 
-    page,
-    limit,
     search,
     searchInput,
     type,
     sort,
     hasTransactions,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
   }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useId } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -38,6 +38,7 @@ type CustomersDialogProps = {
   isSubmitting: boolean
   selectedCustomer: Customer | null
   form: UseFormReturn<CustomerFormInput>
+  onOpenChangeComplete?: (open: boolean) => void
 }
 
 export function CustomersDialog({
@@ -47,8 +48,10 @@ export function CustomersDialog({
   isSubmitting,
   selectedCustomer,
   form,
+  onOpenChangeComplete,
 }: CustomersDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const handleSave = useCallback(() => {
     if (isSubmitting) {
       return
@@ -69,6 +72,7 @@ export function CustomersDialog({
   return (
     <ResponsiveDialog
       open={isOpen}
+      onOpenChangeComplete={onOpenChangeComplete}
       onOpenChange={(open, eventDetails) => {
         if (!open && isSubmitting) {
           eventDetails.cancel()
@@ -78,7 +82,19 @@ export function CustomersDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-md md:max-w-lg lg:max-w-xl">
+      <ResponsiveDialogContent
+        className="sm:max-w-md md:max-w-lg lg:max-w-xl"
+        bar={{
+          title: selectedCustomer ? "Editar cliente" : "Novo cliente",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {selectedCustomer ? "Editar cliente" : "Novo cliente"}
@@ -89,7 +105,7 @@ export function CustomersDialog({
               : "Preencha os dados para cadastrar um cliente."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
               control={form.control}

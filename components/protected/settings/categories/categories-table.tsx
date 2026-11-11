@@ -5,6 +5,7 @@ import type { RowSelectionState } from "@tanstack/react-table"
 
 import type { CategoryListItem } from "@/server/categories/category-schema"
 import { ListTable } from "@/components/protected/list/list-table"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 
 import {
   CategoriesSkeletonRows,
@@ -26,6 +27,9 @@ export type CategoriesTableProps = {
   rowSelection: RowSelectionState
   onRowSelectionChange: React.Dispatch<React.SetStateAction<RowSelectionState>>
   emptyState: React.ReactNode
+  motion: { motionOf: (id: string) => RowMotion | undefined }
+  rowClassName?: (category: CategoryListItem) => string | undefined
+  footer?: React.ReactNode
 }
 
 export function CategoriesTable({
@@ -42,6 +46,9 @@ export function CategoriesTable({
   rowSelection,
   onRowSelectionChange,
   emptyState,
+  motion,
+  rowClassName,
+  footer,
 }: CategoriesTableProps) {
   const columns = React.useMemo(
     () =>
@@ -83,6 +90,9 @@ export function CategoriesTable({
       hiddenColumnIds={showActions ? [] : ["actions"]}
       skeletonRows={<CategoriesSkeletonRows showActions={showActions} />}
       emptyState={emptyState}
+      rowMotion={motion}
+      rowClassName={rowClassName}
+      footer={footer}
     />
   )
 }
