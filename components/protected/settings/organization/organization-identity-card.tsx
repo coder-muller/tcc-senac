@@ -60,7 +60,7 @@ export function OrganizationIdentityCard({
 
   useEffect(() => {
     form.reset({ name: organization.name })
-  }, [organization, form])
+  }, [organization.name, form])
 
   const watchedName = useWatch({ control: form.control, name: "name" })
   const previewName = watchedName?.trim() || organization.name
