@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useId } from "react"
 import { Controller, type UseFormReturn } from "react-hook-form"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -60,6 +60,7 @@ export function AnamnesisQuestionDialog({
   onSubmit,
 }: AnamnesisQuestionDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
   const handleSave = useCallback(() => {
     if (isSubmitting) return
 
@@ -87,7 +88,19 @@ export function AnamnesisQuestionDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent
+        className="sm:max-w-md"
+        bar={{
+          title: isEditing ? "Editar pergunta" : "Nova pergunta",
+          submit: {
+            label: "Salvar",
+            form: formId,
+            pending: isSubmitting,
+            disabled: isSubmitting,
+          },
+          pending: isSubmitting,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             {isEditing ? "Editar pergunta" : "Nova pergunta"}
@@ -98,7 +111,7 @@ export function AnamnesisQuestionDialog({
               : `A pergunta entra no fim da seção ${sectionTitle}.`}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
               control={form.control}
