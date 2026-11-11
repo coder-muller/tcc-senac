@@ -196,7 +196,7 @@ export function OrgSwitcher({
             <PopoverTrigger
               aria-label="Trocar de empresa"
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent data-open:text-foreground",
+                "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent data-open:text-foreground",
                 unfoldIn
               )}
             >
