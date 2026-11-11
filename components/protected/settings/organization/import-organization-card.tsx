@@ -25,6 +25,14 @@ type ImportOrganizationCardProps = {
   enabled: boolean
 }
 
+/** Next refuses an oversized action body before our code runs, with an English
+ *  framework message; say what happened instead of echoing it. */
+function importErrorMessage(error: Error) {
+  return /body|exceed|limit|too large|413/i.test(error.message)
+    ? "O arquivo é grande demais para o servidor. Divida os dados em arquivos menores e importe de novo."
+    : error.message
+}
+
 function countsLabel(counts: ImportCounts) {
   return `${counts.customers} cliente(s), ${counts.events} evento(s) e ${counts.transactions} transação(ões)`
 }
@@ -118,7 +126,7 @@ export function ImportOrganizationCard({
       },
       onError: (error) => {
         toast.error("Não foi possível importar os dados", {
-          description: error.message,
+          description: importErrorMessage(error),
         })
         setConfirmOpen(false)
       },
