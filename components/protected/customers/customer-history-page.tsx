@@ -13,7 +13,6 @@ import {
   groupHistoryByDay,
 } from "@/lib/customers/history"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
-import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
@@ -21,15 +20,23 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { cn } from "@/lib/utils"
+import type { CustomerHistoryEntry } from "@/server/customers/customer-history-schema"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { CustomerHistoryComposer } from "./customer-history-composer"
 import { CustomerHistoryEntryItem } from "./customer-history-entry"
 import { CustomerSectionHeader } from "./customer-section-header"
 import { ListCard } from "@/components/protected/list/list-card"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
+}
+
+function getEntryId(entry: CustomerHistoryEntry) {
+  return entry.id
 }
 
 function formatEntryCount(count: number) {
@@ -38,17 +45,23 @@ function formatEntryCount(count: number) {
 
 function HistoryThreadSkeleton() {
   return (
-    <div className="flex flex-col">
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex gap-3 py-2.5 pr-3 pl-4">
-          <Skeleton className="size-6 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton
-              className={
-                index === 1 ? "h-10 w-3/5 rounded-lg" : "h-10 w-4/5 rounded-lg"
-              }
-            />
+    <div className="flex flex-col" aria-hidden>
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="py-2.5 pr-3 pl-4">
+          <div className="flex gap-3">
+            <Skeleton className="mt-0.5 size-6 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <div className="flex h-6 items-center gap-2">
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="h-3 w-9" />
+              </div>
+              <Skeleton
+                className={cn(
+                  "mt-0.5 h-10 rounded-lg rounded-tl-sm",
+                  index % 2 === 1 ? "w-3/5" : "w-4/5"
+                )}
+              />
+            </div>
           </div>
         </div>
       ))}
@@ -64,22 +77,36 @@ export function CustomerHistoryPage() {
   const canDelete = permissions?.canDelete ?? false
 
   const {
+    query,
     entries,
     isLoading,
     error,
     refetch,
     hasMore,
-    isFetchingMore,
-    fetchMore,
+    refresh,
     createHistory,
     isCreating,
     updateHistory,
     deleteHistory,
   } = useCustomerHistory(customerId)
   const bounds = useHistoryDateBounds()
+  const motion = useRowMotion(entries, getEntryId, customerId)
 
-  const groups = groupHistoryByDay(entries)
-  const entryIndex = new Map(entries.map((entry, index) => [entry.id, index]))
+  const groups = groupHistoryByDay(motion.rows ?? entries)
+
+  async function handleCreate(input: Parameters<typeof createHistory>[0]) {
+    const entry = await createHistory(input)
+    // Mark it before the refresh brings it in, so it expands into place.
+    motion.enter([entry.id])
+    refresh()
+    return entry
+  }
+
+  async function handleDelete(id: string) {
+    await deleteHistory(id)
+    motion.exit([id])
+    refresh()
+  }
   const isEmpty = !isLoading && !error && entries.length === 0
 
   return (
@@ -100,7 +127,7 @@ export function CustomerHistoryPage() {
           <CustomerHistoryComposer
             customerId={customerId}
             bounds={bounds}
-            onCreate={createHistory}
+            onCreate={handleCreate}
             isSubmitting={isCreating}
           />
         </div>
@@ -164,48 +191,21 @@ export function CustomerHistoryPage() {
                     {group.entries.map((entry) => (
                       <CustomerHistoryEntryItem
                         key={entry.id}
-                        index={entryIndex.get(entry.id) ?? 0}
+                        motion={motion.motionOf(entry)}
                         customerId={customerId}
                         entry={entry}
                         canUpdate={canUpdate}
                         canDelete={canDelete}
                         bounds={bounds}
                         onUpdate={updateHistory}
-                        onDelete={deleteHistory}
+                        onDelete={handleDelete}
                       />
                     ))}
                   </ol>
                 </section>
               ))}
 
-              {error ? (
-                <div className="flex items-center justify-between gap-2 border-t px-4 py-3">
-                  <p className="text-sm text-muted-foreground">
-                    Não foi possível carregar mais registros.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void refetch()}
-                  >
-                    Tentar de novo
-                  </Button>
-                </div>
-              ) : hasMore ? (
-                <div className="flex h-12 items-center border-t px-4">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="-ml-2 text-muted-foreground"
-                    disabled={isFetchingMore}
-                    onClick={() => void fetchMore()}
-                  >
-                    {isFetchingMore ? "Carregando..." : "Carregar mais"}
-                  </Button>
-                </div>
-              ) : null}
+              <ListLoadMore query={query} />
             </div>
           ) : null}
         </ListCard>

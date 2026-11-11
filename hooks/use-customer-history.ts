@@ -1,10 +1,10 @@
 "use client"
 
+import { useMemo } from "react"
 import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
-  type InfiniteData,
 } from "@tanstack/react-query"
 
 import { createCustomerHistory } from "@/server/customers/create-customer-history"
@@ -18,6 +18,7 @@ import type {
   UpdateCustomerHistoryInput,
 } from "@/server/customers/customer-history-schema"
 
+import { flattenListPages } from "@/lib/list-page"
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
 import { customersKeys } from "./use-customers"
 
@@ -26,6 +27,16 @@ const HISTORY_STALE_TIME_MS = 30_000
 type HistoryPage = {
   data: CustomerHistoryEntry[]
   nextCursor: CustomerHistoryCursor | null
+}
+
+const EMPTY_ENTRIES: CustomerHistoryEntry[] = []
+
+function selectEntries(page: HistoryPage) {
+  return page.data
+}
+
+function getEntryId(entry: CustomerHistoryEntry) {
+  return entry.id
 }
 
 function reviveEntry(entry: CustomerHistoryEntry): CustomerHistoryEntry {
@@ -74,21 +85,11 @@ export function useCustomerHistory(customerId: string) {
   })
 
   function refreshHistory() {
-    queryClient.setQueryData<
-      InfiniteData<HistoryPage, CustomerHistoryCursor | undefined>
-    >(historyKey, (data) => {
-      if (!data) return data
-
-      return {
-        pages: data.pages.slice(0, 1),
-        pageParams: data.pageParams.slice(0, 1),
-      }
-    })
-
     return queryClient.invalidateQueries({ queryKey: historyKey })
   }
 
-  function refreshHistoryAndDocuments() {
+  /** Refreshes the thread and what its attachments touch. */
+  function refresh() {
     void refreshHistory()
     void queryClient.invalidateQueries({
       queryKey: customersKeys.documents(customerId),
@@ -110,7 +111,8 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => refreshHistoryAndDocuments(),
+    // No refresh here: the page marks the new entry as entering first, then
+    // calls `refresh`, so it expands as it arrives.
   })
 
   const updateMutation = useMutation({
@@ -125,7 +127,7 @@ export function useCustomerHistory(customerId: string) {
 
       return reviveEntry(response.data)
     },
-    onSuccess: () => refreshHistoryAndDocuments(),
+    onSuccess: () => refresh(),
   })
 
   const deleteMutation = useMutation({
@@ -138,19 +140,25 @@ export function useCustomerHistory(customerId: string) {
 
       return response.data
     },
-    onSuccess: () => refreshHistoryAndDocuments(),
+    // No refresh here: the page starts the entry's exit first.
   })
 
-  const entries = query.data?.pages.flatMap((page) => page.data) ?? []
+  const entries = useMemo(
+    () =>
+      query.data
+        ? flattenListPages(query.data.pages, selectEntries, getEntryId)
+        : EMPTY_ENTRIES,
+    [query.data]
+  )
 
   return {
+    query,
     entries,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
-    hasMore: query.hasNextPage ?? false,
-    isFetchingMore: query.isFetchingNextPage,
-    fetchMore: query.fetchNextPage,
+    hasMore: query.hasNextPage,
+    refresh,
     createHistory: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     updateHistory: updateMutation.mutateAsync,
