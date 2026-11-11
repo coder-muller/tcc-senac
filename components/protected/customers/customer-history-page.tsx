@@ -95,11 +95,15 @@ export function CustomerHistoryPage() {
   const groups = groupHistoryByDay(motion.rows ?? entries)
 
   async function handleCreate(input: Parameters<typeof createHistory>[0]) {
-    const entry = await createHistory(input)
-    // Mark it before the refresh brings it in, so it expands into place.
-    motion.enter([entry.id])
-    refresh()
-    return entry
+    try {
+      const entry = await createHistory(input)
+      // Mark it before the refresh brings it in, so it expands into place.
+      motion.enter([entry.id])
+      return entry
+    } finally {
+      // Also on failure: the server may have committed before the error.
+      refresh()
+    }
   }
 
   async function handleDelete(id: string) {

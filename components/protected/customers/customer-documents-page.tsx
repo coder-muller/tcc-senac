@@ -211,15 +211,20 @@ export function CustomerDocumentsPage() {
 
       if (controller.signal.aborted) return
 
-      const created = await completeUpload({
-        key,
-        originalName: upload.file.name,
-      })
+      try {
+        const created = await completeUpload({
+          key,
+          originalName: upload.file.name,
+        })
 
-      // The row expands as the refresh brings it in; the pending upload
-      // stays until then, so the handoff has no gap.
-      motion.enter([created.id])
-      await refreshDocuments()
+        // The row expands as the refresh brings it in; the pending upload
+        // stays until then, so the handoff has no gap.
+        motion.enter([created.id])
+      } finally {
+        // Also on failure: the server may have committed the document before
+        // the response got lost, and the list should show it.
+        await refreshDocuments()
+      }
 
       if (controller.signal.aborted) return
 
