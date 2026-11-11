@@ -14,6 +14,7 @@ import { TableCell, TableRow } from "@/components/ui/table"
 import { DocumentLabel } from "./customer-document-label"
 import { CustomerDocumentThumb } from "./customer-document-thumb"
 import { CustomerDocumentsRowActions } from "./customer-documents-row-actions"
+import { SkeletonRowMenu } from "@/components/protected/list/row-menu"
 import { selectColumnDef } from "@/components/protected/list/list-select-column"
 import { listTableFeatures } from "@/components/protected/list/list-table-features"
 
@@ -60,7 +61,7 @@ export function buildCustomerDocumentColumns({
     columnHelper.display(
       selectColumnDef<CustomerDocumentListItem>({
         canSelect: canDelete,
-        allLabel: "Selecionar todos os documentos da página",
+        allLabel: "Selecionar todos os documentos carregados",
         rowLabel: (document) => `Selecionar ${document.label}`,
       })
     ),
@@ -150,7 +151,7 @@ export function buildCustomerDocumentColumns({
 }
 
 export function CustomerDocumentSkeletonRows() {
-  return Array.from({ length: 4 }, (_, index) => (
+  return Array.from({ length: 6 }, (_, index) => (
     <TableRow key={index} className="hover:bg-transparent">
       <TableCell className={documentColumnClassName.select}>
         <Skeleton className="size-4 rounded-[4px]" />
@@ -170,7 +171,9 @@ export function CustomerDocumentSkeletonRows() {
       <TableCell className={documentColumnClassName.size}>
         <Skeleton className="h-3.5 w-16" />
       </TableCell>
-      <TableCell className={documentColumnClassName.actions} />
+      <TableCell className={documentColumnClassName.actions}>
+        <SkeletonRowMenu />
+      </TableCell>
     </TableRow>
   ))
 }
