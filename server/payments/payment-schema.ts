@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { parseDateValue } from "@/lib/formatters"
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import { customerPaymentFilters, customerPaymentSorts } from "@/lib/payments"
 
 const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -16,8 +17,6 @@ const searchSchema = z
   .max(128, "A busca deve ter no máximo 128 caracteres")
   .optional()
   .transform((value) => value || undefined)
-
-export const CUSTOMER_PAYMENTS_PAGE_SIZE = 20
 
 export const getCustomerPaymentsSchema = z.object({
   customerId: z.uuid("Cliente inválido"),
@@ -35,7 +34,7 @@ export const getCustomerPaymentsSchema = z.object({
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
     .max(100, "O limite deve ser no máximo 100")
-    .default(CUSTOMER_PAYMENTS_PAGE_SIZE),
+    .default(LIST_PAGE_SIZE),
 })
 
 export const getCustomerPaymentTotalsSchema = z.object({

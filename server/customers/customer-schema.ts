@@ -1,3 +1,4 @@
+import { LIST_PAGE_SIZE } from "@/lib/list-page"
 import { z } from "zod"
 
 import type { Customer } from "@/lib/db/schema"
@@ -121,7 +122,7 @@ export const getCustomersSchema = z.object({
     .int("O limite deve ser um número inteiro")
     .min(1, "O limite deve ser maior que 0")
     .max(100, "O limite deve ser no máximo 100")
-    .default(20),
+    .default(LIST_PAGE_SIZE),
 })
 
 export type CustomerFormInput = z.input<typeof customerFormSchema>
