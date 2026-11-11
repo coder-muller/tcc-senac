@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { accountKeys } from "@/hooks/use-account"
-import { organizationSettingsKeys } from "@/hooks/use-organization-settings"
+import { organizationSettingsKeys } from "@/hooks/organization-settings-keys"
 import { isAbortError, putFile } from "@/lib/storage/put-file"
 import type {
   AvatarContentType,
