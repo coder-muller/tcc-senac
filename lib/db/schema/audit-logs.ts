@@ -29,11 +29,12 @@ export const auditLogs = pgTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [
-    // Matches the paginated list's ORDER BY.
+    // Read backwards for the list's `created_at desc, id desc`. A `.desc()`
+    // column here would be DESC NULLS LAST, which that ORDER BY cannot use.
     index("audit_logs_organizationId_createdAt_id_idx").on(
       table.organizationId,
-      table.createdAt.desc(),
-      table.id.desc()
+      table.createdAt,
+      table.id
     ),
     // The level filter is a closed list of actions.
     index("audit_logs_organizationId_action_createdAt_idx").on(

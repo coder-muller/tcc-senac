@@ -71,12 +71,13 @@ export const transactions = pgTable(
       .notNull(),
   },
   (table) => [
-    // Matches the list's ORDER BY, so a page reads the index in order.
+    // Read backwards for the list's ORDER BY, so a page reads the index in
+    // order. A `.desc()` column would be DESC NULLS LAST, which it cannot use.
     index("transactions_organizationId_occurredOn_createdAt_id_idx").on(
       table.organizationId,
-      table.occurredOn.desc(),
-      table.createdAt.desc(),
-      table.id.desc()
+      table.occurredOn,
+      table.createdAt,
+      table.id
     ),
     index("transactions_organizationId_type_idx").on(
       table.organizationId,

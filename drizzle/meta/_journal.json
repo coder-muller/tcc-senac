@@ -211,6 +211,13 @@
       "when": 1794401149257,
       "tag": "0029_audit_search_trgm",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794401550940,
+      "tag": "0030_list_order_indexes",
+      "breakpoints": true
     }
   ]
 }
