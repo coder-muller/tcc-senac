@@ -108,11 +108,7 @@ export function useCustomerPayments(
     rows,
     total,
   } = useInfiniteList({
-    queryKey: [
-      ...paymentsKeys.customer(customerId),
-      "list",
-      { search, status, sort },
-    ],
+    queryKey: paymentsKeys.list(customerId, { search, status, sort }),
     fetchPage: async (page): Promise<PaymentsPage | { error: string }> => {
       const response = await getCustomerPayments({
         customerId,

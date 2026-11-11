@@ -81,11 +81,7 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
   const type = parseType(searchParams.get("type"))
   const sort = parseSort(searchParams.get("sort"))
   // Pages are not part of the key: they all live in one infinite query.
-  const storageKey = [
-    ...organizationStorageKeys.all,
-    "list",
-    { search, type, sort, limit },
-  ] as const
+  const storageKey = organizationStorageKeys.list({ search, type, sort, limit })
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)

@@ -58,13 +58,7 @@ export function useCustomerAgenda(customerId: string) {
   const listKey = JSON.stringify([search, filter, sort])
 
   const { query, rows, total } = useInfiniteList({
-    queryKey: [
-      "events",
-      "customer",
-      customerId,
-      "agenda",
-      { search, filter, sort },
-    ],
+    queryKey: eventsKeys.customerAgenda(customerId, { search, filter, sort }),
     fetchPage: async (page): Promise<AgendaPage | { error: string }> => {
       const response = await getCustomerEvents({
         customerId,

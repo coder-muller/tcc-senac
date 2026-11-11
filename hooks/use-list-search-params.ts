@@ -108,18 +108,9 @@ export function useListSearchParams<
     setSearchInput,
     filter,
     sort,
-    /** @deprecated */
-    // TODO(infinite-scroll): remove once callers migrate
-    page: 1,
     isFiltering: search !== "" || filter !== defaultFilter,
     setFilter: (value: Filter) => replaceParams({ status: value }),
     setSort: (value: Sort) => replaceParams({ sort: value }),
-    /** @deprecated No-op: lists scroll infinitely. */
-    // TODO(infinite-scroll): remove once callers migrate
-    setPage: (value: number) => void value,
-    /** @deprecated No-op: lists scroll infinitely. */
-    // TODO(infinite-scroll): remove once callers migrate
-    clampPage: (value: number) => void value,
     clearFilters: () => replaceParams({ q: "", status: defaultFilter }),
   }
 }

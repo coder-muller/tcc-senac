@@ -9,7 +9,6 @@ export const organizationStorageKeys = {
     search: string
     type: CustomerDocumentFilter
     sort: OrganizationStorageSort
-    page: number
     limit: number
   }) => ["organization-storage", "list", params] as const,
 }
