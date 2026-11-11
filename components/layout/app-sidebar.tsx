@@ -82,9 +82,9 @@ function SidebarSearch() {
             strokeWidth={2}
             className={NAV_ICON}
           />
-          <span className="flex-1 rail-fade">Buscar</span>
+          <span className="flex-1">Buscar</span>
           {/* A phone has no F to press. */}
-          <Kbd className="rail-fade max-md:hidden">F</Kbd>
+          <Kbd className="max-md:hidden">F</Kbd>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
