@@ -136,7 +136,8 @@ export async function createEventPayment(
       if (event.customerId) {
         const customer = await resolveEventCustomer(
           context.data.organizationId,
-          event.customerId
+          event.customerId,
+          tx
         )
 
         if (!("error" in customer)) {

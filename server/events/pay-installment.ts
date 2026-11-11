@@ -156,7 +156,8 @@ export async function payInstallmentInTransaction(
   let customerName: string | null = null
   const customer = await resolveEventCustomer(
     input.organizationId,
-    event?.customerId ?? installment.customerId
+    event?.customerId ?? installment.customerId,
+    tx
   )
 
   if (!("error" in customer)) {
