@@ -12,12 +12,6 @@ type ListSearchParamsConfig<Filter extends string, Sort extends string> = {
   defaultSort: Sort
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
-}
-
 function parseOption<Option extends string>(
   value: string | null,
   options: readonly Option[],
@@ -27,10 +21,12 @@ function parseOption<Option extends string>(
 }
 
 /**
- * Search, filter, sort and page of a list, kept in the URL so the state
+ * Search, filter and sort of a list, kept in the URL so the state
  * survives a reload and back/forward. Mirrors the customers list: the History
- * API skips the RSC round trip, paging earns a history entry, everything else
- * rewrites the current one, and the search input debounces before it lands.
+ * API skips the RSC round trip, every change rewrites the current entry, and
+ * the search input debounces before it lands. Lists scroll infinitely, so
+ * there is no page in the URL; an old `?page=` link is cleaned on the next
+ * change.
  */
 export function useListSearchParams<
   Filter extends string,
@@ -46,7 +42,6 @@ export function useListSearchParams<
   const search = searchParams.get("q")?.trim() ?? ""
   const filter = parseOption(searchParams.get("status"), filters, defaultFilter)
   const sort = parseOption(searchParams.get("sort"), sorts, defaultSort)
-  const page = parsePage(searchParams.get("page"))
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -56,16 +51,12 @@ export function useListSearchParams<
     setSearchInput(search)
   }
 
-  function replaceParams(
-    next: { q?: string; status?: Filter; sort?: Sort; page?: number },
-    { push = Object.keys(next).every((key) => key === "page") } = {}
-  ) {
+  function replaceParams(next: { q?: string; status?: Filter; sort?: Sort }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextFilter = next.status !== undefined ? next.status : filter
     const nextSort = next.sort !== undefined ? next.sort : sort
-    const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
@@ -76,17 +67,12 @@ export function useListSearchParams<
     if (nextSort !== defaultSort) params.set("sort", nextSort)
     else params.delete("sort")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
     const url = new URL(window.location.href)
     url.search = params.toString()
-
-    if (push) {
-      window.history.pushState(null, "", url)
-    } else {
-      window.history.replaceState(null, "", url)
-    }
+    window.history.replaceState(null, "", url)
   }
 
   const replaceParamsRef = useRef(replaceParams)
@@ -99,14 +85,14 @@ export function useListSearchParams<
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceParams({ q: "", page: 1 })
+      replaceParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
       // Through the ref: a filter or sort picked while the timer ran must
       // not be undone by the snapshot this effect closed over.
-      replaceParamsRef.current({ q: searchInput.trim(), page: 1 })
+      replaceParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -122,16 +108,18 @@ export function useListSearchParams<
     setSearchInput,
     filter,
     sort,
-    page,
+    /** @deprecated */
+    // TODO(infinite-scroll): remove once callers migrate
+    page: 1,
     isFiltering: search !== "" || filter !== defaultFilter,
-    setFilter: (value: Filter) => replaceParams({ status: value, page: 1 }),
-    setSort: (value: Sort) => replaceParams({ sort: value, page: 1 }),
-    setPage: (value: number) => replaceParams({ page: value }),
-    /** Pulls an out-of-range page back without a history entry: pushing one
-     *  would make Back land on the same bad page and clamp it again. */
-    clampPage: (value: number) =>
-      replaceParams({ page: value }, { push: false }),
-    clearFilters: () =>
-      replaceParams({ q: "", status: defaultFilter, page: 1 }),
+    setFilter: (value: Filter) => replaceParams({ status: value }),
+    setSort: (value: Sort) => replaceParams({ sort: value }),
+    /** @deprecated No-op: lists scroll infinitely. */
+    // TODO(infinite-scroll): remove once callers migrate
+    setPage: (value: number) => void value,
+    /** @deprecated No-op: lists scroll infinitely. */
+    // TODO(infinite-scroll): remove once callers migrate
+    clampPage: (value: number) => void value,
+    clearFilters: () => replaceParams({ q: "", status: defaultFilter }),
   }
 }
