@@ -667,27 +667,3 @@ function NoResults() {
     </Empty>
   )
 }
-
-export function CommandPaletteTrigger({ className }: { className?: string }) {
-  const { open } = useCommandPalette()
-
-  return (
-    <button
-      type="button"
-      onClick={open}
-      className={cn(
-        "flex h-9 w-full items-center gap-2 rounded-md border bg-input/20 px-2.5 text-left text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-input/40 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        className
-      )}
-    >
-      <HugeiconsIcon
-        icon={SearchIcon}
-        strokeWidth={2}
-        className="size-4 shrink-0"
-      />
-      <span className="flex-1">Buscar</span>
-      {/* A phone has no F to press. */}
-      <Kbd className="max-md:hidden">F</Kbd>
-    </button>
-  )
-}
