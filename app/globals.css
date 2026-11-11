@@ -560,6 +560,17 @@
   }
 }
 
+/* In a table cell the wrapper keeps its content's minimum width. A zero
+   minimum lets the auto table layout squeeze the fixed columns (actions,
+   amounts) below their content, which then spills out past the table edge. */
+td > .row-collapse {
+  grid-template-columns: auto;
+
+  & > * {
+    min-width: auto;
+  }
+}
+
 [data-motion] {
   transition:
     opacity 150ms var(--ease-out-strong),
