@@ -11,10 +11,10 @@ import { SearchIcon } from "@hugeicons/core-free-icons"
 
 // cmdk and the whole result tree only matter once the palette is opened, so
 // they stay out of the shell's first load.
-const CommandPaletteDialog = dynamic(
-  () => import("@/components/layout/command-palette-dialog"),
-  { ssr: false }
-)
+const loadCommandPaletteDialog = () =>
+  import("@/components/layout/command-palette-dialog")
+
+const CommandPaletteDialog = dynamic(loadCommandPaletteDialog, { ssr: false })
 
 type CommandPaletteContextValue = { open: () => void }
 
@@ -50,6 +50,22 @@ export function CommandPaletteProvider({
     setIsOpen(true)
   }, [])
   const value = React.useMemo(() => ({ open }), [open])
+
+  // Fetched once the shell is idle, so a search typed right after the shortcut
+  // reaches the input instead of waiting on the chunk.
+  React.useEffect(() => {
+    const preload = () => void loadCommandPaletteDialog()
+
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload)
+
+      return () => window.cancelIdleCallback(id)
+    }
+
+    const timeout = setTimeout(preload, 2_000)
+
+    return () => clearTimeout(timeout)
+  }, [])
 
   useHotkey({ key: "f", handler: open })
   // The chord is expected to work from inside a field, the way it does in
