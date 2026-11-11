@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type RefObject } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
@@ -51,9 +51,12 @@ type PendingAction = "accept" | "reject"
 export function InvitationsDialog({
   open,
   onOpenChange,
+  finalFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Where focus lands on close: the menu item that opened it is gone by then. */
+  finalFocus?: RefObject<HTMLElement | null>
 }) {
   const router = useRouter()
   const {
@@ -121,7 +124,7 @@ export function InvitationsDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-md">
+      <ResponsiveDialogContent className="sm:max-w-md" finalFocus={finalFocus}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Convites</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>

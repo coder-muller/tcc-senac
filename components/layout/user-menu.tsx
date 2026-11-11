@@ -55,6 +55,7 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
   const router = useRouter()
   const [isSigningOut, setIsSigningOut] = React.useState(false)
   const [invitationsOpen, setInvitationsOpen] = React.useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
   const { invitations } = usePendingInvitationInbox()
   const pendingCount = invitations?.total ?? 0
   const { state, isMobile } = useSidebar()
@@ -78,6 +79,7 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
+          ref={triggerRef}
           // One row open or folded: padded so the avatar sits where the rail
           // centres it, narrowing with the sidebar instead of swapping shape.
           className="flex h-10 w-full min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-open:bg-sidebar-accent"
@@ -197,6 +199,7 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
       </DropdownMenu>
 
       <InvitationsDialog
+        finalFocus={triggerRef}
         open={invitationsOpen}
         onOpenChange={setInvitationsOpen}
       />
