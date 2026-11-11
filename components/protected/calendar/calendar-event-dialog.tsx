@@ -117,6 +117,7 @@ export function CalendarEventDialog({
   const startDate = parseDateValue(date)
   const session = selectedEvent?.series ? selectedEvent : null
 
+  const formId = useId()
   const [step, setStep] = useState<Step>("form")
   // Forward slides the scope step in from the right, back from the left, so
   // the motion says which way the dialog moved.
@@ -201,6 +202,13 @@ export function CalendarEventDialog({
     ignoreWhenOverlay: false,
   })
 
+  const onScopeStep = step === "scope" && pending !== null && session !== null
+  const formTitle = session
+    ? "Editar sessão"
+    : selectedEvent
+      ? "Editar evento"
+      : "Novo evento"
+
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -220,7 +228,29 @@ export function CalendarEventDialog({
         if (!open) onClose()
       }}
     >
-      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md md:max-w-lg lg:max-w-xl">
+      {/* The height cap is desktop only: on the phone the sheet is full height
+          and the body scrolls on its own. */}
+      <ResponsiveDialogContent
+        className="sm:max-w-md md:max-h-[90dvh] md:max-w-lg md:overflow-y-auto lg:max-w-xl"
+        bar={{
+          title: onScopeStep ? "Aplicar a quais sessões?" : formTitle,
+          submit: onScopeStep
+            ? {
+                label: isSubmitting ? "Salvando..." : "Salvar",
+                onClick: handleSave,
+                pending: isSubmitting,
+                disabled: isSubmitting,
+              }
+            : {
+                label: isSubmitting ? "Salvando..." : "Salvar",
+                form: formId,
+                pending: isSubmitting,
+                disabled: isSubmitting,
+              },
+          onBack: onScopeStep ? goBack : undefined,
+          pending: isSubmitting,
+        }}
+      >
         {step === "scope" && pending && session ? (
           <ScopeStep
             key="scope"
@@ -246,13 +276,7 @@ export function CalendarEventDialog({
             )}
           >
             <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle>
-                {session
-                  ? "Editar sessão"
-                  : selectedEvent
-                    ? "Editar evento"
-                    : "Novo evento"}
-              </ResponsiveDialogTitle>
+              <ResponsiveDialogTitle>{formTitle}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>
                 {session
                   ? "Atualize as informações da sessão. Ao salvar, você escolhe se a mudança vale para as outras sessões do pacote."
@@ -261,7 +285,7 @@ export function CalendarEventDialog({
                     : "Preencha os dados para adicionar um evento ao calendário."}
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <form onSubmit={form.handleSubmit(submitForm)}>
+            <form id={formId} onSubmit={form.handleSubmit(submitForm)}>
               <FieldGroup>
                 <Controller
                   control={form.control}

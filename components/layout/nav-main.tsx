@@ -4,20 +4,23 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  adminGroups,
   adminNav,
   adminNavItem,
   isPathActive,
-  platformNav,
-  settingsNav,
+  platformGroups,
+  settingsGroups,
   settingsNavItem,
   type NavItem,
-  type SettingsNavItem,
+  type SettingsNavGroup,
 } from "@/components/layout/nav-items"
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { useOrganizationFeatureSettings } from "@/hooks/use-organization-settings"
 import { cn } from "@/lib/utils"
@@ -25,14 +28,19 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 /** The row runs taller than the shadcn default so the sidebar reads as chrome
- *  rather than as a list; the icon grows with it to keep the optical balance. */
-export const NAV_ROW = "h-9 gap-2.5 px-2.5"
+ *  rather than as a list; the icon grows with it to keep the optical balance.
+ *  It is the same 40px tall open or folded, and its padding centres the icon
+ *  on the rail, so folding moves nothing but the width. Everything after the
+ *  icon fades on the rail; it stays in the tree for its name. */
+export const NAV_ROW =
+  "h-10 gap-2.5 px-[11px] [&>*:not(:first-child)]:rail-fade"
 export const NAV_ICON = "size-4.5"
 
 type Panel = "main" | "settings" | "admin"
 
 export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
   const pathname = usePathname()
+  const { setOpenMobile } = useSidebar()
   const { data: features } = useOrganizationFeatureSettings()
 
   const settingsActive = isPathActive(pathname, settingsNavItem.href)
@@ -56,10 +64,16 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
     setPanel(routePanel)
   }
 
-  const settingsSections = settingsNav.filter(
-    (item) =>
-      item.feature !== "anamnesis" || (features?.anamnesisEnabled ?? false)
-  )
+  // Groups left empty by the feature gate are dropped with their title.
+  const settingsVisible = settingsGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          item.feature !== "anamnesis" || (features?.anamnesisEnabled ?? false)
+      ),
+    }))
+    .filter((group) => group.items.length > 0)
 
   // Sliding a panel out makes it inert under whatever was focused there, and
   // the browser drops that focus on the body. Carry it into the panel that
@@ -69,6 +83,9 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
   React.useLayoutEffect(() => {
     const group = groupRef.current
     const focused = document.activeElement
+
+    // A panel opens from its top, not from where the last one was scrolled.
+    group?.closest('[data-sidebar="content"]')?.scrollTo({ top: 0 })
 
     if (
       !group ||
@@ -87,54 +104,65 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
   }, [panel])
 
   return (
-    <SidebarGroup ref={groupRef} className="relative flex-1 overflow-hidden">
+    // Clip, not hidden: a scroll container would shrink to the space left and
+    // cut the rows off; clipped, it grows with them and the content scrolls.
+    <SidebarGroup ref={groupRef} className="relative flex-1 overflow-clip">
       <Panel active={panel === "main"} from="start" fill>
-        <SidebarMenu>
-          {platformNav.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                className={NAV_ROW}
-                isActive={isPathActive(pathname, item.href)}
-                render={
-                  <Link href={item.href}>
-                    <HugeiconsIcon
-                      icon={item.icon}
-                      strokeWidth={2}
-                      className={NAV_ICON}
-                    />
-                    <span>{item.title}</span>
-                  </Link>
-                }
-              />
-            </SidebarMenuItem>
+        <div className="flex flex-col gap-4">
+          {platformGroups.map((group, index) => (
+            <NavGroupList key={group.label ?? index} label={group.label}>
+              {group.items.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    className={NAV_ROW}
+                    tooltip={item.title}
+                    isActive={isPathActive(pathname, item.href)}
+                    render={
+                      <Link
+                        href={item.href}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <HugeiconsIcon
+                          icon={item.icon}
+                          strokeWidth={2}
+                          className={NAV_ICON}
+                        />
+                        <span>{item.title}</span>
+                      </Link>
+                    }
+                  />
+                </SidebarMenuItem>
+              ))}
+            </NavGroupList>
           ))}
+        </div>
 
+        {/* Setting up the company is not the day's work, and platform admin
+            is not even the company's: both sit against the footer. */}
+        <SidebarMenu className="mt-auto pt-4">
           <SectionRow
             item={settingsNavItem}
             isActive={settingsActive}
-            firstHref={settingsSections[0]?.href ?? settingsNavItem.href}
+            firstHref={
+              settingsVisible[0]?.items[0]?.href ?? settingsNavItem.href
+            }
             onOpen={() => setPanel("settings")}
           />
-        </SidebarMenu>
-
-        {/* Platform admin is a different job from running an organization, so
-            it sits away from the work menu, against the footer. */}
-        {isPlatformAdmin ? (
-          <SidebarMenu className="-mx-2 mt-auto w-auto border-t px-2 pt-2">
+          {isPlatformAdmin ? (
             <SectionRow
               item={adminNavItem}
               isActive={adminActive}
               firstHref={adminNav[0].href}
               onOpen={() => setPanel("admin")}
             />
-          </SidebarMenu>
-        ) : null}
+          ) : null}
+        </SidebarMenu>
       </Panel>
 
       <Panel active={panel === "settings"} from="end">
         <SectionPanel
           title={settingsNavItem.title}
-          items={settingsSections}
+          groups={settingsVisible}
           pathname={pathname}
           onBack={() => setPanel("main")}
         />
@@ -144,7 +172,7 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
         <Panel active={panel === "admin"} from="end">
           <SectionPanel
             title={adminNavItem.title}
-            items={adminNav}
+            groups={adminGroups}
             pathname={pathname}
             onBack={() => setPanel("main")}
           />
@@ -154,8 +182,40 @@ export function NavMain({ isPlatformAdmin }: { isPlatformAdmin: boolean }) {
   )
 }
 
+/** A run of rows under an optional label, announced as one list. */
+function NavGroupList({
+  label,
+  children,
+}: {
+  label?: string
+  children: React.ReactNode
+}) {
+  const labelId = React.useId()
+
+  return (
+    <div className="flex flex-col">
+      {label ? (
+        <SidebarGroupLabel id={labelId} className="h-7 px-[11px]">
+          <span className="rail-fade">{label}</span>
+          {/* On the rail the name gives way to a short stroke, so the icons
+              still read as groups. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 h-px w-4 bg-sidebar-foreground/20 opacity-0 transition-opacity duration-90 ease-out-strong group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-90 group-data-[collapsible=icon]:duration-150"
+          />
+        </SidebarGroupLabel>
+      ) : null}
+      <SidebarMenu aria-labelledby={label ? labelId : undefined}>
+        {children}
+      </SidebarMenu>
+    </div>
+  )
+}
+
 /** On the section you are already in, the row is a button that reopens the
- *  panel; from anywhere else it is a link that also lands you in it. */
+ *  panel; from anywhere else it is a link that also lands you in it. On a
+ *  phone it only opens the panel: the link would change the page under the
+ *  sheet, and the sheet closes on navigation before a panel item can be picked. */
 function SectionRow({
   item,
   isActive,
@@ -167,71 +227,103 @@ function SectionRow({
   firstHref: string
   onOpen: () => void
 }) {
+  const { isMobile } = useSidebar()
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         className={NAV_ROW}
+        tooltip={item.title}
         isActive={isActive}
         onClick={onOpen}
-        render={isActive ? <button type="button" /> : <Link href={firstHref} />}
+        render={
+          isActive || isMobile ? (
+            <button type="button" />
+          ) : (
+            <Link href={firstHref} />
+          )
+        }
       >
         <HugeiconsIcon icon={item.icon} strokeWidth={2} className={NAV_ICON} />
-        <span>{item.title}</span>
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          strokeWidth={2}
-          className="ml-auto size-3.5 text-sidebar-foreground/50 transition-[translate] duration-150 ease-out-strong group-hover/menu-button:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/menu-button:translate-x-0"
-        />
+        <span className="overflow-hidden">{item.title}</span>
+        {/* Wrapped, so the rail fade and the hover nudge keep their own
+            timing. */}
+        <span className="ml-auto flex">
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            strokeWidth={2}
+            className="size-3.5 text-sidebar-foreground/50 transition-[translate] duration-150 ease-out-strong group-hover/menu-button:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/menu-button:translate-x-0"
+          />
+        </span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
 }
 
+/** The panel's title is also the way back, the way a phone's settings name
+ *  the screen you are leaving next to the arrow. */
 function SectionPanel({
   title,
-  items,
+  groups,
   pathname,
   onBack,
 }: {
   title: string
-  items: SettingsNavItem[]
+  groups: SettingsNavGroup[]
   pathname: string
   onBack: () => void
 }) {
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Voltar para o menu principal"
-        onClick={onBack}
-        className="group/back relative mb-1 flex h-9 w-full items-center rounded-md px-2.5 text-sidebar-foreground/70 transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-      >
-        <HugeiconsIcon
-          icon={ArrowLeft01Icon}
-          strokeWidth={2}
-          className="size-4 shrink-0 transition-[translate] duration-150 ease-out-strong group-hover/back:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/back:translate-x-0"
-        />
-        <span className="pointer-events-none absolute inset-x-0 text-center text-sm font-medium text-sidebar-foreground">
-          {title}
-        </span>
-      </button>
+  const { setOpenMobile } = useSidebar()
 
+  return (
+    <div className="flex flex-col gap-4">
       <SidebarMenu>
-        {items.map((item) => (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton
-              className={cn(NAV_ROW, "pl-8")}
-              isActive={isPathActive(pathname, item.href)}
-              render={
-                <Link href={item.href}>
-                  <span>{item.title}</span>
-                </Link>
-              }
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            className={cn(NAV_ROW, "font-medium")}
+            tooltip="Voltar ao menu principal"
+            onClick={onBack}
+          >
+            <HugeiconsIcon
+              icon={ArrowLeft01Icon}
+              strokeWidth={2}
+              className={cn(
+                NAV_ICON,
+                "text-sidebar-foreground/70 transition-[translate] duration-150 ease-out-strong group-hover/menu-button:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover/menu-button:translate-x-0"
+              )}
             />
-          </SidebarMenuItem>
-        ))}
+            <span>
+              {title}
+              <span className="sr-only">, voltar ao menu principal</span>
+            </span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       </SidebarMenu>
-    </>
+
+      {groups.map((group, index) => (
+        <NavGroupList key={group.label ?? index} label={group.label}>
+          {group.items.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton
+                className={NAV_ROW}
+                tooltip={item.title}
+                isActive={isPathActive(pathname, item.href)}
+                render={
+                  <Link href={item.href} onClick={() => setOpenMobile(false)}>
+                    <HugeiconsIcon
+                      icon={item.icon}
+                      strokeWidth={2}
+                      className={NAV_ICON}
+                    />
+                    <span>{item.title}</span>
+                  </Link>
+                }
+              />
+            </SidebarMenuItem>
+          ))}
+        </NavGroupList>
+      ))}
+    </div>
   )
 }
 

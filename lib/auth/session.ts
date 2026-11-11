@@ -1,5 +1,6 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { cache } from "react"
 
 import { SESSION_FRESH_AGE } from "@/lib/auth/fresh-age"
 import { isPlatformAdmin } from "@/lib/auth/role-can"
@@ -7,13 +8,14 @@ import { auth } from "@/lib/auth/server"
 
 export type SessionData = typeof auth.$Infer.Session
 
-export async function getSession(): Promise<SessionData | null> {
+/** Deduplicated per request: layout, page and action guards share one lookup. */
+export const getSession = cache(async (): Promise<SessionData | null> => {
   const session = await auth.api.getSession({
     headers: await headers(),
   })
 
   return session ?? null
-}
+})
 
 export async function requireSession(): Promise<SessionData> {
   const session = await getSession()
@@ -72,6 +74,18 @@ export async function requireFreshApiSession(
 
   if (!isFreshSession(session)) {
     return { error: staleMessage }
+  }
+
+  return session
+}
+
+export async function requireOwnFreshApiSession(
+  staleMessage?: string
+): Promise<SessionData | { error: string }> {
+  const session = await requireFreshApiSession(staleMessage)
+
+  if ("error" in session) {
+    return session
   }
 
   return session

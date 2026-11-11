@@ -63,6 +63,8 @@ export const eventInstallments = pgTable(
       table.dueDate
     ),
     index("event_installments_eventId_idx").on(table.eventId),
+    index("event_installments_customerId_idx").on(table.customerId),
+    index("event_installments_categoryId_idx").on(table.categoryId),
     index("event_installments_organizationId_planId_idx").on(
       table.organizationId,
       table.planId

@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { db } from "@/lib/db"
 import { eventInstallments, events, transactions } from "@/lib/db/schema"
 import type { CustomerInstallment } from "@/lib/installments"
@@ -68,6 +69,18 @@ export async function updateEventInstallment(
 
       if (denied) {
         return { ok: false as const, error: denied.error }
+      }
+
+      // Settling is the agenda's job, but rewriting what is owed is a money
+      // edit: it takes the transaction permission, event-backed or not.
+      if (
+        Number(installment.amount) !== Number(result.data.amount) &&
+        !roleCan(context.data.member.role, { transaction: ["update"] })
+      ) {
+        return {
+          ok: false as const,
+          error: "Você não tem permissão para alterar o valor da parcela",
+        }
       }
 
       const [payment] = await tx

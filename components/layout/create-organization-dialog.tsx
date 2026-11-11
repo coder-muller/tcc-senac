@@ -1,5 +1,7 @@
 "use client"
 
+import { useId, useState } from "react"
+
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -20,9 +22,35 @@ export function CreateOrganizationDialog({
   onOpenChange,
 }: CreateOrganizationDialogProps) {
   const isMobile = useIsMobile()
+  const formId = useId()
+  const [isPending, setIsPending] = useState(false)
+
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-sm">
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={(next, eventDetails) => {
+        // A swipe or the backdrop would drop the request halfway.
+        if (!next && isPending) {
+          eventDetails.cancel()
+          return
+        }
+
+        onOpenChange(next)
+      }}
+    >
+      <ResponsiveDialogContent
+        className="sm:max-w-sm"
+        bar={{
+          title: "Criar empresa",
+          submit: {
+            label: "Criar",
+            form: formId,
+            pending: isPending,
+            disabled: isPending,
+          },
+          pending: isPending,
+        }}
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Criar empresa</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -31,6 +59,9 @@ export function CreateOrganizationDialog({
         </ResponsiveDialogHeader>
         <CreateOrganizationForm
           autoFocus={!isMobile}
+          formId={formId}
+          hideSubmit={isMobile}
+          onPendingChange={setIsPending}
           onSuccess={() => onOpenChange(false)}
         />
       </ResponsiveDialogContent>

@@ -1,6 +1,4 @@
-import { headers } from "next/headers"
-
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
 
 type CategoryPermission = "create" | "read" | "update" | "delete"
@@ -15,15 +13,7 @@ export async function requireCategoryAccess(
     return context
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: await headers(),
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { category: [permission] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { category: [permission] })) {
     return { error: deniedMessage }
   }
 

@@ -6,7 +6,7 @@ import { db } from "@/lib/db"
 import { customerDocuments } from "@/lib/db/schema"
 import { requireCustomerAccess } from "@/server/customers/customer-access"
 import { requireCustomerInOrganization } from "@/server/customers/require-customer-in-organization"
-import { ilikeContains } from "@/server/admin/ilike"
+import { searchContains } from "@/server/search/search-term"
 
 import {
   getCustomerDocumentsSchema,
@@ -68,8 +68,8 @@ export async function getCustomerDocuments(
 
   if (search) {
     const searchFilter = or(
-      ilikeContains(customerDocuments.label, search),
-      ilikeContains(customerDocuments.originalName, search)
+      searchContains(customerDocuments.label, search),
+      searchContains(customerDocuments.originalName, search)
     )
     if (searchFilter) filters.push(searchFilter)
   }

@@ -60,17 +60,25 @@
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   /* iOS-like sheet curve (Ionic): rises fast, settles long. */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Tailwind has no duration namespace, so `duration-sidebar` would emit
+     nothing: read it as `duration-(--duration-sidebar)`. Keep in step with
+     SIDEBAR_FOLD_MS in components/ui/sidebar.tsx. */
   --duration-sidebar: 220ms;
   --animate-list-enter: list-enter 0.4s var(--ease-out-strong) both;
   --animate-step-forward: step-forward 180ms var(--ease-out-strong) both;
   --animate-step-back: step-back 180ms var(--ease-out-strong) both;
   --animate-step-fade: step-fade 150ms var(--ease-out-strong) both;
+  /* `rail-fade`'s way in, for what mounts as the sidebar unfolds. */
+  --animate-rail-in: rail-in var(--duration-sidebar) var(--ease-in-out-strong)
+    backwards;
   /* The day bar inks itself in once, left to right, then holds still.
      `backwards` drops the clip when done, so focus rings are never cut. */
   --animate-bar-draw: bar-draw 700ms var(--ease-out-strong) backwards;
   --animate-bar-marker: bar-marker 320ms var(--ease-out-strong) 520ms backwards;
   --animate-rise: rise 300ms var(--ease-out-strong) backwards;
   --animate-quiet-fade: step-fade 300ms var(--ease-out-strong) backwards;
+  /* A status that just changed settles in; rare enough to be noticed. */
+  --animate-badge-in: badge-in 300ms var(--ease-out-strong) backwards;
   /* Onboarding only: each bar of the mark lands like an event dropped on the
      grid. Seen once per account, so it can take its time. */
   --animate-mark-place: mark-place 420ms var(--ease-out-strong) backwards;
@@ -106,6 +114,21 @@
     to {
       opacity: 1;
       translate: 0 0;
+    }
+  }
+
+  @keyframes rail-in {
+    from {
+      opacity: 0;
+      translate: -6px 0;
+      filter: blur(2px);
+    }
+  }
+
+  @keyframes badge-in {
+    from {
+      opacity: 0;
+      scale: 0.9;
     }
   }
 
@@ -423,6 +446,31 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* What follows an icon in the sidebar. Folding, it slips back and blurs out
+   before the edge reaches it. Unfolding, it rides the width's own curve and
+   duration, so text gains presence as the room opens and the two read as one
+   gesture. Only the width moves the icons, never this. */
+@utility rail-fade {
+  transition-property: opacity, translate, filter;
+  transition-duration: var(--duration-sidebar);
+  transition-timing-function: var(--ease-in-out-strong);
+
+  [data-collapsible="icon"] & {
+    opacity: 0;
+    translate: -6px 0;
+    filter: blur(2px);
+    transition-duration: 120ms;
+    transition-timing-function: var(--ease-out-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-collapsible="icon"] & {
+      translate: none;
+      filter: none;
+    }
   }
 }
 

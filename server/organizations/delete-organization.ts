@@ -3,10 +3,13 @@
 import { and, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 
+import { roleCan } from "@/lib/auth/role-can"
 import { auth } from "@/lib/auth/server"
 import { requireFreshApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members, organizations } from "@/lib/db/schema"
+import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
+import { deleteObjectsWithPrefix } from "@/lib/storage/objects"
 import {
   deleteStorageObjects,
   listOrganizationDocumentStorageKeys,
@@ -67,7 +70,7 @@ export async function deleteOrganization(
   }
 
   const [membership] = await db
-    .select({ id: members.id })
+    .select({ id: members.id, role: members.role })
     .from(members)
     .where(
       and(
@@ -81,15 +84,7 @@ export async function deleteOrganization(
     return { error: "Você não é membro desta empresa" }
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: requestHeaders,
-    body: {
-      organizationId,
-      permissions: { organization: ["delete"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(membership.role, { organization: ["delete"] })) {
     return { error: "Você não tem permissão para excluir a empresa" }
   }
 
@@ -115,6 +110,12 @@ export async function deleteOrganization(
     await deleteStorageObjects(storageKeys)
   } catch {
     // organization row is already gone; leftover objects are preferable to listed missing files
+  }
+
+  try {
+    await deleteObjectsWithPrefix(avatarKeyPrefix("orgs", organizationId))
+  } catch {
+    // same: the logo is unreachable once the row is gone
   }
 
   const nextOrganizationId = await ensureActiveOrganization(

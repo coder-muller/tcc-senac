@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { membersKeys } from "@/hooks/members-keys"
 import { resetActiveOrganizationQueries } from "@/hooks/use-organizations"
 import { useRowHighlight } from "@/components/protected/list/use-row-highlight"
 import { useRowMotion } from "@/components/protected/list/use-row-motion"
@@ -32,15 +33,7 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300
 
-export const membersKeys = {
-  all: ["members"] as const,
-  lists: () => ["members", "list"] as const,
-  list: (params: {
-    search: string
-    roles: MemberRoleFilter[]
-    sort: MemberSort
-  }) => ["members", "list", params] as const,
-}
+export { membersKeys }
 
 export const invitationsKeys = {
   all: ["invitations"] as const,

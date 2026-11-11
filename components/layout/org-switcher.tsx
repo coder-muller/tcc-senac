@@ -23,6 +23,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { SIDEBAR_FOLD_MS, useSidebar } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { useSetActiveOrganization } from "@/hooks/use-organizations"
 import { cn } from "@/lib/utils"
@@ -78,6 +79,64 @@ export function OrgSwitcher({
   variant = "full",
 }: OrgSwitcherProps) {
   const compact = variant === "compact"
+  const { state, isMobile } = useSidebar()
+  const folded = !compact && state === "collapsed" && !isMobile
+  // The rail has room for the avatar alone, so the avatar is the switcher. It
+  // takes over once the fold has finished, so the name fades out with the
+  // menu labels instead of vanishing on the first frame; unfolding gives the
+  // name back at once.
+  const [onRail, setOnRail] = React.useState(folded)
+  // The swap unmounts whatever held focus, so a keyboard fold (Ctrl/Cmd+B)
+  // would drop it on the body; the trigger that takes over gets it instead.
+  const [carryFocus, setCarryFocus] = React.useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+
+  function holdsFocus() {
+    return (
+      typeof document !== "undefined" &&
+      (document.activeElement?.hasAttribute("data-org-switcher") ?? false)
+    )
+  }
+
+  if (!folded && onRail) {
+    setCarryFocus(holdsFocus())
+    setOnRail(false)
+  }
+
+  React.useLayoutEffect(() => {
+    if (carryFocus) triggerRef.current?.focus()
+  }, [carryFocus, onRail])
+
+  React.useEffect(() => {
+    if (!folded) return
+
+    // Reduced motion snaps the width, so the avatar takes over at once rather
+    // than leaving the full row squeezed into the rail for the fold's length.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => {
+        setCarryFocus(holdsFocus())
+        setOnRail(true)
+      },
+      reduce ? 0 : SIDEBAR_FOLD_MS
+    )
+    return () => window.clearTimeout(timer)
+  }, [folded])
+
+  // The name comes back the way the menu labels do, but only on the way out of
+  // the rail: a sidebar that loads open has nothing to unfold.
+  const [lastOnRail, setLastOnRail] = React.useState(onRail)
+  const [unfolded, setUnfolded] = React.useState(false)
+
+  if (onRail !== lastOnRail) {
+    setLastOnRail(onRail)
+    setUnfolded(!onRail)
+  }
+
+  const unfoldIn = cn(
+    "rail-fade",
+    unfolded && "animate-rail-in motion-reduce:animate-step-fade"
+  )
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -123,22 +182,47 @@ export function OrgSwitcher({
             </span>
             <SwitcherIcon pending={isPending} className="size-3.5 shrink-0" />
           </PopoverTrigger>
+        ) : onRail ? (
+          <PopoverTrigger
+            ref={triggerRef}
+            data-org-switcher=""
+            aria-label={`${active.name}, trocar de empresa`}
+            className="flex size-10 items-center justify-center rounded-md transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent"
+          >
+            {isPending ? (
+              <SwitcherIcon pending className="size-4" />
+            ) : (
+              <OrgAvatar org={active} />
+            )}
+          </PopoverTrigger>
         ) : (
           <div className="flex w-full items-center gap-1">
             <Link
               href="/dashboard"
+              data-org-switcher=""
               aria-label="Ir para o painel"
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              // Padded so the avatar sits where the rail centres it.
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md pr-1 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <OrgAvatar org={active} />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-sm font-medium",
+                  unfoldIn
+                )}
+              >
                 {active.name}
               </span>
             </Link>
 
             <PopoverTrigger
+              ref={triggerRef}
+              data-org-switcher=""
               aria-label="Trocar de empresa"
-              className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent data-open:text-foreground"
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-open:bg-sidebar-accent data-open:text-foreground",
+                unfoldIn
+              )}
             >
               <SwitcherIcon pending={isPending} className="size-3.5" />
             </PopoverTrigger>

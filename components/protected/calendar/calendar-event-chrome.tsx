@@ -26,11 +26,6 @@ import {
 } from "@/components/ui/context-menu"
 import { CustomAlertDialog } from "@/components/ui/custom-alert-dialog"
 import {
-  DialogClose,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -40,7 +35,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 
-import { EventDetailsSurface } from "./event-details-surface"
+import {
+  EventDetailsClose,
+  EventDetailsDescription,
+  EventDetailsSurface,
+  EventDetailsTitle,
+} from "./event-details-surface"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   Tick02Icon,
@@ -422,16 +422,16 @@ export function CalendarEventChrome({
           )}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <DialogTitle className="text-xl leading-tight font-semibold tracking-tight text-balance">
+          <EventDetailsTitle className="text-xl leading-tight font-semibold tracking-tight text-balance">
             {event.title}
-          </DialogTitle>
-          <DialogDescription className="tabular-nums">
+          </EventDetailsTitle>
+          <EventDetailsDescription className="tabular-nums">
             {event.allDay
               ? `${dateLabel}, o dia todo`
               : `${dateLabel}, ${timeLabel}`}
-          </DialogDescription>
+          </EventDetailsDescription>
         </div>
-        <DialogClose
+        <EventDetailsClose
           render={
             <Button
               variant="ghost"
@@ -442,7 +442,7 @@ export function CalendarEventChrome({
         >
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
           <span className="sr-only">Fechar</span>
-        </DialogClose>
+        </EventDetailsClose>
       </div>
 
       <dl className="flex flex-col px-6 pb-4 text-sm empty:hidden">

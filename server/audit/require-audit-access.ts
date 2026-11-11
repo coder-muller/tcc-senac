@@ -1,6 +1,4 @@
-import { headers } from "next/headers"
-
-import { auth } from "@/lib/auth/server"
+import { roleCan } from "@/lib/auth/role-can"
 import { getActiveMemberContext } from "@/server/organizations/get-active-member"
 
 export async function requireAuditAccess(deniedMessage: string) {
@@ -10,15 +8,7 @@ export async function requireAuditAccess(deniedMessage: string) {
     return context
   }
 
-  const hasPermission = await auth.api.hasPermission({
-    headers: await headers(),
-    body: {
-      organizationId: context.data.organizationId,
-      permissions: { audit: ["read"] },
-    },
-  })
-
-  if (!hasPermission.success) {
+  if (!roleCan(context.data.member.role, { audit: ["read"] })) {
     return { error: deniedMessage }
   }
 
