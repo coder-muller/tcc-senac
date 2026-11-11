@@ -300,12 +300,9 @@ export function CategoryBreakdownChart({
     isStaleSelection,
     errorTransactions,
     refetchTransactions,
-    handlePageChange,
-    page,
-    limit,
+    query: transactionsQuery,
+    selection: transactionsSelection,
     total,
-    hasNextPage,
-    hasPreviousPage,
   } = useCategoryTransactions({
     type,
     categoryIds,
@@ -361,7 +358,7 @@ export function CategoryBreakdownChart({
   const panelLabel =
     selectedSlice?.label ??
     openedPanel?.label ??
-    transactions?.data[0]?.categoryName ??
+    transactions?.[0]?.categoryName ??
     "Categoria"
   const panelColor =
     selectedSlice?.color ?? openedPanel?.color ?? "var(--muted-foreground)"
@@ -454,18 +451,15 @@ export function CategoryBreakdownChart({
                   color={panelColor}
                   type={type}
                   showCategory={showsMixedCategories}
-                  transactions={transactions?.data ?? []}
+                  transactions={transactions ?? []}
                   total={total}
                   isLoading={isLoadingTransactions}
                   isFetching={isFetchingTransactions}
                   isStale={isStaleSelection}
                   hasError={Boolean(errorTransactions)}
                   onRetry={() => void refetchTransactions()}
-                  page={page}
-                  limit={limit}
-                  hasNextPage={hasNextPage}
-                  hasPreviousPage={hasPreviousPage}
-                  onPageChange={handlePageChange}
+                  selection={transactionsSelection}
+                  query={transactionsQuery}
                   onClose={() => handleCategorySelect(null)}
                 />
               ) : null}

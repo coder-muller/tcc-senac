@@ -12,7 +12,6 @@ export function parseReportCategoryType(value: string | null): TransactionType {
 }
 
 export const REPORT_CATEGORY_PARAM = "category"
-export const REPORT_CATEGORY_PAGE_PARAM = "page"
 
 const CATEGORY_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,8 +42,6 @@ export function applyReportCategoryKeyToSearchParams(
   } else {
     params.delete(REPORT_CATEGORY_PARAM)
   }
-
-  params.delete(REPORT_CATEGORY_PAGE_PARAM)
 }
 
 // A slice key is either a category id, or one of the two synthetic keys. Only

@@ -14,8 +14,9 @@ type CategoryPanelCollapseProps = {
 
 /**
  * Grows and shrinks the card around the drill-down panel instead of letting it
- * snap between sizes. The height tracks the content, so switching categories or
- * turning a page resizes the card smoothly too.
+ * snap between sizes. The height tracks the content; once the panel has
+ * opened it follows the content without a transition, so rows loading as the
+ * page scrolls are never clipped while the height catches up.
  */
 export function CategoryPanelCollapse({
   open,
@@ -25,6 +26,7 @@ export function CategoryPanelCollapse({
   const contentRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
   const [isExpanded, setIsExpanded] = useState(false)
+  const [isSettled, setIsSettled] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
 
   if (open !== wasOpen) {
@@ -32,6 +34,7 @@ export function CategoryPanelCollapse({
 
     if (!open) {
       setIsExpanded(false)
+      setIsSettled(false)
     }
   }
 
@@ -65,9 +68,13 @@ export function CategoryPanelCollapse({
       aria-hidden={!open}
       inert={!open}
       style={{ height: isExpanded ? height : 0 }}
-      className="overflow-hidden transition-[height] duration-[260ms] ease-out-strong motion-reduce:transition-none"
+      className={cn(
+        "overflow-hidden transition-[height] duration-[260ms] ease-out-strong motion-reduce:transition-none",
+        isSettled && "transition-none"
+      )}
       onTransitionEnd={(event) => {
         if (event.propertyName === "height" && open) {
+          setIsSettled(true)
           onOpened?.()
         }
       }}
