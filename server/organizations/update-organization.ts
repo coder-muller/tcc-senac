@@ -67,10 +67,7 @@ export async function updateOrganization(
 
     const [updated] = await tx
       .update(organizations)
-      .set({
-        name: result.data.name,
-        logo: result.data.logo || null,
-      })
+      .set({ name: result.data.name })
       .where(eq(organizations.id, context.data.organizationId))
       .returning({
         id: organizations.id,

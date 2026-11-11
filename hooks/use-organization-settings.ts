@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { organizationSettingsKeys } from "@/hooks/organization-settings-keys"
 import { eventsKeys } from "@/hooks/use-events"
 import { deleteOrganization } from "@/server/organizations/delete-organization"
 import { getMyOrganization } from "@/server/organizations/get-my-organization"
@@ -17,11 +18,7 @@ import type {
   UpdateOrganizationSettingsInput,
 } from "@/server/organizations/organization-schema"
 
-export const organizationSettingsKeys = {
-  organization: ["organization-settings", "organization"] as const,
-  permissions: ["organization-settings", "permissions"] as const,
-  features: ["organization-settings", "features"] as const,
-}
+export { organizationSettingsKeys }
 
 export function useMyOrganization() {
   return useQuery({

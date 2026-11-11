@@ -8,6 +8,8 @@ import { auth } from "@/lib/auth/server"
 import { requireFreshApiSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { members, organizations } from "@/lib/db/schema"
+import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
+import { deleteObjectsWithPrefix } from "@/lib/storage/objects"
 import {
   deleteStorageObjects,
   listOrganizationDocumentStorageKeys,
@@ -108,6 +110,12 @@ export async function deleteOrganization(
     await deleteStorageObjects(storageKeys)
   } catch {
     // organization row is already gone; leftover objects are preferable to listed missing files
+  }
+
+  try {
+    await deleteObjectsWithPrefix(avatarKeyPrefix("orgs", organizationId))
+  } catch {
+    // same: the logo is unreachable once the row is gone
   }
 
   const nextOrganizationId = await ensureActiveOrganization(

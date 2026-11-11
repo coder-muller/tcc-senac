@@ -7,6 +7,8 @@ import {
   organizations,
   users,
 } from "@/lib/db/schema"
+import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
+import { deleteObjectsWithPrefix } from "@/lib/storage/objects"
 import { deleteStorageObjects } from "@/server/documents/delete-customer-objects"
 
 /** Deletes every organization where the user is owner (members/invites cascade). */
@@ -14,7 +16,7 @@ export async function deleteOwnedOrganizations(
   userId: string,
   options?: { deleteUser?: boolean }
 ) {
-  const storageKeys = await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
     const ownedOrganizations = await tx
       .select({ id: members.organizationId })
       .from(members)
@@ -49,12 +51,27 @@ export async function deleteOwnedOrganizations(
       await tx.delete(users).where(eq(users.id, userId))
     }
 
-    return documentStorageKeys
+    return { documentStorageKeys, ownedOrganizationIds }
   })
 
   try {
-    await deleteStorageObjects(storageKeys)
+    await deleteStorageObjects(deleted.documentStorageKeys)
   } catch {
     // organization rows are already gone; leftover objects are preferable to listed missing files
+  }
+
+  // The user's own avatars: the Better Auth delete path clears them in
+  // afterDelete; the admin path (deleteUser option) does it here.
+  const avatarPrefixes = [
+    ...deleted.ownedOrganizationIds.map((id) => avatarKeyPrefix("orgs", id)),
+    ...(options?.deleteUser ? [avatarKeyPrefix("users", userId)] : []),
+  ]
+
+  for (const prefix of avatarPrefixes) {
+    try {
+      await deleteObjectsWithPrefix(prefix)
+    } catch {
+      // rows are gone; unreachable avatar objects are harmless
+    }
   }
 }
