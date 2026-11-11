@@ -19,7 +19,7 @@ export const updateUserSchema = z.object({
 })
 
 export const revokeSessionSchema = z.object({
-  token: z.string().min(1, "Sessão inválida"),
+  id: z.string().min(1, "Sessão inválida"),
 })
 
 export const unlinkAccountSchema = z.object({
@@ -31,13 +31,13 @@ export type UpdateUserInput = z.input<typeof updateUserSchema>
 export type RevokeSessionInput = z.input<typeof revokeSessionSchema>
 
 export type AccountSession = {
-  token: string
+  id: string
   createdAt: Date
   updatedAt: Date
   expiresAt: Date
   ipAddress: string | null
   userAgent: string | null
-  isCurrent: boolean
+  current: boolean
 }
 
 export type LinkedAccount = {
