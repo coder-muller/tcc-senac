@@ -9,9 +9,8 @@ import { auditLogs } from "@/lib/db/schema"
 
 import {
   getAuditLogsSchema,
-  type AuditLogListItem,
+  type AuditLogsPage,
   type GetAuditLogsInput,
-  type PaginatedResult,
 } from "./audit-schema"
 import { requireAuditAccess } from "./require-audit-access"
 
@@ -22,7 +21,7 @@ function ilikeContains(column: PgColumn, value: string) {
 
 export async function getAuditLogs(
   input: GetAuditLogsInput
-): Promise<PaginatedResult<AuditLogListItem> | { error: string }> {
+): Promise<AuditLogsPage | { error: string }> {
   const result = getAuditLogsSchema.safeParse(input)
 
   if (!result.success) {
@@ -87,5 +86,7 @@ export async function getAuditLogs(
   return {
     data: rows,
     total: totalRows[0]?.total ?? 0,
+    page,
+    limit,
   }
 }

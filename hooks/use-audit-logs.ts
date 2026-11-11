@@ -4,26 +4,25 @@ import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 import {
   auditLevelFilters,
   type AuditLevelFilter,
+  type AuditLogListItem,
+  type AuditLogsPage,
 } from "@/server/audit/audit-schema"
 import { getAuditLog } from "@/server/audit/get-audit-log"
 import { getAuditLogs } from "@/server/audit/get-audit-logs"
 import { getAuditPermissions } from "@/server/audit/get-audit-permissions"
 
-const DEFAULT_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 300
 
 export const auditLogsKeys = {
   all: ["audit-logs"] as const,
   lists: () => ["audit-logs", "list"] as const,
-  list: (params: {
-    search: string
-    level: AuditLevelFilter
-    page: number
-    limit: number
-  }) => ["audit-logs", "list", params] as const,
+  list: (params: { search: string; level: AuditLevelFilter }) =>
+    ["audit-logs", "list", params] as const,
   details: () => ["audit-logs", "detail"] as const,
   detail: (id: string) => ["audit-logs", "detail", id] as const,
   permissions: ["audit-logs", "permissions"] as const,
@@ -32,14 +31,14 @@ export const auditLogsKeys = {
 export type UseAuditLogsOptions = {
   search?: string
   level?: AuditLevelFilter
-  page?: number
-  limit?: number
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
+function selectLogs(page: AuditLogsPage) {
+  return page.data
+}
+
+function getLogId(log: AuditLogListItem) {
+  return log.id
 }
 
 function parseSearch(value: string | null): string {
@@ -58,9 +57,7 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
 
   const isSearchControlled = options.search !== undefined
   const isLevelControlled = options.level !== undefined
-  const isPageControlled = options.page !== undefined
 
-  const limit = options.limit ?? DEFAULT_LIMIT
   const search =
     options.search !== undefined
       ? options.search
@@ -69,10 +66,6 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     options.level !== undefined
       ? options.level
       : parseLevel(searchParams.get("level"))
-  const page =
-    options.page !== undefined
-      ? options.page
-      : parsePage(searchParams.get("page"))
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -83,16 +76,11 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     setSearchInput(search)
   }
 
-  function replaceListParams(next: {
-    q?: string
-    level?: AuditLevelFilter
-    page?: number
-  }) {
+  function replaceListParams(next: { q?: string; level?: AuditLevelFilter }) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextLevel = next.level !== undefined ? next.level : level
-    const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
@@ -100,8 +88,8 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     if (nextLevel !== "all") params.set("level", nextLevel)
     else params.delete("level")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
@@ -117,14 +105,14 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     if (isSearchControlled || searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
       // Through the ref: a level picked while the timer ran must not be
       // undone by the snapshot this effect closed over.
-      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -147,23 +135,17 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
   const canRead = permissions?.canRead ?? false
 
   const {
-    data: logs,
-    isLoading: isLoadingLogs,
-    isFetching: isFetchingLogs,
-    error: errorLogs,
-    refetch: refetchLogs,
-  } = useQuery({
-    queryKey: auditLogsKeys.list({ search, level, page, limit }),
+    query: logsQuery,
+    rows: logs,
+    total,
+  } = useInfiniteList({
+    queryKey: auditLogsKeys.list({ search, level }),
     enabled: canRead,
-    queryFn: async () => {
-      const response = await getAuditLogs({ search, level, page, limit })
-
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
-
-      return response
-    },
+    fetchPage: (page) =>
+      getAuditLogs({ search, level, page, limit: LIST_PAGE_SIZE }),
+    getNextPageParam: nextPageFromTotal,
+    select: selectLogs,
+    getId: getLogId,
   })
 
   const {
@@ -195,37 +177,23 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
 
   function handleLevelChange(value: AuditLevelFilter) {
     if (isLevelControlled) return
-    replaceListParams({ level: value, page: 1 })
-  }
-
-  function handlePageChange(nextPage: number) {
-    if (isPageControlled) return
-    replaceListParams({ page: nextPage })
+    replaceListParams({ level: value })
   }
 
   function clearListFilters() {
     if (isSearchControlled && isLevelControlled) return
-    replaceListParams({ q: "", level: "all", page: 1 })
+    replaceListParams({ q: "", level: "all" })
   }
-
-  const total = logs?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  const hasLogs = total > 0
-  const isPageOutOfRange =
-    !isPageControlled && logs != null && page > totalPages
-
-  useEffect(() => {
-    if (isPageControlled || isLoadingLogs || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [isLoadingLogs, isPageControlled, isPageOutOfRange, totalPages])
 
   return {
     logs,
-    isLoadingLogs: isLoadingLogs || isPageOutOfRange,
-    isFetchingLogs: isFetchingLogs || isPageOutOfRange,
-    errorLogs,
-    refetchLogs,
+    logsQuery,
+    total: total ?? 0,
+    isLoadingLogs: logsQuery.isLoading,
+    isFetchingLogs: logsQuery.isFetching,
+    // A failed next page has its own retry in the list footer.
+    errorLogs: logsQuery.isFetchNextPageError ? null : logsQuery.error,
+    refetchLogs: logsQuery.refetch,
 
     permissions,
     isLoadingPermissions,
@@ -237,19 +205,13 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}) {
     isLoadingSelectedLog,
     errorSelectedLog,
 
-    handlePageChange,
     handleSearchChange,
     handleLevelChange,
     clearListFilters,
 
-    page,
-    limit,
     search,
     searchInput,
     level,
-    hasLogs,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
+    hasLogs: (total ?? 0) > 0,
   }
 }
