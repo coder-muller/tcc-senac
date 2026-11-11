@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { admin, lastLoginMethod, organization } from "better-auth/plugins"
 
@@ -69,6 +70,31 @@ export const auth = betterAuth({
         }
       },
     },
+  },
+
+  hooks: {
+    /** Avatars only change through our upload actions, never a client-set URL. */
+    before: createAuthMiddleware(async (ctx) => {
+      const body: unknown = ctx.body
+
+      if (!body || typeof body !== "object") {
+        return
+      }
+
+      const data = "data" in body ? body.data : undefined
+      const setsImage = ctx.path === "/update-user" && "image" in body
+      const setsLogo =
+        ctx.path === "/organization/update" &&
+        typeof data === "object" &&
+        data !== null &&
+        "logo" in data
+
+      if (setsImage || setsLogo) {
+        throw new APIError("BAD_REQUEST", {
+          message: "A imagem só pode ser alterada pelo envio de arquivo",
+        })
+      }
+    }),
   },
 
   plugins: [
