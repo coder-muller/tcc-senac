@@ -283,6 +283,9 @@ export function StorageSettings() {
         )
       },
       onError: (error) => {
+        // Part of the batch may be gone already; start the selection over.
+        setIsDeleteOpen(false)
+        setRowSelection({})
         toast.error(
           getErrorMessage(error, "Não foi possível excluir os arquivos")
         )

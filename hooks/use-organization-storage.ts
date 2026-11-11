@@ -301,6 +301,18 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
         })
       }
     },
+    // A failure may still have removed some files (or the list was stale), so
+    // refresh what the screen shows. Not awaited, to keep `exit` ahead of it.
+    onError: () => {
+      void invalidateStorage()
+      void queryClient.invalidateQueries({
+        queryKey: customersKeys.lists(),
+      })
+      void queryClient.invalidateQueries({ queryKey: searchKeys.all })
+      void queryClient.invalidateQueries({
+        queryKey: ["customers", "documents"],
+      })
+    },
   })
 
   return {
@@ -319,7 +331,7 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     handleSortChange,
     clearListFilters,
     isLoading: query.isLoading,
-    isFetching: query.isFetching,
+    isFetching: query.isFetching && !query.isFetchingNextPage,
     // A failed next page has its own retry in the list footer.
     error: query.isFetchNextPageError ? null : query.error,
     refetch: query.refetch,
