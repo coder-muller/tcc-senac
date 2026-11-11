@@ -4,6 +4,7 @@ import * as React from "react"
 import type { RowSelectionState } from "@tanstack/react-table"
 
 import { ListTable } from "@/components/protected/list/list-table"
+import type { RowMotion } from "@/components/protected/list/use-row-motion"
 import type { OrganizationStorageDocument } from "@/server/documents/document-schema"
 
 import {
@@ -29,6 +30,8 @@ export type StorageDocumentsTableProps = {
   ) => Promise<void>
   onDelete: (documentId: string) => Promise<void>
   emptyState: React.ReactNode
+  motion: { motionOf: (id: string) => RowMotion | undefined }
+  footer?: React.ReactNode
 }
 
 export function StorageDocumentsTable({
@@ -45,6 +48,8 @@ export function StorageDocumentsTable({
   onRename,
   onDelete,
   emptyState,
+  motion,
+  footer,
 }: StorageDocumentsTableProps) {
   const [editingId, setEditingId] = React.useState<string | null>(null)
 
@@ -98,6 +103,8 @@ export function StorageDocumentsTable({
       hiddenColumnIds={showActions ? [] : ["actions"]}
       skeletonRows={<StorageSkeletonRows showActions={showActions} />}
       emptyState={emptyState}
+      rowMotion={motion}
+      footer={footer}
       onRowClick={(document) => {
         if (editingId === document.id) return
         void onOpen(document)

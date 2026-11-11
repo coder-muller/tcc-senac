@@ -1,7 +1,7 @@
 "use client"
 
 import type { CSSProperties } from "react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { RowSelectionState } from "@tanstack/react-table"
 import { toast } from "sonner"
 
@@ -10,7 +10,8 @@ import { useOrganizationStorage } from "@/hooks/use-organization-storage"
 import { formatFileSize } from "@/lib/formatters"
 import { DeleteItemsDialog } from "@/components/protected/list/delete-items-dialog"
 import { ListCard } from "@/components/protected/list/list-card"
-import { ListPagination } from "@/components/protected/list/list-pagination"
+import { ListLoadMore } from "@/components/protected/list/list-load-more"
+import { useRowMotion } from "@/components/protected/list/use-row-motion"
 import { ListEmptyState } from "@/components/protected/settings/shared/list-empty-state"
 import { ListErrorState } from "@/components/protected/settings/shared/list-error-state"
 import { SettingsPageHeader } from "@/components/protected/settings/settings-page-header"
@@ -32,6 +33,7 @@ import {
 } from "@/server/documents/document-schema"
 
 import { StorageDocumentsTable } from "./storage-documents-table"
+import { StorageTableSkeleton } from "./storage-table-skeleton"
 import { StorageToolbar } from "./storage-toolbar"
 import { StorageUsage } from "./storage-usage"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -43,6 +45,10 @@ import {
 
 function enterStyle(index: number): CSSProperties {
   return { "--enter-index": index } as CSSProperties
+}
+
+function getDocumentId(document: OrganizationStorageDocument) {
+  return document.id
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -79,15 +85,10 @@ export function StorageSettings() {
 
   const {
     documents,
+    query,
     usedBytes,
     limitBytes,
     fileCount,
-    total,
-    page,
-    limit,
-    hasNextPage,
-    hasPreviousPage,
-    handlePageChange,
     search,
     searchInput,
     type,
@@ -98,7 +99,6 @@ export function StorageSettings() {
     clearListFilters,
     isLoading,
     isFetching,
-    isPlaceholder,
     error,
     refetch,
     getDocumentUrl,
@@ -117,7 +117,7 @@ export function StorageSettings() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  // Selection survives paging but not a new search, filter or sort: those
+  // Selection survives scrolling but not a new search, filter or sort: those
   // change which rows the selection was about.
   const filtersKey = JSON.stringify([search, type, sort])
   const [previousFiltersKey, setPreviousFiltersKey] = useState(filtersKey)
@@ -127,34 +127,19 @@ export function StorageSettings() {
     setRowSelection({})
   }
 
-  // Selected rows may live on pages no longer on screen; remember every
-  // document seen so the dialog can still name them.
-  const [documentsById, setDocumentsById] = useState<
-    ReadonlyMap<string, OrganizationStorageDocument>
-  >(() => new Map())
+  const motion = useRowMotion(documents, getDocumentId, filtersKey)
 
-  const unseenDocuments =
-    documents?.filter(
-      (document) => documentsById.get(document.id) !== document
-    ) ?? []
+  // Through a ref so the row actions keep a stable `onDelete`.
+  const exitRowsRef = useRef(motion.exit)
 
-  if (unseenDocuments.length > 0) {
-    const next = new Map(documentsById)
+  useEffect(() => {
+    exitRowsRef.current = motion.exit
+  })
 
-    for (const document of unseenDocuments) {
-      next.set(document.id, document)
-    }
-
-    setDocumentsById(next)
-  }
-
+  // Every selected row is among the loaded ones.
   const selectedDocuments = useMemo(
-    () =>
-      Object.keys(rowSelection)
-        .filter((id) => rowSelection[id])
-        .map((id) => documentsById.get(id))
-        .filter((document) => document !== undefined),
-    [documentsById, rowSelection]
+    () => documents?.filter((document) => rowSelection[document.id]) ?? [],
+    [documents, rowSelection]
   )
 
   const handleRequestDelete = useCallback(
@@ -230,7 +215,7 @@ export function StorageSettings() {
 
   const handleDelete = useCallback(
     async (documentId: string) => {
-      const document = documentsById.get(documentId)
+      const document = documents?.find((item) => item.id === documentId)
 
       if (!document) return
 
@@ -239,18 +224,13 @@ export function StorageSettings() {
           id: document.id,
           customerId: document.customerId,
         })
+        exitRowsRef.current([documentId])
         // The row menu skips the batch dialog, so drop the id here or a
         // stale selection would send it to the server again.
         setRowSelection((current) => {
           if (!current[documentId]) return current
           const next = { ...current }
           delete next[documentId]
-          return next
-        })
-        setDocumentsById((current) => {
-          if (!current.has(documentId)) return current
-          const next = new Map(current)
-          next.delete(documentId)
           return next
         })
         toast.success("Documento excluído")
@@ -261,7 +241,7 @@ export function StorageSettings() {
         throw deleteError
       }
     },
-    [deleteDocument, documentsById]
+    [deleteDocument, documents]
   )
 
   const handleRename = useCallback(
@@ -289,28 +269,28 @@ export function StorageSettings() {
       return
     }
 
-    deleteDocumentsMutation.mutate(
-      deleteTarget.map((document) => document.id),
-      {
-        onSuccess: () => {
-          setIsDeleteOpen(false)
-          setRowSelection({})
-          toast.success(
-            count === 1
-              ? `${deleteTarget[0].label} foi excluído`
-              : `${count} arquivos foram excluídos`
-          )
-        },
-        onError: (error) => {
-          toast.error(
-            getErrorMessage(error, "Não foi possível excluir os arquivos")
-          )
-        },
-      }
-    )
+    const ids = deleteTarget.map((document) => document.id)
+
+    deleteDocumentsMutation.mutate(ids, {
+      onSuccess: () => {
+        motion.exit(ids)
+        setIsDeleteOpen(false)
+        setRowSelection({})
+        toast.success(
+          count === 1
+            ? `${deleteTarget[0].label} foi excluído`
+            : `${count} arquivos foram excluídos`
+        )
+      },
+      onError: (error) => {
+        toast.error(
+          getErrorMessage(error, "Não foi possível excluir os arquivos")
+        )
+      },
+    })
   }
 
-  // With the previous page held on screen, a failed fetch has nowhere to
+  // With the previous filter's rows held on screen, a failed fetch has nowhere to
   // draw itself; say so, or the URL and the rows quietly drift apart.
   useEffect(() => {
     if (!error || !documents) return
@@ -331,7 +311,7 @@ export function StorageSettings() {
       <div className="flex w-full flex-col gap-6">
         {header}
         <div className="list-enter" style={enterStyle(2)}>
-          <Skeleton className="h-80 w-full rounded-xl" />
+          <StorageTableSkeleton />
         </div>
       </div>
     )
@@ -443,7 +423,8 @@ export function StorageSettings() {
             ) : (
               <ListCard>
                 <StorageDocumentsTable
-                  documents={documents}
+                  documents={motion.rows}
+                  motion={motion}
                   isLoading={isLoading}
                   isFetching={isFetching}
                   canUpdate={canUpdate}
@@ -456,20 +437,8 @@ export function StorageSettings() {
                   onRename={handleRename}
                   onDelete={handleDelete}
                   emptyState={emptyState}
+                  footer={<ListLoadMore query={query} />}
                 />
-
-                {documents ? (
-                  <ListPagination
-                    page={page}
-                    limit={limit}
-                    total={total}
-                    onPageChange={handlePageChange}
-                    hasPreviousPage={hasPreviousPage}
-                    hasNextPage={hasNextPage}
-                    isPlaceholder={isPlaceholder}
-                    itemLabel="arquivos"
-                  />
-                ) : null}
               </ListCard>
             )}
           </div>

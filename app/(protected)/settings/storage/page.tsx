@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { StorageSettings } from "@/components/protected/settings/storage/storage-settings"
+import { StorageTableSkeleton } from "@/components/protected/settings/storage/storage-table-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
 
 function StorageSettingsFallback() {
@@ -13,7 +14,7 @@ function StorageSettingsFallback() {
         </div>
         <Skeleton className="h-16 w-60 max-sm:hidden" />
       </div>
-      <Skeleton className="h-80 w-full rounded-xl" />
+      <StorageTableSkeleton />
     </div>
   )
 }

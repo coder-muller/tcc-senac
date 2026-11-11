@@ -3,28 +3,30 @@
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import {
-  keepPreviousData,
   useMutation,
-  useQuery,
   useQueryClient,
+  type InfiniteData,
 } from "@tanstack/react-query"
 
 import { organizationStorageKeys } from "@/hooks/organization-storage-keys"
+import { useInfiniteList } from "@/hooks/use-infinite-list"
+import { LIST_PAGE_SIZE, nextPageFromTotal } from "@/lib/list-page"
 import { DEFAULT_STORAGE_LIMIT_BYTES } from "@/lib/storage/storage-limit"
 import { searchKeys } from "@/hooks/use-global-search"
 import { customersKeys } from "@/hooks/use-customers"
 import { deleteDocument } from "@/server/documents/delete-document"
 import { deleteDocuments } from "@/server/documents/delete-documents"
 import { getDocumentUrl } from "@/server/documents/get-document-url"
-import { getOrganizationStorage } from "@/server/documents/get-organization-storage"
+import {
+  getOrganizationStorage,
+  type OrganizationStoragePage,
+} from "@/server/documents/get-organization-storage"
 import { updateDocumentLabel } from "@/server/documents/update-document-label"
 import {
   customerDocumentFilters,
-  DOCUMENTS_PAGE_SIZE,
   organizationStorageSorts,
   type CustomerDocumentFilter,
   type GetDocumentUrlInput,
-  type OrganizationStorage,
   type OrganizationStorageDocument,
   type OrganizationStorageSort,
   type UpdateDocumentLabelInput,
@@ -42,10 +44,12 @@ function reviveDocument(
   }
 }
 
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return 1
-  return page
+function selectDocuments(page: OrganizationStoragePage) {
+  return page.data
+}
+
+function getDocumentId(document: OrganizationStorageDocument) {
+  return document.id
 }
 
 function parseSearch(value: string | null): string {
@@ -66,25 +70,22 @@ type OrganizationStorageListParams = {
   q?: string
   type?: CustomerDocumentFilter
   sort?: OrganizationStorageSort
-  page?: number
 }
 
 export function useOrganizationStorage(options?: { enabled?: boolean }) {
   const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const enabled = options?.enabled ?? true
-  const limit = DOCUMENTS_PAGE_SIZE
+  const limit = LIST_PAGE_SIZE
   const search = parseSearch(searchParams.get("q"))
   const type = parseType(searchParams.get("type"))
   const sort = parseSort(searchParams.get("sort"))
-  const page = parsePage(searchParams.get("page"))
-  const storageKey = organizationStorageKeys.list({
-    search,
-    type,
-    sort,
-    page,
-    limit,
-  })
+  // Pages are not part of the key: they all live in one infinite query.
+  const storageKey = [
+    ...organizationStorageKeys.all,
+    "list",
+    { search, type, sort, limit },
+  ] as const
 
   const [searchInput, setSearchInput] = useState(search)
   const [prevSearch, setPrevSearch] = useState(search)
@@ -96,18 +97,13 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
 
   // The History API skips the RSC round trip: `useSearchParams` picks the
   // change up at once and the query refetches while the previous rows stay
-  // on screen. Paging earns a history entry; search, filter and sort only
-  // rewrite the current one.
-  function replaceListParams(
-    next: OrganizationStorageListParams,
-    { push = Object.keys(next).every((key) => key === "page") } = {}
-  ) {
+  // on screen. Search, filter and sort rewrite the current entry.
+  function replaceListParams(next: OrganizationStorageListParams) {
     const params = new URLSearchParams(searchParams.toString())
 
     const nextSearch = next.q !== undefined ? next.q : search
     const nextType = next.type !== undefined ? next.type : type
     const nextSort = next.sort !== undefined ? next.sort : sort
-    const nextPage = next.page !== undefined ? next.page : page
 
     if (nextSearch) params.set("q", nextSearch)
     else params.delete("q")
@@ -118,17 +114,13 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     if (nextSort !== "size") params.set("sort", nextSort)
     else params.delete("sort")
 
-    if (nextPage > 1) params.set("page", String(nextPage))
-    else params.delete("page")
+    // Old paged links: the list no longer reads it.
+    params.delete("page")
 
     const url = new URL(window.location.href)
     url.search = params.toString()
 
-    if (push) {
-      window.history.pushState(null, "", url)
-    } else {
-      window.history.replaceState(null, "", url)
-    }
+    window.history.replaceState(null, "", url)
   }
 
   const replaceListParamsRef = useRef(replaceListParams)
@@ -141,14 +133,14 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     if (searchInput === search) return
 
     if (searchInput === "") {
-      replaceListParams({ q: "", page: 1 })
+      replaceListParams({ q: "" })
       return
     }
 
     const timeoutId = window.setTimeout(() => {
       // Through the ref: a filter or sort picked while the timer ran must
       // not be undone by the snapshot this effect closed over.
-      replaceListParamsRef.current({ q: searchInput.trim(), page: 1 })
+      replaceListParamsRef.current({ q: searchInput.trim() })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timeoutId)
@@ -158,10 +150,10 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce only on searchInput
   }, [searchInput])
 
-  const query = useQuery({
+  const { query, rows, first } = useInfiniteList({
     queryKey: storageKey,
     enabled,
-    queryFn: async () => {
+    fetchPage: async (page) => {
       const response = await getOrganizationStorage({
         search,
         type,
@@ -170,31 +162,14 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
         limit,
       })
 
-      if ("error" in response) {
-        throw new Error(response.error)
-      }
+      if ("error" in response) return response
 
-      return {
-        ...response,
-        data: response.data.map(reviveDocument),
-      }
+      return { ...response, data: response.data.map(reviveDocument) }
     },
-    placeholderData: keepPreviousData,
+    getNextPageParam: nextPageFromTotal,
+    select: selectDocuments,
+    getId: getDocumentId,
   })
-
-  const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / limit))
-  // Placeholder rows carry the previous query's total; clamping on it
-  // would rewrite a URL the user just restored with Back.
-  const isPageOutOfRange =
-    query.data != null && !query.isPlaceholderData && page > totalPages
-
-  useEffect(() => {
-    if (!enabled || query.isLoading || !isPageOutOfRange) return
-    replaceListParams({ page: totalPages }, { push: false })
-    // replaceListParams is derived from the current URL; omit to avoid loops.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clamp only when page/totalPages change
-  }, [enabled, isPageOutOfRange, query.isLoading, totalPages])
 
   function invalidateStorage() {
     return queryClient.invalidateQueries({
@@ -213,20 +188,16 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
   }
 
   function handleTypeChange(value: CustomerDocumentFilter) {
-    replaceListParams({ type: value, page: 1 })
+    replaceListParams({ type: value })
   }
 
   function handleSortChange(value: OrganizationStorageSort) {
-    replaceListParams({ sort: value, page: 1 })
+    replaceListParams({ sort: value })
   }
 
   // Sort is a preference, not a filter; clearing leaves it alone.
   function clearListFilters() {
-    replaceListParams({ q: "", type: "all", page: 1 })
-  }
-
-  function handlePageChange(nextPage: number) {
-    replaceListParams({ page: nextPage })
+    replaceListParams({ q: "", type: "all" })
   }
 
   const getUrlMutation = useMutation({
@@ -252,18 +223,24 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
       return response.data
     },
     onSuccess: (document) => {
-      queryClient.setQueryData<OrganizationStorage>(storageKey, (current) => {
-        if (!current) return current
+      queryClient.setQueryData<InfiniteData<OrganizationStoragePage, number>>(
+        storageKey,
+        (current) => {
+          if (!current) return current
 
-        return {
-          ...current,
-          data: current.data.map((item) =>
-            item.id === document.id
-              ? reviveDocument({ ...item, ...document })
-              : item
-          ),
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              data: page.data.map((item) =>
+                item.id === document.id
+                  ? reviveDocument({ ...item, ...document })
+                  : item
+              ),
+            })),
+          }
         }
-      })
+      )
       void invalidateCustomerDocuments(document.customerId)
     },
   })
@@ -298,12 +275,15 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
       return response.data
     },
     onSuccess: (_data, ids) => {
-      const cached = queryClient.getQueryData<OrganizationStorage>(storageKey)
+      const cached =
+        queryClient.getQueryData<InfiniteData<OrganizationStoragePage, number>>(
+          storageKey
+        )
       const uniqueIds = new Set(ids)
       const customerIds = new Set<string>()
       const foundIds = new Set<string>()
 
-      for (const document of cached?.data ?? []) {
+      for (const document of cached?.pages.flatMap((page) => page.data) ?? []) {
         if (!uniqueIds.has(document.id)) continue
         customerIds.add(document.customerId)
         foundIds.add(document.id)
@@ -328,17 +308,12 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
   })
 
   return {
-    documents: query.data?.data,
-    usedBytes: query.data?.usedBytes ?? 0,
-    limitBytes: query.data?.limitBytes ?? DEFAULT_STORAGE_LIMIT_BYTES,
-    fileCount: query.data?.fileCount ?? 0,
-    total,
-    page,
-    limit,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1,
-    handlePageChange,
+    documents: rows,
+    query,
+    usedBytes: first?.usedBytes ?? 0,
+    limitBytes: first?.limitBytes ?? DEFAULT_STORAGE_LIMIT_BYTES,
+    fileCount: first?.fileCount ?? 0,
+    total: first?.total ?? 0,
     search,
     searchInput,
     type,
@@ -347,10 +322,10 @@ export function useOrganizationStorage(options?: { enabled?: boolean }) {
     handleTypeChange,
     handleSortChange,
     clearListFilters,
-    isLoading: query.isLoading || isPageOutOfRange,
-    isFetching: query.isFetching || isPageOutOfRange,
-    isPlaceholder: query.isPlaceholderData,
-    error: query.error,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    // A failed next page has its own retry in the list footer.
+    error: query.isFetchNextPageError ? null : query.error,
     refetch: query.refetch,
     getDocumentUrl: getUrlMutation.mutateAsync,
     updateLabel: updateLabelMutation.mutateAsync,
