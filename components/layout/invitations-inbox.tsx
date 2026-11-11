@@ -13,13 +13,12 @@ import type { PendingInvitation } from "@/server/organizations/organization-sche
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
@@ -29,7 +28,6 @@ import {
 } from "@/components/ui/tooltip"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  Notification03Icon,
   Tick02Icon,
   Mail01Icon,
   Cancel01Icon,
@@ -48,7 +46,15 @@ function getRoleLabel(role: string | null) {
 
 type PendingAction = "accept" | "reject"
 
-export function InvitationsInbox() {
+/** Reached from the user menu: invitations are rare, and an empty bell in
+ *  the footer was mostly saying there were none. */
+export function InvitationsDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const router = useRouter()
   const {
     invitations,
@@ -67,10 +73,6 @@ export function InvitationsInbox() {
   >({})
 
   const items = invitations?.data ?? []
-  const hasPending = (invitations?.total ?? 0) > 0
-  const ariaLabel = hasPending
-    ? "Convites, você tem convites pendentes"
-    : "Convites"
 
   function clearPending(invitationId: string) {
     setPendingActions((current) => {
@@ -118,50 +120,31 @@ export function InvitationsInbox() {
   }
 
   return (
-    <Popover>
-      <PopoverTrigger
-        aria-label={ariaLabel}
-        className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-open:bg-sidebar-accent data-open:text-foreground"
-      >
-        <HugeiconsIcon
-          icon={Notification03Icon}
-          strokeWidth={2}
-          className="size-4"
-        />
-        {hasPending ? (
-          <span
-            aria-hidden
-            className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary ring-2 ring-sidebar"
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Convites</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            Aceite para entrar na empresa, ou recuse o convite.
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <div className="overflow-hidden rounded-lg border">
+          <InvitationsInboxBody
+            items={items}
+            isLoading={isLoading}
+            isFetchingNextPage={isFetchingNextPage}
+            isFetchNextPageError={isFetchNextPageError}
+            error={error}
+            hasNextPage={hasNextPage}
+            pendingActions={pendingActions}
+            onRetry={() => void refetch()}
+            onLoadMore={() => void fetchNextPage()}
+            onAccept={handleAccept}
+            onReject={handleReject}
           />
-        ) : null}
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="end"
-        sideOffset={8}
-        className="w-[min(22rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0 duration-150"
-      >
-        <PopoverHeader className="border-b px-3 py-2.5">
-          <PopoverTitle>Convites</PopoverTitle>
-          <PopoverDescription className="sr-only">
-            Aceite ou recuse convites para empresas
-          </PopoverDescription>
-        </PopoverHeader>
-        <InvitationsInboxBody
-          items={items}
-          isLoading={isLoading}
-          isFetchingNextPage={isFetchingNextPage}
-          isFetchNextPageError={isFetchNextPageError}
-          error={error}
-          hasNextPage={hasNextPage}
-          pendingActions={pendingActions}
-          onRetry={() => void refetch()}
-          onLoadMore={() => void fetchNextPage()}
-          onAccept={handleAccept}
-          onReject={handleReject}
-        />
-      </PopoverContent>
-    </Popover>
+        </div>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -225,7 +208,7 @@ function InvitationsInboxBody({
 
   return (
     <>
-      <ul className="max-h-[min(22rem,70dvh)] overflow-y-auto overscroll-contain">
+      <ul className="max-h-[min(22rem,60dvh)] divide-y overflow-y-auto overscroll-contain">
         {items.map((invitation) => (
           <InvitationInboxRow
             key={invitation.id}

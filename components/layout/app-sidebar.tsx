@@ -4,7 +4,6 @@ import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 
 import { useCommandPalette } from "@/components/layout/command-palette"
-import { InvitationsInbox } from "@/components/layout/invitations-inbox"
 import { NAV_ICON, NAV_ROW, NavMain } from "@/components/layout/nav-main"
 import { OrgSwitcher } from "@/components/layout/org-switcher"
 import { UserMenu, type UserMenuUser } from "@/components/layout/user-menu"
@@ -58,9 +57,8 @@ export function AppSidebar({
         <NavMain isPlatformAdmin={isPlatformAdmin(user)} />
       </SidebarContent>
 
-      <SidebarFooter className="flex-row items-center gap-1 border-t p-2">
+      <SidebarFooter className="border-t p-2">
         <UserMenu user={user} />
-        <InvitationsInbox />
       </SidebarFooter>
     </Sidebar>
   )
