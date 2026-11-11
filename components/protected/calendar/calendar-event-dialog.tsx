@@ -236,13 +236,13 @@ export function CalendarEventDialog({
           title: onScopeStep ? "Aplicar a quais sessões?" : formTitle,
           submit: onScopeStep
             ? {
-                label: "Salvar",
+                label: isSubmitting ? "Salvando..." : "Salvar",
                 onClick: handleSave,
                 pending: isSubmitting,
                 disabled: isSubmitting,
               }
             : {
-                label: "Salvar",
+                label: isSubmitting ? "Salvando..." : "Salvar",
                 form: formId,
                 pending: isSubmitting,
                 disabled: isSubmitting,
