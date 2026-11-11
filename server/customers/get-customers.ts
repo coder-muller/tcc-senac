@@ -16,6 +16,8 @@ import {
   sql,
 } from "drizzle-orm"
 
+import type { AnyPgColumn } from "drizzle-orm/pg-core"
+
 import { db } from "@/lib/db"
 import {
   customerDocuments,
@@ -40,6 +42,7 @@ const saoPauloToday = sql`(now() at time zone 'America/Sao_Paulo')::date`
 
 function unpaidInstallmentExists(args: {
   organizationId: string
+  customerId: AnyPgColumn
   overdueOnly?: boolean
 }) {
   return exists(
@@ -56,7 +59,7 @@ function unpaidInstallmentExists(args: {
       .where(
         and(
           eq(eventInstallments.organizationId, args.organizationId),
-          eq(eventInstallments.customerId, customers.id),
+          eq(eventInstallments.customerId, args.customerId),
           // A canceled session of a package is still owed.
           or(isNull(events.canceledAt), isNotNull(events.seriesId)),
           notExists(
@@ -126,55 +129,87 @@ export async function getCustomers(
     }
   }
 
-  const hasOpenInstallmentsExists = unpaidInstallmentExists({
-    organizationId: context.data.organizationId,
-  })
-  const hasOverdueInstallmentsExists = unpaidInstallmentExists({
-    organizationId: context.data.organizationId,
-    overdueOnly: true,
-  })
+  const organizationId = context.data.organizationId
 
   if (status === "open") {
-    filters.push(hasOpenInstallmentsExists)
+    filters.push(
+      unpaidInstallmentExists({ organizationId, customerId: customers.id })
+    )
   }
 
   if (status === "overdue") {
-    filters.push(hasOverdueInstallmentsExists)
+    filters.push(
+      unpaidInstallmentExists({
+        organizationId,
+        customerId: customers.id,
+        overdueOnly: true,
+      })
+    )
   }
 
   const where = and(...filters)
+  const orderBy = [
+    ...(sort === "created"
+      ? [desc(customers.createdAt), asc(customers.name)]
+      : [asc(customers.name), desc(customers.createdAt)]),
+    desc(customers.id),
+  ]
+
+  // Page the ids first: the per-customer flags below are correlated
+  // subqueries and would otherwise run for every customer of the organization.
+  const pageRows = db
+    .select(getTableColumns(customers))
+    .from(customers)
+    .where(where)
+    .orderBy(...orderBy)
+    .limit(limit)
+    .offset((page - 1) * limit)
+    .as("customer_page")
+
   const hasDocuments = sql<boolean>`${exists(
     db
       .select({ id: customerDocuments.id })
       .from(customerDocuments)
       .where(
         and(
-          eq(customerDocuments.organizationId, context.data.organizationId),
-          eq(customerDocuments.customerId, customers.id)
+          eq(customerDocuments.organizationId, organizationId),
+          eq(customerDocuments.customerId, pageRows.id)
         )
       )
   )}`
-  const hasOpenInstallments = sql<boolean>`${hasOpenInstallmentsExists}`
-  const hasOverdueInstallments = sql<boolean>`${hasOverdueInstallmentsExists}`
+  const hasOpenInstallments = sql<boolean>`${unpaidInstallmentExists({
+    organizationId,
+    customerId: pageRows.id,
+  })}`
+  const hasOverdueInstallments = sql<boolean>`${unpaidInstallmentExists({
+    organizationId,
+    customerId: pageRows.id,
+    overdueOnly: true,
+  })}`
 
   const [rows, totalRows] = await Promise.all([
     db
       .select({
-        ...getTableColumns(customers),
+        id: pageRows.id,
+        organizationId: pageRows.organizationId,
+        name: pageRows.name,
+        email: pageRows.email,
+        phone: pageRows.phone,
+        document: pageRows.document,
+        notes: pageRows.notes,
+        createdAt: pageRows.createdAt,
+        updatedAt: pageRows.updatedAt,
         hasDocuments,
         hasOpenInstallments,
         hasOverdueInstallments,
       })
-      .from(customers)
-      .where(where)
+      .from(pageRows)
       .orderBy(
         ...(sort === "created"
-          ? [desc(customers.createdAt), asc(customers.name)]
-          : [asc(customers.name), desc(customers.createdAt)]),
-        desc(customers.id)
-      )
-      .limit(limit)
-      .offset((page - 1) * limit),
+          ? [desc(pageRows.createdAt), asc(pageRows.name)]
+          : [asc(pageRows.name), desc(pageRows.createdAt)]),
+        desc(pageRows.id)
+      ),
     db.select({ total: count() }).from(customers).where(where),
   ])
 
