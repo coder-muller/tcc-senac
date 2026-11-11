@@ -295,7 +295,10 @@ export function CustomerAgendaPage() {
     now !== null &&
     sort === "date" &&
     (filter === "all" || filter === "upcoming") &&
-    !search
+    !search &&
+    // Rows held from the previous filter would name an event this one may not
+    // contain.
+    !query.isPlaceholderData
       ? (events?.find((event) => event.end > now && !isEventCanceled(event)) ??
         null)
       : null

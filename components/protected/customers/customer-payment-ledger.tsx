@@ -529,7 +529,7 @@ export function CustomerPaymentLedger({
   onDelete,
 }: CustomerPaymentLedgerProps) {
   const groups = groupLedger(payments, sort)
-  const isSelecting = Object.values(selection).some(Boolean)
+  const isSelecting = payments.some((payment) => selection[payment.id] === true)
 
   return (
     <div className="flex flex-col">

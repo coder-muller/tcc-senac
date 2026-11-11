@@ -261,6 +261,7 @@ export function groupAgendaByMonth(
   splitAtNow: boolean
 ): AgendaGroup[] {
   const groups: AgendaGroup[] = []
+  const seenKeys = new Map<string, number>()
 
   for (const event of events) {
     const past = splitAtNow && event.end <= now
@@ -277,10 +278,17 @@ export function groupAgendaByMonth(
       continue
     }
 
+    // The section comes from the event itself, so a month that holds both
+    // past and future events keeps two keys even when the list is not split
+    // at "now"; a month that comes back later in the order gets a counter.
+    const baseKey = `${format(event.start, "yyyy-MM")}-${event.end <= now ? "past" : "next"}`
+    const repeats = (seenKeys.get(baseKey) ?? 0) + 1
+    seenKeys.set(baseKey, repeats)
+
     groups.push({
       // Stable while rows come and go, so a group does not remount when its
       // first event is removed.
-      key: `${format(event.start, "yyyy-MM")}-${past ? "past" : "next"}`,
+      key: repeats === 1 ? baseKey : `${baseKey}-${repeats}`,
       label: formatMonth(event.start, now),
       isPast: past,
       events: [event],
@@ -500,7 +508,7 @@ export function CustomerAgendaTimeline({
 }: CustomerAgendaTimelineProps) {
   // Before the clock is known (server render), everything groups as future.
   const groups = groupAgendaByMonth(events, now ?? new Date(0), showNowLine)
-  const isSelecting = Object.values(selection).some(Boolean)
+  const isSelecting = events.some((event) => selection[event.id] === true)
   const showActions = canUpdate || canDelete
   const firstPastIndex = groups.findIndex((group) => group.isPast)
 
