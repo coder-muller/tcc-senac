@@ -24,8 +24,20 @@ export function CreateOrganizationDialog({
   const isMobile = useIsMobile()
   const formId = useId()
   const [isPending, setIsPending] = useState(false)
+
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={(next, eventDetails) => {
+        // A swipe or the backdrop would drop the request halfway.
+        if (!next && isPending) {
+          eventDetails.cancel()
+          return
+        }
+
+        onOpenChange(next)
+      }}
+    >
       <ResponsiveDialogContent
         className="sm:max-w-sm"
         bar={{
