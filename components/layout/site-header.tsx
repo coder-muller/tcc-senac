@@ -20,6 +20,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { LogoIcon } from "@/components/ui/logo-icon"
+import { siteName } from "@/lib/site"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { OrganizationSummary } from "@/server/organizations/organization-schema"
@@ -113,6 +115,13 @@ export function SiteHeader({
             })}
           </BreadcrumbList>
         </Breadcrumb>
+
+        {/* A quiet signature on the far edge: muted and at the trail's size,
+            so it never competes with the page name. */}
+        <div className="ml-auto flex shrink-0 items-center gap-2 pl-3 text-sm font-medium text-muted-foreground">
+          <span>{siteName}</span>
+          <LogoIcon className="size-4" />
+        </div>
       </div>
     </header>
   )
