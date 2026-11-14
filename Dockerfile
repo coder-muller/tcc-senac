@@ -7,7 +7,7 @@
 # under QEMU. Emulating the build is what forced a single webpack worker and
 # made `next build` crawl.
 
-FROM --platform=$BUILDPLATFORM oven/bun:1.3.5-slim AS bun-bin
+FROM --platform=$BUILDPLATFORM oven/bun:1.3.14-slim AS bun-bin
 
 FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS deps
 
