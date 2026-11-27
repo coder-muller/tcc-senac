@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { OtpCodeField } from "@/components/auth/otp-code-field"
+import { socialProviders } from "@/components/auth/social-providers"
 import { ResendCodeButton } from "@/components/auth/resend-code-button"
 import { AccountFormDialog } from "@/components/protected/account/account-form-dialog"
 import { Button } from "@/components/ui/button"
@@ -48,7 +49,11 @@ export function ChangeEmailDialog({
 }) {
   const formId = useId()
   const reduceMotion = useReducedMotion()
-  const { requestEmailChangeMutation, changeEmailMutation } = useAccount()
+  const { requestEmailChangeMutation, changeEmailMutation, linkedAccounts } =
+    useAccount()
+  const linkedSocialLabels = socialProviders
+    .filter(({ id }) => linkedAccounts.some((a) => a.providerId === id))
+    .map(({ label }) => label)
 
   const [step, setStep] = useState<Step>("email")
   const [direction, setDirection] = useState<1 | -1>(1)
@@ -170,7 +175,7 @@ export function ChangeEmailDialog({
                   <ResponsiveDialogTitle>Confirmar email</ResponsiveDialogTitle>
                   <ResponsiveDialogDescription>
                     Digite o código enviado para{" "}
-                    <strong className="font-medium break-all text-foreground">
+                    <strong className="inline-block max-w-full font-medium [overflow-wrap:anywhere] text-foreground">
                       {newEmail}
                     </strong>
                   </ResponsiveDialogDescription>
@@ -247,17 +252,25 @@ export function ChangeEmailDialog({
                             autoFocus
                             disabled={pending}
                             aria-invalid={fieldState.invalid}
-                            aria-describedby="change-email-new-hint"
+                            aria-describedby={
+                              fieldState.invalid ||
+                              linkedSocialLabels.length > 0
+                                ? "change-email-new-hint"
+                                : undefined
+                            }
                           />
                           {fieldState.invalid ? (
                             <FieldError id="change-email-new-hint">
                               {fieldState.error?.message}
                             </FieldError>
-                          ) : (
+                          ) : linkedSocialLabels.length > 0 ? (
                             <FieldDescription id="change-email-new-hint">
-                              Google e GitHub continuam conectados.
+                              {linkedSocialLabels.join(" e ")}{" "}
+                              {linkedSocialLabels.length > 1
+                                ? "continuam conectados."
+                                : "continua conectado."}
                             </FieldDescription>
-                          )}
+                          ) : null}
                         </Field>
                       )}
                     />

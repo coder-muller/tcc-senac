@@ -27,10 +27,10 @@ export function AuthHeading({
   )
 }
 
-/** Email in a sentence: emphasised, and allowed to break when it is long. */
+/** Email in a sentence: moves to its own line as a whole, breaking only when longer than the line. */
 export function AuthEmail({ children }: { children: ReactNode }) {
   return (
-    <strong className="font-medium break-all text-foreground">
+    <strong className="inline-block max-w-full font-medium [overflow-wrap:anywhere] text-foreground">
       {children}
     </strong>
   )
