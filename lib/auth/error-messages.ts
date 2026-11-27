@@ -1,9 +1,3 @@
-type AuthErrorLike = {
-  code?: string | null
-  message?: string | null
-  status?: number
-}
-
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "Email ou senha incorretos",
   EMAIL_NOT_VERIFIED: "Confirme seu email para entrar",
@@ -21,20 +15,36 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "Informe um email válido",
 }
 
-/** Maps a better-auth error to pt-BR copy; unknown errors use the fallback. */
-export function authErrorMessage(
-  error: AuthErrorLike | null | undefined,
-  fallback: string
-): string {
-  if (!error) {
+function readString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined
+}
+
+/**
+ * Maps a better-auth error to pt-BR copy; unknown errors use the fallback.
+ * Reads both the client shape (`{ code, status: number }`) and a server
+ * `APIError` (`body.code`, `status: "TOO_MANY_REQUESTS"`, `statusCode`).
+ */
+export function authErrorMessage(error: unknown, fallback: string): string {
+  if (!error || typeof error !== "object") {
     return fallback
   }
 
-  if (error.code && MESSAGES[error.code]) {
-    return MESSAGES[error.code]
+  const record = error as Record<string, unknown>
+  const body =
+    record.body && typeof record.body === "object"
+      ? (record.body as Record<string, unknown>)
+      : undefined
+  const code = readString(record.code) ?? readString(body?.code)
+
+  if (code && MESSAGES[code]) {
+    return MESSAGES[code]
   }
 
-  if (error.status === 429) {
+  if (
+    record.status === 429 ||
+    record.statusCode === 429 ||
+    record.status === "TOO_MANY_REQUESTS"
+  ) {
     return "Muitas tentativas. Aguarde um instante e tente de novo."
   }
 

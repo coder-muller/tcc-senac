@@ -8,7 +8,7 @@ import {
 } from "@/lib/auth/credential-schemas"
 import { authErrorMessage } from "@/lib/auth/error-messages"
 import { auth } from "@/lib/auth/server"
-import { requireOwnFreshApiSession } from "@/lib/auth/session"
+import { requireOwnApiSession } from "@/lib/auth/session"
 
 export async function changePassword(
   input: ChangePasswordInput
@@ -19,9 +19,7 @@ export async function changePassword(
     return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" }
   }
 
-  const session = await requireOwnFreshApiSession(
-    "Por segurança, entre novamente antes de alterar a senha"
-  )
+  const session = await requireOwnApiSession()
 
   if ("error" in session) {
     return { error: session.error }
@@ -40,10 +38,7 @@ export async function changePassword(
     return { data: { success: true } }
   } catch (error) {
     return {
-      error: authErrorMessage(
-        error as { code?: string; status?: number },
-        "Não foi possível alterar a senha"
-      ),
+      error: authErrorMessage(error, "Não foi possível alterar a senha"),
     }
   }
 }
