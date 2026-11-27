@@ -37,7 +37,7 @@ export default async function AccountPage() {
           id="account-profile"
           index={2}
           title="Perfil"
-          description="Seu nome e sua foto no Moment. O email vem do seu método de login."
+          description="Seu nome, seu email e sua foto no Moment."
         >
           <ProfileCard
             user={{
@@ -46,6 +46,7 @@ export default async function AccountPage() {
               image: user.image ?? null,
               createdAt: user.createdAt,
             }}
+            sessionCreatedAt={session.createdAt}
           />
         </SettingsSection>
 
@@ -53,10 +54,13 @@ export default async function AccountPage() {
           id="account-login-methods"
           index={3}
           title="Métodos de login"
-          description="Provedores que você pode usar para entrar. Contas com o mesmo email são unidas."
+          description="Formas de entrar na sua conta. Google e GitHub com o mesmo email são unidos à conta."
         >
           <Suspense fallback={null}>
-            <LoginMethodsCard sessionCreatedAt={session.createdAt} />
+            <LoginMethodsCard
+              sessionCreatedAt={session.createdAt}
+              email={user.email}
+            />
           </Suspense>
         </SettingsSection>
 

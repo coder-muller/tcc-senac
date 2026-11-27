@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { LockPasswordIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { formatDistanceToNow } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -10,7 +12,13 @@ import {
   socialProviders,
   type SocialProvider,
 } from "@/components/auth/social-providers"
-import { ReauthPrompt } from "@/components/protected/account/reauth-buttons"
+import { ChangePasswordDialog } from "@/components/protected/account/change-password-dialog"
+import {
+  ReauthDialog,
+  ReauthPrompt,
+} from "@/components/protected/account/reauth-buttons"
+import { SetPasswordDialog } from "@/components/protected/account/set-password-dialog"
+import { useDialogGate } from "@/components/protected/account/use-dialog-gate"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,10 +42,52 @@ import type { LinkedAccount } from "@/server/account/account-schema"
 /** The param the `linkSocial` callback brings back to confirm the link. */
 const LINKED_PARAM = "linked"
 
+type RemovableMethod = {
+  id: "google" | "github" | "credential"
+  label: string
+  triggerLabel: string
+  title: string
+  description: string
+  confirmLabel: string
+  successTitle: string
+  errorTitle: string
+  reauthAction: string
+}
+
+function socialMethod({ id, label }: SocialProvider): RemovableMethod {
+  return {
+    id,
+    label,
+    triggerLabel: "Desconectar",
+    title: `Desconectar ${label}?`,
+    description: `Você não poderá entrar com o ${label} até conectá-lo de novo.`,
+    confirmLabel: "Desconectar",
+    successTitle: `${label} desconectado`,
+    errorTitle: `Não foi possível desconectar o ${label}`,
+    reauthAction: "desconectar um método",
+  }
+}
+
+function passwordMethod(otherLabels: string): RemovableMethod {
+  return {
+    id: "credential",
+    label: "Email e senha",
+    triggerLabel: "Remover senha",
+    title: "Remover a senha?",
+    description: `Sem a senha, só será possível entrar com ${otherLabels}. Você pode definir uma nova senha depois.`,
+    confirmLabel: "Remover senha",
+    successTitle: "Senha removida",
+    errorTitle: "Não foi possível remover a senha",
+    reauthAction: "remover a senha",
+  }
+}
+
 export function LoginMethodsCard({
   sessionCreatedAt,
+  email,
 }: {
   sessionCreatedAt: Date
+  email: string
 }) {
   const {
     linkedAccounts,
@@ -51,7 +101,7 @@ export function LoginMethodsCard({
     return (
       <Card className="gap-0 py-0">
         <ul className="divide-y">
-          {socialProviders.map(({ id }) => (
+          {[{ id: "credential" }, ...socialProviders].map(({ id }) => (
             <li key={id} className="flex items-center gap-3 px-6 py-4">
               <Skeleton className="size-9 shrink-0 rounded-md" />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -83,10 +133,26 @@ export function LoginMethodsCard({
   }
 
   const linkedCount = linkedAccounts.length
+  const credentialAccount = linkedAccounts.find(
+    ({ providerId }) => providerId === "credential"
+  )
+  const linkedSocialLabels = socialProviders
+    .filter(({ id }) =>
+      linkedAccounts.some(({ providerId }) => providerId === id)
+    )
+    .map(({ label }) => label)
+    .join(" ou ")
 
   return (
     <Card className="gap-0 py-0">
       <ul className="divide-y">
+        <PasswordRow
+          account={credentialAccount}
+          canRemove={linkedCount > 1}
+          email={email}
+          sessionCreatedAt={sessionCreatedAt}
+          otherLabels={linkedSocialLabels}
+        />
         {socialProviders.map((provider) => (
           <LoginMethodRow
             key={provider.id}
@@ -96,13 +162,14 @@ export function LoginMethodsCard({
             )}
             canUnlink={linkedCount > 1}
             sessionCreatedAt={sessionCreatedAt}
+            email={email}
           />
         ))}
       </ul>
 
       {linkedCount === 1 ? (
         <CardFooter className="border-t bg-muted/40 py-3 text-xs text-muted-foreground [.border-t]:pt-3">
-          Conecte outro método para poder desconectar o atual.
+          Adicione outro método para poder remover o atual.
         </CardFooter>
       ) : null}
     </Card>
@@ -137,11 +204,13 @@ function LoginMethodRow({
   account,
   canUnlink,
   sessionCreatedAt,
+  email,
 }: {
   provider: SocialProvider
   account: LinkedAccount | undefined
   canUnlink: boolean
   sessionCreatedAt: Date
+  email: string
 }) {
   const { label, icon: Icon } = provider
 
@@ -163,9 +232,10 @@ function LoginMethodRow({
       </div>
       {account ? (
         <UnlinkButton
-          provider={provider}
+          method={socialMethod(provider)}
           disabled={!canUnlink}
           sessionCreatedAt={sessionCreatedAt}
+          email={email}
         />
       ) : (
         <LinkButton provider={provider} />
@@ -211,14 +281,109 @@ function LinkButton({ provider }: { provider: SocialProvider }) {
   )
 }
 
+function PasswordRow({
+  account,
+  canRemove,
+  email,
+  sessionCreatedAt,
+  otherLabels,
+}: {
+  account: LinkedAccount | undefined
+  canRemove: boolean
+  email: string
+  sessionCreatedAt: Date
+  otherLabels: string
+}) {
+  const setGate = useDialogGate(sessionCreatedAt)
+  const changeGate = useDialogGate()
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+        <HugeiconsIcon
+          icon={LockPasswordIcon}
+          strokeWidth={2}
+          className="size-4"
+        />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-sm font-medium">Email e senha</span>
+        <p className="text-xs text-muted-foreground">
+          {account
+            ? `Senha definida · ${formatDistanceToNow(account.createdAt, {
+                addSuffix: true,
+                locale: ptBR,
+              })}`
+            : "Crie uma senha para entrar também com seu email"}
+        </p>
+      </div>
+
+      {account ? (
+        <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-12">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={changeGate.open}
+          >
+            Trocar senha
+          </Button>
+          {canRemove ? (
+            <UnlinkButton
+              method={passwordMethod(otherLabels)}
+              disabled={false}
+              sessionCreatedAt={sessionCreatedAt}
+              email={email}
+            />
+          ) : null}
+          <ChangePasswordDialog
+            key={changeGate.generation}
+            open={changeGate.formOpen}
+            onOpenChange={(next) =>
+              next ? changeGate.open() : changeGate.close()
+            }
+            email={email}
+          />
+        </div>
+      ) : (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={setGate.open}
+          >
+            Definir senha
+          </Button>
+          <SetPasswordDialog
+            key={setGate.generation}
+            open={setGate.formOpen}
+            onOpenChange={(next) => (next ? setGate.open() : setGate.close())}
+            onSessionExpired={setGate.expire}
+          />
+          <ReauthDialog
+            open={setGate.reauthOpen}
+            onOpenChange={setGate.setReauthOpen}
+            action="definir uma senha"
+            email={email}
+          />
+        </>
+      )}
+    </li>
+  )
+}
+
 function UnlinkButton({
-  provider,
+  method,
   disabled,
   sessionCreatedAt,
+  email,
 }: {
-  provider: SocialProvider
+  method: RemovableMethod
   disabled: boolean
   sessionCreatedAt: Date
+  email: string
 }) {
   const [open, setOpen] = useState(false)
   const [isFresh, setIsFresh] = useState(true)
@@ -234,11 +399,11 @@ function UnlinkButton({
 
   function handleConfirm() {
     unlinkAccountMutation.mutate(
-      { providerId: provider.id },
+      { providerId: method.id },
       {
         onSuccess: () => {
           setOpen(false)
-          toast.success(`${provider.label} desconectado`)
+          toast.success(method.successTitle)
         },
         onError: (error) => {
           // The sign-in may have aged out while the dialog was open.
@@ -247,9 +412,7 @@ function UnlinkButton({
             return
           }
 
-          toast.error(`Não foi possível desconectar o ${provider.label}`, {
-            description: error.message,
-          })
+          toast.error(method.errorTitle, { description: error.message })
         },
       }
     )
@@ -267,16 +430,15 @@ function UnlinkButton({
           />
         }
       >
-        Desconectar
+        {method.triggerLabel}
       </AlertDialogTrigger>
       <AlertDialogContent size={isFresh ? "sm" : "default"}>
         {isFresh ? (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>Desconectar {provider.label}?</AlertDialogTitle>
+              <AlertDialogTitle>{method.title}</AlertDialogTitle>
               <AlertDialogDescription>
-                Você não poderá entrar com o {provider.label} até conectá-lo de
-                novo.
+                {method.description}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -290,12 +452,12 @@ function UnlinkButton({
                 onClick={handleConfirm}
               >
                 {isPending ? <Spinner data-icon="inline-start" /> : null}
-                Desconectar
+                {method.confirmLabel}
               </AlertDialogAction>
             </AlertDialogFooter>
           </>
         ) : (
-          <ReauthPrompt action="desconectar um método" />
+          <ReauthPrompt action={method.reauthAction} email={email} />
         )}
       </AlertDialogContent>
     </AlertDialog>

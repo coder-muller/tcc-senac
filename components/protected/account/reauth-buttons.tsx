@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { SecurityCheckIcon } from "@hugeicons/core-free-icons"
 import { toast } from "sonner"
@@ -11,7 +12,9 @@ import {
   type SocialProviderId,
 } from "@/components/auth/social-providers"
 import {
+  AlertDialog,
   AlertDialogCancel,
+  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -23,11 +26,17 @@ import { Spinner } from "@/components/ui/spinner"
 import { useAccount } from "@/hooks/use-account"
 import { authClient } from "@/lib/auth/client"
 
-/** One button per linked provider, to sign in again with any of them. */
-export function ReauthButtons() {
+/**
+ * To sign in again: one button per linked provider, plus a way back through
+ * the sign-in page for anyone with a password (or with no provider left).
+ */
+export function ReauthButtons({ email }: { email: string }) {
+  const queryClient = useQueryClient()
   const { linkedAccounts, isLoadingLinkedAccounts, errorLinkedAccounts } =
     useAccount()
-  const [redirecting, setRedirecting] = useState<SocialProviderId | null>(null)
+  const [redirecting, setRedirecting] = useState<
+    SocialProviderId | "password" | null
+  >(null)
 
   if (isLoadingLinkedAccounts) {
     return (
@@ -62,14 +71,36 @@ export function ReauthButtons() {
     }
   }
 
-  return linked.map((provider) => {
+  const hasPassword = linkedAccounts.some(
+    ({ providerId }) => providerId === "credential"
+  )
+  const showPassword =
+    Boolean(errorLinkedAccounts) || hasPassword || linked.length === 0
+  const optionCount = linked.length + (showPassword ? 1 : 0)
+  const variant = optionCount > 1 ? "outline" : "default"
+
+  async function handleSignInAgain() {
+    setRedirecting("password")
+
+    try {
+      await authClient.signOut()
+      queryClient.clear()
+      const params = new URLSearchParams({ next: "/account", email })
+      window.location.assign(`/sign-in?${params.toString()}`)
+    } catch {
+      setRedirecting(null)
+      toast.error("Não foi possível sair para entrar de novo")
+    }
+  }
+
+  const buttons = linked.map((provider) => {
     const { id, label, icon: Icon } = provider
 
     return (
       <Button
         key={id}
         type="button"
-        variant={linked.length > 1 ? "outline" : "default"}
+        variant={variant}
         disabled={redirecting !== null}
         aria-busy={redirecting === id}
         onClick={() => handleClick(provider)}
@@ -83,10 +114,36 @@ export function ReauthButtons() {
       </Button>
     )
   })
+
+  return (
+    <>
+      {buttons}
+      {showPassword ? (
+        <Button
+          type="button"
+          variant={variant}
+          disabled={redirecting !== null}
+          aria-busy={redirecting === "password"}
+          onClick={handleSignInAgain}
+        >
+          {redirecting === "password" ? (
+            <Spinner data-icon="inline-start" />
+          ) : null}
+          Entrar novamente
+        </Button>
+      ) : null}
+    </>
+  )
 }
 
 /** The body of a confirm dialog when the sign-in is too old to act. */
-export function ReauthPrompt({ action }: { action: string }) {
+export function ReauthPrompt({
+  action,
+  email,
+}: {
+  action: string
+  email: string
+}) {
   return (
     <>
       <AlertDialogHeader>
@@ -101,8 +158,29 @@ export function ReauthPrompt({ action }: { action: string }) {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-        <ReauthButtons />
+        <ReauthButtons email={email} />
       </AlertDialogFooter>
     </>
+  )
+}
+
+/** A confirm dialog around the prompt, for actions that are not one. */
+export function ReauthDialog({
+  open,
+  onOpenChange,
+  action,
+  email,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  action: string
+  email: string
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <ReauthPrompt action={action} email={email} />
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
