@@ -8,6 +8,9 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { socialProviders } from "@/components/auth/social-providers"
+import { ChangeEmailDialog } from "@/components/protected/account/change-email-dialog"
+import { ReauthDialog } from "@/components/protected/account/reauth-buttons"
+import { useDialogGate } from "@/components/protected/account/use-dialog-gate"
 import { AvatarEditor } from "@/components/protected/avatars/avatar-editor"
 import { AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -20,6 +23,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useAccount } from "@/hooks/use-account"
@@ -48,10 +57,13 @@ function getInitials(name: string) {
 
 export function ProfileCard({
   user,
+  sessionCreatedAt,
 }: {
   user: { name: string; email: string; image: string | null; createdAt: Date }
+  sessionCreatedAt: Date
 }) {
   const { updateUserMutation } = useAccount()
+  const emailGate = useDialogGate(sessionCreatedAt)
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { name: user.name },
@@ -126,17 +138,28 @@ export function ProfileCard({
               )}
             />
 
-            <Field data-disabled>
+            <Field>
               <FieldLabel htmlFor="account-email">Email</FieldLabel>
-              <Input
-                id="account-email"
-                type="email"
-                value={user.email}
-                readOnly
-                disabled
-              />
-              <FieldDescription>
-                Vem do seu método de login e não pode ser alterado aqui.
+              <InputGroup>
+                <InputGroupInput
+                  id="account-email"
+                  type="email"
+                  value={user.email}
+                  readOnly
+                  aria-describedby="account-email-hint"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    type="button"
+                    variant="ghost"
+                    onClick={emailGate.open}
+                  >
+                    Alterar
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldDescription id="account-email-hint">
+                O email da sua conta. Enviamos um código para confirmar a troca.
               </FieldDescription>
             </Field>
           </FieldGroup>
@@ -163,6 +186,20 @@ export function ProfileCard({
           </Button>
         </CardFooter>
       </form>
+
+      {/* Outside the form: a portaled form would submit it through React. */}
+      <ChangeEmailDialog
+        key={emailGate.generation}
+        open={emailGate.formOpen}
+        onOpenChange={(next) => (next ? emailGate.open() : emailGate.close())}
+        onSessionExpired={emailGate.expire}
+      />
+      <ReauthDialog
+        open={emailGate.reauthOpen}
+        onOpenChange={emailGate.setReauthOpen}
+        action="alterar o email"
+        email={user.email}
+      />
     </Card>
   )
 }

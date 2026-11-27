@@ -1,21 +1,9 @@
 import { z } from "zod"
 
-function normalizeWhitespace(value: unknown): unknown {
-  if (typeof value !== "string") {
-    return value
-  }
-
-  return value.trim().replace(/\s+/g, " ")
-}
+import { nameSchema } from "@/lib/auth/credential-schemas"
 
 export const updateUserSchema = z.object({
-  name: z.preprocess(
-    normalizeWhitespace,
-    z
-      .string()
-      .min(6, "O nome deve ter pelo menos 6 caracteres")
-      .max(64, "O nome deve ter no máximo 64 caracteres")
-  ),
+  name: nameSchema,
 })
 
 export const revokeSessionSchema = z.object({
@@ -23,7 +11,10 @@ export const revokeSessionSchema = z.object({
 })
 
 export const unlinkAccountSchema = z.object({
-  providerId: z.enum(["google", "github"], "Método de login inválido"),
+  providerId: z.enum(
+    ["google", "github", "credential"],
+    "Método de login inválido"
+  ),
 })
 
 export type UnlinkAccountInput = z.input<typeof unlinkAccountSchema>

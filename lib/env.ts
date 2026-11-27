@@ -26,6 +26,8 @@ const envSchema = z.object({
       "SUPPORT_WHATSAPP deve conter apenas dígitos (ex.: 5511999999999)"
     )
     .optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(1).default("Moment <moment@example.com>"),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -49,6 +51,8 @@ function readProcessEnv() {
     R2_SECRET_ACCESS_KEY: process.env["R2_SECRET_ACCESS_KEY"],
     R2_BUCKET: process.env["R2_BUCKET"],
     SUPPORT_WHATSAPP: process.env["SUPPORT_WHATSAPP"],
+    RESEND_API_KEY: process.env["RESEND_API_KEY"] || undefined,
+    EMAIL_FROM: process.env["EMAIL_FROM"] || undefined,
   }
 }
 

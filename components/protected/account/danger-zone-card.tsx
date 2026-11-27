@@ -142,7 +142,7 @@ export function DangerZoneCard({
         onOpenChange={(open) => setDialog(open ? "reauth" : null)}
       >
         <AlertDialogContent>
-          <ReauthPrompt action="excluir a conta" />
+          <ReauthPrompt action="excluir a conta" email={userEmail} />
         </AlertDialogContent>
       </AlertDialog>
     </Card>

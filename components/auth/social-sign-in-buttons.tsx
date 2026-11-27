@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { authHref } from "@/components/auth/safe-next"
 import { authClient } from "@/lib/auth/client"
 
 const LOADING_FALLBACK_MS = 4000
@@ -21,8 +22,11 @@ function noopSubscribe() {
 
 export function SocialSignInButtons({
   callbackPath = "/dashboard",
+  next = null,
 }: {
   callbackPath?: string
+  /** The `next` param, so a failed provider flow lands back with it intact. */
+  next?: string | null
 }) {
   // The cookie only changes after a sign-in, which leaves the page, so there
   // is nothing to subscribe to; the server snapshot keeps hydration stable.
@@ -50,7 +54,7 @@ export function SocialSignInButtons({
       provider: id,
       callbackURL: callbackPath,
       // Better Auth appends `error` and `error_description` to this URL.
-      errorCallbackURL: "/sign-in",
+      errorCallbackURL: authHref("/sign-in", { next }),
     })
 
     if (error) {

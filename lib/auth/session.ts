@@ -91,6 +91,18 @@ export async function requireOwnFreshApiSession(
   return session
 }
 
+export async function requireOwnApiSession(): Promise<
+  SessionData | { error: string }
+> {
+  const session = await requireApiSession()
+
+  if ("error" in session) {
+    return session
+  }
+
+  return session
+}
+
 export async function requireFreshPlatformAdmin(
   staleMessage = "Por segurança, entre novamente antes de continuar"
 ): Promise<SessionData | { error: string }> {
