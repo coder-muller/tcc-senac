@@ -247,6 +247,7 @@ export function ChangeEmailDialog({
                             {...field}
                             id="change-email-new"
                             type="email"
+                            placeholder="exemplo@email.com"
                             inputMode="email"
                             autoComplete="email"
                             autoFocus

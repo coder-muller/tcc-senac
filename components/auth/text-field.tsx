@@ -53,7 +53,12 @@ export function TextField({
       {password ? (
         <PasswordInput {...shared} {...props} />
       ) : (
-        <Input {...shared} type={type} {...props} />
+        <Input
+          {...shared}
+          type={type}
+          placeholder={type === "email" ? "exemplo@email.com" : undefined}
+          {...props}
+        />
       )}
       {description ? (
         <FieldDescription id={descriptionId}>{description}</FieldDescription>

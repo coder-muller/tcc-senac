@@ -78,6 +78,7 @@ export function SignUpForm({
           <TextField
             id="sign-up-name"
             label="Nome"
+            placeholder="Nome e sobrenome"
             autoComplete="name"
             autoFocus
             disabled={pending}

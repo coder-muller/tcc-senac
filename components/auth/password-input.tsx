@@ -15,13 +15,19 @@ import type { Input } from "@/components/ui/input"
 
 type PasswordInputProps = Omit<React.ComponentProps<typeof Input>, "type">
 
-function PasswordInput({ className, disabled, ...props }: PasswordInputProps) {
+function PasswordInput({
+  className,
+  disabled,
+  placeholder = "••••••••",
+  ...props
+}: PasswordInputProps) {
   const [visible, setVisible] = React.useState(false)
 
   return (
     <InputGroup className={className} data-disabled={disabled || undefined}>
       <InputGroupInput
         {...props}
+        placeholder={placeholder}
         disabled={disabled}
         type={visible ? "text" : "password"}
       />
