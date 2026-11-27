@@ -2,12 +2,24 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
-import { admin, lastLoginMethod, organization } from "better-auth/plugins"
+import {
+  admin,
+  emailOTP,
+  lastLoginMethod,
+  organization,
+} from "better-auth/plugins"
 
+import {
+  OTP_EXPIRES_IN_SECONDS,
+  OTP_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/auth/credential-schemas"
 import { SESSION_FRESH_AGE } from "@/lib/auth/fresh-age"
 import { ac, organizationRoles } from "@/lib/auth/permissions"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
+import { sendOtpEmail } from "@/lib/email/send-otp-email"
 import { env } from "@/lib/env"
 import { DICEBEAR_LOGO_PREFIX } from "@/lib/organizations/default-organization-logo"
 import { avatarKeyPrefix } from "@/lib/storage/avatar-policy"
@@ -34,9 +46,36 @@ export const auth = betterAuth({
     schema,
   }),
 
-  /** Same-email accounts are joined, and linking by hand needs the same email. */
+  /**
+   * Same-email accounts are joined, and linking by hand needs the same email.
+   *
+   * Pre-account-takeover: someone can sign up with email+password on a
+   * victim's address and never verify it. better-auth 1.7.23 already blocks
+   * the dangerous half: `accountLinking.requireLocalEmailVerified` defaults to
+   * true, so a Google/GitHub sign-in is NOT linked into a user whose
+   * `emailVerified` is false. The real owner then proves the mailbox with
+   * "Entrar com código" (`/sign-in/email-otp`), where the core calls
+   * `revokeUnprovenAccountAccess`: it deletes every account (including the
+   * attacker's password), revokes all sessions and only then marks the email
+   * verified. Password reset by code replaces the password the same way.
+   * Do not set `requireLocalEmailVerified: false`.
+   */
   account: {
     accountLinking: { enabled: true },
+  },
+
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    maxPasswordLength: PASSWORD_MAX_LENGTH,
+    revokeSessionsOnPasswordReset: true,
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
   },
 
   socialProviders: {
@@ -121,6 +160,25 @@ export const auth = betterAuth({
       },
     }),
     admin(),
+    emailOTP({
+      otpLength: OTP_LENGTH,
+      expiresIn: OTP_EXPIRES_IN_SECONDS,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      /**
+       * Routes the core email verification (sign-up, unverified sign-in)
+       * through the OTP. The core `sendOnSignUp` already sends it, so the
+       * plugin's own sign-up hook stays off: exactly one email per sign-up.
+       */
+      overrideDefaultEmailVerification: true,
+      sendVerificationOnSignUp: false,
+      /** "Entrar com código" only for existing accounts. */
+      disableSignUp: true,
+      changeEmail: { enabled: true },
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        await sendOtpEmail({ email, otp, type })
+      },
+    }),
     /** The last login method lives only in a cookie (no database column). */
     lastLoginMethod(),
     nextCookies(),
