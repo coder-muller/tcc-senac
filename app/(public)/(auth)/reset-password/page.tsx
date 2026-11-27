@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { AuthShell } from "@/components/auth/auth-shell"
-import { redirectIfSignedIn } from "@/components/auth/redirect-if-signed-in"
 import { ResetPasswordForm } from "@/components/auth/reset-password-form"
 import {
   authHref,
@@ -24,8 +23,6 @@ export default async function ResetPasswordPage({
   const params = await searchParams
   const next = safeNext(params.next)
   const email = emailParam(params.email)
-
-  await redirectIfSignedIn(next)
 
   if (!email) {
     redirect(authHref("/forgot-password", { next }))

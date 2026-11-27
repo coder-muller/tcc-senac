@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { flushSync } from "react-dom"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -58,6 +59,11 @@ export function ResetPasswordForm({
   const [step, setStep] = useState<Step>("code")
   const [direction, setDirection] = useState<StepDirection>(1)
   const [otp, setOtp] = useState("")
+  // Kept here so the passwords survive a round trip to the code step.
+  const [passwords, setPasswords] = useState<NewPasswordInput>({
+    password: "",
+    confirm: "",
+  })
   const [codeError, setCodeError] = useState<string | null>(null)
 
   function go(target: Step, dir: StepDirection) {
@@ -102,8 +108,13 @@ export function ResetPasswordForm({
             email={email}
             next={next}
             otp={otp}
-            onBack={() => go("code", -1)}
-            onCodeRejected={(message) => {
+            initialValues={passwords}
+            onBack={(values) => {
+              setPasswords(values)
+              go("code", -1)
+            }}
+            onCodeRejected={(message, values) => {
+              setPasswords(values)
               setOtp("")
               setCodeError(message)
               go("code", -1)
@@ -125,14 +136,16 @@ function PasswordStep({
   email,
   next,
   otp,
+  initialValues,
   onBack,
   onCodeRejected,
 }: {
   email: string
   next: string | null
   otp: string
-  onBack: () => void
-  onCodeRejected: (message: string) => void
+  initialValues: NewPasswordInput
+  onBack: (values: NewPasswordInput) => void
+  onCodeRejected: (message: string, values: NewPasswordInput) => void
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
@@ -143,7 +156,7 @@ function PasswordStep({
     z.output<typeof newPasswordSchema>
   >({
     resolver: zodResolver(newPasswordSchema),
-    defaultValues: { password: "", confirm: "" },
+    defaultValues: initialValues,
   })
   const { errors } = form.formState
 
@@ -167,7 +180,10 @@ function PasswordStep({
       }
 
       if (error.code && CODE_FAILURES.has(error.code)) {
-        onCodeRejected(authErrorMessage(error, "Código incorreto"))
+        onCodeRejected(
+          authErrorMessage(error, "Código incorreto"),
+          form.getValues()
+        )
         return
       }
 
@@ -181,7 +197,8 @@ function PasswordStep({
       setFormError("Não foi possível conectar. Tente novamente.")
     }
 
-    setPending(false)
+    flushSync(() => setPending(false))
+    form.setFocus("password")
   }
 
   return (
@@ -225,7 +242,7 @@ function PasswordStep({
           variant="ghost"
           className="h-9 w-full text-muted-foreground hover:text-foreground"
           disabled={pending}
-          onClick={onBack}
+          onClick={() => onBack(form.getValues())}
         >
           Voltar
         </Button>

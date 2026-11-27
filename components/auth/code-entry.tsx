@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { OtpCodeField } from "@/components/auth/otp-code-field"
 import { OtpStatus } from "@/components/auth/otp-status"
@@ -34,13 +34,14 @@ export function CodeEntry({
   id: string
   submit: (code: string) => Promise<AuthResult>
   onSuccess: (code: string) => void
-  onResend: () => Promise<boolean>
+  onResend: () => Promise<boolean | "rate-limited">
   startCoolingDown?: boolean
   initialError?: string | null
 }) {
   const [value, setValue] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(initialError)
+  const [errorCount, setErrorCount] = useState(0)
   const pendingRef = useRef(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const statusId = `${id}-status`
@@ -69,9 +70,22 @@ export function CodeEntry({
     setPending(false)
     setValue("")
     setError(message)
-    requestAnimationFrame(() =>
-      wrapperRef.current?.querySelector("input")?.focus()
-    )
+    setErrorCount((count) => count + 1)
+  }
+
+  // Refocus once the field is enabled again (disabled inputs drop focus).
+  useEffect(() => {
+    if (errorCount === 0) return
+    wrapperRef.current?.querySelector("input")?.focus()
+  }, [errorCount])
+
+  async function handleResend() {
+    const result = await onResend()
+    if (result === true) {
+      setError(null)
+      setValue("")
+    }
+    return result
   }
 
   return (
@@ -97,7 +111,7 @@ export function CodeEntry({
       </div>
       <div className="flex justify-center">
         <ResendCodeButton
-          onResend={onResend}
+          onResend={handleResend}
           startCoolingDown={startCoolingDown}
         />
       </div>

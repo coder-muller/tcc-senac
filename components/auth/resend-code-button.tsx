@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
 type ResendCodeButtonProps = {
-  onResend: () => Promise<boolean>
+  /** `"rate-limited"` starts the cooldown without a new code having been sent. */
+  onResend: () => Promise<boolean | "rate-limited">
   cooldownSeconds?: number
   startCoolingDown?: boolean
   className?: string

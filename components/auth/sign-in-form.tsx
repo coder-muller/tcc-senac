@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { flushSync } from "react-dom"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
@@ -124,6 +125,7 @@ function PasswordStep({
   async function onSubmit(values: z.output<typeof signInSchema>) {
     setPending(true)
     setFormError(null)
+    let focusTarget: "email" | "password" = "email"
 
     try {
       const { error } = await authClient.signIn.email(values)
@@ -140,6 +142,7 @@ function PasswordStep({
         return
       }
 
+      if (error.code === "INVALID_EMAIL_OR_PASSWORD") focusTarget = "password"
       setFormError(
         authErrorMessage(error, "Não foi possível entrar. Tente novamente.")
       )
@@ -147,7 +150,8 @@ function PasswordStep({
       setFormError(NETWORK_ERROR)
     }
 
-    setPending(false)
+    flushSync(() => setPending(false))
+    form.setFocus(focusTarget)
   }
 
   return (
@@ -254,7 +258,8 @@ function CodeEmailStep({
       setFormError(NETWORK_ERROR)
     }
 
-    setPending(false)
+    flushSync(() => setPending(false))
+    form.setFocus("email")
   }
 
   return (

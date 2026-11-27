@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 
 import { AuthShell } from "@/components/auth/auth-shell"
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form"
-import { redirectIfSignedIn } from "@/components/auth/redirect-if-signed-in"
 import {
   emailParam,
   safeNext,
@@ -21,8 +20,6 @@ export default async function ForgotPasswordPage({
 }) {
   const params = await searchParams
   const next = safeNext(params.next)
-
-  await redirectIfSignedIn(next)
 
   return (
     <AuthShell

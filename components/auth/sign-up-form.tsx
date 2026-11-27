@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { flushSync } from "react-dom"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -64,7 +65,8 @@ export function SignUpForm({
       setFormError("Não foi possível conectar. Tente novamente.")
     }
 
-    setPending(false)
+    flushSync(() => setPending(false))
+    form.setFocus("email")
   }
 
   return (

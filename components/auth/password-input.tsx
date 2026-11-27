@@ -36,7 +36,6 @@ function PasswordInput({
           size="icon-xs"
           disabled={disabled}
           aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-          aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
           className={cn(visible && "text-foreground")}
         >

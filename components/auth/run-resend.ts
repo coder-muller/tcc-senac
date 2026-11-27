@@ -10,10 +10,14 @@ type SendResult = {
   } | null
 }
 
-/** Shared onResend for ResendCodeButton: toast the outcome, report success. */
+/**
+ * Shared onResend for ResendCodeButton: toast the outcome, report success.
+ * A 429 reports "rate-limited" so the button cools down instead of inviting
+ * another tap.
+ */
 export async function runResend(
   send: () => Promise<SendResult>
-): Promise<boolean> {
+): Promise<boolean | "rate-limited"> {
   try {
     const { error } = await send()
 
@@ -22,7 +26,7 @@ export async function runResend(
         id: "resend-code",
         description: authErrorMessage(error, "Tente novamente em instantes."),
       })
-      return false
+      return error.status === 429 ? "rate-limited" : false
     }
 
     toast.success("Código reenviado", { id: "resend-code" })

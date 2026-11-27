@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
-/** Codes the OAuth callback sends back without an `error_description`. */
+/** Known codes the OAuth callback sends back. */
 const ERROR_DESCRIPTIONS: Record<string, string> = {
   // Better Auth sends the literal "account not linked" (spaces).
   account_not_linked:
@@ -45,10 +45,9 @@ export function SignInErrorToast({
     toast.error(title, {
       // Stable, so Strict Mode does not show it twice.
       id: "sign-in-error",
+      // Never the raw `error_description`: it is attacker-controllable text.
       description:
-        searchParams.get("error_description") ??
-        ERROR_DESCRIPTIONS[normalizeError(error)] ??
-        "Tente novamente.",
+        ERROR_DESCRIPTIONS[normalizeError(error)] ?? "Tente novamente.",
     })
 
     // Keep the other params (`next`, `email`) so the page stays as it was.

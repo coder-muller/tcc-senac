@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   AnimatePresence,
   motion,
+  useIsPresent,
   useReducedMotion,
   type Variants,
 } from "motion/react"
@@ -24,6 +25,31 @@ const variants: Variants = {
     x: reduce ? 0 : -direction * DISTANCE,
     pointerEvents: "none" as const,
   }),
+}
+
+function StepPane({
+  custom,
+  children,
+}: {
+  custom: { direction: number; reduce: boolean }
+  children: ReactNode
+}) {
+  // The leaving step must not be reachable by keyboard or screen reader.
+  const isPresent = useIsPresent()
+
+  return (
+    <motion.div
+      custom={custom}
+      variants={variants}
+      initial="enter"
+      animate="center"
+      exit="exit"
+      inert={!isPresent}
+      transition={{ duration: 0.2, ease: EASE }}
+    >
+      {children}
+    </motion.div>
+  )
 }
 
 /**
@@ -69,17 +95,9 @@ export function StepTransition({
     >
       <div ref={contentRef} className="relative p-1">
         <AnimatePresence mode="popLayout" initial={false} custom={custom}>
-          <motion.div
-            key={stepKey}
-            custom={custom}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.2, ease: EASE }}
-          >
+          <StepPane key={stepKey} custom={custom}>
             {children}
-          </motion.div>
+          </StepPane>
         </AnimatePresence>
       </div>
     </motion.div>
