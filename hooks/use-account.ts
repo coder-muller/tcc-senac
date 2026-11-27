@@ -4,17 +4,27 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 
 import type {
+  ChangeEmailInput,
+  ChangePasswordInput,
+  RequestEmailChangeInput,
+  SetPasswordInput,
+} from "@/lib/auth/credential-schemas"
+import type {
   AccountSession,
   LinkedAccount,
   RevokeSessionInput,
   UnlinkAccountInput,
   UpdateUserInput,
 } from "@/server/account/account-schema"
+import { changeEmail } from "@/server/account/change-email"
+import { changePassword } from "@/server/account/change-password"
 import { deleteAccount } from "@/server/account/delete-account"
 import { getLinkedAccounts } from "@/server/account/get-linked-accounts"
 import { getSessions } from "@/server/account/get-sessions"
 import { revokeOtherSessions } from "@/server/account/revoke-other-sessions"
+import { requestEmailChange } from "@/server/account/request-email-change"
 import { revokeSession } from "@/server/account/revoke-session"
+import { setPassword } from "@/server/account/set-password"
 import { unlinkAccount } from "@/server/account/unlink-account"
 import { updateUser } from "@/server/account/update-user"
 
@@ -135,12 +145,76 @@ export function useAccount() {
     },
   })
 
+  const setPasswordMutation = useMutation({
+    mutationFn: async (input: SetPasswordInput) => {
+      const response = await setPassword(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: accountKeys.linkedAccounts })
+    },
+  })
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (input: ChangePasswordInput) => {
+      const response = await changePassword(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: (_data, input) => {
+      if (input.revokeOtherSessions) {
+        queryClient.invalidateQueries({ queryKey: accountKeys.sessions })
+      }
+    },
+  })
+
+  const requestEmailChangeMutation = useMutation({
+    mutationFn: async (input: RequestEmailChangeInput) => {
+      const response = await requestEmailChange(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+  })
+
+  const changeEmailMutation = useMutation({
+    mutationFn: async (input: ChangeEmailInput) => {
+      const response = await changeEmail(input)
+
+      if ("error" in response) {
+        throw new Error(response.error)
+      }
+
+      return response.data
+    },
+    onSuccess: () => {
+      router.refresh()
+    },
+  })
+
+  const linkedAccounts = linkedAccountsQuery.data ?? []
+
   return {
     sessions: sessionsQuery.data ?? [],
     isLoadingSessions: sessionsQuery.isLoading,
     errorSessions: sessionsQuery.error,
     refetchSessions: sessionsQuery.refetch,
-    linkedAccounts: linkedAccountsQuery.data ?? [],
+    linkedAccounts,
+    hasPassword: linkedAccounts.some(
+      ({ providerId }) => providerId === "credential"
+    ),
     isLoadingLinkedAccounts: linkedAccountsQuery.isLoading,
     errorLinkedAccounts: linkedAccountsQuery.error,
     refetchLinkedAccounts: linkedAccountsQuery.refetch,
@@ -149,5 +223,9 @@ export function useAccount() {
     deleteAccountMutation,
     unlinkAccountMutation,
     revokeOtherSessionsMutation,
+    setPasswordMutation,
+    changePasswordMutation,
+    requestEmailChangeMutation,
+    changeEmailMutation,
   }
 }
