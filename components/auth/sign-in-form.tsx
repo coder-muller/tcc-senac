@@ -315,7 +315,8 @@ function CodeVerifyStep({
   return (
     <div className="flex flex-col gap-6">
       <p className="text-center text-sm text-pretty text-muted-foreground">
-        Enviamos um código para <AuthEmail>{email}</AuthEmail>.{" "}
+        Se houver uma conta com <AuthEmail>{email}</AuthEmail>, você receberá um
+        código em instantes.{" "}
         <button
           type="button"
           onClick={onChangeEmail}

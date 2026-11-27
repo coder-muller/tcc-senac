@@ -80,8 +80,8 @@ export function ResetPasswordForm({
               title="Digite o código"
               description={
                 <>
-                  Enviamos um código de 6 dígitos para{" "}
-                  <AuthEmail>{email}</AuthEmail>.
+                  Se houver uma conta com <AuthEmail>{email}</AuthEmail>, você
+                  receberá um código de 6 dígitos em instantes.
                 </>
               }
             />
