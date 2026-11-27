@@ -83,7 +83,8 @@ export function ReauthButtons({ email }: { email: string }) {
     setRedirecting("password")
 
     try {
-      await authClient.signOut()
+      const { error } = await authClient.signOut()
+      if (error) throw error
       queryClient.clear()
       const params = new URLSearchParams({ next: "/account", email })
       window.location.assign(`/sign-in?${params.toString()}`)

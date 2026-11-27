@@ -273,6 +273,7 @@ function LinkButton({ provider }: { provider: SocialProvider }) {
       className="shrink-0"
       disabled={isRedirecting}
       aria-busy={isRedirecting}
+      aria-label={`Conectar ${provider.label}`}
       onClick={handleClick}
     >
       {isRedirecting ? <Spinner data-icon="inline-start" /> : null}
@@ -427,6 +428,11 @@ function UnlinkButton({
             size="sm"
             className="shrink-0"
             disabled={disabled}
+            aria-label={
+              method.id === "credential"
+                ? method.triggerLabel
+                : `${method.triggerLabel} ${method.label}`
+            }
           />
         }
       >

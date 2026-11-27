@@ -76,7 +76,12 @@ export function ChangeEmailDialog({
     setCodeError(null)
   }
 
+  // Read at call time, so two quick calls in one render cannot both pass.
+  const inFlight = useRef(false)
+
   function onRequest({ newEmail: value }: RequestEmailChangeInput) {
+    if (inFlight.current) return
+    inFlight.current = true
     const email = value.trim().toLowerCase()
 
     requestEmailChangeMutation.mutate(
@@ -90,12 +95,16 @@ export function ChangeEmailDialog({
           if (onSessionExpired()) return
           form.setError("newEmail", { message: error.message })
         },
+        onSettled: () => {
+          inFlight.current = false
+        },
       }
     )
   }
 
   function verify(code: string) {
-    if (pending || code.length !== OTP_LENGTH) return
+    if (inFlight.current || code.length !== OTP_LENGTH) return
+    inFlight.current = true
 
     changeEmailMutation.mutate(
       { newEmail, otp: code },
@@ -108,6 +117,9 @@ export function ChangeEmailDialog({
           if (onSessionExpired()) return
           setOtp("")
           setCodeError(error.message)
+        },
+        onSettled: () => {
+          inFlight.current = false
         },
       }
     )
@@ -231,7 +243,7 @@ export function ChangeEmailDialog({
 
                 <form
                   id={formId}
-                  onSubmit={form.handleSubmit(onRequest)}
+                  onSubmit={(event) => void form.handleSubmit(onRequest)(event)}
                   noValidate
                 >
                   <FieldGroup>
@@ -308,7 +320,7 @@ function HeightFollower({ children }: { children: ReactNode }) {
   return (
     <motion.div
       // The padding keeps focus rings inside the clipped box.
-      className="-m-1 overflow-hidden p-1"
+      className="-mx-3 -my-1 overflow-hidden px-3 py-1"
       initial={false}
       animate={height === null ? undefined : { height: height + 8 }}
       transition={reduceMotion ? { duration: 0 } : STEP_TRANSITION}
