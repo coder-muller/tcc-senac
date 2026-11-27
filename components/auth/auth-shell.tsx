@@ -30,7 +30,9 @@ export function AuthHeading({
 /** Email in a sentence: emphasised, and allowed to break when it is long. */
 export function AuthEmail({ children }: { children: ReactNode }) {
   return (
-    <strong className="font-medium break-all text-foreground">{children}</strong>
+    <strong className="font-medium break-all text-foreground">
+      {children}
+    </strong>
   )
 }
 
@@ -78,9 +80,7 @@ export function AuthShell({
 }
 
 export function AuthFooter({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-center text-sm text-muted-foreground">{children}</p>
-  )
+  return <p className="text-center text-sm text-muted-foreground">{children}</p>
 }
 
 export function AuthTerms() {

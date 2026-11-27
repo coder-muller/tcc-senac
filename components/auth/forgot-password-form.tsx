@@ -43,7 +43,9 @@ export function ForgotPasswordForm({
     setFormError(null)
 
     try {
-      const { error } = await authClient.emailOtp.requestPasswordReset({ email })
+      const { error } = await authClient.emailOtp.requestPasswordReset({
+        email,
+      })
 
       if (!error) {
         router.push(authHref("/reset-password", { email, next }))
@@ -51,7 +53,10 @@ export function ForgotPasswordForm({
       }
 
       setFormError(
-        authErrorMessage(error, "Não foi possível enviar o código. Tente novamente.")
+        authErrorMessage(
+          error,
+          "Não foi possível enviar o código. Tente novamente."
+        )
       )
     } catch {
       setFormError("Não foi possível conectar. Tente novamente.")

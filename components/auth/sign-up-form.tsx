@@ -55,7 +55,10 @@ export function SignUpForm({
       }
 
       setFormError(
-        authErrorMessage(error, "Não foi possível criar a conta. Tente novamente.")
+        authErrorMessage(
+          error,
+          "Não foi possível criar a conta. Tente novamente."
+        )
       )
     } catch {
       setFormError("Não foi possível conectar. Tente novamente.")

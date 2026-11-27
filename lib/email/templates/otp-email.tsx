@@ -9,10 +9,7 @@ import {
 } from "@react-email/components"
 
 export type OtpEmailType =
-  | "sign-in"
-  | "email-verification"
-  | "forget-password"
-  | "change-email"
+  "sign-in" | "email-verification" | "forget-password" | "change-email"
 
 const COPY: Record<
   OtpEmailType,
@@ -43,7 +40,8 @@ const COPY: Record<
 const EXPIRES = "O código expira em 10 minutos."
 const IGNORE =
   "Se você não pediu este código, ignore este email — ninguém consegue entrar sem ele."
-const FOOTER = "Este email foi enviado automaticamente; não é preciso responder."
+const FOOTER =
+  "Este email foi enviado automaticamente; não é preciso responder."
 
 const INK = "#0f1114"
 const MUTED = "#5b6470"

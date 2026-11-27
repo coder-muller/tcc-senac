@@ -27,10 +27,12 @@ type OtpCodeFieldProps = {
 
 const HALF = OTP_LENGTH / 2
 const FIRST_GROUP = Array.from({ length: HALF }, (_, i) => i)
-const SECOND_GROUP = Array.from({ length: OTP_LENGTH - HALF }, (_, i) => i + HALF)
+const SECOND_GROUP = Array.from(
+  { length: OTP_LENGTH - HALF },
+  (_, i) => i + HALF
+)
 
-const SLOT_CLASS =
-  "h-12 w-10 font-mono text-lg tabular-nums md:text-lg sm:w-11"
+const SLOT_CLASS = "h-12 w-10 font-mono text-lg tabular-nums md:text-lg sm:w-11"
 
 function OtpCodeField({
   id,

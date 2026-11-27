@@ -18,7 +18,6 @@ export function safeNext(
   if (!value || value.length > 512) return null
   if (!value.startsWith("/") || value.startsWith("//")) return null
   if (value.includes("\\")) return null
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(value)) return null
 
   return value

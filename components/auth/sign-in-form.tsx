@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 
 import { AuthDivider } from "@/components/auth/auth-divider"
 import { AuthEmail, AuthFooter, AuthTerms } from "@/components/auth/auth-shell"
@@ -12,7 +12,10 @@ import { CodeEntry } from "@/components/auth/code-entry"
 import { authHref, safeNextOrDefault } from "@/components/auth/safe-next"
 import { runResend } from "@/components/auth/run-resend"
 import { SocialSignInButtons } from "@/components/auth/social-sign-in-buttons"
-import { StepTransition, type StepDirection } from "@/components/auth/step-transition"
+import {
+  StepTransition,
+  type StepDirection,
+} from "@/components/auth/step-transition"
 import { SubmitButton } from "@/components/auth/submit-button"
 import { TextField } from "@/components/auth/text-field"
 import { useFinishSignIn } from "@/components/auth/use-finish-sign-in"
@@ -116,7 +119,7 @@ function PasswordStep({
     defaultValues: { email, password: "" },
   })
   const { errors } = form.formState
-  const currentEmail = form.watch("email")
+  const currentEmail = useWatch({ control: form.control, name: "email" })
 
   async function onSubmit(values: z.output<typeof signInSchema>) {
     setPending(true)
@@ -137,7 +140,9 @@ function PasswordStep({
         return
       }
 
-      setFormError(authErrorMessage(error, "Não foi possível entrar. Tente novamente."))
+      setFormError(
+        authErrorMessage(error, "Não foi possível entrar. Tente novamente.")
+      )
     } catch {
       setFormError(NETWORK_ERROR)
     }
@@ -214,7 +219,11 @@ function CodeEmailStep({
 }) {
   const [pending, setPending] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm<CodeEmailInput, unknown, z.output<typeof codeEmailSchema>>({
+  const form = useForm<
+    CodeEmailInput,
+    unknown,
+    z.output<typeof codeEmailSchema>
+  >({
     resolver: zodResolver(codeEmailSchema),
     defaultValues: { email },
   })
@@ -236,7 +245,10 @@ function CodeEmailStep({
       }
 
       setFormError(
-        authErrorMessage(error, "Não foi possível enviar o código. Tente novamente.")
+        authErrorMessage(
+          error,
+          "Não foi possível enviar o código. Tente novamente."
+        )
       )
     } catch {
       setFormError(NETWORK_ERROR)

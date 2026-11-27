@@ -3,7 +3,11 @@ import { toast } from "sonner"
 import { authErrorMessage } from "@/lib/auth/error-messages"
 
 type SendResult = {
-  error: { code?: string | null; message?: string | null; status?: number } | null
+  error: {
+    code?: string | null
+    message?: string | null
+    status?: number
+  } | null
 }
 
 /** Shared onResend for ResendCodeButton: toast the outcome, report success. */

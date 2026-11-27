@@ -19,7 +19,10 @@ const ERROR_DESCRIPTIONS: Record<string, string> = {
 
 /** "account not linked", "account-not-linked" and friends share one key. */
 function normalizeError(error: string) {
-  return error.trim().toLowerCase().replace(/[\s-]+/g, "_")
+  return error
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_")
 }
 
 /**

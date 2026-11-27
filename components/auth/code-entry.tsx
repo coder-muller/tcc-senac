@@ -9,7 +9,11 @@ import { Label } from "@/components/ui/label"
 import { authErrorMessage } from "@/lib/auth/error-messages"
 
 type AuthResult = {
-  error: { code?: string | null; message?: string | null; status?: number } | null
+  error: {
+    code?: string | null
+    message?: string | null
+    status?: number
+  } | null
 }
 
 const VERIFY_FALLBACK = "Não foi possível verificar o código. Tente novamente."

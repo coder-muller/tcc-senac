@@ -7,12 +7,19 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
-import { AuthEmail, AuthFooter, AuthHeading } from "@/components/auth/auth-shell"
+import {
+  AuthEmail,
+  AuthFooter,
+  AuthHeading,
+} from "@/components/auth/auth-shell"
 import { AuthLink } from "@/components/auth/auth-link"
 import { CodeEntry } from "@/components/auth/code-entry"
 import { authHref } from "@/components/auth/safe-next"
 import { runResend } from "@/components/auth/run-resend"
-import { StepTransition, type StepDirection } from "@/components/auth/step-transition"
+import {
+  StepTransition,
+  type StepDirection,
+} from "@/components/auth/step-transition"
 import { SubmitButton } from "@/components/auth/submit-button"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
@@ -21,7 +28,11 @@ import { authClient } from "@/lib/auth/client"
 import { authErrorMessage } from "@/lib/auth/error-messages"
 import { passwordSchema } from "@/lib/auth/credential-schemas"
 
-const CODE_FAILURES = new Set(["INVALID_OTP", "OTP_EXPIRED", "TOO_MANY_ATTEMPTS"])
+const CODE_FAILURES = new Set([
+  "INVALID_OTP",
+  "OTP_EXPIRED",
+  "TOO_MANY_ATTEMPTS",
+])
 
 const newPasswordSchema = z
   .object({
@@ -63,7 +74,8 @@ export function ResetPasswordForm({
               title="Digite o código"
               description={
                 <>
-                  Enviamos um código de 6 dígitos para <AuthEmail>{email}</AuthEmail>.
+                  Enviamos um código de 6 dígitos para{" "}
+                  <AuthEmail>{email}</AuthEmail>.
                 </>
               }
             />
@@ -160,7 +172,10 @@ function PasswordStep({
       }
 
       setFormError(
-        authErrorMessage(error, "Não foi possível redefinir a senha. Tente novamente.")
+        authErrorMessage(
+          error,
+          "Não foi possível redefinir a senha. Tente novamente."
+        )
       )
     } catch {
       setFormError("Não foi possível conectar. Tente novamente.")

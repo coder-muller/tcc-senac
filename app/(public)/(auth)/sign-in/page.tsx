@@ -13,7 +13,8 @@ import { SignInForm } from "@/components/auth/sign-in-form"
 
 export const metadata: Metadata = {
   title: "Entrar",
-  description: "Entre no Moment com email e senha, um código ou sua conta Google ou GitHub.",
+  description:
+    "Entre no Moment com email e senha, um código ou sua conta Google ou GitHub.",
   alternates: { canonical: "/sign-in" },
 }
 
