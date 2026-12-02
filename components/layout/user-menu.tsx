@@ -54,6 +54,7 @@ function initials(name: string, email: string) {
 export function UserMenu({ user }: { user: UserMenuUser }) {
   const router = useRouter()
   const [isSigningOut, setIsSigningOut] = React.useState(false)
+  const [menuOpen, setMenuOpen] = React.useState(false)
   const [invitationsOpen, setInvitationsOpen] = React.useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const { invitations } = usePendingInvitationInbox()
@@ -77,7 +78,7 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger
           ref={triggerRef}
           // One row open or folded: padded so the avatar sits where the rail
@@ -130,6 +131,9 @@ export function UserMenu({ user }: { user: UserMenuUser }) {
             <Link
               href="/account"
               aria-label="Conta"
+              // A plain link, not a menu item, so it must close the menu itself;
+              // left open, the menu keeps the page it opens from scrolling.
+              onClick={() => setMenuOpen(false)}
               className="rounded-md p-1 text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <HugeiconsIcon
